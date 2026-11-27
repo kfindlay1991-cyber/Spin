@@ -1,0 +1,27 @@
+{
+  "mc_hard_caps": {
+    "disciplined_max_mp": 14.5,
+    "overload_ceiling_mp": 16.0,
+    "trimmed_catalyst_standard_cost_mp": 3.0,
+    "trimmed_efficiency_loss_max_pct": 10,
+    "max_disciplined_combo_templates": 3,
+    "solo_qgp_allowed": false,
+    "raw_plasma_charge_allowed": false
+  },
+  "chain_scaling": [
+    { "step": 1, "dmg_mult": 1.12, "impulse_mult": 1.15, "aoe_bonus_m": 0.0, "tier": "Primer Setup" },
+    { "step": 2, "dmg_mult": 1.24, "impulse_mult": 1.15, "aoe_bonus_m": 0.0, "tier": "Primer Setup" },
+    { "step": 3, "dmg_mult": 1.36, "impulse_mult": 1.15, "aoe_bonus_m": 0.0, "tier": "Primer Setup" },
+    { "step": 4, "dmg_mult": 1.60, "impulse_mult": 1.50, "aoe_bonus_m": 1.6, "tier": "Threshold Break" },
+    { "step": 5, "dmg_mult": 1.92, "impulse_mult": 1.80, "aoe_bonus_m": 3.2, "tier": "Resonance Spike" },
+    { "step": 6, "dmg_mult": 2.25, "impulse_mult": 2.10, "aoe_bonus_m": 4.8, "tier": "Over-Pressure Peak" },
+    { "step": 7, "dmg_mult": 2.55, "impulse_mult": 2.50, "aoe_bonus_m": 6.4, "tier": "Apex Synthesis", "overload_max_mult": 4.97 }
+  ],
+  "iq_milestones": [
+    { "iq": 115, "stage": "pre_gunner", "unlocks": ["0_mp_weapons", "basic_wind_spin"], "risks": ["corridor_backdraft", "vortex_blowout"] },
+    { "iq": 118, "stage": "gunner_inflection", "unlocks": ["calibrated_saturation", "brass_snatch_conduit", "two_beat_compression"], "risks": [] },
+    { "iq": 121, "stage": "workbench_additive", "unlocks": ["saltwater_fire_metal_chain"], "risks": [] },
+    { "iq": 148, "stage": "engineer_chemist_tier1", "unlocks": ["tamping_ward_anvil", "rijke_pulse_jet_horn"], "risks": [] },
+    { "iq": 160, "stage": "engineer_chemist_apex", "unlocks": ["stoichiometric_blue_flame_pin", "endothermic_kno3_quench", "chain_7_synthesis"], "risks": [] }
+  ]
+}

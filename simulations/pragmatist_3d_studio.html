@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE PRAGMATIST 3D — Volumetric Physics, QGP &amp; Parameter Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #040710;
+      --panel: rgba(10, 16, 30, 0.92);
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(56, 189, 248, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f97316;
+      --purple: #c084fc;
+      --red: #fb7185;
+      --green: #4ade80;
+    }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    #app { display: flex; width: 100%; height: 100vh; height: 100dvh; }
+    #viewport-wrap {
+      flex: 1; position: relative; min-width: 0;
+      background: radial-gradient(circle at 50% 45%, #0c1428 0%, #040710 75%);
+      overflow: hidden;
+    }
+    #three-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #three-canvas:active { cursor: grabbing; }
+
+    /* Top Telemetry HUD */
+    #top-hud {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 8px; pointer-events: none; flex-wrap: wrap;
+    }
+    .hud-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hud-card {
+      pointer-events: auto;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 11px; backdrop-filter: blur(8px);
+      min-width: 122px;
+    }
+    .hud-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .hud-val { font-size: 14px; font-weight: 700; color: var(--cyan); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .hud-sub { font-size: 10px; color: #cbd5e1; margin-top: 1px; }
+
+    .top-actions { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+    .pill-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 6px 11px; font-size: 11px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(8px); transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--cyan); background: rgba(20, 32, 58, 0.96); }
+    .pill-btn.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.2); color: #f8fafc; }
+
+    /* Bottom Oscilloscope & Stage Bar */
+    #bottom-overlay {
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      gap: 10px; pointer-events: none;
+    }
+    .scope-card {
+      pointer-events: auto; width: 200px; height: 84px;
+      background: rgba(7, 12, 24, 0.86); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; backdrop-filter: blur(8px);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .scope-head { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 600; color: var(--muted); }
+    .scope-canvas { width: 100%; flex: 1; display: block; }
+    .center-readout {
+      pointer-events: auto; background: rgba(7, 12, 24, 0.88);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; font-size: 11px; font-family: ui-monospace, monospace;
+      color: #cbd5e1; text-align: center; backdrop-filter: blur(8px);
+    }
+
+    /* Right Studio Sidebar */
+    #sidebar {
+      width: 410px; max-width: 100%; background: #0a101e;
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .studio-header {
+      padding: 12px 14px 10px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .studio-header h1 { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cyan); }
+    .studio-header span { font-size: 10px; color: var(--green); font-weight: 600; }
+
+    .tab-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border); background: #070b14;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); padding: 9px 4px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+
+    .tab-content { flex: 1; overflow-y: auto; padding: 12px 14px; display: none; flex-direction: column; gap: 12px; }
+    .tab-content.active { display: flex; }
+
+    .sec-title {
+      font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 4px; display: flex; justify-content: space-between;
+    }
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn {
+      background: #131c31; color: var(--text); border: 1px solid #26344f;
+      border-radius: 6px; padding: 7px 9px; font-size: 11px; font-weight: 600;
+      cursor: pointer; text-align: left; transition: all 0.12s;
+    }
+    .btn:hover { border-color: var(--cyan); background: #1a2744; }
+    .btn.full { grid-column: span 2; }
+    .btn.active { border-color: var(--cyan); background: rgba(56, 189, 248, 0.18); color: #f8fafc; }
+    .btn.danger { border-left: 3px solid var(--red); color: #fecaca; }
+    .btn.danger:hover { background: #3b0d18; border-color: var(--red); }
+    .btn.primary { background: linear-gradient(90deg, #1d4ed8, #0284c7); border-color: var(--cyan); text-align: center; color: #fff; }
+    .btn.export { background: #064e3b; border-color: #10b981; color: #a7f3d0; text-align: center; }
+
+    .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .ctrl-label strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    select {
+      width: 100%; background: #131c31; color: var(--text);
+      border: 1px solid #26344f; border-radius: 6px; padding: 6px 8px;
+      font-size: 11px; cursor: pointer;
+    }
+
+    .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ai-box {
+      background: #131c31; border-radius: 6px; padding: 7px 8px;
+      border-left: 3px solid #64748b; font-size: 10px; line-height: 1.35;
+    }
+    .ai-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 2px; }
+    .badge { padding: 1px 5px; border-radius: 3px; font-size: 8.5px; font-weight: 700; }
+    .badge-ok { background: #064e3b; color: #34d399; }
+    .badge-warn { background: #78350f; color: #fbbf24; }
+    .badge-crit { background: #7f1d1d; color: #fca5a5; }
+
+    .log-box {
+      background: #050914; border: 1px solid #1e293b; border-radius: 6px;
+      padding: 8px; font-size: 10px; font-family: ui-monospace, monospace;
+      color: var(--muted); max-height: 150px; overflow-y: auto; line-height: 1.45;
+    }
+    .log-line { border-bottom: 1px dashed #0f172a; padding: 2px 0; }
+
+    .validator-card {
+      background: #0d1526; border: 1px solid #26344f; border-radius: 6px;
+      padding: 9px; font-size: 11px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .data-table th, .data-table td { padding: 5px 6px; border-bottom: 1px solid #1e293b; text-align: left; }
+    .data-table th { color: var(--cyan); font-weight: 600; }
+
+    /* Modal */
+    #modal {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      z-index: 50; align-items: center; justify-content: center; padding: 20px;
+    }
+    #modal-card {
+      background: #0f172a; border: 1px solid var(--cyan); border-radius: 10px;
+      width: 720px; max-width: 95vw; max-height: 85vh;
+      display: flex; flex-direction: column; padding: 16px; gap: 10px;
+    }
+    #modal-text {
+      flex: 1; min-height: 320px; background: #020617; color: var(--cyan);
+      border: 1px solid #1e293b; border-radius: 6px; padding: 10px;
+      font-family: ui-monospace, monospace; font-size: 11px; resize: none;
+    }
+
+    @media (max-width: 900px) {
+      #app { flex-direction: column; }
+      #viewport-wrap { height: 52vh; }
+      #sidebar { width: 100%; height: 48vh; border-left: none; border-top: 1px solid var(--border); }
+      .scope-card { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="viewport-wrap">
+    <canvas id="three-canvas"></canvas>
+
+    <div id="top-hud">
+      <div class="hud-group">
+        <div class="hud-card">
+          <div class="hud-label">MC Mana Pool (Cap 14.5)</div>
+          <div class="hud-val" id="hud-mp">14.50 / 14.5 MP</div>
+          <div class="hud-sub" id="hud-mp-sub">Disciplined Mode</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">4-7 Step Chain (8.0s)</div>
+          <div class="hud-val" id="hud-chain">Step 0 (1.00x)</div>
+          <div class="hud-sub" id="hud-chain-sub">Window: 0.00s</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">Core Thermodynamics</div>
+          <div class="hud-val" id="hud-temp">1,920 K</div>
+          <div class="hud-sub" id="hud-db">Acoustic: 52 dB (Safe)</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">Spin Polarity</div>
+          <div class="hud-val" id="hud-spin">CCW+CC</div>
+          <div class="hud-sub" id="hud-dp">ΔP: -580 Pa | Φ 1.00</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="pill-btn active" id="btn-scale">Metric Scale: ON</button>
+        <button type="button" class="pill-btn" id="btn-audio">Synth Audio: OFF</button>
+        <button type="button" class="pill-btn" id="btn-reset">Reset 3D Stage</button>
+      </div>
+    </div>
+
+    <div id="bottom-overlay">
+      <div class="scope-card">
+        <div class="scope-head"><span>KARMAN FLUTTER</span><span id="freq-left" style="color:#f97316">20 Hz</span></div>
+        <canvas class="scope-canvas" id="scope-left"></canvas>
+      </div>
+      <div class="center-readout" id="center-readout">
+        STOICHIOMETRIC COBALT BLUE | 1,920 K | Φ 1.00 | ΔP -580 Pa | 1.0u = 1.0m (100 UE5 cm)
+      </div>
+      <div class="scope-card">
+        <div class="scope-head"><span>HARMONIC / RIJKE</span><span id="freq-right" style="color:#38bdf8">30 Hz</span></div>
+        <canvas class="scope-canvas" id="scope-right"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <aside id="sidebar">
+    <div class="studio-header">
+      <h1>Pragmatist 3D Studio</h1>
+      <span>UE5 SCALE • VOLUMETRIC</span>
+    </div>
+
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="tab-sim">Volumetric</button>
+      <button type="button" class="tab-btn" data-tab="tab-combat">Physics</button>
+      <button type="button" class="tab-btn" data-tab="tab-synth">Synthesizer</button>
+      <button type="button" class="tab-btn" data-tab="tab-repo">Repo / UE5</button>
+    </div>
+
+    <!-- TAB 1: VOLUMETRIC & BLACKBODY SIMULATION -->
+    <div class="tab-content active" id="tab-sim">
+      <div class="sec-title"><span>1. Arena &amp; Acoustic Ceiling</span><span id="arena-cap-lbl">135 dB Max</span></div>
+      <div class="btn-grid">
+        <button type="button" class="btn active" data-arena="open_courtyard">Open Courtyard (45m)</button>
+        <button type="button" class="btn" data-arena="corridor_corner">90° Corridor (4.2m)</button>
+        <button type="button" class="btn full" data-arena="basement_y_neg3_6">Sunken Basement (-3.6m / 108 dB Cap)</button>
+      </div>
+
+      <div class="sec-title"><span>2. Blackbody &amp; QGP Stages</span><button type="button" class="pill-btn" id="btn-autocycle" style="padding:2px 8px;font-size:9px;">Auto-Cycle: ON</button></div>
+      <div class="btn-grid">
+        <button type="button" class="btn" data-stage="0">1. Smoke / Aerosol (380 K)</button>
+        <button type="button" class="btn" data-stage="1">2. Fuel-Rich (1,220 K)</button>
+        <button type="button" class="btn active" data-stage="2">3. Cobalt Blue (1,920 K)</button>
+        <button type="button" class="btn" data-stage="3">4. Rijke / Arc (8,500 K)</button>
+        <button type="button" class="btn full" data-stage="4">5. 4-Phase QGP Singularity (11,500 K • γ=223.6)</button>
+      </div>
+
+      <div class="sec-title"><span>3. Live Thermodynamic &amp; Spin Controls</span></div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Core Temperature</span><strong id="lbl-temp">1,920 K</strong></div>
+        <input type="range" id="sl-temp" min="293" max="11500" step="10" value="1920" />
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Equivalence Ratio (Φ)</span><strong id="lbl-phi">1.00</strong></div>
+        <input type="range" id="sl-phi" min="0.2" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Core Pressure (ΔP)</span><strong id="lbl-dp">-580 Pa</strong></div>
+        <input type="range" id="sl-dp" min="-900" max="500" step="10" value="-580" />
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>6-Spin Polarity</span><strong id="lbl-spin-fx">CCW+CC</strong></div>
+        <select id="sel-polarity">
+          <option value="0-Spin">0-Spin (Neutral Sink)</option>
+          <option value="CC">1. CC (Inward -126 Pa)</option>
+          <option value="CCW">2. CCW (Outward +126 Pa)</option>
+          <option value="CC+CC">3. CC+CC (Ranque-Hilsch Split)</option>
+          <option value="CCW+CC" selected>4. CCW+CC (Stabilized Shear -580 Pa)</option>
+          <option value="CCW+CCW">5. CCW+CCW (Expansion +347 Pa)</option>
+          <option value="CC+CCW">6. CC+CCW (12 Hz Karman Flutter)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TAB 2: PHYSICS PERMUTATIONS & AI COUNTER-BEHAVIOR -->
+    <div class="tab-content" id="tab-combat">
+      <div class="sec-title"><span>1. Automated Tactical Permutations</span></div>
+      <div class="btn-grid">
+        <button type="button" class="btn full" data-preset="VANGUARD">PERM 01: Vanguard Brittle-Shatter (3.25 MP)</button>
+        <button type="button" class="btn full" data-preset="SNIPER_BASEMENT">PERM 02: Sniper Blind + Basement Sink (2.25 MP)</button>
+        <button type="button" class="btn full" data-preset="AERIAL_TRAP">PERM 03: Aerial Ground-Out + Rupert Trap (1.00 MP)</button>
+        <button type="button" class="btn full" data-preset="PLASMA_APEX">PERM 04: 7-Step Baked Plasma Apex KO (6.75 MP)</button>
+        <button type="button" class="btn danger full" data-preset="AGENT_STACK_ILLEGAL">TEST ILLEGAL AGENT-STACKING OVERLOAD (16.0 MP / 175 dB)</button>
+      </div>
+
+      <div class="sec-title"><span>2. Manual 0-MP &amp; Low-MP Primitives</span></div>
+      <div class="btn-grid">
+        <button type="button" class="btn" data-action="C4_OIL_MIST">C4: Oil-Mist (0 MP)</button>
+        <button type="button" class="btn" data-action="C3_POISON">C3: Blight-Ash (0 MP)</button>
+        <button type="button" class="btn" data-action="C1_WIND">C1: CCW+CC Wind (1.25)</button>
+        <button type="button" class="btn" data-action="C2_SPARK">C2: Friction Spark (0 MP)</button>
+        <button type="button" class="btn" data-action="C5_ION_MIST">C5: Ionized Mist (1.0)</button>
+        <button type="button" class="btn" data-action="C9_HORN">C9: 120 dB Horn (1.0)</button>
+        <button type="button" class="btn" data-action="W5_SLING">W5: KNO3 Sling (0 MP)</button>
+        <button type="button" class="btn" data-action="W1_STAFF">W1: Staff Shatter (0 MP)</button>
+      </div>
+
+      <div class="sec-title"><span>3. Live 6-Archetype AI Counter-States</span></div>
+      <div class="ai-grid" id="ai-grid"></div>
+
+      <div class="sec-title"><span>4. Physics Event Telemetry Log</span></div>
+      <div class="log-box" id="log-box"></div>
+    </div>
+
+    <!-- TAB 3: DYNAMIC PERMUTATION SYNTHESIZER -->
+    <div class="tab-content" id="tab-synth">
+      <div class="sec-title"><span>1. Dynamic Permutation Synthesizer</span></div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Target Archetype</span></div>
+        <select id="synth-archetype">
+          <option value="Armored_Vanguard">Armored Vanguard</option>
+          <option value="Overwatch_Sniper">Overwatch Sniper (+4.4m)</option>
+          <option value="Aerial_Arch_Mage">Aerial Arch-Mage (+14m)</option>
+          <option value="Stationary_Mage">Stationary Mage (-3.6m)</option>
+          <option value="Blitz_Samurai">Blitz Samurai (26.7 m/s)</option>
+          <option value="Kariya_Pierrot_Boss">Kariya Pierrot Boss (7-Step)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Terrain Acoustic Cap</span></div>
+        <select id="synth-terrain">
+          <option value="open_courtyard">Open Courtyard (135 dB)</option>
+          <option value="corridor_corner">90° Corridor (118 dB)</option>
+          <option value="basement_y_neg3_6">Sunken Basement (-3.6m / 108 dB)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Available MP Budget</span><strong id="lbl-synth-mp">14.5 MP</strong></div>
+        <input type="range" id="synth-mp" min="0" max="14.5" step="0.5" value="14.5" />
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span>Desired Chain Steps</span><strong id="lbl-synth-steps">5</strong></div>
+        <input type="range" id="synth-steps" min="1" max="7" step="1" value="5" />
+      </div>
+      <button type="button" class="btn primary full" id="btn-run-synth">Synthesize Legal Sequence &amp; Play in 3D</button>
+
+      <div class="sec-title"><span>2. Live Physics &amp; Agent-Stacking Validator</span></div>
+      <div class="validator-card" id="validator-card">
+        <div><strong>Status:</strong> <span style="color:var(--green)">DISCIPLINED &amp; LEGAL</span></div>
+        <div>Click Synthesize above to generate a terrain-compliant sequence.</div>
+      </div>
+      <div class="log-box" id="synth-steps-box" style="max-height:220px;"></div>
+    </div>
+
+    <!-- TAB 4: REPOSITORY & UE5 EXPORT -->
+    <div class="tab-content" id="tab-repo">
+      <div class="sec-title"><span>1. Export Repository &amp; Telemetry</span></div>
+      <div class="btn-grid">
+        <button type="button" class="btn export full" id="btn-export-json">Export Validated Sequence + Repository JSON</button>
+      </div>
+      <div class="sec-title"><span>2. UE5 Scale &amp; Material Specs (1.0m = 100 cm)</span></div>
+      <table class="data-table">
+        <thead><tr><th>Parameter</th><th>SI Value</th><th>UE5 Value</th></tr></thead>
+        <tbody>
+          <tr><td>Voxel Cell Size</td><td>1.5 m³</td><td>150.0 cm³</td></tr>
+          <tr><td>Basement Node</td><td>y = -3.6 m</td><td>Z = -360.0 cm</td></tr>
+          <tr><td>Sniper Balcony</td><td>y = +4.4 m</td><td>Z = +440.0 cm</td></tr>
+          <tr><td>Aerial Ceiling</td><td>y = +40.0 m</td><td>Z = +4000.0 cm</td></tr>
+          <tr><td>MC Capsule</td><td>1.80m × 0.36m</td><td>HalfH 90cm / R 36cm</td></tr>
+        </tbody>
+      </table>
+      <div class="sec-title"><span>3. Canonical 6-Spin Polarity Matrix</span></div>
+      <table class="data-table" id="spin-table">
+        <thead><tr><th>Polarity</th><th>v_θ</th><th>ΔP (Pa)</th><th>Effect</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </aside>
+</div>
+
+<div id="modal">
+  <div id="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:var(--cyan);font-size:13px;">Pragmatist 3D — Validated Repository &amp; Sequence JSON</strong>
+      <button type="button" class="pill-btn" id="btn-close-modal">Close</button>
+    </div>
+    <textarea id="modal-text" readonly></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn" id="btn-copy-json">Copy to Clipboard</button>
+      <button type="button" class="btn export" id="btn-download-json">Download .json</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // =========================================================================
+  // 1. CANONICAL REPOSITORY DATA (Synced with config/*.json & entities/*.json)
+  // =========================================================================
+  const TERRAIN_RULES = {
+    open_courtyard: { label: 'Open Courtyard', max_safe_db: 135, ceiling_m: 45.0, floor_y: 0.0 },
+    corridor_corner: { label: '90° Corridor', max_safe_db: 118, ceiling_m: 4.2, floor_y: 0.0 },
+    basement_y_neg3_6: { label: 'Sunken Basement (-3.6m)', max_safe_db: 108, ceiling_m: 3.6, floor_y: -3.6 }
+  };
+
+  const SPIN_MATRIX = {
+    '0-Spin': { vTheta: 0.0, dp: 0, freq: 6, hex: '#94A3B8', effect: 'Gravity drop (-1.8 m/s sink)' },
+    'CC': { vTheta: 14.5, dp: -126, freq: 14, hex: '#F59E0B', effect: 'Inward suction (1.4m core)' },
+    'CCW': { vTheta: 14.5, dp: 126, freq: 14, hex: '#34D399', effect: 'Radial outward push (4.5-6.5m)' },
+    'CC+CC': { vTheta: 26.0, dp: -407, freq: 18, hex: '#FB923C', effect: 'Ranque-Hilsch Split (+150C/-40C)' },
+    'CCW+CC': { vTheta: 31.0, dp: -580, freq: 20, hex: '#38BDF8', effect: 'Stabilized Shear (Blue Flame)' },
+    'CCW+CCW': { vTheta: 24.0, dp: 347, freq: 16, hex: '#4ADE80', effect: 'Double Outward Expansion' },
+    'CC+CCW': { vTheta: 22.0, dp: 240, freq: 12, hex: '#C084FC', effect: '12 Hz Karman Flutter' }
+  };
+
+  const ACTION_POOL = {
+    W1_STAFF: { id: 'W1', name: 'Metal-Banded Charged Staff', mp: 0.0, forceN: 2150, tempK: 293, db: 86, spin: '0-Spin', agent: false },
+    W2_MACE: { id: 'W2', name: 'Smooth Blunt Iron Mace', mp: 0.0, forceN: 2150, tempK: 293, db: 88, spin: '0-Spin', agent: false },
+    W3_KNIFE: { id: 'W3', name: 'Throwing Knives (x5)', mp: 0.0, forceN: 380, tempK: 293, db: 65, spin: '0-Spin', agent: false },
+    W5_SLING: { id: 'W5', name: 'Alchemical Sling (KNO3)', mp: 0.0, forceN: 640, tempK: 268, db: 90, spin: 'CC', agent: true },
+    C1_WIND: { id: 'C1', name: 'Step-2 Wind-Spin Seed', mp: 1.25, forceN: 680, tempK: 293, db: 74, spin: 'CCW+CC', agent: false },
+    C2_SPARK: { id: 'C2', name: 'Quartz-Iron Friction Spark', mp: 0.0, forceN: 140, tempK: 1173, db: 72, spin: '0-Spin', agent: false },
+    C3_POISON: { id: 'C3', name: 'Poison / Blight-Ash Vial', mp: 0.0, forceN: 110, tempK: 295, db: 72, spin: '0-Spin', agent: true },
+    C4_OIL_MIST: { id: 'C4', name: 'Aerosol Oil-Mist Globe', mp: 0.0, forceN: 120, tempK: 293, db: 70, spin: '0-Spin', agent: true },
+    C5_ION_MIST: { id: 'C5', name: 'Ionized Water-Mist (2.0M)', mp: 1.0, forceN: 150, tempK: 288, db: 72, spin: 'CCW', agent: true },
+    C6_SHAVINGS: { id: 'C6', name: 'Metal Shavings (Cu/Fe)', mp: 0.0, forceN: 90, tempK: 293, db: 60, spin: 'CCW', agent: true },
+    C9_HORN: { id: 'C9', name: '120 dB Rijke Pulse-Jet Horn', mp: 1.0, forceN: 850, tempK: 620, db: 120, spin: '0-Spin', agent: false },
+    AC1_BLUE_FLAME: { id: 'AC1', name: 'CCW+CW Blue Flame Shear', mp: 2.0, forceN: 1100, tempK: 1920, db: 95, spin: 'CCW+CC', agent: false },
+    AC5_HELM_POP: { id: 'AC5', name: '88 dB Closed-Helm Pop', mp: 1.5, forceN: 1250, tempK: 1350, db: 88, spin: '0-Spin', agent: false },
+    AC8_PLASMA: { id: 'AC8', name: 'Baked Plasma Sky-Discharge', mp: 2.5, forceN: 3800, tempK: 11500, db: 135, spin: 'CCW+CC', agent: false },
+    AC9_RUPERT: { id: 'AC9', name: 'Buoyancy Plume + Rupert Trap', mp: 1.0, forceN: 3100, tempK: 345, db: 92, spin: '0-Spin', agent: false }
+  };
+
+  const CHAIN_CURVE = [
+    { step: 1, dmg: 1.12, impulse: 1.15, tier: 'Primer Setup' },
+    { step: 2, dmg: 1.24, impulse: 1.15, tier: 'Primer Setup' },
+    { step: 3, dmg: 1.36, impulse: 1.15, tier: 'Primer Setup' },
+    { step: 4, dmg: 1.60, impulse: 1.50, tier: 'Threshold Break' },
+    { step: 5, dmg: 1.92, impulse: 1.80, tier: 'Resonance Spike' },
+    { step: 6, dmg: 2.25, impulse: 2.10, tier: 'Over-Pressure Peak' },
+    { step: 7, dmg: 2.55, impulse: 2.50, tier: 'Apex Synthesis' }
+  ];
+
+  const STAGES = [
+    { name: 'STEAM / AEROSOL OIL-MIST', tempK: 380, phi: 0.45, dp: -40, freq: 6, polarity: '0-Spin', energyGeV: 0.0 },
+    { name: 'FUEL-RICH COMBUSTION CORE', tempK: 1220, phi: 1.55, dp: -260, freq: 14, polarity: 'CC', energyGeV: 0.02 },
+    { name: 'STOICHIOMETRIC COBALT BLUE', tempK: 1920, phi: 1.00, dp: -580, freq: 20, polarity: 'CCW+CC', energyGeV: 0.08 },
+    { name: 'RIJKE 120 dB & THUNDER-ARC', tempK: 8500, phi: 1.00, dp: -720, freq: 220, polarity: 'CC+CCW', energyGeV: 0.24 },
+    { name: '4-PHASE QGP SINGULARITY', tempK: 11500, phi: 1.00, dp: -900, freq: 260, polarity: 'CCW+CC', energyGeV: 0.50 }
+  ];
+
+  // =========================================================================
+  // 2. SIMULATION STATE
+  // =========================================================================
+  const sim = {
+    arena: 'open_courtyard',
+    autoCycle: true,
+    stageIdx: 2,
+    stageTimer: 0,
+    tempK: 1920, targetTempK: 1920,
+    phi: 1.0, targetPhi: 1.0,
+    dp: -580, targetDp: -580,
+    freqHz: 20, targetFreqHz: 20,
+    polarity: 'CCW+CC',
+    energyGeV: 0.08, targetEnergyGeV: 0.08,
+    mp: 14.5,
+    chainStep: 0,
+    comboTimer: 0,
+    acousticDb: 52,
+    opacity: 0.0,
+    poisonMol: 0.0,
+    rupertTrap: false,
+    brittleChilled: false,
+    recordedSteps: [],
+    showScale: true
+  };
+
+  function getBlackbodyColor(T, phi) {
+    if (T < 650) return { r: 148, g: 163, b: 184, hex: '#94A3B8', label: 'STEAM / AEROSOL' };
+    if (T < 1550) return { r: 249, g: 115, b: 22, hex: '#F97316', label: 'FUEL-RICH ORANGE FLAME' };
+    if (T < 4500) {
+      const stoich = Math.max(0, 1 - Math.abs(phi - 1.0) * 1.8);
+      const r = Math.round(249 * (1 - stoich) + 56 * stoich);
+      const g = Math.round(115 * (1 - stoich) + 189 * stoich);
+      const b = Math.round(22 * (1 - stoich) + 248 * stoich);
+      return { r, g, b, hex: stoich > 0.5 ? '#38BDF8' : '#F97316', label: stoich > 0.5 ? 'STOICHIOMETRIC COBALT BLUE' : 'RICH THERMAL SHEAR' };
+    }
+    const qgpMix = Math.min(1, (T - 4500) / 7000);
+    return {
+      r: Math.round(192 + 56 * qgpMix),
+      g: Math.round(132 + 118 * qgpMix),
+      b: 252,
+      hex: '#C084FC',
+      label: T > 9500 ? 'QGP VIOLET-WHITE SINGULARITY' : 'IONIZED PLASMA CORE'
+    };
+  }
+
+  // =========================================================================
+  // 3. THREE.JS UNREAL-AESTHETIC 3D VOLUMETRIC SCENE (No Minecraft/2D Sprites)
+  // =========================================================================
+  const wrap = document.getElementById('viewport-wrap');
+  const canvas = document.getElementById('three-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040710);
+  scene.fog = new THREE.FogExp2(0x050914, 0.024);
+
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 180);
+  let camYaw = 0.65, camPitch = 0.34, camDist = 14.5;
+  const camTarget = new THREE.Vector3(0, 1.4, 0);
+
+  function updateCameraPosition() {
+    camera.position.x = camTarget.x + camDist * Math.cos(camPitch) * Math.sin(camYaw);
+    camera.position.y = camTarget.y + camDist * Math.sin(camPitch);
+    camera.position.z = camTarget.z + camDist * Math.cos(camPitch) * Math.cos(camYaw);
+    camera.lookAt(camTarget);
+  }
+  updateCameraPosition();
+
+  // Pointer Orbit & Wheel Zoom
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    camYaw -= (e.clientX - lastX) * 0.007;
+    camPitch = Math.max(-0.35, Math.min(1.25, camPitch + (e.clientY - lastY) * 0.007));
+    lastX = e.clientX; lastY = e.clientY;
+    updateCameraPosition();
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camDist = Math.max(5.0, Math.min(42.0, camDist + e.deltaY * 0.012));
+    updateCameraPosition();
+  }, { passive: false });
+
+  // Lighting (Unreal Path-Traced Mood)
+  const ambientLight = new THREE.AmbientLight(0x1e293b, 0.85);
+  scene.add(ambientLight);
+  const moonLight = new THREE.DirectionalLight(0x94a3b8, 0.9);
+  moonLight.position.set(12, 24, 10);
+  scene.add(moonLight);
+  const coreLight = new THREE.PointLight(0x38bdf8, 4.5, 28, 1.5);
+  coreLight.position.set(0, 1.5, 0);
+  scene.add(coreLight);
+
+  // PBR Wet Stone Architecture
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.15 });
+  const pillarMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
+
+  const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(28, 64), stoneMat);
+  floorMesh.rotation.x = -Math.PI / 2;
+  scene.add(floorMesh);
+
+  // Gothic Stone Pillars + Balcony (+4.4m) + Basement Pit (-3.6m)
+  const arenaGroup = new THREE.Group();
+  scene.add(arenaGroup);
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 8.5, 16), pillarMat);
+    pillar.position.set(Math.cos(ang) * 11.5, 4.25, Math.sin(ang) * 11.5);
+    arenaGroup.add(pillar);
+  }
+  const balcony = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 3), pillarMat);
+  balcony.position.set(0, 4.4, -12);
+  arenaGroup.add(balcony);
+
+  const basementRing = new THREE.Mesh(
+    new THREE.RingGeometry(2.8, 3.3, 48),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
+  );
+  basementRing.rotation.x = -Math.PI / 2;
+  basementRing.position.y = -3.6;
+  arenaGroup.add(basementRing);
+
+  // Metric Scale & Measurement Overlays (1.5m Grid + Elevation Rings)
+  const scaleGroup = new THREE.Group();
+  const metricGrid = new THREE.GridHelper(30, 20, 0x38bdf8, 0x1e293b); // 30m / 20 = 1.5m cells
+  metricGrid.position.y = 0.02;
+  metricGrid.material.transparent = true;
+  metricGrid.material.opacity = 0.35;
+  scaleGroup.add(metricGrid);
+
+  [4.4, 14.0].forEach((elev, idx) => {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(5.8, 5.95, 64),
+      new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xfb7185 : 0xc084fc, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = elev;
+    scaleGroup.add(ring);
+  });
+  scene.add(scaleGroup);
+
+  // Smooth Volumetric Plasma Core + Outer Containment Shell + Magnetic Rings
+  const coreGeo = new THREE.SphereGeometry(1.15, 48, 48);
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+  const coreSphere = new THREE.Mesh(coreGeo, coreMat);
+  coreSphere.position.set(0, 1.5, 0);
+  scene.add(coreSphere);
+
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const haloSphere = new THREE.Mesh(new THREE.SphereGeometry(2.1, 48, 48), haloMat);
+  coreSphere.add(haloSphere);
+
+  const rings = [];
+  for (let i = 0; i < 3; i++) {
+    const rGeo = new THREE.TorusGeometry(2.1 + i * 0.55, 0.035, 16, 96);
+    const rMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending
+    });
+    const ring = new THREE.Mesh(rGeo, rMat);
+    ring.rotation.x = Math.PI * (0.35 + i * 0.22);
+    coreSphere.add(ring);
+    rings.push(ring);
+  }
+
+  // Smooth Volumetric Particle Advection Field (360 particles)
+  const pCount = 360;
+  const pPositions = new Float32Array(pCount * 3);
+  const pColors = new Float32Array(pCount * 3);
+  const pMeta = Array.from({ length: pCount }, (_, i) => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: 0.8 + Math.random() * 3.8,
+    y: 0.4 + Math.random() * 2.4,
+    speed: (0.7 + Math.random() * 1.8) * (i % 2 === 0 ? 1 : -1),
+    mode: 'orbit' // 'orbit' | 'rise' | 'sink'
+  }));
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+  const pMat = new THREE.PointsMaterial({
+    size: 0.16, vertexColors: true, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const particleSystem = new THREE.Points(pGeo, pMat);
+  scene.add(particleSystem);
+
+  function spawnTransientBurst(colorHex, mode) {
+    const c = new THREE.Color(colorHex);
+    for (let i = 0; i < pCount; i++) {
+      pMeta[i].mode = mode;
+      if (mode === 'rise') {
+        pMeta[i].y = 1.0 + Math.random() * 4.0;
+        pMeta[i].radius = 0.5 + Math.random() * 2.2;
+      } else if (mode === 'sink') {
+        pMeta[i].y = 0.5 + Math.random() * 1.5;
+        pMeta[i].radius = 0.6 + Math.random() * 2.8;
+      } else {
+        pMeta[i].y = 0.5 + Math.random() * 2.2;
+        pMeta[i].radius = 0.8 + Math.random() * 3.5;
+      }
+      pColors[i * 3] = c.r; pColors[i * 3 + 1] = c.g; pColors[i * 3 + 2] = c.b;
+    }
+    pGeo.attributes.color.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // 4. OSCILLOSCOPE & WEB AUDIO SYNTH
+  // =========================================================================
+  let audioCtx = null, osc1 = null, osc2 = null, gainNode = null, audioOn = false;
+  function toggleAudio() {
+    const btn = document.getElementById('btn-audio');
+    if (!audioOn) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      osc1 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      osc1.type = 'sine'; osc2.type = 'triangle';
+      osc1.frequency.value = 65; osc2.frequency.value = 130;
+      gainNode.gain.value = 0.04;
+      osc1.connect(gainNode); osc2.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc1.start(); osc2.start();
+      audioOn = true;
+      btn.textContent = 'Synth Audio: ON';
+      btn.classList.add('active');
+    } else {
+      if (osc1) { try { osc1.stop(); } catch (e) {} osc1 = null; }
+      if (osc2) { try { osc2.stop(); } catch (e) {} osc2 = null; }
+      audioOn = false;
+      btn.textContent = 'Synth Audio: OFF';
+      btn.classList.remove('active');
+    }
+  }
+
+  function drawScope(canvasId, freqHz, amp, color, t, phase) {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width = c.clientWidth || 184;
+    const h = c.height = c.clientHeight || 54;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+    const visFreq = Math.max(2, Math.min(18, freqHz * 0.14));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const u = x / w;
+      const y = h / 2 + Math.sin(u * visFreq * Math.PI * 2 - t * 7.5 + phase) * (h * 0.36 * amp);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // =========================================================================
+  // 5. UI, PERMUTATIONS, SYNTHESIZER & AI COUNTER-STATES
+  // =========================================================================
+  function logMsg(msg) {
+    const box = document.getElementById('log-box');
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    box.prepend(div);
+    while (box.children.length > 30) box.removeChild(box.lastChild);
+  }
+
+  function refreshAIStates() {
+    const sniperOccluded = sim.opacity > 0.45;
+    const aerialBroken = (sim.freqHz >= 180 && sim.freqHz <= 260 && sim.acousticDb >= 115) || (sim.opacity > 0.45);
+    const mageSunk = sim.poisonMol >= 0.85;
+    const vanguardBrittle = sim.brittleChilled;
+
+    const cards = [
+      {
+        name: 'Sniper (+4.4m)',
+        badge: sniperOccluded ? 'LOCK BROKEN' : 'LOCKING',
+        cls: sniperOccluded ? 'badge-ok' : 'badge-crit',
+        desc: sniperOccluded ? 'Opacity > 0.45; 2.2s lock drained.' : 'LoS clear; acquiring 1,900 N shot.'
+      },
+      {
+        name: 'Mage (-3.6m)',
+        badge: mageSunk ? 'CONTAMINATED' : 'CASTING',
+        cls: mageSunk ? 'badge-ok' : 'badge-crit',
+        desc: mageSunk ? 'Heavy poison sank to -3.6m.' : '110 HP Rune Barrier active.'
+      },
+      {
+        name: 'Arch-Mage (+14m)',
+        badge: aerialBroken ? 'FREEFALL' : 'HOVER',
+        cls: aerialBroken ? 'badge-ok' : 'badge-warn',
+        desc: sim.rupertTrap ? '3,100 N Rupert Trap triggered!' : '30.0s aerial ceiling active.'
+      },
+      {
+        name: 'Vanguard Boss',
+        badge: vanguardBrittle ? 'BRITTLE 2.5x' : (sim.tempK >= 850 ? 'HEATED' : 'ADVANCE'),
+        cls: vanguardBrittle ? 'badge-ok' : 'badge-warn',
+        desc: vanguardBrittle ? '1.40 GPa shock primed.' : `${Math.round(sim.tempK)} K plate state.`
+      }
+    ];
+    document.getElementById('ai-grid').innerHTML = cards.map(c => `
+      <div class="ai-box">
+        <div class="ai-head"><span>${c.name}</span><span class="badge ${c.cls}">${c.badge}</span></div>
+        <div>${c.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function applyStage(idx, userClicked) {
+    sim.stageIdx = idx;
+    sim.stageTimer = 0;
+    const s = STAGES[idx];
+    sim.targetTempK = s.tempK;
+    sim.targetPhi = s.phi;
+    sim.targetDp = s.dp;
+    sim.targetFreqHz = s.freq;
+    sim.targetEnergyGeV = s.energyGeV;
+    sim.polarity = s.polarity;
+    if (userClicked) {
+      sim.autoCycle = false;
+      document.getElementById('btn-autocycle').textContent = 'Auto-Cycle: OFF';
+    }
+    document.getElementById('sl-temp').value = s.tempK;
+    document.getElementById('sl-phi').value = s.phi;
+    document.getElementById('sl-dp').value = s.dp;
+    document.getElementById('sel-polarity').value = s.polarity;
+    document.querySelectorAll('[data-stage]').forEach((b, i) => b.classList.toggle('active', i === idx));
+    const col = getBlackbodyColor(s.tempK, s.phi);
+    spawnTransientBurst(col.hex, 'orbit');
+  }
+
+  function executeAction(key, forceStackViolation) {
+    const a = ACTION_POOL[key];
+    if (!a) return;
+    sim.autoCycle = false;
+    document.getElementById('btn-autocycle').textContent = 'Auto-Cycle: OFF';
+
+    sim.mp = Math.max(0, +(sim.mp - a.mp).toFixed(2));
+    sim.chainStep = Math.min(7, sim.chainStep + 1);
+    sim.comboTimer = 8.0;
+    sim.targetTempK = a.tempK;
+    sim.polarity = a.spin;
+    sim.acousticDb = forceStackViolation ? 175 : a.db;
+    const sp = SPIN_MATRIX[a.spin] || SPIN_MATRIX['0-Spin'];
+    sim.targetDp = sp.dp;
+    sim.targetFreqHz = a.id === 'C9' ? 220 : sp.freq;
+
+    if (key === 'C4_OIL_MIST') { sim.opacity = 0.72; spawnTransientBurst('#FBBF24', 'rise'); }
+    else if (key === 'C3_POISON') { sim.poisonMol = 0.85; spawnTransientBurst('#4ADE80', 'sink'); }
+    else if (key === 'W5_SLING') { sim.brittleChilled = true; spawnTransientBurst('#7DD3FC', 'orbit'); }
+    else if (key === 'AC9_RUPERT') { sim.rupertTrap = true; sim.opacity = 0.65; spawnTransientBurst('#4ADE80', 'rise'); }
+    else if (key === 'AC8_PLASMA') { sim.targetEnergyGeV = 0.50; spawnTransientBurst('#C084FC', 'orbit'); }
+    else { spawnTransientBurst(sp.hex, 'orbit'); }
+
+    sim.recordedSteps.push({ step: sim.chainStep, id: a.id, name: a.name, mp: a.mp, tempK: a.tempK, db: sim.acousticDb, spin: a.spin });
+    logMsg(`${a.id} (${a.name}) | ${a.mp} MP | ${a.tempK} K | ${sim.acousticDb} dB`);
+    refreshAIStates();
+  }
+
+  function runPreset(name) {
+    sim.mp = 14.5; sim.chainStep = 0; sim.opacity = 0; sim.poisonMol = 0; sim.rupertTrap = false; sim.brittleChilled = false;
+    if (name === 'VANGUARD') {
+      ['C1_WIND', 'AC1_BLUE_FLAME', 'W5_SLING', 'W1_STAFF'].forEach(k => executeAction(k, false));
+      logMsg('PERM 01 Complete: 1,920 K -> 268 K KNO3 -> 2.5x Brittle Shatter');
+    } else if (name === 'SNIPER_BASEMENT') {
+      ['C4_OIL_MIST', 'AC9_RUPERT', 'C3_POISON'].forEach(k => executeAction(k, false));
+      logMsg('PERM 02 Complete: Sniper Blind (+40m) + Basement Sink (-3.6m)');
+    } else if (name === 'AERIAL_TRAP') {
+      ['AC9_RUPERT', 'C9_HORN'].forEach(k => executeAction(k, false));
+      logMsg('PERM 03 Complete: 220 Hz Rijke Ground-Out -> 3,100 N Rupert Shatter');
+    } else if (name === 'PLASMA_APEX') {
+      ['W3_KNIFE', 'C6_SHAVINGS', 'C5_ION_MIST', 'C1_WIND', 'AC1_BLUE_FLAME', 'C2_SPARK', 'AC8_PLASMA'].forEach(k => executeAction(k, false));
+      logMsg('PERM 04 Complete: 7-Step Baked Plasma Apex KO (11,500 K)');
+    } else if (name === 'AGENT_STACK_ILLEGAL') {
+      executeAction('C4_OIL_MIST', true);
+      executeAction('C3_POISON', true);
+      executeAction('AC8_PLASMA', true);
+      sim.mp = 0.0;
+      logMsg('VIOLATION: Agent-Stacking Overload (175 dB Collapse Risk & MP Burnout)');
+    }
+  }
+
+  function synthesizePermutation() {
+    const arch = document.getElementById('synth-archetype').value;
+    const terrain = document.getElementById('synth-terrain').value;
+    const budget = parseFloat(document.getElementById('synth-mp').value);
+    const stepsN = parseInt(document.getElementById('synth-steps').value, 10);
+    const env = TERRAIN_RULES[terrain];
+
+    const blueprints = {
+      Blitz_Samurai: ['W3_KNIFE', 'C4_OIL_MIST', 'C1_WIND', 'AC5_HELM_POP', 'W1_STAFF'],
+      Overwatch_Sniper: ['C4_OIL_MIST', 'AC9_RUPERT', 'W5_SLING', 'C3_POISON', 'C1_WIND'],
+      Aerial_Arch_Mage: ['AC9_RUPERT', 'C9_HORN', 'C5_ION_MIST', 'C2_SPARK', 'W1_STAFF'],
+      Stationary_Mage: ['C3_POISON', 'C1_WIND', 'C4_OIL_MIST', 'AC5_HELM_POP', 'W2_MACE'],
+      Armored_Vanguard: ['C1_WIND', 'AC1_BLUE_FLAME', 'W5_SLING', 'W1_STAFF', 'W2_MACE'],
+      Kariya_Pierrot_Boss: ['W3_KNIFE', 'C6_SHAVINGS', 'C5_ION_MIST', 'C1_WIND', 'AC1_BLUE_FLAME', 'C2_SPARK', 'AC8_PLASMA']
+    };
+
+    const raw = (blueprints[arch] || blueprints.Armored_Vanguard).slice(0, stepsN);
+    let spent = 0, t = 0, lastAgent = -1, peakDb = 52, peakTemp = 293, peakForce = 0;
+    const seq = [];
+    raw.forEach((k, idx) => {
+      let actKey = k;
+      let a = ACTION_POOL[actKey];
+      if (a.db > env.max_safe_db) { actKey = 'AC5_HELM_POP'; a = ACTION_POOL[actKey]; }
+      if (spent + a.mp > budget) { actKey = (idx % 2 === 1) ? 'W2_MACE' : 'W1_STAFF'; a = ACTION_POOL[actKey]; }
+      if (a.agent && lastAgent >= 0 && (t - lastAgent) < 0.35) { t = +(lastAgent + 0.40).toFixed(2); }
+      if (a.agent) lastAgent = t;
+      seq.push({ step: idx + 1, t: +t.toFixed(2), key: actKey, ...a });
+      spent += a.mp; peakDb = Math.max(peakDb, a.db); peakTemp = Math.max(peakTemp, a.tempK); peakForce = Math.max(peakForce, a.forceN);
+      t += 0.95;
+    });
+
+    const curve = CHAIN_CURVE[Math.min(seq.length, 7) - 1];
+    document.getElementById('validator-card').innerHTML = `
+      <div><strong>Status:</strong> <span style="color:var(--green)">DISCIPLINED &amp; LEGAL</span></div>
+      <div><strong>Chain Tier:</strong> ${curve.tier} (${curve.dmg.toFixed(2)}x DMG)</div>
+      <div><strong>MP Spent / Rem:</strong> ${spent.toFixed(2)} / ${(budget - spent).toFixed(2)} MP</div>
+      <div><strong>Peak Telemetry:</strong> ${Math.round(peakForce * curve.impulse)} N | ${peakTemp} K | ${peakDb} dB (Cap ${env.max_safe_db} dB)</div>
+    `;
+    document.getElementById('synth-steps-box').innerHTML = seq.map(s =>
+      `<div class="log-line">[t=${s.t.toFixed(2)}s] Step ${s.step}: ${s.id} ${s.name} (${s.mp} MP, ${s.db} dB, ${s.spin})</div>`
+    ).join('');
+
+    sim.mp = budget; sim.chainStep = 0;
+    seq.forEach(s => executeAction(s.key, false));
+  }
+
+  // =========================================================================
+  // 6. EVENT BINDINGS & INIT
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('[data-arena]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-arena]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sim.arena = btn.dataset.arena;
+      const env = TERRAIN_RULES[sim.arena];
+      document.getElementById('arena-cap-lbl').textContent = `${env.max_safe_db} dB Max`;
+      logMsg(`Arena switched to ${env.label} (Acoustic Cap: ${env.max_safe_db} dB)`);
+    });
+  });
+
+  document.querySelectorAll('[data-stage]').forEach(btn => {
+    btn.addEventListener('click', () => applyStage(parseInt(btn.dataset.stage, 10), true));
+  });
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => runPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => executeAction(btn.dataset.action, false));
+  });
+
+  document.getElementById('btn-autocycle').addEventListener('click', () => {
+    sim.autoCycle = !sim.autoCycle;
+    document.getElementById('btn-autocycle').textContent = `Auto-Cycle: ${sim.autoCycle ? 'ON' : 'OFF'}`;
+  });
+  document.getElementById('btn-scale').addEventListener('click', (e) => {
+    sim.showScale = !sim.showScale;
+    scaleGroup.visible = sim.showScale;
+    e.target.textContent = `Metric Scale: ${sim.showScale ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', sim.showScale);
+  });
+  document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    sim.mp = 14.5; sim.chainStep = 0; sim.comboTimer = 0; sim.acousticDb = 52;
+    sim.opacity = 0; sim.poisonMol = 0; sim.rupertTrap = false; sim.brittleChilled = false;
+    sim.recordedSteps = [];
+    applyStage(2, false);
+    refreshAIStates();
+    logMsg('3D Stage & Physics Telemetry Reset.');
+  });
+
+  document.getElementById('sl-temp').addEventListener('input', (e) => {
+    sim.autoCycle = false; sim.targetTempK = parseFloat(e.target.value);
+    sim.targetEnergyGeV = sim.targetTempK > 8000 ? ((sim.targetTempK - 8000) / 3500) * 0.5 : 0.05;
+  });
+  document.getElementById('sl-phi').addEventListener('input', (e) => {
+    sim.autoCycle = false; sim.targetPhi = parseFloat(e.target.value);
+  });
+  document.getElementById('sl-dp').addEventListener('input', (e) => {
+    sim.autoCycle = false; sim.targetDp = parseFloat(e.target.value);
+  });
+  document.getElementById('sel-polarity').addEventListener('change', (e) => {
+    sim.autoCycle = false; sim.polarity = e.target.value;
+    const sp = SPIN_MATRIX[sim.polarity];
+    sim.targetDp = sp.dp; sim.targetFreqHz = sp.freq;
+  });
+
+  document.getElementById('synth-mp').addEventListener('input', (e) => {
+    document.getElementById('lbl-synth-mp').textContent = `${parseFloat(e.target.value).toFixed(1)} MP`;
+  });
+  document.getElementById('synth-steps').addEventListener('input', (e) => {
+    document.getElementById('lbl-synth-steps').textContent = e.target.value;
+  });
+  document.getElementById('btn-run-synth').addEventListener('click', synthesizePermutation);
+
+  // Modal Export
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const payload = {
+      project: 'THE_PRAGMATIST_3D_ENGINE',
+      ue5_cm_per_m: 100.0,
+      arena: sim.arena,
+      current_state: { tempK: Math.round(sim.tempK), phi: +sim.phi.toFixed(2), deltaP_Pa: Math.round(sim.dp), polarity: sim.polarity },
+      recorded_steps: sim.recordedSteps,
+      spin_polarities: SPIN_MATRIX
+    };
+    document.getElementById('modal-text').value = JSON.stringify(payload, null, 2);
+    document.getElementById('modal').style.display = 'flex';
+  });
+  document.getElementById('btn-close-modal').addEventListener('click', () => {
+    document.getElementById('modal').style.display = 'none';
+  });
+  document.getElementById('btn-copy-json').addEventListener('click', () => {
+    const el = document.getElementById('modal-text');
+    el.select();
+    document.execCommand('copy');
+  });
+  document.getElementById('btn-download-json').addEventListener('click', () => {
+    const blob = new Blob([document.getElementById('modal-text').value], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pragmatist_3d_export_${Date.now()}.json`;
+    a.click();
+  });
+
+  // Populate Repo Spin Table
+  document.querySelector('#spin-table tbody').innerHTML = Object.entries(SPIN_MATRIX).map(([k, v]) =>
+    `<tr><td style="color:${v.hex};font-weight:700">${k}</td><td>${v.vTheta} m/s</td><td>${v.dp}</td><td>${v.effect}</td></tr>`
+  ).join('');
+  refreshAIStates();
+  spawnTransientBurst('#38BDF8', 'orbit');
+  logMsg('Pragmatist 3D Volumetric Studio initialized (UE5 Scale: 1.0m = 100cm).');
+
+  // =========================================================================
+  // 7. MAIN 60FPS ANIMATION LOOP
+  // =========================================================================
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let lastTs = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const t = now / 1000;
+
+    if (sim.autoCycle) {
+      sim.stageTimer += dt;
+      if (sim.stageTimer >= 5.0) applyStage((sim.stageIdx + 1) % STAGES.length, false);
+    }
+    if (sim.comboTimer > 0) {
+      sim.comboTimer = Math.max(0, sim.comboTimer - dt);
+      if (sim.comboTimer === 0) sim.chainStep = 0;
+    }
+
+    const lerp = Math.min(1, dt * 4.0);
+    sim.tempK += (sim.targetTempK - sim.tempK) * lerp;
+    sim.phi += (sim.targetPhi - sim.phi) * lerp;
+    sim.dp += (sim.targetDp - sim.dp) * lerp;
+    sim.freqHz += (sim.targetFreqHz - sim.freqHz) * lerp;
+    sim.energyGeV += (sim.targetEnergyGeV - sim.energyGeV) * lerp;
+
+    const col = getBlackbodyColor(sim.tempK, sim.phi);
+    const energyNorm = Math.min(1, Math.max(0.15, (sim.tempK - 293) / 11000));
+    const ampNorm = Math.min(1, Math.max(0.18, Math.abs(sim.dp) / 580));
+    const spinDir = sim.dp < 0 ? -1 : 1;
+
+    // Update 3D Volumetric Core & Magnetic Rings
+    const threeCol = new THREE.Color(col.hex);
+    coreMat.color.copy(threeCol);
+    haloMat.color.copy(threeCol);
+    coreLight.color.copy(threeCol);
+    coreLight.intensity = 2.5 + energyNorm * 6.0;
+
+    const pulse = 1.0 + Math.sin(t * 5.0) * 0.06 * energyNorm;
+    coreSphere.scale.setScalar(pulse * (0.8 + energyNorm * 0.6));
+    rings.forEach((r, i) => {
+      r.material.color.copy(threeCol);
+      r.rotation.z += dt * (1.2 + i * 0.7 + energyNorm * 2.5) * (i % 2 === 0 ? spinDir : -spinDir);
+      r.rotation.y += dt * 0.6 * spinDir;
+    });
+
+    // Advect 3D Particles
+    for (let i = 0; i < pCount; i++) {
+      const m = pMeta[i];
+      m.angle += dt * m.speed * (0.8 + energyNorm * 2.0) * spinDir;
+      if (m.mode === 'rise') {
+        m.y += dt * 4.5;
+        if (m.y > 14.0) m.y = 0.8;
+      } else if (m.mode === 'sink') {
+        m.y -= dt * 1.8;
+        if (m.y < -3.6) m.y = 1.2;
+      }
+      pPositions[i * 3] = Math.cos(m.angle) * m.radius;
+      pPositions[i * 3 + 1] = m.y + Math.sin(t * 2 + i) * 0.08;
+      pPositions[i * 3 + 2] = Math.sin(m.angle) * m.radius;
+    }
+    pGeo.attributes.position.needsUpdate = true;
+
+    // Update Audio Synth
+    if (audioOn && osc1 && osc2) {
+      const bf = 52 + (sim.tempK / 11500) * 140;
+      osc1.frequency.setTargetAtTime(bf, audioCtx.currentTime, 0.08);
+      osc2.frequency.setTargetAtTime(bf * 2 + sim.freqHz * 0.25, audioCtx.currentTime, 0.08);
+    }
+
+    // Update HUD & Oscilloscopes
+    document.getElementById('hud-mp').textContent = `${sim.mp.toFixed(2)} / 14.5 MP`;
+    const mult = sim.chainStep > 0 ? CHAIN_CURVE[sim.chainStep - 1].dmg.toFixed(2) : '1.00';
+    document.getElementById('hud-chain').textContent = `Step ${sim.chainStep} (${mult}x)`;
+    document.getElementById('hud-chain-sub').textContent = `Window: ${sim.comboTimer.toFixed(2)}s`;
+    document.getElementById('hud-temp').textContent = `${Math.round(sim.tempK).toLocaleString()} K`;
+    document.getElementById('hud-temp').style.color = col.hex;
+    document.getElementById('hud-db').textContent = `Acoustic: ${sim.acousticDb} dB`;
+    document.getElementById('hud-spin').textContent = sim.polarity;
+    document.getElementById('hud-dp').textContent = `ΔP: ${Math.round(sim.dp)} Pa | Φ ${sim.phi.toFixed(2)}`;
+
+    document.getElementById('lbl-temp').textContent = `${Math.round(sim.tempK).toLocaleString()} K`;
+    document.getElementById('lbl-phi').textContent = sim.phi.toFixed(2);
+    document.getElementById('lbl-dp').textContent = `${Math.round(sim.dp)} Pa`;
+    document.getElementById('lbl-spin-fx').textContent = sim.polarity;
+    document.getElementById('freq-left').textContent = `${Math.round(sim.freqHz)} Hz`;
+    document.getElementById('freq-right').textContent = `${Math.round(sim.freqHz * 1.5)} Hz`;
+    document.getElementById('center-readout').textContent =
+      `${col.label} | ${Math.round(sim.tempK)} K | Φ ${sim.phi.toFixed(2)} | ΔP ${Math.round(sim.dp)} Pa | ${sim.energyGeV.toFixed(2)} GeV/fm³`;
+
+    drawScope('scope-left', sim.freqHz, ampNorm, '#f97316', t, 0);
+    drawScope('scope-right', sim.freqHz * 1.5, ampNorm, col.hex, t, 1.8);
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

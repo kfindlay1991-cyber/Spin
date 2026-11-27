@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.1.0",
+  "notes": "Additive variables extracted from World building .pdf. Complements config/progression_gates.json and config/world_constants.json without altering core simulation caps.",
+  "precursor_methods": [
+    {
+      "id": "chemical_catalyst",
+      "name": "Chemical Catalyst (Chemist's Method)",
+      "source": "physical_reagents",
+      "sternum_strain": "low",
+      "iq_requirement": 90,
+      "spin_profile": "low_rate_high_precision",
+      "texture": "oily_smoky_persistent"
+    },
+    {
+      "id": "vibrational_resonance",
+      "name": "Vibrational Resonance (Bardic Method)",
+      "source": "sound_frequency",
+      "sternum_strain": "medium",
+      "iq_requirement": 110,
+      "spin_profile": "medium_rate_oscillating_angle",
+      "texture": "vibrating_humming_guided"
+    },
+    {
+      "id": "battery_discharge",
+      "name": "Battery Discharge (Item Method)",
+      "source": "precharged_conductor",
+      "sternum_strain": "minimal_at_use",
+      "iq_requirement_charge": 120,
+      "iq_requirement_use": 90,
+      "spin_profile": "burst_pressure_zero_buildup",
+      "texture": "electric_stable_blue"
+    },
+    {
+      "id": "raw_manifestation",
+      "name": "Raw Manifestation (Pure Mana Method)",
+      "source": "internal_sternum_pressure",
+      "sternum_strain": "maximum",
+      "iq_requirement": 140,
+      "spin_profile": "max_rate_max_pressure",
+      "rebound_risk": "inverse_freeze_heat_sink",
+      "texture": "blinding_clean_intense"
+    }
+  ],
+  "suppression_and_debt_variables": {
+    "heart_mana_suppression_cap_pct": 90,
+    "cardiac_arrest_threshold_pct": 91,
+    "operating_margin_pct": 10,
+    "brain_fog_penalty_pct": 10,
+    "soma_debt": {
+      "conjuration_mana_cost_mult": 1.2,
+      "causes_precision_tremors": true,
+      "recovery_window_months": [
+        4,
+        8
+      ]
+    },
+    "grey_room_overclock": {
+      "chronos_tax_months_per_5s": 1.0,
+      "singularity_loop_iq": 1000,
+      "singularity_max_duration_s": 180,
+      "psyche_debt_effect": "permanent_memory_deletion_and_ghost_loops"
+    },
+    "iq_processing_tiers": [
+      {
+        "range": [
+          90,
+          108
+        ],
+        "label": "Suppressed Scavenger",
+        "style": "dirty_guerilla_alchemy"
+      },
+      {
+        "range": [
+          120,
+          120
+        ],
+        "label": "Base Cook",
+        "style": "reactive_transmutation"
+      },
+      {
+        "range": [
+          140,
+          140
+        ],
+        "label": "Potential Architect",
+        "style": "predictive_optimization"
+      },
+      {
+        "range": [
+          250,
+          250
+        ],
+        "label": "Loop Hack Sprint",
+        "style": "counter_coding_redirection"
+      },
+      {
+        "range": [
+          1000,
+          1000
+        ],
+        "label": "Singularity Loop",
+        "style": "core_corruption_logic_loop"
+      }
+    ]
+  },
+  "vocal_and_sync_tools": {
+    "the_cheer": {
+      "type": "passive_harmonic_sync",
+      "iq_requirement": 120,
+      "effect": "Syncs ally heartbeat to weapon; enables Axe-Siphon vibrational heal (2-3% or 25+ HP per hit)."
+    },
+    "the_boo": {
+      "type": "active_discordant_noise",
+      "iq_requirement": 110,
+      "effect": "Injects acoustic static to lag enemy spatial teleports and disrupt clean spell math."
+    },
+    "the_whistle": {
+      "type": "low_freq_sonar_ping",
+      "iq_requirement": 100,
+      "effect": "Maps room density, walls, smoke, and stealthed targets for Spatial Mage extraction."
+    },
+    "sonic_spike": {
+      "type": "focused_acoustic_point",
+      "effect": "Deflects projectiles or shatters clean geometric magic shields."
+    },
+    "lead_acoustic_dampening": {
+      "material": "lead",
+      "effect": "Blocks Remote Deconstruction signals; Lead-Dust dampens local mana conductivity."
+    }
+  },
+  "conjuration_system": {
+    "tiers": [
+      {
+        "id": "flicker",
+        "duration": "seconds_to_minutes",
+        "use": "temporary_ammo_projectiles"
+      },
+      {
+        "id": "echo",
+        "duration": "until_triggered",
+        "use": "one_time_grenade_or_single_shot"
+      },
+      {
+        "id": "anchor",
+        "duration": "indefinite",
+        "use": "permanent_artifact_requires_max_mana_sacrifice"
+      }
+    ],
+    "hard_rules": {
+      "true_mass_weight_penalty": true,
+      "static_ghost_momentum": true,
+      "hollow_blueprint_limit": true,
+      "high_mana_soma_interference": true
+    },
+    "mc_skill_grades": {
+      "alchemy": "S-",
+      "chemistry": "A+",
+      "trig_stats": "A",
+      "bardic_harmony": "B-",
+      "spacetime": "D+/C-",
+      "calculus": "F"
+    },
+    "bardic_vacuum_tunnel_reliable_range_miles": 3.0
+  },
+  "faction_counters": [
+    {
+      "id": "battle_mages",
+      "style": "clean_linear_geometry_sniping",
+      "counter": "the_boo_acoustic_noise"
+    },
+    {
+      "id": "curators",
+      "style": "zones_of_order_entropy_suppression",
+      "impact_on_mc": "hard_counter_can_prevent_chemical_ignition",
+      "counter": "item_battery_pop_burst"
+    },
+    {
+      "id": "hollowed",
+      "style": "inverse_spin_vacuum_siphon",
+      "radius_m": 6.1,
+      "counter": "physical_chemical_acid"
+    },
+    {
+      "id": "summoners",
+      "style": "broken_rift_math",
+      "counter": "poison_and_the_boo_interrupt"
+    }
+  ]
+}

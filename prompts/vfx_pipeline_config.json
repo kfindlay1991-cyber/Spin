@@ -1,0 +1,125 @@
+{
+  "pipeline_config": {
+    "style_anchor": "Cinematic 3D live-action VFX render, Unreal Engine 5 and Houdini path-traced simulation, gritty dark medieval fantasy aesthetic, atmospheric volumetric fog, dynamic colored rim-lighting on wet stone and weathered wool cloak, anamorphic lens flare, photorealistic fluid dynamics, 8k resolution",
+    "negative_prompt": "2d illustration, parchment paper, yellowed background, ink outlines, black lineart, comic book panels, text, labels, arrows, diagrams, cel-shaded, anime, sketch, crosshatching, flat lighting, matte painting, watercolor, drawing, storyboard, borders, frames, watermark, low poly, plastic skin, overly saturated neon",
+    "sampler": "DPM++ 2M SDE Karras",
+    "steps": 32,
+    "cfg_scale": 6.0,
+    "denoising_strength": 0.85,
+    "controlnet_defaults": {
+      "openpose": { "preprocessor": "dw_openpose_full", "weight": 0.90, "start": 0.0, "end": 0.85 },
+      "depth": { "preprocessor": "depth_anything_v2", "weight": 0.60, "start": 0.0, "end": 0.65 },
+      "ip_adapter_style": { "weight": 0.68, "mode": "style_only" }
+    }
+  },
+  "scenes": [
+    {
+      "id": "S1_01_Fingertip_Wind_Spin",
+      "category": "hand_precision",
+      "controlnet_override": { "openpose_weight": 1.0, "depth_weight": 0.55 },
+      "prompt": "Medium action shot of a young dark-haired medieval alchemist in a tattered wool cloak and chainmail lunging in a misty stone courtyard, a high-velocity translucent white spiral wind ribbon coiling tightly around his extended fingertips, swirling dust motes, realistic air refraction, cool overcast skylight"
+    },
+    {
+      "id": "S1_02_Multi_Element_Containment",
+      "category": "hand_precision",
+      "controlnet_override": { "openpose_weight": 0.95, "depth_weight": 0.60 },
+      "prompt": "Dynamic three-quarter shot of a young medieval alchemist holding a glowing containment vortex around his right hand, outer shell of fast-spinning translucent white wind trapping incandescent orange fire ribbons and floating dark earth pebbles inside, warm orange glow illuminating his face and leather gear"
+    },
+    {
+      "id": "S2_01_Tier1_Draft_Steer",
+      "category": "hand_precision",
+      "controlnet_override": { "openpose_weight": 0.95, "depth_weight": 0.65 },
+      "prompt": "Three-quarter wide shot down a narrow wet cobblestone medieval alley, a young alchemist in a dark cloak extending one hand to guide a slender, sinuous ribbon of glowing emerald-green toxic mist smoothly around a weathered brick wall corner, subtle green bounce light on damp stones"
+    },
+    {
+      "id": "S2_02_Tier1_Gale_Sling_Wide",
+      "category": "dynamic_motion",
+      "controlnet_override": { "openpose_weight": 0.90, "depth_weight": 0.60 },
+      "prompt": "Side-profile high-speed action render of a young alchemist throwing a pressurized glass orb down a stone colonnade, a sweeping luminous white wind vortex wrapping around his torso and arm, crisp aerodynamic shockwave cone and motion-blurred air wake trailing the glass sphere"
+    },
+    {
+      "id": "S2_02b_Tier1_Gale_Sling_Closeup",
+      "category": "macro_vfx",
+      "controlnet_override": { "openpose_weight": 0.0, "depth_weight": 0.50 },
+      "prompt": "High-speed macro tracking 3D VFX render of a hand-blown glass sphere filled with swirling amber liquid hurtling through the air at supersonic speed, wrapped in a crisp translucent white aerodynamic shockwave cone and spiraling vapor trails, background stone pillars streaked with heavy motion blur, realistic glass caustics and refraction"
+    },
+    {
+      "id": "S2_03_Tier2_Toxin_Funnel_Wide",
+      "category": "dual_character",
+      "controlnet_override": { "openpose_weight": 0.90, "depth_weight": 0.65 },
+      "prompt": "Dramatic low-angle shot in a ruined stone alley, a young alchemist projecting a spiraling conical funnel of glowing green gas from both palms directly into the visor slits of an armored medieval knight, green mist leaking from the knight's helmet gorget, intense green rim-lighting on brushed steel plate armor"
+    },
+    {
+      "id": "S2_03b_Tier2_Toxin_Funnel_Closeup",
+      "category": "macro_vfx",
+      "controlnet_override": { "openpose_weight": 0.50, "depth_weight": 0.70 },
+      "prompt": "Dramatic close-up 3D VFX render of a medieval knight's scratched steel helmet, a hyper-compressed spiral funnel of luminous emerald-green toxic gas forcing its way directly into the narrow horizontal visor slits, wisps of green vapor leaking from the neck gorget, intense green point-light illuminating wet brushed steel and battle dents"
+    },
+    {
+      "id": "S2_04_Tier2_Aerosol_Flash_Ignite",
+      "category": "volumetric_blast",
+      "controlnet_override": { "openpose_weight": 0.85, "depth_weight": 0.55 },
+      "prompt": "Wide-angle action render of a young alchemist casting a two-stage blast in a dark stone alley, swirling white wind and grey aerosol dust streaming from his hands and erupting mid-air into a blinding orange fireball against a wooden doorway, dramatic HDR fire lighting, flying embers"
+    },
+    {
+      "id": "S3_01_Tier3_Shrapnel_Gale_Tube",
+      "category": "heavy_equipment",
+      "controlnet_override": { "openpose_weight": 0.85, "depth_weight": 0.75 },
+      "prompt": "Over-the-shoulder dynamic action shot of a young alchemist bracing a heavy iron launcher tube, corkscrewing rings of pressurized white wind blasting from the muzzle carrying glowing orange sparks and spinning metal shrapnel, shattering brick wall fragments on impact, heavy motion blur"
+    },
+    {
+      "id": "S3_02_Tier3_Vacuum_Implosion_Wide",
+      "category": "volumetric_dome",
+      "controlnet_override": { "openpose_weight": 0.85, "depth_weight": 0.50 },
+      "prompt": "Medium-wide cinematic render of a young alchemist creating a translucent, refractive spherical vacuum dome around a staggering medieval knight, inward-spiraling silver-white wind currents pulling smoke and air inward toward the knight's armor, strong atmospheric distortion"
+    },
+    {
+      "id": "S3_02b_Tier3_Vacuum_Implosion_Closeup",
+      "category": "macro_vfx",
+      "controlnet_override": { "openpose_weight": 0.75, "depth_weight": 0.55 },
+      "prompt": "Medium close-up 3D VFX shot of a medieval knight clutching at his throat inside a translucent, light-bending spherical vacuum dome, inward-spiraling silver-white wind currents pulling ambient dust and smoke ribbons directly into his chest plate, heavy optical refraction warping the stone wall behind him, cold desaturated moonlight"
+    },
+    {
+      "id": "S3_03_Tier4_Thermobaric_Vortex",
+      "category": "volumetric_blast",
+      "controlnet_override": { "openpose_weight": 0.80, "depth_weight": 0.50 },
+      "prompt": "Tilted Dutch-angle wide render of a massive thermobaric explosion in a medieval courtyard, a swirling vortex of wind and hypergolic fuel detonating into an incandescent orange-white shockwave, launching an armored knight backward amidst flying shattered stone blocks and billowing smoke"
+    },
+    {
+      "id": "S3_04_Tier4_Dust_Fire_Lance_Wide",
+      "category": "heavy_equipment",
+      "controlnet_override": { "openpose_weight": 0.85, "depth_weight": 0.75 },
+      "prompt": "Ultra-wide Dutch-angle 3D live-action render of a young alchemist firing a hyper-compressed, blinding white-yellow lance of dust-fire straight down a dark medieval stone alley, concentric Mach shockwave rings along the beam, superheated sparks and ash blasting outward, illuminating the entire stone corridor in searing HDR golden-white light"
+    },
+    {
+      "id": "S3_04b_Tier4_Dust_Fire_Lance_Closeup",
+      "category": "macro_vfx",
+      "controlnet_override": { "openpose_weight": 0.85, "depth_weight": 0.70 },
+      "prompt": "Intense close-up 3D action render of a young dark-haired alchemist gritting his teeth in extreme strain, a trickle of blood beneath his nose, bracing a red-hot smoking iron Venturi launcher tube, his hair and wool cloak blown violently backward by recoil as a blinding white-gold jet of plasma-fire erupts from the nozzle, blown-out HDR orange-white highlights on his face"
+    },
+    {
+      "id": "S4_01_Mentor_Field_Observation",
+      "category": "dual_character",
+      "controlnet_override": { "openpose_weight": 0.90, "depth_weight": 0.65 },
+      "prompt": "Atmospheric medium shot in a misty Gothic stone courtyard at dusk, a gaunt elderly mentor in a tattered hooded burlap robe standing calmly with outstretched hands as a smooth, luminous figure-eight ribbon of silver-white wind orbits his arms, young alchemist watching while holding a glass flask and leather journal"
+    },
+    {
+      "id": "S5_01_Sternum_Fire_Whip",
+      "category": "dynamic_motion",
+      "controlnet_override": { "openpose_weight": 0.90, "depth_weight": 0.55 },
+      "prompt": "Dynamic action render of a young alchemist snapping a long, sinuous whip of bright oil-fed orange fire in a wide S-curve across a dark courtyard, swirling wind currents spiraling around his chest and arm, trailing incandescent sparks and warm orange rim-lighting"
+    },
+    {
+      "id": "S5_02_Blue_Flame_Unlock_Wide",
+      "category": "signature_vfx",
+      "controlnet_override": { "openpose_weight": 0.95, "depth_weight": 0.60 },
+      "prompt": "Wide-angle low-angle 3D live-action render of a young dark-haired alchemist in a tattered dark wool cloak lunging in a misty medieval stone courtyard at night, holding a massive swirling vortex of bright cyan-blue fire in his right hand, emerald vapor trails feeding into the flame, intense blue light casting long dramatic shadows across wet cobblestones and a wooden alchemical workbench"
+    },
+    {
+      "id": "S5_02b_Blue_Flame_Unlock_Closeup",
+      "category": "macro_vfx",
+      "controlnet_override": { "openpose_weight": 1.0, "depth_weight": 0.55 },
+      "prompt": "Extreme close-up 3D VFX shot of a young alchemist's weathered hand and leather bracer, a delicate translucent ribbon of emerald-green oil mist spiraling tightly into a roaring vortex of incandescent cyan-blue and white-hot plasma flame, individual glowing embers and heat-haze air refraction, razor-sharp electric-blue rim-lighting on skin pores and damp wool fabric"
+    }
+  ]
+}

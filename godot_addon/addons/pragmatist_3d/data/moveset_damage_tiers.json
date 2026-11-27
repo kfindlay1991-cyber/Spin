@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "training_order": [
+    {
+      "stage": 1,
+      "title": "Stage 1: Wind Alone First (No Fire)",
+      "desc": "Step-2 fingertip wind spin with zero elemental sparks and zero MP waste. Builds pure rotational intuition first."
+    },
+    {
+      "stage": 2,
+      "title": "Stage 2: Wind + Fire + Earth Elements",
+      "desc": "Integrates multi-element dynamics, density control, and boundary containment (wind establishes flow before fire ignites)."
+    },
+    {
+      "stage": 3,
+      "title": "Stage 3: Glass, Metals & Liquids (Changed Order & Arrangement)",
+      "desc": "Physical medium infusions, delayed ignition, and 121 IQ workbench grinding (Saltwater + Fire + Metal observed additive synergy)."
+    }
+  ],
+  "moves": [
+    {
+      "id": "DMG-T1A",
+      "tier": 1,
+      "name": "Draft-Steer",
+      "dmg": "1/10 \u2014 Utility",
+      "mp": 1.0,
+      "db": 62,
+      "tempK": 293,
+      "spin": "CCW",
+      "plate": "p15",
+      "desc": "Guides vapor or scent clouds smoothly around corridor obstacles without alerting guards."
+    },
+    {
+      "id": "DMG-T1B",
+      "tier": 1,
+      "name": "Gale-Sling",
+      "dmg": "3/10 \u2014 Range",
+      "mp": 1.5,
+      "db": 76,
+      "tempK": 293,
+      "spin": "CCW",
+      "plate": "p15",
+      "desc": "Velocity/sling boost accelerating small stones or vials down medium-range lanes."
+    },
+    {
+      "id": "DMG-T2A",
+      "tier": 2,
+      "name": "Toxin Funnel",
+      "dmg": "5/10 \u2014 Armor Bypass",
+      "mp": 2.0,
+      "db": 70,
+      "tempK": 300,
+      "spin": "CC",
+      "plate": "p15",
+      "desc": "Cone compression injects aerosolized toxins straight through armored visor slits."
+    },
+    {
+      "id": "DMG-T2B",
+      "tier": 2,
+      "name": "Aerosol Flash-Ignite",
+      "dmg": "6/10 \u2014 Area Burn",
+      "mp": 2.5,
+      "db": 104,
+      "tempK": 1350,
+      "spin": "CCW+CC",
+      "plate": "p15",
+      "desc": "Swirling vortex flash ignites suspended mist/oil droplets for rapid area burn."
+    },
+    {
+      "id": "DMG-T3A",
+      "tier": 3,
+      "name": "Shrapnel Gale-Tube",
+      "dmg": "7.5/10 \u2014 Concussive",
+      "mp": 3.0,
+      "db": 116,
+      "tempK": 980,
+      "spin": "CCW+CCW",
+      "plate": "p14",
+      "desc": "Pressurized wind-draft tube blasts sparks and metal shrapnel down narrow corridors."
+    },
+    {
+      "id": "DMG-T3B",
+      "tier": 3,
+      "name": "Vacuum Implosion",
+      "dmg": "8.5/10 \u2014 Suffocation",
+      "mp": 3.5,
+      "db": 92,
+      "tempK": 270,
+      "spin": "CC+CC",
+      "plate": "p14",
+      "desc": "Inward-spiraling wind dome snuffs torches and induces acute inhalation air-lock."
+    },
+    {
+      "id": "DMG-T4A",
+      "tier": 4,
+      "name": "Thermobaric Vortex",
+      "dmg": "9.5/10 \u2014 Overpressure",
+      "mp": 4.5,
+      "db": 134,
+      "tempK": 1920,
+      "spin": "CCW+CC",
+      "plate": "p14",
+      "desc": "Swirling wind vortex + aerosolized hypergolic fuel shatters stonework via massive overpressure."
+    },
+    {
+      "id": "DMG-T4B",
+      "tier": 4,
+      "name": "Dust-Fire Lance (Final Resort)",
+      "dmg": "10/10 \u2014 Max Recoil",
+      "mp": 6.0,
+      "db": 146,
+      "tempK": 2400,
+      "spin": "CC+CCW",
+      "plate": "p14",
+      "desc": "High-risk narrow Venturi tunnel dust-fire lance; triggers blinding jet, backfire wear, and severe nosebleed strain."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+Name,ID,Category,DisplayName,MP_Cost,Force_N,Temp_K,Acoustic_dB,SpinPolarity,IsChemicalAgent
+W1_STAFF,W1,Weapon_0MP,Metal-Banded Charged Staff,0.0,2150,293.0,86,0-Spin,False
+W2_MACE,W2,Weapon_0MP,Smooth Blunt Iron Mace (No Spikes),0.0,2150,293.0,88,0-Spin,False
+W3_KNIFE,W3,Weapon_0MP,Throwing Knives (x5),0.0,380,293.0,65,0-Spin,False
+W4_SNATCH,W4,Weapon_0MP,Brass Snatch Conduit,0.0,920,293.0,74,CC,False
+W5_SLING,W5,Weapon_0MP,Alchemical Sling (Saltpeter Cold-Fog),0.0,640,268,90,CC,True
+C1_WIND,C1,Base_Catalyst,Step-2 Wind-Spin Seed,1.25,680,293,74,CCW+CC,False
+C2_SPARK,C2,Base_Catalyst,Ember / Quartz-Iron Friction Spark,0.0,140,1173,72,0-Spin,False
+C3_POISON,C3,Base_Catalyst,Poison / Blight-Ash Vial,0.0,0,295,72,0-Spin,True
+C4_OIL_MIST,C4,Base_Catalyst,Aerosol Oil-Mist Globe,0.0,0,293,70,0-Spin,True
+C5_ION_MIST,C5,Base_Catalyst,Ionized Water-Mist Vial (2.0M NaCl),1.0,0,288,72,CCW,True
+C6_SHAVINGS,C6,Base_Catalyst,Metal Shavings Pouch (Cu/Fe),0.0,90,293,60,CCW,True
+C7_CYLINDER,C7,Base_Catalyst,Staged Pressure Cylinder,0.0,0,293,60,0-Spin,True
+C8_ANVIL,C8,Base_Catalyst,Tamping Ward Anvil,1.0,0,293,70,0-Spin,False
+C9_HORN,C9,Base_Catalyst,120 dB Rijke Pulse-Jet Horn,1.0,850,620,120,0-Spin,False
+AC1_BLUE_FLAME,AC1,Amplified_Combo,CCW+CW Blue Flame Shear,2.0,1100,1920,95,CCW+CC,False
+AC2_BRITTLE_SHATTER,AC2,Amplified_Combo,Coanda Wall-Peel -> Endothermic Brittle-Shatter,1.5,2150,268,90,CC,False
+AC3_MIASMA_CYCLONE,AC3,Amplified_Combo,Miasma Air-Poison Cyclone,1.5,980,296,82,CCW+CCW,False
+AC4_THERMOBARIC,AC4,Amplified_Combo,Fuel-Air Volumetric Blast & Two-Phase Cycle,2.0,2800,2150,108,CCW+CC,False
+AC5_HELM_POP,AC5,Amplified_Combo,88 dB Subsonic Closed-Helm Pop,1.5,1250,1350,88,0-Spin,False
+AC6_DUST_FIRE_LANCE,AC6,Amplified_Combo,Staged Bomb -> Mach-Stem & Linear Breacher,2.0,5200,2200,118,CC,False
+AC7_THUNDER_ARC,AC7,Amplified_Combo,Amplified Thunder-Arc Storm,2.5,2400,8500,125,CC+CCW,False
+AC8_PLASMA,AC8,Amplified_Combo,Ionized Mist -> Baked Plasma Storm,2.5,3800,11500,135,CCW+CC,False
+AC9_RUPERT,AC9,Amplified_Combo,Buoyancy Vise & Drop-Zone Trap,1.0,3100,345,92,0-Spin,False

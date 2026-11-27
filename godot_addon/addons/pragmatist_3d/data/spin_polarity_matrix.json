@@ -1,0 +1,74 @@
+{
+  "spin_polarities": {
+    "0-Spin": {
+      "id": 0,
+      "name": "0-Spin (Neutral)",
+      "omega_rad_s": [0.0],
+      "v_theta_m_s": 0.0,
+      "delta_p_pa": 0,
+      "karman_freq_hz": 6.0,
+      "effect": "Gravity drop (-1.8 m/s heavy vapor sink)",
+      "hex": ["#94A3B8"]
+    },
+    "CC": {
+      "id": 1,
+      "name": "1. CC (Inward Compression)",
+      "omega_rad_s": [-18.0],
+      "v_theta_m_s": 14.5,
+      "delta_p_pa": -126,
+      "karman_freq_hz": 14.0,
+      "effect": "Inward suction (1.4m core)",
+      "hex": ["#F59E0B"]
+    },
+    "CCW": {
+      "id": 2,
+      "name": "2. CCW (Outward Radial)",
+      "omega_rad_s": [18.0],
+      "v_theta_m_s": 14.5,
+      "delta_p_pa": 126,
+      "karman_freq_hz": 14.0,
+      "effect": "Radial outward push (4.5-6.5m)",
+      "hex": ["#34D399"]
+    },
+    "CC+CC": {
+      "id": 3,
+      "name": "3. CC + CC (Thermal Split)",
+      "omega_rad_s": [-32.0, -32.0],
+      "v_theta_m_s": 26.0,
+      "delta_p_pa": [-407, 180],
+      "karman_freq_hz": 18.0,
+      "effect": "Ranque-Hilsch Thermal Split (+150C wall / -40C core)",
+      "hex": ["#FB923C", "#7DD3FC"]
+    },
+    "CCW+CC": {
+      "id": 4,
+      "name": "4. CCW + CC (Stabilized Counter-Shear)",
+      "omega_rad_s": [28.0, -28.0],
+      "v_theta_m_s": 31.0,
+      "delta_p_pa": -580,
+      "karman_freq_hz": 20.0,
+      "effect": "Stabilized Counter-Shear (Phi=1.0 Cobalt Blue Flame, zero backdraft)",
+      "hex": ["#38BDF8", "#1D4ED8"]
+    },
+    "CCW+CCW": {
+      "id": 5,
+      "name": "5. CCW + CCW (Double Outward Expansion)",
+      "omega_rad_s": [24.0, 24.0],
+      "v_theta_m_s": 24.0,
+      "delta_p_pa": 347,
+      "karman_freq_hz": 16.0,
+      "effect": "Double Outward Expansion (7.5m curtain, +6.5 m/s lift)",
+      "hex": ["#4ADE80"]
+    },
+    "CC+CCW": {
+      "id": 6,
+      "name": "6. CC + CCW (Karman Flutter)",
+      "omega_rad_s": [-26.0, 18.0],
+      "v_theta_m_s": 22.0,
+      "delta_p_pa": 240,
+      "karman_freq_hz": 12.0,
+      "effect": "Asymmetric Boundary Conflict (12 Hz Karman vortex flutter)",
+      "hex": ["#C084FC", "#38BDF8"]
+    }
+  }
+}
