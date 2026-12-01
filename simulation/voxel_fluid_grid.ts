@@ -4,6 +4,8 @@
  * Grid Resolution: 1.5m x 1.5m x 1.5m cells | Fluid Tick: 0.1s (10 Hz)
  */
 
+import progressionGates from '../config/progression_gates.json';
+
 export interface Vec3 {
   x: number;
   y: number;
@@ -41,6 +43,8 @@ export interface BlastEvent {
   deltaPKPa: number;
   tempK: number;
   chainStep: number;
+  damageMult: number;
+  impulseMult: number;
   triggerTime: number;
 }
 
@@ -58,6 +62,9 @@ export class VoxelFluidGrid {
   private scratchCells: VoxelCell[];
   private pendingEvents: BlastEvent[] = [];
   private accumulator = 0;
+  private chainStep = 1;
+  private visualShellActive = false;
+  private triggerCooldownS: number[] = [];
 
   constructor(worldMin: Vec3, worldMax: Vec3) {
     this.origin = { ...worldMin };
@@ -68,6 +75,7 @@ export class VoxelFluidGrid {
     const total = this.nx * this.ny * this.nz;
     this.cells = Array.from({ length: total }, () => this.createAmbientCell());
     this.scratchCells = Array.from({ length: total }, () => this.createAmbientCell());
+    this.triggerCooldownS = Array(total).fill(0);
   }
 
   private createAmbientCell(): VoxelCell {
@@ -94,6 +102,71 @@ export class VoxelFluidGrid {
       return null;
     }
     return { ix, iy, iz };
+  }
+
+  public isVisualVaporColumn(tempK: number): boolean {
+    return tempK >= 650;
+  }
+
+  public isVisualShellActive(tempK: number): boolean {
+    return tempK > 2200;
+  }
+
+  public setChainStep(chainStep: number): void {
+    this.chainStep = Math.max(1, chainStep);
+  }
+
+  public deriveChainScale(): { damageMult: number; impulseMult: number; aoeBonusM: number } {
+    const exact = progressionGates.chain_scaling[this.chainStep - 1];
+    if (exact) return { damageMult: exact.dmg_mult, impulseMult: exact.impulse_mult, aoeBonusM: exact.aoe_bonus_m };
+    const lastIndex = progressionGates.chain_scaling.length - 1;
+    const last = progressionGates.chain_scaling[lastIndex];
+    const previous = progressionGates.chain_scaling[lastIndex - 1];
+    const extra = this.chainStep - progressionGates.chain_scaling.length;
+    return {
+      damageMult: last.dmg_mult + extra * (last.dmg_mult - previous.dmg_mult),
+      impulseMult: last.impulse_mult + extra * (last.impulse_mult - previous.impulse_mult),
+      aoeBonusM: last.aoe_bonus_m + extra * (last.aoe_bonus_m - previous.aoe_bonus_m),
+    };
+  }
+
+  public chainRadius(step: number = this.chainStep): number {
+    const scale = this.deriveChainScaleForStep(step);
+    return 1.4 + step * 0.85 + scale.aoeBonusM;
+  }
+
+  private deriveChainScaleForStep(step: number): { damageMult: number; impulseMult: number; aoeBonusM: number } {
+    const exact = progressionGates.chain_scaling[step - 1];
+    if (exact) return { damageMult: exact.dmg_mult, impulseMult: exact.impulse_mult, aoeBonusM: exact.aoe_bonus_m };
+    const lastIndex = progressionGates.chain_scaling.length - 1;
+    const last = progressionGates.chain_scaling[lastIndex];
+    const previous = progressionGates.chain_scaling[lastIndex - 1];
+    const extra = step - progressionGates.chain_scaling.length;
+    return {
+      damageMult: last.dmg_mult + extra * (last.dmg_mult - previous.dmg_mult),
+      impulseMult: last.impulse_mult + extra * (last.impulse_mult - previous.impulse_mult),
+      aoeBonusM: last.aoe_bonus_m + extra * (last.aoe_bonus_m - previous.aoe_bonus_m),
+    };
+  }
+
+  public deriveChainTemperature(cell: VoxelCell): number {
+    const exact = progressionGates.chain_scaling[this.chainStep - 1];
+    let damageMultiplier: number;
+    if (exact) {
+      damageMultiplier = exact.dmg_mult;
+    } else {
+      const lastIndex = progressionGates.chain_scaling.length - 1;
+      const last = progressionGates.chain_scaling[lastIndex];
+      const previous = progressionGates.chain_scaling[lastIndex - 1];
+      const extra = this.chainStep - progressionGates.chain_scaling.length;
+      damageMultiplier = last.dmg_mult + extra * (last.dmg_mult - previous.dmg_mult);
+    }
+
+    const fuelMultiplier = 1 + cell.fuelConc * 0.08;
+    const ionMultiplier = 1 + cell.ionConc * 0.12;
+    const metalMultiplier = 1 + cell.metalConc * 0.08;
+    const elementalMultiplier = fuelMultiplier * ionMultiplier * metalMultiplier;
+    return cell.tempK * damageMultiplier * elementalMultiplier;
   }
 
   private idx(ix: number, iy: number, iz: number): number {
@@ -164,6 +237,9 @@ export class VoxelFluidGrid {
   }
 
   private stepFluid(elapsedTime: number): void {
+    for (let i = 0; i < this.triggerCooldownS.length; i++) {
+      this.triggerCooldownS[i] = Math.max(0, this.triggerCooldownS[i] - this.tickRate);
+    }
     for (let i = 0; i < this.scratchCells.length; i++) {
       this.scratchCells[i] = this.createAmbientCell();
     }
@@ -179,7 +255,7 @@ export class VoxelFluidGrid {
           let vy = cell.windVel.y;
           if (cell.density > 1.25) {
             vy = -1.8; // Heavy poison sinks into -3.6m basement
-          } else if (cell.tempK > 340 || cell.density < 1.0) {
+          } else if (cell.tempK >= 340) {
             const worldY = this.origin.y + iy * this.cellSize;
             vy = worldY < 40.0 ? 18.0 : 0.0; // Buoyant plume rises up to +40m Sniper altitude
           }
@@ -205,24 +281,36 @@ export class VoxelFluidGrid {
           dst.ttl = Math.max(dst.ttl, cell.ttl - this.tickRate);
 
           // 3. Coupled Multi-Beat Trigger Graph
-          if (dst.tempK > 850 && dst.fuelConc > 0.5) {
+          const dstIndex = this.idx(targetX, targetY, targetZ);
+          if (dst.tempK > 850 && dst.fuelConc > 0.5 && this.triggerCooldownS[dstIndex] <= 0) {
             const worldPos: Vec3 = {
               x: this.origin.x + (targetX + 0.5) * this.cellSize,
               y: this.origin.y + (targetY + 0.5) * this.cellSize,
               z: this.origin.z + (targetZ + 0.5) * this.cellSize,
             };
-            this.pendingEvents.push({
+            const derivedTempK = this.deriveChainTemperature(dst);
+            const chainScale = this.deriveChainScale();
+            this.visualShellActive = this.isVisualShellActive(derivedTempK);
+            const overlappingEvent = this.pendingEvents.some((event) =>
+              Math.hypot(event.position.x - worldPos.x, event.position.y - worldPos.y, event.position.z - worldPos.z) < 7.0
+            );
+            if (!overlappingEvent) {
+              this.pendingEvents.push({
               type: 'OVERPRESSURE_IMPLOSION',
               position: worldPos,
-              radiusM: 7.0,
-              forceN: 2800,
+              radiusM: this.chainRadius(this.chainStep),
+              forceN: derivedTempK * 1.3 * chainScale.impulseMult,
               deltaPKPa: 45,
-              tempK: 2150,
-              chainStep: 4,
+              tempK: derivedTempK,
+              chainStep: this.chainStep,
+              damageMult: chainScale.damageMult,
+              impulseMult: chainScale.impulseMult,
               triggerTime: elapsedTime + 0.08,
-            });
+              });
+              this.triggerCooldownS[dstIndex] = 0.1;
+            }
             dst.fuelConc = 0;
-            dst.tempK = 2150;
+            dst.tempK = derivedTempK;
           }
         }
       }

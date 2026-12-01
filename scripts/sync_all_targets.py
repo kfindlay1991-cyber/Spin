@@ -27,6 +27,7 @@ CANONICAL_FILES = [
     ("config/spin_polarity_matrix.json", "spin_polarity_matrix.json"),
     ("config/progression_gates.json", "progression_gates.json"),
     ("entities/kinematics.json", "kinematics.json"),
+    ("config/laws.json", "laws.json"),
     ("entities/weapons_catalysts.json", "weapons_catalysts.json"),
     ("config/world_lore_extensions.json", "world_lore_extensions.json"),
     ("levels/sector_01_courtyard.json", "sector_01_courtyard.json"),

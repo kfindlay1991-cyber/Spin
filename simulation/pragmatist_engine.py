@@ -23,6 +23,7 @@ SPIN_MATRIX = load_json("config/spin_polarity_matrix.json")["spin_polarities"]
 PROGRESSION_GATES = load_json("config/progression_gates.json")
 KINEMATICS = load_json("entities/kinematics.json")["entities"]
 WEAPONS_CATALYSTS = load_json("entities/weapons_catalysts.json")
+LAWS = load_json("config/laws.json")
 
 TERRAIN_RULES: Dict[str, Dict[str, Any]] = WORLD_CONSTANTS["terrain_rules"]
 CHAIN_CURVE: Dict[int, Dict[str, Any]] = {
@@ -75,6 +76,93 @@ ACTION_POOL: Dict[str, Dict[str, Any]] = _build_action_pool()
 
 
 @dataclass
+class ElementProjectile:
+    projectile_id: str
+    element: str
+    x: float
+    y: float
+    z: float
+    radius_m: float
+    temperature_k: float
+    force_n: float
+
+
+def resolve_projectile_collision(
+    first: ElementProjectile,
+    second: ElementProjectile,
+) -> Optional[Dict[str, Any]]:
+    distance = (first.x - second.x) ** 2 + (first.y - second.y) ** 2 + (first.z - second.z) ** 2
+    if distance > (first.radius_m + second.radius_m) ** 2:
+        return None
+
+    for extinguish in LAWS.get("projectile_extinguish", []):
+        elements = extinguish.get("elements", [])
+        if set(elements) != {first.element, second.element}:
+            continue
+
+        weaker = min(first.force_n, second.force_n)
+        stronger = max(first.force_n, second.force_n)
+        ratio = stronger / weaker if weaker > 0 else (float("inf") if stronger > 0 else 1.0)
+
+        if ratio < float(extinguish.get("destroy_below_ratio", 1.5)):
+            return {"outcome": "extinguished_both", "projectiles": []}
+        if ratio >= float(extinguish.get("survive_at_ratio", 2.0)):
+            survivor = first if first.force_n >= second.force_n else second
+            survivor_output = survivor.force_n * float(extinguish.get("survivor_output_multiplier", 0.8))
+            return {
+                "outcome": "survivor",
+                "projectiles": [{
+                    "projectile_id": survivor.projectile_id,
+                    "element": survivor.element,
+                    "x": survivor.x,
+                    "y": survivor.y,
+                    "z": survivor.z,
+                    "radius_m": survivor.radius_m,
+                    "temperature_k": survivor.temperature_k,
+                    "force_n": survivor_output,
+                    "color_hex": "#F97316" if survivor.element == "fire" else "#38BDF8",
+                }],
+            }
+        return {"outcome": "pass_through", "projectiles": [first.projectile_id, second.projectile_id]}
+
+    for law in LAWS.get("projectile_fusions", []):
+        elements = law.get("elements", [])
+        if set(elements) != {first.element, second.element}:
+            continue
+
+        if law.get("scaling") == "multiplicative":
+            temperature = (
+                (first.temperature_k * second.temperature_k) ** 0.5
+                * float(law.get("temperature_factor", 1.0))
+            )
+        else:
+            temperature = first.temperature_k + second.temperature_k
+        temperature += float(law.get("temperature_offset_k", 0.0))
+
+        if temperature < 2200:
+            color = "#FDE047" if temperature >= 1550 else "#F97316"
+        elif temperature <= 4500:
+            color = "#F8FAFC"
+        elif temperature >= 8000:
+            color = "#C084FC"
+        else:
+            color = "#38BDF8"
+
+        return {
+            "projectile_id": f"{first.projectile_id}+{second.projectile_id}",
+            "element": law["result_element"],
+            "x": (first.x + second.x) * 0.5,
+            "y": (first.y + second.y) * 0.5,
+            "z": (first.z + second.z) * 0.5,
+            "radius_m": max(first.radius_m, second.radius_m),
+            "temperature_k": temperature,
+            "force_n": (first.force_n + second.force_n) * float(law.get("force_factor", 1.0)),
+            "color_hex": color,
+        }
+    return None
+
+
+@dataclass
 class ActionStep:
     action_id: str
     timestamp_s: float
@@ -122,15 +210,48 @@ def evaluate_permutation(
                 agent_stacking_detected = True
             times.append(s.timestamp_s)
 
-    step_count = min(len(steps), 7)
-    curve = CHAIN_CURVE.get(step_count, CHAIN_CURVE[1])
-    dmg_mult = curve["dmg_mult"] * (1.95 if agent_stacking_detected else 1.0)
+    violations: List[str] = []
+    max_chain_length = PROGRESSION_GATES["mc_hard_caps"]["max_chain_length"]
+    if len(steps) > max_chain_length:
+        violations.append(
+            f"CHAIN_LENGTH_EXCEEDED: {len(steps)} steps exceeds player limit {max_chain_length}."
+        )
+
+    dmg_mult = 1.0
+    impulse_mult = 1.0
+    for index, step in enumerate(steps):
+        if index == 0:
+            first_curve = CHAIN_CURVE.get(1, CHAIN_CURVE[1])
+            dmg_mult = first_curve["dmg_mult"]
+            impulse_mult = first_curve["impulse_mult"]
+            continue
+
+        step_curve = CHAIN_CURVE.get(index + 1)
+        if step_curve is None:
+            last_step = max(CHAIN_CURVE)
+            last = CHAIN_CURVE[last_step]
+            previous = CHAIN_CURVE[last_step - 1]
+            extra = index + 1 - last_step
+            step_curve = {
+                "dmg_mult": last["dmg_mult"] + extra * (last["dmg_mult"] - previous["dmg_mult"]),
+                "impulse_mult": last["impulse_mult"] + extra * (last["impulse_mult"] - previous["impulse_mult"]),
+            }
+
+        previous_spin = steps[index - 1].spin_polarity
+        current_spin = step.spin_polarity
+        if previous_spin != "0-Spin" and current_spin != "0-Spin":
+            dmg_mult *= step_curve["dmg_mult"]
+            impulse_mult *= step_curve["impulse_mult"]
+        else:
+            dmg_mult += step_curve["dmg_mult"] - 1.0
+            impulse_mult += step_curve["impulse_mult"] - 1.0
+
+    dmg_mult *= 1.95 if agent_stacking_detected else 1.0
 
     peak_db = max(s.db for s in steps) + (55 if agent_stacking_detected else 0)
     peak_temp_K = max(s.temp_K for s in steps)
-    peak_force_N = max(s.base_force_N for s in steps) * curve["impulse_mult"]
+    peak_force_N = max(s.base_force_N for s in steps) * impulse_mult
 
-    violations: List[str] = []
     if total_mp > max_mp:
         violations.append(
             f"MP_BURNOUT: Cost {total_mp:.2f} MP exceeds {max_mp:.2f} MP ceiling."
@@ -160,7 +281,7 @@ def evaluate_permutation(
         "total_mp_spent": round(total_mp, 2),
         "remaining_mp": round(max_mp - total_mp, 2),
         "window_duration_s": round(duration_s, 2),
-        "chain_tier": curve["tier"],
+        "chain_tier": CHAIN_CURVE.get(len(steps), CHAIN_CURVE[max(CHAIN_CURVE)])["tier"] if len(steps) <= len(CHAIN_CURVE) else "Extended Chain",
         "damage_multiplier": round(dmg_mult, 2),
         "peak_force_N": round(peak_force_N, 1),
         "peak_temp_K": peak_temp_K,
@@ -197,7 +318,8 @@ def generate_tactical_permutation(
         ],
     }
 
-    raw_keys = blueprints.get(target_archetype, blueprints["Armored_Vanguard"])[: max(1, min(7, desired_steps))]
+    max_chain_length = PROGRESSION_GATES["mc_hard_caps"]["max_chain_length"]
+    raw_keys = blueprints.get(target_archetype, blueprints["Armored_Vanguard"])[: max(1, min(max_chain_length, desired_steps))]
     sequence: List[Dict[str, Any]] = []
     action_steps: List[ActionStep] = []
     spent_mp = 0.0

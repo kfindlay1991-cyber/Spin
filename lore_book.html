@@ -814,7 +814,18 @@ function renderPhysicsLab(node) {
   if (chainNodes.length > 0) {
     const totalMp = chainNodes.reduce((s, x) => s + x.params.mp, 0);
     const peakDb = Math.max(...chainNodes.map(x => x.params.db));
-    const sc = CHAIN_SCALING[Math.min(7, chainNodes.length) - 1];
+    const sc = CHAIN_SCALING[chainNodes.length - 1] || (() => {
+      const lastIndex = CHAIN_SCALING.length - 1;
+      const last = CHAIN_SCALING[lastIndex];
+      const previous = CHAIN_SCALING[lastIndex - 1];
+      const extra = chainNodes.length - CHAIN_SCALING.length;
+      return {
+        tier: "Extended Chain",
+        dmg_mult: last.dmg_mult + extra * (last.dmg_mult - previous.dmg_mult),
+        impulse_mult: last.impulse_mult + extra * (last.impulse_mult - previous.impulse_mult),
+        aoe_bonus_m: last.aoe_bonus_m + extra * (last.aoe_bonus_m - previous.aoe_bonus_m)
+      };
+    })();
     evalBox.innerHTML = `Steps: ${chainNodes.length} (${sc.tier}) | Total MP: <span class="${totalMp > mpCap ? "text-rose-400" : "text-emerald-300"}">${totalMp.toFixed(1)}/${mpCap}</span> | Peak dB: ${peakDb} dB | Multipliers: <span class="text-sky-300">${sc.dmg_mult}× DMG / ${sc.impulse_mult}× IMP / +${sc.aoe_bonus_m}m AoE</span>`;
   } else evalBox.textContent = "";
 }

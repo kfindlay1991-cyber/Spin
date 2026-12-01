@@ -6,12 +6,17 @@ const VOXEL_SIZE_M := 1.5
 const FLUID_TICK_S := 0.1
 const HEAVY_VAPOR_SINK_M_S := -1.8
 const SNIPER_OCCLUSION_THRESHOLD := 0.45
+const HEAVY_DENSITY_KG_M3 := 1.25
+const BUOYANCY_PHYSICS_THRESHOLD_K := 340.0
+const VAPOR_COLUMN_VISUAL_THRESHOLD_K := 650.0
+const VISUAL_SHELL_THRESHOLD_K := 2200.0
 
 @export_enum("open_courtyard", "corridor_corner", "basement_y_neg3_6")
 var terrain_key: String = "open_courtyard"
 
 var _accum_s: float = 0.0
 var cells: Dictionary = {} # Vector3i -> Dictionary
+var visual_shell_active: bool = false
 
 
 func world_to_cell(world_pos: Vector3) -> Vector3i:
@@ -23,12 +28,20 @@ func world_to_cell(world_pos: Vector3) -> Vector3i:
 	)
 
 
-func inject_vapor(world_pos: Vector3, opacity: float, temp_k: float = 293.0, poison_mol_m3: float = 0.0) -> void:
+func is_visual_vapor_column(temp_k: float) -> bool:
+	return temp_k >= VAPOR_COLUMN_VISUAL_THRESHOLD_K
+
+
+func is_visual_shell_active(temp_k: float) -> bool:
+	return temp_k > VISUAL_SHELL_THRESHOLD_K
+
+
+func inject_vapor(world_pos: Vector3, opacity: float, temp_k: float = 293.0, density_kg_m3: float = 1.204) -> void:
 	var key := world_to_cell(world_pos)
 	var cell: Dictionary = cells.get(key, {"opacity": 0.0, "temp_k": 293.0, "poison": 0.0})
 	cell["opacity"] = clampf(float(cell["opacity"]) + opacity, 0.0, 1.0)
 	cell["temp_k"] = maxf(float(cell["temp_k"]), temp_k)
-	cell["poison"] = float(cell["poison"]) + poison_mol_m3
+	cell["density"] = density_kg_m3
 	cells[key] = cell
 
 
@@ -46,19 +59,22 @@ func _step_fluid_tick() -> void:
 		var new_opacity := float(cell["opacity"]) * 0.94
 		var new_temp := lerpf(float(cell["temp_k"]), 293.0, 0.08)
 		var new_poison := float(cell["poison"]) * 0.96
+		visual_shell_active = is_visual_shell_active(new_temp)
 		if new_opacity < 0.01 and new_poison < 0.01:
 			continue
 		var target_key: Vector3i = key
-		if new_poison > 0.25 and new_temp < 340.0:
+		var density := float(cell.get("density", 1.204))
+		if density > HEAVY_DENSITY_KG_M3 and new_temp < BUOYANCY_PHYSICS_THRESHOLD_K:
 			# Heavy cold vapor sinks toward basement elevation
 			target_key = key + Vector3i(0, -1, 0)
-		elif new_temp > 650.0:
+		elif new_temp >= BUOYANCY_PHYSICS_THRESHOLD_K:
 			# Buoyant thermal plume rises
 			target_key = key + Vector3i(0, 1, 0)
 		next_cells[target_key] = {
 			"opacity": new_opacity,
 			"temp_k": new_temp,
 			"poison": new_poison,
+			"density": density,
 		}
 	cells = next_cells
 

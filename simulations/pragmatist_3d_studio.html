@@ -447,6 +447,23 @@
     AC9_RUPERT: { id: 'AC9', name: 'Buoyancy Plume + Rupert Trap', mp: 1.0, forceN: 3100, tempK: 345, db: 92, spin: '0-Spin', agent: false }
   };
 
+  const MAX_CHAIN_LENGTH = 7;
+
+  function getChainScale(step) {
+    const exact = CHAIN_CURVE[step - 1];
+    if (exact) return exact;
+    const lastIndex = CHAIN_CURVE.length - 1;
+    const last = CHAIN_CURVE[lastIndex];
+    const previous = CHAIN_CURVE[lastIndex - 1];
+    const extra = step - CHAIN_CURVE.length;
+    return {
+      step,
+      tier: 'Extended Chain',
+      dmg: last.dmg + extra * (last.dmg - previous.dmg),
+      impulse: last.impulse + extra * (last.impulse - previous.impulse)
+    };
+  }
+
   const CHAIN_CURVE = [
     { step: 1, dmg: 1.12, impulse: 1.15, tier: 'Primer Setup' },
     { step: 2, dmg: 1.24, impulse: 1.15, tier: 'Primer Setup' },
@@ -809,13 +826,18 @@
   }
 
   function executeAction(key, forceStackViolation) {
+    if (key === 'AC8_PLASMA') {
+      logMsg('QGP execution blocked: solo QGP is forbidden by progression gates.');
+      return;
+    }
+    if (sim.chainStep >= MAX_CHAIN_LENGTH) return;
     const a = ACTION_POOL[key];
     if (!a) return;
     sim.autoCycle = false;
     document.getElementById('btn-autocycle').textContent = 'Auto-Cycle: OFF';
 
     sim.mp = Math.max(0, +(sim.mp - a.mp).toFixed(2));
-    sim.chainStep = Math.min(7, sim.chainStep + 1);
+    sim.chainStep += 1;
     sim.comboTimer = 8.0;
     sim.targetTempK = a.tempK;
     sim.polarity = a.spin;
@@ -890,7 +912,17 @@
       t += 0.95;
     });
 
-    const curve = CHAIN_CURVE[Math.min(seq.length, 7) - 1];
+    const curve = CHAIN_CURVE[seq.length - 1] || (() => {
+      const lastIndex = CHAIN_CURVE.length - 1;
+      const last = CHAIN_CURVE[lastIndex];
+      const previous = CHAIN_CURVE[lastIndex - 1];
+      const extra = seq.length - CHAIN_CURVE.length;
+      return {
+        tier: 'Extended Chain',
+        dmg: last.dmg + extra * (last.dmg - previous.dmg),
+        impulse: last.impulse + extra * (last.impulse - previous.impulse)
+      };
+    })();
     document.getElementById('validator-card').innerHTML = `
       <div><strong>Status:</strong> <span style="color:var(--green)">DISCIPLINED &amp; LEGAL</span></div>
       <div><strong>Chain Tier:</strong> ${curve.tier} (${curve.dmg.toFixed(2)}x DMG)</div>
@@ -1102,7 +1134,7 @@
 
     // Update HUD & Oscilloscopes
     document.getElementById('hud-mp').textContent = `${sim.mp.toFixed(2)} / 14.5 MP`;
-    const mult = sim.chainStep > 0 ? CHAIN_CURVE[sim.chainStep - 1].dmg.toFixed(2) : '1.00';
+    const mult = sim.chainStep > 0 ? getChainScale(sim.chainStep).dmg.toFixed(2) : '1.00';
     document.getElementById('hud-chain').textContent = `Step ${sim.chainStep} (${mult}x)`;
     document.getElementById('hud-chain-sub').textContent = `Window: ${sim.comboTimer.toFixed(2)}s`;
     document.getElementById('hud-temp').textContent = `${Math.round(sim.tempK).toLocaleString()} K`;

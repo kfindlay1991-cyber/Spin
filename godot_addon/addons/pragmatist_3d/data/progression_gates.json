@@ -5,6 +5,7 @@
     "trimmed_catalyst_standard_cost_mp": 3.0,
     "trimmed_efficiency_loss_max_pct": 10,
     "max_disciplined_combo_templates": 3,
+    "max_chain_length": 7,
     "solo_qgp_allowed": false,
     "raw_plasma_charge_allowed": false
   },
