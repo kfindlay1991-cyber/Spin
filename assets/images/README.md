@@ -1,3 +1,5 @@
-# Visual Render Plates & Concept Images
+# Game art
 
-Place additional character art, 3D viewport screenshots, or AI render plates here and reference them in `lore_book.html`.
+Keep full-resolution originals in [source plates](../source/plates/). The numbered plate names identify the same illustrations across originals and display renditions.
+
+Place web-sized illustrations in `manual_plates/` and character or location stills in this directory. Posters in `posters/` use the basename of their clip in [videos](../videos/). The interactive lore reader embeds its own previews.

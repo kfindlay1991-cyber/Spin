@@ -5,8 +5,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "simulation"))
+sys.path.insert(0, str(REPO_ROOT))
 
 import pragmatist_engine as pe
+from scripts.sync_all_targets import CANONICAL_FILES
 
 
 class TestPragmatistEngine(unittest.TestCase):
@@ -91,18 +93,19 @@ class TestPragmatistEngine(unittest.TestCase):
         cfg_text = (addon / "plugin.cfg").read_text(encoding="utf-8")
         self.assertIn('script="plugin.gd"', cfg_text)
 
-        # Verify byte-for-byte JSON parity between canonical configs and Godot addon data/
-        pairs = [
-            ("config/world_constants.json", "world_constants.json"),
-            ("config/spin_polarity_matrix.json", "spin_polarity_matrix.json"),
-            ("config/progression_gates.json", "progression_gates.json"),
-            ("entities/kinematics.json", "kinematics.json"),
-            ("entities/weapons_catalysts.json", "weapons_catalysts.json"),
-        ]
-        for src_rel, dst_name in pairs:
-            src_data = json.loads((REPO_ROOT / src_rel).read_text(encoding="utf-8"))
-            dst_data = json.loads((addon / "data" / dst_name).read_text(encoding="utf-8"))
-            self.assertEqual(src_data, dst_data, f"Godot JSON mismatch for {dst_name}")
+        data_dir = addon / "data"
+        registered = {name for _, name in CANONICAL_FILES}
+        core_data = {
+            "world_constants.json", "spin_polarity_matrix.json", "progression_gates.json",
+            "kinematics.json", "weapons_catalysts.json",
+        }
+        self.assertTrue(core_data <= registered)
+        self.assertSetEqual(
+            {path.name for path in data_dir.glob("*.json")},
+            registered,
+        )
+        for source, name in CANONICAL_FILES:
+            self.assertEqual((REPO_ROOT / source).read_bytes(), (data_dir / name).read_bytes(), name)
 
     def test_unreal_plugin_structure_and_scale(self):
         uplugin = REPO_ROOT / "unreal_engine" / "Plugins" / "Pragmatist3D" / "Pragmatist3D.uplugin"
@@ -194,7 +197,10 @@ class TestPragmatistEngine(unittest.TestCase):
             "sector_01_courtyard_plate.jpg",
             "stoich_flame_vs_sovereign_plate.jpg",
         ]:
-            self.assertTrue((REPO_ROOT / "assets" / "images" / img_name).exists(), f"Missing {img_name}")
+            image = REPO_ROOT / "assets" / "images" / img_name
+            signature = b"\x89PNG\r\n\x1a\n" if image.suffix == ".png" else b"\xff\xd8\xff"
+            with image.open("rb") as stream:
+                self.assertEqual(stream.read(len(signature)), signature, img_name)
 
 
 if __name__ == "__main__":
