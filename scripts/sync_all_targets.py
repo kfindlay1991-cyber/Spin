@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Single-source-of-truth synchronizer for The Pragmatist 3D Repository.
-Reads canonical JSON files from config/ and entities/ and synchronizes:
+Reads canonical JSON files from config/, entities/, and levels/ and synchronizes:
   1. godot_addon/addons/pragmatist_3d/data/*.json (exact SI parity)
   2. unreal_engine/DT_*.csv (1.0 m -> 100.0 cm UE5 DataTables)
 
@@ -26,6 +26,13 @@ CANONICAL_FILES = [
     ("config/world_constants.json", "world_constants.json"),
     ("config/spin_polarity_matrix.json", "spin_polarity_matrix.json"),
     ("config/progression_gates.json", "progression_gates.json"),
+    ("config/boss_encounters_12_5.json", "boss_encounters_12_5.json"),
+    ("config/codex_master_nodes.json", "codex_master_nodes.json"),
+    ("config/loadouts_m0_m18.json", "loadouts_m0_m18.json"),
+    ("config/moveset_damage_tiers.json", "moveset_damage_tiers.json"),
+    ("config/permutation_space_15750.json", "permutation_space_15750.json"),
+    ("config/storyboard_acts_m0_m60.json", "storyboard_acts_m0_m60.json"),
+    ("config/world_vocations_80.json", "world_vocations_80.json"),
     ("entities/kinematics.json", "kinematics.json"),
     ("entities/weapons_catalysts.json", "weapons_catalysts.json"),
     ("config/world_lore_extensions.json", "world_lore_extensions.json"),

@@ -26,3 +26,13 @@ unreal_engine/Plugins/*/Intermediate/
 Thumbs.db
 .vscode/
 .idea/
+.serena/
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
