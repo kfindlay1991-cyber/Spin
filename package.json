@@ -1,9 +1,11 @@
 {
   "name": "pragmatist-3d-engine",
   "version": "1.1.0",
-  "description": "Unified physics parameter repository, interactive 3D simulators, Godot 4 add-on, and Unreal Engine 5 plugin for The Pragmatist 3D.",
+  "description": "The Pragmatist 3D game project, with browser prototypes, shared rules, and native engine import kits.",
   "private": true,
   "scripts": {
+    "dev": "python3 -m http.server --bind 127.0.0.1",
+    "check": "python3 scripts/sync_all_targets.py --check && npm test",
     "sync": "python3 scripts/sync_all_targets.py",
     "test": "python3 -m unittest discover -s tests -v"
   }
