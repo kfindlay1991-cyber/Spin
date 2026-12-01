@@ -1,0 +1,139 @@
+{
+  "$schema": "../schemas/spin_lab_schema.json",
+  "version": "0.3.0",
+  "unitScaleMeters": 1.0,
+  "maxSimultaneousAxes": 3,
+  "basis8": [
+    { "id": "A1", "label": "A1 · Primary Vertical Vortex", "enabled": true, "pitchDeg": 88, "yawDeg": 0, "torque": 16.0, "inertia": 2.0, "friction": 0.42, "omega": 7.5, "phase": 0.2 },
+    { "id": "A2", "label": "A2 · E–W Shear Roll", "enabled": false, "pitchDeg": 4, "yawDeg": 0, "torque": 14.0, "inertia": 2.4, "friction": 0.40, "omega": 6.0, "phase": 1.4 },
+    { "id": "A3", "label": "A3 · N–S Baroclinic Roll", "enabled": false, "pitchDeg": 4, "yawDeg": 90, "torque": -13.5, "inertia": 2.5, "friction": 0.40, "omega": -5.8, "phase": 2.7 },
+    { "id": "A4", "label": "A4 · Gyroscopic Nutation", "enabled": false, "pitchDeg": 42, "yawDeg": -45, "torque": 15.0, "inertia": 2.2, "friction": 0.38, "omega": 6.8, "phase": 3.9 },
+    { "id": "A5", "label": "A5 · Helical Updraft Spiral", "enabled": false, "pitchDeg": -36, "yawDeg": 130, "torque": 17.5, "inertia": 1.9, "friction": 0.36, "omega": 8.2, "phase": 4.8 },
+    { "id": "A6", "label": "A6 · Coandă Boundary Curl", "enabled": false, "pitchDeg": 24, "yawDeg": -120, "torque": 14.5, "inertia": 2.3, "friction": 0.44, "omega": 6.2, "phase": 5.5 },
+    { "id": "A7", "label": "A7 · Slosh & Repose Tilt", "enabled": false, "pitchDeg": -60, "yawDeg": 35, "torque": -11.0, "inertia": 3.1, "friction": 0.46, "omega": -4.4, "phase": 0.9 },
+    { "id": "A8", "label": "A8 · Tether / Lorentz Cone", "enabled": false, "pitchDeg": 55, "yawDeg": 155, "torque": 18.0, "inertia": 2.1, "friction": 0.39, "omega": 8.0, "phase": 2.1 }
+  ],
+  "presets": [
+    {
+      "id": "single_wind",
+      "name": "Single Wind-Spin",
+      "tag": "1 Axis · Vortex",
+      "desc": "Clean single-axis initiation vortex for fingertip spin control.",
+      "form": "vortex",
+      "path": "forward",
+      "radius": 3.2,
+      "globalAngle": 0,
+      "coupling": 0.2,
+      "axes": [
+        { "pitch": 84, "yaw": 0, "torque": 14, "inertia": 2.0, "friction": 0.45, "omega": 6.5, "phase": 0.4 }
+      ]
+    },
+    {
+      "id": "counter_shear",
+      "name": "Counter-Rotating Shear",
+      "tag": "2 Axes · Shear",
+      "desc": "Opposing polarity torques generating a high-shear boundary layer.",
+      "form": "sheet",
+      "path": "orbit",
+      "radius": 3.6,
+      "globalAngle": 0,
+      "coupling": 0.35,
+      "axes": [
+        { "pitch": 82, "yaw": 0, "torque": 19, "inertia": 2.2, "friction": 0.42, "omega": 8.5, "phase": 0.2 },
+        { "pitch": 76, "yaw": 180, "torque": -18, "inertia": 2.4, "friction": 0.44, "omega": -8.0, "phase": 2.4 }
+      ]
+    },
+    {
+      "id": "orthogonal_gyro",
+      "name": "Orthogonal Gyro-Cross",
+      "tag": "2 Axes · Precess",
+      "desc": "Perpendicular spin vectors producing coupled gyroscopic precession.",
+      "form": "vortex",
+      "path": "orbit",
+      "radius": 3.4,
+      "globalAngle": 8,
+      "coupling": 0.58,
+      "axes": [
+        { "pitch": 88, "yaw": 0, "torque": 17, "inertia": 2.1, "friction": 0.38, "omega": 8.2, "phase": 0.0 },
+        { "pitch": 2, "yaw": 90, "torque": 14, "inertia": 2.6, "friction": 0.40, "omega": 6.0, "phase": 1.7 }
+      ]
+    },
+    {
+      "id": "dual_helix",
+      "name": "Dual Co-Spin Helix",
+      "tag": "2 Axes · Helix",
+      "desc": "Offset co-rotating vectors driving an advancing helical corkscrew.",
+      "form": "helix",
+      "path": "forward",
+      "radius": 3.0,
+      "globalAngle": -10,
+      "coupling": 0.42,
+      "axes": [
+        { "pitch": 66, "yaw": -22, "torque": 18, "inertia": 1.9, "friction": 0.36, "omega": 9.0, "phase": 0.5 },
+        { "pitch": 72, "yaw": 24, "torque": 15, "inertia": 2.3, "friction": 0.38, "omega": 7.4, "phase": 3.1 }
+      ]
+    },
+    {
+      "id": "tri_shell",
+      "name": "Tri-Axis Containment Shell",
+      "tag": "3 Axes · Shell",
+      "desc": "Three near-orthogonal axes weaving a radial containment envelope.",
+      "form": "shell",
+      "path": "orbit",
+      "radius": 3.8,
+      "globalAngle": 0,
+      "coupling": 0.52,
+      "axes": [
+        { "pitch": 88, "yaw": 0, "torque": 16, "inertia": 2.4, "friction": 0.40, "omega": 7.5, "phase": 0.3 },
+        { "pitch": 4, "yaw": 0, "torque": 14, "inertia": 2.7, "friction": 0.42, "omega": 6.4, "phase": 2.1 },
+        { "pitch": -3, "yaw": 90, "torque": -15, "inertia": 2.5, "friction": 0.41, "omega": -6.8, "phase": 4.5 }
+      ]
+    },
+    {
+      "id": "coanda_wall",
+      "name": "Coandă Wall Hugger",
+      "tag": "2 Axes · Wall-Hug",
+      "desc": "Skewed twin spin attaching streamlines smoothly to the virtual wall.",
+      "form": "sheet",
+      "path": "wall",
+      "radius": 3.5,
+      "globalAngle": 14,
+      "coupling": 0.36,
+      "axes": [
+        { "pitch": 70, "yaw": 35, "torque": 20, "inertia": 2.0, "friction": 0.42, "omega": 9.2, "phase": 0.9 },
+        { "pitch": 40, "yaw": -25, "torque": 12, "inertia": 2.8, "friction": 0.48, "omega": 4.8, "phase": 3.8 }
+      ]
+    },
+    {
+      "id": "boomerang_return",
+      "name": "Boomerang Return Loop",
+      "tag": "2 Axes · Return",
+      "desc": "Asymmetric torque envelope looping outward and sweeping back.",
+      "form": "vortex",
+      "path": "return",
+      "radius": 4.2,
+      "globalAngle": -16,
+      "coupling": 0.45,
+      "axes": [
+        { "pitch": 78, "yaw": 18, "torque": 22, "inertia": 1.8, "friction": 0.40, "omega": 10.2, "phase": 0.2 },
+        { "pitch": 18, "yaw": -65, "torque": -11, "inertia": 3.2, "friction": 0.44, "omega": -4.2, "phase": 2.9 }
+      ]
+    },
+    {
+      "id": "harmonic_beat",
+      "name": "Harmonic Beat Oscillator",
+      "tag": "3 Axes · Beat",
+      "desc": "Mismatched inertias & medium coupling yielding rhythmic phase beats.",
+      "form": "helix",
+      "path": "orbit",
+      "radius": 3.6,
+      "globalAngle": 5,
+      "coupling": 0.68,
+      "axes": [
+        { "pitch": 82, "yaw": 10, "torque": 16, "inertia": 1.2, "friction": 0.34, "omega": 9.8, "phase": 0.1 },
+        { "pitch": 38, "yaw": 125, "torque": 15, "inertia": 3.8, "friction": 0.35, "omega": 5.5, "phase": 1.9 },
+        { "pitch": -28, "yaw": -110, "torque": -14, "inertia": 6.2, "friction": 0.36, "omega": -3.9, "phase": 4.2 }
+      ]
+    }
+  ]
+}
