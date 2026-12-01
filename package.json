@@ -4,7 +4,7 @@
   "description": "The Pragmatist 3D game project, with browser prototypes, shared rules, and native engine import kits.",
   "private": true,
   "scripts": {
-    "dev": "python3 -m http.server --bind 127.0.0.1",
+    "dev": "python3 scripts/public_site.py",
     "check": "python3 scripts/sync_all_targets.py --check && npm test",
     "sync": "python3 scripts/sync_all_targets.py",
     "test": "python3 -m unittest discover -s tests -v"

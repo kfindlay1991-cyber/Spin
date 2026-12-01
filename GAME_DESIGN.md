@@ -2,7 +2,7 @@
 
 ## The first playable encounter
 
-You are the scavenger in Ken's *The Pragmatist*. You have enough magic to distract a Vanguard patrol. Can you read where it will look next and get out of Sector 01? The setting, protagonist, and early courtyard encounter come from the lore and Act 01. The escape described here is a proposed encounter for the mobile browser game. [Compound lore bible](lore/00_compound_lore_bible.md) · [Act 01 storyboard](config/storyboard_acts_m0_m60.json)
+You are the scavenger in *The Pragmatist*. You have enough magic to distract a Vanguard patrol. Can you read where it will look next and get out of Sector 01? The setting, protagonist, and early courtyard encounter come from the lore and Act 01. The escape described here is a proposed encounter for the mobile browser game. [Compound lore bible](lore/00_compound_lore_bible.md) · [Act 01 storyboard](config/storyboard_acts_m0_m60.json)
 
 1. **Observe.** Start in the courtyard. See both blocked alleys, the work each takes, and which alley the patrol is about to check. The left exit takes 8 seconds to clear and the right takes 12. The map gives both the same exposure zones. Watching the patrol should give the player a reason to take the longer route. [Sector 01 map](levels/sector_01_courtyard.json)
 2. **Commit.** Tap an alley to start clearing it. Work continues while you watch the patrol. Backing away or switching alleys abandons unfinished work. Once open, an exit stays open for the rest of the run.
@@ -20,7 +20,7 @@ The first build needs one arena, one patrol, and one Spin action. The studio and
 | Wind-Spin | `C1_WIND` supplies the 1.25 MP cost and `CCW+CC` polarity. The distraction is a fictional game effect. Its duration and the patrol's response are playtest parameters. [Action catalogue](entities/weapons_catalysts.json) · [Spin polarity matrix](config/spin_polarity_matrix.json) |
 | Terrain | Courtyard, corridor, and basement acoustic limits are 135, 118, and 108 dB. Use the zone's limit for any future acoustic check. This encounter communicates patrol attention through a visible cue that also works with sound muted. [World constants](config/world_constants.json) · [Zone data](levels/sector_01_courtyard.json) |
 
-For numeric engine values, `config/*.json` has precedence. For example, the engine JSON contains `gravity_m_s2 = 9.81` and `ambient_temp_k = 293.0`. The repository rules list reference values of 9.80665 m/s² and 293.15 K, plus 101325 Pa for reference pressure. The world constants have no atmospheric reference-pressure field. Reconcile the intended precision and pressure source with Ken when a mechanic needs them. [World constants](config/world_constants.json) · [Repository rules](AGENTS.md)
+For numeric engine values, `config/*.json` has precedence. For example, the engine JSON contains `gravity_m_s2 = 9.81` and `ambient_temp_k = 293.0`. The repository rules list reference values of 9.80665 m/s² and 293.15 K, plus 101325 Pa for reference pressure. The world constants have no atmospheric reference-pressure field. Reconcile the intended precision and pressure source when a mechanic needs them. [World constants](config/world_constants.json) · [Repository rules](AGENTS.md)
 
 ## Runtime contract
 
@@ -46,7 +46,7 @@ The physics levels above use the definitions in the repository rules. The refere
 
 ## Decisions still due
 
-| Decision for Ken and the first playtest | What can proceed |
+| Design decision for the first playtest | What can proceed |
 | --- | --- |
 | **Patrol timing — TBD.** Supply a starting route, warning interval, and distraction duration that make both exits viable. | Build and test the patrol with clearly labeled fixture timings. Put chosen encounter values in the encounter configuration. |
 | **Opening MP — TBD.** Confirm the rookie's available reserve and whether the loadout's waste applies to this action. | Test spending against an explicit fixture balance. Add a numeric source for the chosen starting reserve before wiring the live encounter. |
