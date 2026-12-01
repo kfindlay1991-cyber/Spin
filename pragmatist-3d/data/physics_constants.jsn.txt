@@ -1,0 +1,1 @@
+Store the 1 unit = 1 meter scale, gravity, ambient temperature/pressure baselines, the 4-tier thermal ladder (Cryo 260 K, Amber 1300 K, Cobalt 1920 K, Plasma 11500 K), and the 11-law force weights (v1–v11) plus the 20×14×20 Eulerian grid parameters (Coriolis, Baroclinic, Acoustic, Frontogenesis).

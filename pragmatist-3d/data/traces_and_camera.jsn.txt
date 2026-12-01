@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "document_type": "deterministic_trace_and_camera_contract",
+  "units": {
+    "time": "s",
+    "position": "m",
+    "velocity": "m/s",
+    "angle": "rad unless field name ends in _deg",
+    "temperature": "K",
+    "pressure": "Pa absolute"
+  },
+  "simulation_clock": {
+    "physics_step_s": 0.1,
+    "source": "config/world_constants.json: engine_standards.fluid_tick_s",
+    "playback": "fixed_step",
+    "time_origin_s": 0.0,
+    "allow_frame_delta_to_change_physics": false,
+    "deterministic_requirements": ["stable entity ordering", "stable event ordering", "recorded random_seed", "no unseeded random values", "same input events at the same simulation tick"]
+  },
+  "trace_catalog": {
+    "expected_trace_count": 60,
+    "available_payload_count": 0,
+    "status": "schema_only; source trace recordings were not present in the workspace",
+    "traces": []
+  },
+  "trace_record_schema": {
+    "required_fields": ["trace_id", "title", "seed", "physics_step_s", "duration_s", "stage", "scenario_id", "frames", "events", "camera_path"],
+    "fields": {
+      "trace_id": "Stable unique string identifier, e.g. TRACE_001.",
+      "title": "Human-readable run name.",
+      "seed": "Unsigned integer used by all deterministic stochastic systems.",
+      "physics_step_s": "Must match simulation_clock.physics_step_s for deterministic replay.",
+      "duration_s": "Nonnegative simulation duration.",
+      "stage": "Progression stage integer in [1, 3].",
+      "scenario_id": "Stable identifier for the level, mode, and initial conditions.",
+      "frames": "Ordered state samples on fixed physics ticks; no duplicate or decreasing time values.",
+      "events": "Ordered input, fill, seal, vent, impact, fracture, and stage-lockout events with tick and event_id.",
+      "camera_path": "Camera keyframes indexed on simulation time; may be empty for a trace without directed camera motion."
+    },
+    "frame_fields": [
+      { "name": "time_s", "type": "number", "unit": "s" },
+      { "name": "position_m", "type": "vec3", "unit": "m" },
+      { "name": "velocity_m_s", "type": "vec3", "unit": "m/s" },
+      { "name": "orientation_xyzw", "type": "quaternion", "unit": "unitless" },
+      { "name": "angular_velocity_rad_s", "type": "vec3", "unit": "rad/s" },
+      { "name": "net_force_n", "type": "vec3", "unit": "N" },
+      { "name": "pressure_abs_pa", "type": "number", "unit": "Pa" },
+      { "name": "temperature_k", "type": "number", "unit": "K" },
+      { "name": "event_state", "type": "string", "unit": "enum; use none when no event occurs" }
+    ],
+    "event_fields": ["event_id", "tick", "time_s", "type", "entity_id", "payload"],
+    "event_types": ["input", "fill", "seal", "vent", "impact", "fracture", "stage_lockout", "camera_cut", "camera_keyframe"]
+  },
+  "camera": {
+    "projection": "perspective",
+    "default_fov_deg": 48.0,
+    "near_clip_m": 0.1,
+    "far_clip_m": 180.0,
+    "orbit": {
+      "theta_rad": 0.72,
+      "phi_rad": 1.06,
+      "radius_m": 15.5,
+      "radius_min_m": 3.5,
+      "radius_max_m": 42.0,
+      "target_m": [0.0, 0.4, 0.0],
+      "roll_rad": 0.0
+    },
+    "controls": {
+      "fov_deg_range": [20.0, 85.0],
+      "roll_rad_range": [-3.141592654, 3.141592654],
+      "fov_changes_projection_only": true,
+      "camera_does_not_modify_physics": true
+    },
+    "preset_source": "interactive_codex.html Sim3D.setCamPreset; positions and orbit values reflect the existing implementation",
+    "presets": [
+      { "id": "overview", "label": "Full Complex", "theta_rad": 0.72, "phi_rad": 1.06, "radius_m": 15.5, "target_m": [0.0, 0.4, 0.0], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "wide", "label": "Zoom Out (Wide)", "theta_rad": 0.78, "phi_rad": 0.96, "radius_m": 28.0, "target_m": [0.0, 0.2, 0.0], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "balcony", "label": "Balcony (+4.4m)", "theta_rad": 0.45, "phi_rad": 1.15, "radius_m": 7.5, "target_m": [-4.2, 4.4, 0.0], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "stairwell", "label": "Stairwell Link", "theta_rad": 1.15, "phi_rad": 1.12, "radius_m": 8.0, "target_m": [-1.5, 0.6, -2.8], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "courtyard", "label": "Courtyard (0.0m)", "theta_rad": 0.65, "phi_rad": 1.2, "radius_m": 8.5, "target_m": [1.0, 0.6, 0.5], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "alley", "label": "Alley Pathways", "theta_rad": 1.55, "phi_rad": 1.25, "radius_m": 8.0, "target_m": [4.8, 0.6, -1.5], "fov_deg": 48.0, "roll_rad": 0.0 },
+      { "id": "basement", "label": "Basement (-3.6m)", "theta_rad": 0.85, "phi_rad": 1.32, "radius_m": 7.5, "target_m": [-3.2, -3.0, 0.5], "fov_deg": 48.0, "roll_rad": 0.0 }
+    ],
+    "keyframe_schema": {
+      "required_fields": ["time_s", "target_m", "theta_rad", "phi_rad", "radius_m"],
+      "optional_fields": ["fov_deg", "roll_rad", "easing", "cut"],
+      "easing_values": ["linear", "smoothstep", "hold"],
+      "interpolate_position_and_target": true,
+      "interpolate_angles_shortest_arc": true,
+      "clamp_radius_to_orbit_limits": true,
+      "reject_nonmonotonic_time": true
+    }
+  },
+  "capture": {
+    "video_format": "video/webm",
+    "still_format": "image/png",
+    "storyboard_layout": "2x2 reference plate",
+    "include_hud_option": true,
+    "include_trace_id_and_simulation_time": true,
+    "capture_rate_fps": 60,
+    "physics_remains_fixed_step_during_capture": true,
+    "metadata_fields": ["trace_id", "scenario_id", "seed", "physics_step_s", "capture_rate_fps", "camera_path_id", "stage", "created_utc"]
+  },
+  "validation": {
+    "reject_duplicate_trace_id": true,
+    "reject_nonfinite_sample_values": true,
+    "reject_frame_time_not_aligned_to_physics_step": true,
+    "require_frame_order_by_time": true,
+    "require_seed_for_replayable_trace": true,
+    "require_camera_radius_within_limits": true,
+    "record_missing_trace_payloads_as_missing_not_zero_length_success": true
+  }
+}

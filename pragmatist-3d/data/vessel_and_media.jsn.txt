@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0.0",
+  "document_type": "vessel_and_media_rules",
+  "units": {
+    "length": "m",
+    "mass": "kg",
+    "volume": "m3",
+    "pressure": "Pa absolute unless explicitly marked gauge",
+    "temperature": "K",
+    "force": "N",
+    "energy": "J",
+    "time": "s"
+  },
+  "engine_defaults": {
+    "unit_scale_m": 1.0,
+    "gravity_m_s2": 9.81,
+    "fluid_tick_s": 0.1,
+    "ambient_temp_k": 293.0,
+    "air_density_kg_m3": 1.204,
+    "source": "config/world_constants.json"
+  },
+  "modeling_policy": {
+    "unknown_physical_ratings": "Must remain null until measured or approved; do not treat null as unlimited strength.",
+    "determinism": "Use the trace seed for fracture, slosh, and particle outcomes; do not use unseeded randomness during replay.",
+    "safe_failure": "If a required capacity or material rating is null, disable the operation that depends on it and emit a configuration warning."
+  },
+  "fill_model": {
+    "fill_fraction_range": [0.0, 1.0],
+    "fill_fraction_definition": "sum(fill_component.volume_m3) / vessel.internal_capacity_m3",
+    "capacity_required_for_fill": true,
+    "mass_kg": "dry_mass_kg + sum(component.density_kg_m3 * component.volume_m3)",
+    "center_of_mass": "mass-weighted centroid of the vessel shell and all fill components",
+    "free_surface": "Enable only for mobile liquid fills; update the fill centroid and angular momentum at the fixed simulation tick.",
+    "headspace": "internal_capacity_m3 - sum(fill_component.volume_m3)",
+    "overflow": "Reject volume above capacity; do not silently clamp or discard fill.",
+    "mixing": "Only combine media when every pair is listed as compatible; otherwise keep components separate and flag incompatibility."
+  },
+  "seal_model": {
+    "states": ["open", "sealed", "venting", "failed"],
+    "default_state": "open",
+    "seal_transition": "Open to sealed only when the vessel is sealable, the seal is intact, and all required pressure and temperature ratings are configured.",
+    "sealed_gas_pressure": "P_abs = n * R_specific * T_k / headspace_m3; use absolute pressure and require headspace_m3 > 0.",
+    "liquid_expansion": "Account for thermal expansion before sealing; reject a seal operation if expansion would eliminate required headspace.",
+    "venting": "Reduce internal pressure toward ambient using the configured vent_rate_kg_s; conserve mass and record vent events.",
+    "pressure_failure": "Compare internal-to-external differential pressure against the configured differential_pressure_rating_pa; null rating disables pressurization."
+  },
+  "fracture_model": {
+    "enabled_only_when_rated": true,
+    "failure_condition": "fracture_ratio >= 1.0",
+    "fracture_ratio": "max(tensile_stress_pa / tensile_strength_pa, shear_stress_pa / shear_strength_pa, pressure_differential_pa / differential_pressure_rating_pa, impact_energy_j / impact_energy_limit_j, thermal_stress_pa / thermal_strength_pa)",
+    "thermal_stress_estimate": "E_pa * thermal_expansion_per_k * delta_temp_k / (1 - poisson_ratio)",
+    "event_outputs": ["fracture_start_time_s", "fracture_location_m", "fracture_ratio", "released_fill_components", "fragment_count", "fragment_seed"],
+    "null_rating_behavior": "Do not evaluate that failure mode until its corresponding rating is configured.",
+    "fragmentation": "Generate a deterministic fragment set from fragment_seed; conserve total shell mass and momentum within solver tolerance."
+  },
+  "vessels": [
+    {
+      "id": "quartz_spear",
+      "name": "Quartz Spear",
+      "class": "rigid_projectile",
+      "primary_material": "quartz_or_fused_silica; exact grade requires configuration",
+      "geometry": { "length_m": null, "shaft_diameter_m": null, "tip_radius_m": null },
+      "dry_mass_kg": null,
+      "internal_capacity_m3": 0.0,
+      "fillable": false,
+      "sealable": false,
+      "allowed_surface_media": ["dry_coating", "nonreactive_aerosol_deposit"],
+      "material_ratings": { "tensile_strength_pa": null, "shear_strength_pa": null, "thermal_strength_pa": null, "impact_energy_limit_j": null },
+      "behavior": { "uses": ["drag", "lift", "spin", "impact"], "brittle_fracture": true, "fill_slosh": false }
+    },
+    {
+      "id": "dense_spear",
+      "name": "Dense Spear",
+      "class": "rigid_projectile",
+      "primary_material": "dense_alloy; composition and grade require configuration",
+      "geometry": { "length_m": null, "shaft_diameter_m": null, "tip_radius_m": null },
+      "dry_mass_kg": null,
+      "internal_capacity_m3": 0.0,
+      "fillable": false,
+      "sealable": false,
+      "allowed_surface_media": ["dry_coating", "nonreactive_aerosol_deposit"],
+      "material_ratings": { "tensile_strength_pa": null, "shear_strength_pa": null, "thermal_strength_pa": null, "impact_energy_limit_j": null },
+      "behavior": { "uses": ["drag", "lift", "spin", "impact", "penetration"], "brittle_fracture": false, "fill_slosh": false }
+    },
+    {
+      "id": "pipette_beaker",
+      "name": "Pipette-Beaker",
+      "class": "open_metered_vessel",
+      "primary_material": "glass; exact grade requires configuration",
+      "geometry": { "height_m": null, "inner_diameter_m": null, "wall_thickness_m": null, "pipette_inner_diameter_m": null },
+      "dry_mass_kg": null,
+      "internal_capacity_m3": null,
+      "fillable": true,
+      "sealable": false,
+      "allowed_fill_phases": ["liquid", "gas", "particulate", "aerosol"],
+      "allowed_media": ["water", "saltwater", "oil", "mist", "vapor", "dry_soil", "quartz_dust"],
+      "material_ratings": { "tensile_strength_pa": null, "shear_strength_pa": null, "thermal_strength_pa": null, "impact_energy_limit_j": null },
+      "behavior": { "metered_transfer": true, "free_surface_when_liquid": true, "sloshing": true, "open_pressure_boundary": true, "spill_on_inversion": true }
+    },
+    {
+      "id": "alchemist_sphere",
+      "name": "Alchemist Sphere",
+      "class": "hollow_shell_vessel",
+      "primary_material": "shell_material_requires_configuration",
+      "geometry": { "outer_diameter_m": null, "wall_thickness_m": null, "port_diameter_m": null },
+      "dry_mass_kg": null,
+      "internal_capacity_m3": null,
+      "fillable": true,
+      "sealable": true,
+      "allowed_fill_phases": ["gas", "liquid", "particulate", "aerosol", "mixed"],
+      "allowed_media": ["water", "saltwater", "oil", "mist", "vapor", "dry_soil", "quartz_dust"],
+      "material_ratings": { "tensile_strength_pa": null, "shear_strength_pa": null, "thermal_strength_pa": null, "impact_energy_limit_j": null, "differential_pressure_rating_pa": null },
+      "behavior": { "free_surface_when_liquid": true, "sloshing": true, "sealed_gas_compression": true, "pressure_boundary": true, "fracture_releases_contents": true }
+    }
+  ],
+  "media_rules": {
+    "component_fields": ["media_id", "phase", "volume_m3", "density_kg_m3", "temperature_k", "mass_fraction", "reactive_tag"],
+    "volume_and_mass": "Provide either volume_m3 and density_kg_m3 or mass_fraction and total fill mass; reject inconsistent redundant inputs.",
+    "liquid": "Contributes buoyancy, free-surface motion, and slosh torque; retain a distinct component record.",
+    "gas_or_vapor": "Contributes internal absolute pressure when sealed and participates in the external density/drag field when released.",
+    "particulate": "Contributes mass and granular center-of-mass shifts; use the configured repose/friction values for movement.",
+    "aerosol": "Represent as a mass-bearing dispersed phase with temperature, density, and particle-size inputs; do not infer ignition compatibility."
+  },
+  "progression_lockouts": [
+    {
+      "stage": 1,
+      "title": "Wind Alone First (No Fire)",
+      "unlocked": ["empty_vessel_kinematics", "wind_drag", "spin_and_orbit", "camera_and_telemetry"],
+      "locked": ["ignition", "fire_media", "elemental_sparks", "liquid_or_particulate_fill", "sealed_pressure", "fracture_destructibility"],
+      "rule": "Wind establishes rotation, pressure gradients, and pathing; no fire or media reaction is active."
+    },
+    {
+      "stage": 2,
+      "title": "Wind + Fire + Earth Elements",
+      "unlocked": ["stage_1_features", "wind_fire_interaction", "dry_earth_fill", "density_control", "boundary_containment"],
+      "locked": ["liquid_fill", "saltwater", "glass_or_metal_media_infusion", "sealed_pressure", "fracture_destructibility"],
+      "rule": "Enable fire and dry-earth interactions only after the wind setup is valid; retain Stage 1 chain ordering."
+    },
+    {
+      "stage": 3,
+      "title": "Glass, Metals & Liquids",
+      "unlocked": ["stage_2_features", "glass_and_metal_media", "liquid_and_saltwater_fill", "pipette_metering", "sphere_sealing", "pressure_and_thermal_loading", "rated_fracture", "slosh_and_fragment_events"],
+      "locked": [],
+      "rule": "Enable only when vessel capacities and the relevant material, pressure, and thermal ratings are configured; missing ratings keep dependent operations disabled."
+    }
+  ],
+  "validation": {
+    "reject_fill_below_zero_or_above_capacity": true,
+    "reject_seal_without_positive_headspace": true,
+    "reject_unknown_media_or_incompatible_phase": true,
+    "reject_nonfinite_or_negative_mass_volume_pressure_temperature": true,
+    "record_stage_lockout_attempts": true
+  }
+}
