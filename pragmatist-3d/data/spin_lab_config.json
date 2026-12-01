@@ -1,0 +1,59 @@
+{
+  "$schema": "../schemas/spin_lab_schema.json",
+  "version": "0.3.0",
+  "units": {
+    "length": "m",
+    "scaleMetersPerUnit": 1.0,
+    "angularVelocity": "rad/s",
+    "torque": "N*m",
+    "inertia": "kg*m^2",
+    "temperature": "K",
+    "pressure": "Pa"
+  },
+  "eulerianGrid": {
+    "nx": 20,
+    "ny": 14,
+    "nz": 20,
+    "ambientTempK": 293.15,
+    "ambientAirDensityKgM3": 1.204,
+    "ambientPressurePa": 101325.0,
+    "gravityMS2": 9.80665
+  },
+  "forms": ["vortex", "sheet", "shell", "helix"],
+  "paths": ["forward", "orbit", "wall", "return"],
+  "stages": [
+    {
+      "stage": 1,
+      "name": "Wind alone first — no fire",
+      "allowFire": false,
+      "allowSparks": false,
+      "allowElementalMp": false,
+      "allowedMedia": ["wind"]
+    },
+    {
+      "stage": 2,
+      "name": "Wind + fire + earth",
+      "allowFire": true,
+      "allowSparks": true,
+      "allowElementalMp": true,
+      "allowedMedia": ["wind", "fire", "earth"],
+      "defaults": {
+        "fireMixPct": 55,
+        "earthMixPct": 45
+      }
+    },
+    {
+      "stage": 3,
+      "name": "Glass, metals & liquids",
+      "allowFire": true,
+      "allowSparks": true,
+      "allowElementalMp": true,
+      "allowedMedia": ["wind", "fire", "earth", "glass", "metal", "saltwater"],
+      "delayedIgnition": {
+        "fuseDurationSec": 1.15,
+        "synergyMode": "additive_only",
+        "isFinishedAttack": false
+      }
+    }
+  ]
+}
