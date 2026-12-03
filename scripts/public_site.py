@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_FILES = {
     "index.html", "lore_book.html", "interactive_codex.html", "pragmatist_interactive_lore_book.html",
     "config/world_constants.json", "config/progression_gates.json", "config/spin_polarity_matrix.json",
+    "config/single_wind_spin.json",
     "levels/sector_01_courtyard.json",
     "godot_addon/addons/pragmatist_3d/README_GODOT_IMPORT.md", "unreal_engine/README_UE5_IMPORT.md",
 }
@@ -19,6 +20,9 @@ VIDEO_TYPES = {".gif", ".mp4", ".webm"}
 PUBLIC_TREES = {
     Path("simulations"): {".html", ".css", ".js", ".mjs", ".json"} | IMAGE_TYPES | VIDEO_TYPES,
     Path("engine"): {".js", ".mjs"},
+    Path("scenes"): {".js", ".mjs"},
+    Path("presets"): {".js", ".mjs"},
+    Path("physics"): {".js", ".mjs"},
     Path("assets/images"): IMAGE_TYPES,
     Path("assets/videos"): VIDEO_TYPES,
     Path("shaders"): {".glsl", ".vert"},

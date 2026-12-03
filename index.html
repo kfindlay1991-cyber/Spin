@@ -4,130 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Pragmatist 3D — Repository &amp; Simulation Hub</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #34d399;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    header {
-      padding: 1.5rem 1.25rem;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      border-bottom: 1px solid var(--border);
-    }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.25rem; }
-    h1 { margin: 0 0 0.35rem; font-size: 1.5rem; letter-spacing: 0.02em; }
-    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
-    main { padding: 1.5rem 0 3rem; }
-    section { margin-bottom: 1.75rem; }
-    h2 {
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-      margin: 0 0 0.75rem;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 0.9rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    .card h3 { margin: 0; font-size: 1rem; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      width: fit-content;
-    }
-    .btn {
-      display: inline-block;
-      margin-top: auto;
-      padding: 0.55rem 0.9rem;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #0b1120;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.88rem;
-      text-align: center;
-    }
-    .btn.secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .kv {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.65rem;
-    }
-    .metric {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.75rem 0.9rem;
-    }
-    .metric .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
-    .metric .val { font-size: 1.1rem; font-weight: 700; color: var(--accent-2); }
-    .spin-row {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.55rem 0.75rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 0.45rem;
-      font-size: 0.85rem;
-    }
-    .swatch {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    code {
-      background: var(--surface-2);
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-      font-size: 0.84em;
-    }
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 1.25rem;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.82rem;
-    }
-  </style>
+  <link rel="stylesheet" href="simulations/catalystSandbox.css" />
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/" } }
+  </script>
 </head>
 <body>
   <header>
@@ -138,6 +18,32 @@
   </header>
 
   <main class="wrap">
+    <section id="catalyst-sandbox" aria-label="Catalyst sandbox courtyard">
+      <canvas id="catalyst-canvas"></canvas>
+      <h2 class="sandbox-title">Catalyst Sandbox / Sector 01</h2>
+      <div id="catalyst-hud">
+        <div class="hud-controls">
+          <div class="control-row"><button id="aim-orbit-toggle" class="hud-button" type="button" aria-pressed="false">Aim / Orbit: Aim</button></div>
+          <div class="control-row"><label for="moveset-select">Moveset</label><select id="moveset-select" class="hud-button"><option value="">Standard cast</option></select></div>
+          <div class="control-row"><button id="dip-staff" class="hud-button" type="button">Dip Staff in Basin</button><span id="coat-status" role="status">Staff uncoated</span><span>Swings</span><strong id="coated-swings">0/3</strong></div>
+          <div class="control-row" id="shape-controls" aria-label="Flame shape"></div>
+          <div class="control-row" id="catalyst-controls" aria-label="Catalyst selection"></div>
+          <div class="level-control">
+            <label for="level-slider">Level</label>
+            <input id="level-slider" type="range" min="1" max="16" value="1" step="1" />
+            <output id="level-output">1</output>
+          </div>
+        </div>
+        <button id="catalyst-cast" type="button">CAST</button>
+        <div class="hud-readout">
+          <div class="hud-stat"><span>MP</span><strong id="mp-readout">100</strong></div>
+          <div class="hud-stat"><span>Burnout</span><strong id="burnout-readout">0</strong></div>
+          <div class="hud-stat"><span>Drain</span><strong id="drain-readout">25</strong></div>
+          <div class="hud-stat"><span>Mode</span><strong id="mode-readout">FIREBALL</strong></div>
+          <div class="hud-stat"><span>Recoil</span><strong id="recoil-readout">—</strong></div>
+        </div>
+      </div>
+    </section>
 
     <section>
       <h2>Interactive Lore Codex</h2>
@@ -208,60 +114,7 @@
     Hosted on GitHub Pages &middot; Run <code>python3 scripts/sync_all_targets.py</code> after editing any JSON file in <code>config/</code> or <code>entities/</code>.
   </footer>
 
-  <script>
-    async function hydrate() {
-      try {
-        const [manifestRes, constRes, spinRes, gatesRes] = await Promise.all([
-          fetch("simulations/manifest.json"),
-          fetch("config/world_constants.json"),
-          fetch("config/spin_polarity_matrix.json"),
-          fetch("config/progression_gates.json")
-        ]);
-
-        if (manifestRes.ok) {
-          const manifest = await manifestRes.json();
-          const grid = document.getElementById("sim-grid");
-          if (manifest.simulators && manifest.simulators.length) {
-            grid.innerHTML = manifest.simulators.map(s => `
-              <div class="card">
-                <span class="badge">${s.category || "Simulator"}</span>
-                <h3>${s.title}</h3>
-                <p>${s.description || ""}</p>
-                <a class="btn" href="${s.file}">Launch Simulator</a>
-              </div>
-            `).join("");
-          }
-        }
-
-        if (constRes.ok && gatesRes.ok) {
-          const wc = await constRes.json();
-          const pg = await gatesRes.json();
-          const std = wc.engine_standards;
-          const caps = std.acoustic_caps_db;
-          document.getElementById("constants-grid").innerHTML = `
-            <div class="metric"><div class="label">Unit Scale</div><div class="val">${std.unit_scale_m} m = ${std.ue5_cm_per_m} cm</div></div>
-            <div class="metric"><div class="label">Voxel / Tick</div><div class="val">${std.voxel_size_m[0]} m&sup3; / ${std.fluid_tick_s} s</div></div>
-            <div class="metric"><div class="label">Disciplined / Max MP</div><div class="val">${pg.mc_hard_caps.disciplined_max_mp} / ${pg.mc_hard_caps.overload_ceiling_mp} MP</div></div>
-            <div class="metric"><div class="label">Acoustic Caps</div><div class="val">${caps.safe_subsonic_max} / ${caps.corridor_max} / ${caps.courtyard_max} dB</div></div>
-          `;
-        }
-
-        if (spinRes.ok) {
-          const sm = await spinRes.json();
-          const list = document.getElementById("spin-list");
-          list.innerHTML = Object.entries(sm.spin_polarities).map(([key, sp]) => `
-            <div class="spin-row">
-              <span class="swatch" style="background:${sp.hex[0]}"></span>
-              <strong>${sp.name}</strong>
-              <span style="color:var(--muted)">v<sub>&theta;</sub>=${sp.v_theta_m_s} m/s &middot; f<sub>K</sub>=${sp.karman_freq_hz} Hz &middot; ${sp.effect}</span>
-            </div>
-          `).join("");
-        }
-      } catch (e) {
-        console.warn("Live JSON hydration requires HTTP/HTTPS (GitHub Pages or local web server):", e);
-      }
-    }
-    hydrate();
-  </script>
+  <script src="simulations/hub.js"></script>
+  <script type="module" src="scenes/catalystSandbox.js"></script>
 </body>
 </html>

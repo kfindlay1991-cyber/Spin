@@ -59,7 +59,8 @@ class TestPublicSite(unittest.TestCase):
             manifest = json.loads((site / "simulations/manifest.json").read_text(encoding="utf-8"))
             required = links.paths + [entry["file"] for entry in manifest["simulators"]] + [
                 "config/world_constants.json", "config/spin_polarity_matrix.json",
-                "config/progression_gates.json", "interactive_codex.html", "pragmatist_interactive_lore_book.html",
+                "config/progression_gates.json", "config/single_wind_spin.json",
+                "interactive_codex.html", "pragmatist_interactive_lore_book.html",
             ]
             for name in required:
                 self.assertEqual((site / name).read_bytes(), (ROOT / name).read_bytes(), name)

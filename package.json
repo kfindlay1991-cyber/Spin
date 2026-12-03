@@ -8,5 +8,8 @@
     "check": "python3 scripts/sync_all_targets.py --check && npm test",
     "sync": "python3 scripts/sync_all_targets.py",
     "test": "python3 -m unittest discover -s tests -v"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   }
 }

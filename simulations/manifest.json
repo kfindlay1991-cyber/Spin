@@ -3,6 +3,14 @@
   "note": "Drop additional .html simulators into simulations/ and register them below so they appear automatically on the GitHub Pages mobile launcher.",
   "simulators": [
     {
+      "id": "catalyst_sandbox",
+      "title": "Catalyst Sandbox / Sector 01 Courtyard",
+      "file": "index.html",
+      "category": "Interactive Test Arena",
+      "mobile_ready": true,
+      "description": "Aim flame streams around stone walls and pillars while testing catalyst inventory, MP drain, burnout, and Level 16 regulation."
+    },
+    {
       "id": "pragmatist_3d_studio",
       "title": "The Pragmatist 3D \u2014 Unified Physics, Combat & Telemetry Studio",
       "file": "simulations/pragmatist_3d_studio.html",

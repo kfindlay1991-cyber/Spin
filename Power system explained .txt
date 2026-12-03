@@ -1,0 +1,37 @@
+﻿1. Why "Usefulness" Changes by Context (Compress, Expand, Sink/Float, Movement)
+In gameplay and cutscenes, an action or trait shouldn't have a static "power value." Its effectiveness/usefulness depends on the local environment, vessel state, and active forces:  
+Compress:
+High usefulness: Closed vessel + inward/convergent spin + high confinement/pressure or fuel-air/dust mix -> builds pressure, spikes density, narrows jet focus, or sets up a high-yield reaction.  
+Low/backfire usefulness: Open vessel (vents out) or fragile/overstressed hull -> loses containment or pushes structural stress toward fracture.  
+Expand:
+High usefulness: Heated gas/vapor/plasma, outward/CCW spin, or open/low-resistance space -> creates area coverage, aerosol/mist spread, pressure push, or buoyant lift.  
+Low/backfire usefulness: Tightly confined/sealed space -> spikes internal pressure (PV = nRT / wall stress) instead of expanding cleanly.  
+Sink vs. Float (Buoyancy & Density Coupling):
+Sink: High mass/density (dense payload, cryo/heavy mist, downward draft/pit) or downward net force -> drops into low ground/pits, concentrates mass/impact, or pools low.  
+Float / Hover / Lift: Low net density, hot/buoyant gas or thermal column, upward airflow/Magnus/thrust, or balanced lift -> stays aloft, rides updrafts, or clears obstacles.  
+Shift mid-play: Heating, venting, losing payload, or entering a draft/pit can flip an object from sinking to floating (or vice versa).  
+Movement (Throw, Roll, Gyro/Spin, Yo-Yo/Tether):
+Throw: Good for range and ballistic entry, penalized by heavy drag, crosswinds, or high mass.  
+Roll: Good along floors, stairs, and ledges with lower energy loss than bouncing, but shaped by surface friction, slope/steps, and slosh.  
+Gyro / Spin: Stabilizes orientation, drives precession/Magnus/shear/compression, and shapes how airflow or energy couples—but decays with friction/drag.  
+Yo-Yo / Tether: Trades free range for controlled swing radius, pendulum arcs, and tension snap-back (pulls when taut, slack when inside length).  
+2. Factors That Shape Trials (n) and Streaks/Trails
+When running trials (n) or reading streaks/trails in the sim, game, or cutscenes, treat trials as repeatable test runs under controlled vs. shifting conditions, and streaks/trails as the visible record of how and why a path bent:  
+What affects Trials (n):
+Controllable inputs: Launch speed/angle, spin axis/rate/polarity, fill/seal/payload, catalyst type, initial position/orientation.  
+Environmental & state factors: Wind speed/direction, temperature/pressure, turbulence, Coandă/wall proximity, multi-axis rotation, slosh/venting, and structural stress.  
+Outcome classification: Clean/repeatable (low variance across trials), Additive (stacked gain), Synergistic (emergent/multiplied result), Dispersed (scattered/lost focus), or Inert (no real reaction).  
+What affects Streaks & Trails:
+Path shape & curvature: Gravity sets the baseline arc, while wind, Coandă pull, Magnus lift, tether pull, or E×B/field deflection bends the actual trail away from the ideal reference.  
+Speed, spin & energy cues: Trail stretch/spacing reflects speed; spin rings/precession show rotation; color/thickness/particles reflect thermal state, venting, slosh, or dispersion.  
+Breaks & transitions: Sharp kinks or bursts mark wall/stair/vessel impacts, taut tether snaps, phase/state shifts, or fracture.  
+3. Smooth Architecture for Gameplay & Cutscenes (No Code)
+To keep gameplay responsive and cutscenes seamless without duplicating logic:
+1. Single Simulation Source of Truth: Both real-time gameplay and scripted cutscenes drive the same entity + environment state and interaction rules. Cutscenes can set initial states, scripted cues, or camera beats without faking impossible physics.  
+2. Factor -> Modifier -> Usefulness Pipeline:
+Inputs & Environment (mass, fill, seal, spin, wind, temp/pressure, catalysts) feed into Derived State (density, net force, stress, slosh, phase).  
+Context Evaluators score usefulness for Compress, Expand, Sink/Float, and Movement right when an ability or trigger is used (e.g., high compression usefulness when sealed + inward spin + confined; low when vented or exposed).
+3. 4-Way Interaction Resolver (Additive, Synergy, Dispersal, Inert):
+Evaluate active elements, spins, and catalysts together so combos either stack (Additive), unlock a stronger/new state (Synergy), scatter (Dispersal), or fail cleanly (Inert) with clear feedback.  
+4. Trial & Trail Telemetry Layer:
+Record key trial metrics (inputs, divergence from ideal arc, contacts, peak speed/stress, outcome tag) and feed trail/streak parameters (length, curve, color/temperature, particle/arc bursts) directly from the simulation state.
