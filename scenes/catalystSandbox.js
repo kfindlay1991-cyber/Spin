@@ -188,7 +188,7 @@ const canvas = document.getElementById('catalyst-canvas'); if (canvas) {
     const dt = Math.min(clock.getDelta(), 0.033);
     const path = updateStream();
     updateSplineParticles(emitter, path, dt, { x: 0, y: 1.4, z: 8 });
-    courtyard.update(dt); controls.update();
+    courtyard.update(dt, path, emitter, camera.position); controls.update();
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
