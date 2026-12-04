@@ -192,8 +192,7 @@ const canvas = document.getElementById('catalyst-canvas'); if (canvas) {
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
   }
-  updateButtons();
-  updateHud();
+  updateButtons(); updateHud();
   resize();
   window.addEventListener('resize', resize);
   animate();
