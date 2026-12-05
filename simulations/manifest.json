@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "note": "Drop additional .html simulators into simulations/ and register them below so they appear automatically on the GitHub Pages mobile launcher.",
   "simulators": [
     {
@@ -17,6 +17,54 @@
       "category": "Level 1 3D Prototype",
       "mobile_ready": true,
       "description": "Interactive 3D upgrade of Lvl1.pdf mapped to SI elevations (+4.4m Balcony, 0.0m Courtyard, -3.6m Basement) with Magnus lift, terrain friction/bounce, and stateful trash exits."
+    },
+    {
+      "id": "pragmatist_3d_vessel_physics",
+      "title": "Pragmatist 3D Vessel Behavior & Environment Physics Engine",
+      "file": "simulations/3d/Pragmatist 3D \u2014 Vessel, Behavior & Environment Physics Engine.html",
+      "category": "Physics Engine",
+      "mobile_ready": true,
+      "description": "Core vessel physics engine with vortex/sheet/shell/helix forms, Magnus lift, Ekman layers, baroclinic instabilities, and 7-state spin polarity matrix (CC, CCW, CC+CC, CCW+CC, CCW+CCW, CC+CCW). Multiple versioned variants available (v1.0 through v11)."
+    },
+    {
+      "id": "pragmatist_3d_unified_combat",
+      "title": "THE PRAGMATIST 3D \u2014 Unified Combat, Physics & Cutscene Director Studio",
+      "file": "simulations/3d/THE PRAGMATIST 3D \u2014 Unified Combat, Physics & Cutscene Director Studio.html",
+      "category": "Combat Studio",
+      "mobile_ready": true,
+      "description": "Full 6v3 tactical combat studio with chain engine, AI archetypes, acoustic caps (courtyard 135dB, corridor 118dB, basement 108dB), blackbody/QGP stages, and cutscene director."
+    },
+    {
+      "id": "pragmatist_3d_spin_dynamics_lab",
+      "title": "Pragmatist 3D Spin Dynamics Lab v0.3",
+      "file": "simulations/3d/The_Pragmatist_3D_Spin_Dynamics_Lab_v0.3.html",
+      "category": "Spin Lab",
+      "mobile_ready": true,
+      "description": "Interactive spin polarity visualization with Karman flutter (12Hz), harmonic/Rijke modes, real-time thermodynamic parameters, and 6-spin permutation chain synthesizer."
+    },
+    {
+      "id": "master_codex_visual_edition",
+      "title": "Master Codex Interactive Visual Edition",
+      "file": "simulations/codex/Master_Codex_Interactive_Visual_Edition.html",
+      "category": "Codex / Lore",
+      "mobile_ready": true,
+      "description": "Interactive visual lore codex with 340 nodes, 15,750 permutations, M0\u2013M60 storyboard, compound 3D level rendering, and full physics chain validator."
+    },
+    {
+      "id": "pragmatist_2d_chain_cutscene",
+      "title": "Pragmatist 2D Multi-Axis Vector, 7-Step Chain Cutscene & Gas Force Lab",
+      "file": "simulations/2d/Pragmatist 2D \u2014 Multi-Axis Vector, 7-Step Chain Cutscene & Gas_Force Lab.html",
+      "category": "2D Lab",
+      "mobile_ready": true,
+      "description": "2D behavior template with multi-axis vector physics, 7-step chain cutscene system, and gas force laboratory for visual experimentation."
+    },
+    {
+      "id": "pragmatist_3d_single_wind_trial",
+      "title": "Pragmatist 3D Single Wind Spin 360 Trial",
+      "file": "simulations/2d/Pragmatist 3D - Single Wind Spin 360 Trial.html",
+      "category": "2D Lab",
+      "mobile_ready": true,
+      "description": "360\u00b0 wind spin trial with single C1_WIND action (CCW+CC polarity, 1.25 MP cost) in confined courtyard airspace."
     }
   ]
 }
