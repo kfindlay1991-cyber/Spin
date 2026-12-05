@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>5,000m Stratified Abyss-Tower | Continuum Physics Lab</title>
+<style>
+:root{--bg:#07111b;--panel:rgba(7,17,27,.88);--line:#244254;--cyan:#70e5f2;--muted:#9bb2bf;--gold:#f2c879;--green:#8de0b0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#e9f4f7;font:12px/1.35 system-ui,Segoe UI,Arial}
+#view{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 30px #0008;backdrop-filter:blur(8px)}
+#brand{padding:10px 13px;max-width:390px}#brand strong{color:var(--cyan);letter-spacing:.08em;font-size:13px}#brand small{display:block;color:var(--muted);margin-top:3px}
+#status{margin-left:auto;padding:8px 11px;min-width:190px;text-align:right;color:var(--muted)}
+#status b{color:var(--green)}
+#hud{position:fixed;top:82px;left:10px;width:268px;max-height:calc(100vh - 100px);overflow:auto;padding:10px}
+h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin:2px 0 8px}
+.section{border-top:1px solid #29404e;padding-top:8px;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr auto;gap:3px 8px}.k{color:var(--muted)}.v{font-variant-numeric:tabular-nums;color:#f1f8fa;text-align:right}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;color:var(--muted)}
+input[type=range]{width:118px;accent-color:var(--cyan)}input[type=checkbox]{accent-color:var(--cyan)}
+.axis{display:grid;grid-template-columns:24px 1fr 32px;gap:5px;align-items:center;margin:4px 0}.axis label{color:#c7d9df}.axis input{width:100%}.axis output{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+button,select{background:#102635;color:#e7f5f8;border:1px solid #315267;border-radius:6px;padding:6px 8px;font:inherit}
+button:active{background:#1d5264}button:hover{border-color:var(--cyan)}
+#controls{position:fixed;right:10px;bottom:10px;width:235px;padding:10px}
+#controls .hint{color:var(--muted);font-size:11px;margin:5px 0}
+#controls .buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px}
+#controls button{min-height:35px;touch-action:none}
+#log{position:fixed;bottom:10px;left:10px;max-width:min(460px,calc(100vw - 270px));padding:8px 10px;color:var(--muted);font-size:11px;pointer-events:none}
+#log b{color:var(--gold)}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;opacity:.65}
+#cross:before,#cross:after{content:"";position:absolute;background:#c9faff}
+#cross:before{left:8px;top:0;width:1px;height:18px}#cross:after{left:0;top:8px;width:18px;height:1px}
+#mobile{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);gap:5px}
+#mobile button{width:48px;height:44px;font-size:16px;touch-action:none}
+#mobile .stack{display:flex;flex-direction:column;gap:5px}
+@media(max-width:760px){#brand{max-width:230px}#brand small{display:none}#status{min-width:130px;font-size:10px}#hud{top:70px;width:205px;max-height:52vh;font-size:10px}#controls{right:7px;bottom:7px;width:180px;font-size:10px}#controls .hint{display:none}#controls input[type=range]{width:82px}#log{display:none}#mobile{display:flex}#controls{bottom:122px}}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="cross"></div>
+<div id="top">
+ <div id="brand" class="panel"><strong>ABYSS-TOWER / CONTINUUM LAB</strong><small>5,000m × 5,000m · Y −335m → +90m · interactive engineering prototype</small></div>
+ <div id="status" class="panel"><b id="stratumName">L1 · ZENITH CROWN</b><br><span id="mode">PROBE · FREE FLIGHT</span></div>
+</div>
+<aside id="hud" class="panel">
+ <h3>Live telemetry</h3>
+ <div class="grid">
+  <span class="k">Position X / Y / Z</span><span class="v" id="pos">0 / 60 / 0</span>
+  <span class="k">Nearest landmark</span><span class="v" id="landmark">Trevi Fountain</span>
+  <span class="k">Pressure P(y)</span><span class="v" id="pressure">101.3 kPa</span>
+  <span class="k">Temperature T(y)</span><span class="v" id="temp">288.2 K</span>
+  <span class="k">Gas density</span><span class="v" id="density">1.18 kg/m³</span>
+  <span class="k">Wind speed</span><span class="v" id="wind">0.0 m/s</span>
+  <span class="k">Reynolds number</span><span class="v" id="re">—</span>
+  <span class="k">Mach (local wind)</span><span class="v" id="mach">0.000</span>
+  <span class="k">Vapor / RH</span><span class="v" id="rh">—</span>
+  <span class="k">Probe speed</span><span class="v" id="speed">0.0 m/s</span>
+  <span class="k">Floating origin</span><span class="v" id="origin">0, 0, 0</span>
+  <span class="k">Active chunk</span><span class="v" id="chunk">0 : 0</span>
+ </div>
+ <div class="section"><h3>Environment overrides</h3>
+  <div class="row"><label for="windOverride">Wind multiplier</label><input id="windOverride" type="range" min="0" max="2.5" step=".05" value="1"><output id="windOut">1.00×</output></div>
+  <div class="row"><label for="heatOverride">Geothermal heat</label><input id="heatOverride" type="range" min="0" max="2" step=".05" value="1"><output id="heatOut">1.00×</output></div>
+  <div class="row"><label for="vaporOverride">Vapor loading</label><input id="vaporOverride" type="range" min="0" max="2" step=".05" value="1"><output id="vaporOut">1.00×</output></div>
+  <div class="row"><label for="probeMass">Probe mass</label><input id="probeMass" type="range" min="1" max="100" step="1" value="12"><output id="massOut">12 kg</output></div>
+ </div>
+ <div class="section"><h3>Rotational basis · A1–A8</h3><div id="axes"></div>
+  <div class="row"><label><input id="showVectors" type="checkbox" checked> Show flow vectors</label><label><input id="showChunks" type="checkbox"> Chunk grid</label></div>
+ </div>
+ <div class="section"><h3>Test actions</h3>
+  <div class="row"><button id="deploy">E · Deploy sphere</button><button id="reset">Reset probe</button></div>
+  <div class="row"><button id="teleport1">L1</button><button id="teleport2">L2</button><button id="teleport3">L3</button><button id="teleport4">L4</button><button id="teleport5">L5</button><button id="teleport6">L6</button><button id="teleport7">L7</button><button id="teleport8">L8</button></div>
+  <div class="row"><label><input id="pause" type="checkbox"> Pause physics</label><button id="help">Controls</button></div>
+ </div>
+</aside>
+<div id="controls" class="panel">
+ <h3>Navigation</h3>
+ <div class="hint">WASD / arrows move · Space rise · Shift descend · Q/E yaw · E deploy sphere (keyboard)</div>
+ <div class="buttons"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div>
+ <div class="row"><button data-key="Space">Rise +</button><button data-key="ShiftLeft">Sink −</button></div>
+ <div class="row"><label>Thrust</label><input id="thrust" type="range" min="2" max="35" value="12"><output id="thrustOut">12 m/s²</output></div>
+</div>
+<div id="mobile">
+ <div class="stack"><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button></div>
+ <div class="stack"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div>
+ <div class="stack"><button data-key="Space">↑</button><button data-key="ShiftLeft">↓</button></div>
+</div>
+<div id="log" class="panel"><b>SIM READY</b> · Click-drag to orbit camera. Scroll/pinch to zoom. Probe is the cyan capsule; gold sphere is tether test mass.</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const strata=[
+ {id:1,name:'ZENITH CROWN',lo:45,hi:90,center:67.5,wind:3.5,rho:1.18,temp:288.2,land:'Trevi Fountain'},
+ {id:2,name:'MID-TOWER METRO',lo:-5,hi:45,center:20,wind:18,rho:1.22,temp:286.5,land:'NYC Skyline Core'},
+ {id:3,name:'GREAT FAULT PLAIN',lo:-60,hi:-5,center:-32.5,wind:12,rho:1.28,temp:290,land:'Geothermal Vents'},
+ {id:4,name:'NORTHERN BASTION',lo:-125,hi:-60,center:-92.5,wind:5,rho:1.34,temp:269,land:'Oslo Fortress'},
+ {id:5,name:'AEGEAN WIND-TERRACES',lo:-195,hi:-125,center:-160,wind:11,rho:1.40,temp:278,land:'Mykonos Windmills'},
+ {id:6,name:'SUNKEN LAGOON',lo:-265,hi:-195,center:-230,wind:2.8,rho:1.46,temp:284,land:'Venetian Grand Canal'},
+ {id:7,name:'SACRED VAULTS',lo:-300,hi:-265,center:-282.5,wind:1.4,rho:1.52,temp:281,land:'Hagia Sophia'},
+ {id:8,name:'ABYSSAL CISTERN',lo:-335,hi:-300,center:-317.5,wind:.5,rho:1.58,temp:286,land:'Basilica Cistern'}
+];
+const landmarks=[
+ ['Trevi Fountain',0,45,0,'fountain'],['Arch of Constantine',-85,45,55,'arch'],['Roman Metro',140,45,-60,'metro'],['Pantheon',-160,45,-40,'dome'],['Colosseum',190,45,120,'colosseum'],['Aqua Claudia',-20,45,-110,'aqueduct'],
+ ['Dallas Stadium',-240,-5,190,'stadium'],['NYC Skyline Core',90,-5,210,'skyline'],['Atlanta Spaghetti Junction',-40,-5,-140,'roads'],['Bay Port Suspension Span',380,-5,-150,'bridge'],
+ ['Open Savanna',0,-60,0,'savanna'],['Geothermal Vents',-90,-60,-90,'vents'],
+ ['Oslo Akershus Fortress',-140,-125,90,'fortress'],['Mykonos Windmills',110,-195,-80,'windmills'],['Venetian Grand Canal',0,-265,60,'canal'],['Hagia Sophia',-75,-300,-40,'dome'],['Bastille Church',85,-300,-45,'church'],['Basilica Cistern',0,-335,0,'cistern']
+];
+let scene,camera,renderer,clock,probe,probeGlow,projectile,projectileTrail,worldGroup,cloudGroup,flowGroup,landmarkMeshes=[],water,origin=new THREE.Vector3(),probePos=new THREE.Vector3(0,60,0),vel=new THREE.Vector3(),yaw=0,pitch=0,keys={},dragging=false,lastPointer={x:0,y:0},camDistance=115,paused=false,projectileState=null,simTime=0;
+const axisNames=['A1 Vertical vortex','A2 E-W shear roll','A3 N-S baroclinic','A4 Gyro nutation','A5 Helical draft','A6 Coandă curl','A7 Slosh / repose','A8 Tether torquer'];
+const axisVals=[.35,.25,.25,.2,.35,.25,.2,.35];
+const axisDirs=[new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,1,0).normalize(),new THREE.Vector3(0,1,1).normalize(),new THREE.Vector3(1,0,1).normalize(),new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0)];
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x071522);scene.fog=new THREE.FogExp2(0x071522,.00075);
+ camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,12000);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;$('view').appendChild(renderer.domElement);
+ clock=new THREE.Clock();worldGroup=new THREE.Group();scene.add(worldGroup);cloudGroup=new THREE.Group();scene.add(cloudGroup);flowGroup=new THREE.Group();scene.add(flowGroup);
+ scene.add(new THREE.HemisphereLight(0xa6dff5,0x17202b,1.45));const sun=new THREE.DirectionalLight(0xffe2b3,2.1);sun.position.set(300,600,250);scene.add(sun);
+ buildWorld();buildProbe();buildAxesUI();bind();animate();
+}
+function mat(color,rough=.8,metal=0,opacity=1){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,transparent:opacity<1,opacity,side:THREE.DoubleSide})}
+const stone=mat(0x9b8870),darkStone=mat(0x485b65),concrete=mat(0x657781),glass=mat(0x5bb9d1,.25,.35,.38),gold=mat(0xe6bd68,.4,.55),green=mat(0x4f785d),waterMat=mat(0x247f9a,.22,.25,.78);
+function box(parent,x,y,z,sx,sy,sz,m=stone){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
+function cylinder(parent,x,y,z,r1,r2,h,m=stone,seg=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(x,y,z);parent.add(o);return o}
+function sphere(parent,x,y,z,r,m=stone,scale=[1,1,1]){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(...scale);parent.add(o);return o}
+function ring(parent,x,y,z,r,t,m=gold){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,40),m);o.position.set(x,y,z);parent.add(o);return o}
+function makeLandmark(l){
+ const [name,x,y,z,type]=l,g=new THREE.Group();g.position.set(x,y,z);g.userData.label=name;worldGroup.add(g);
+ const baseY=0;
+ if(type==='fountain'){cylinder(g,0,1,0,17,18,2,darkStone,32);for(let i=0;i<8;i++){const a=i*Math.PI/4;cylinder(g,Math.cos(a)*8,5,Math.sin(a)*8,1.2,1.5,8,stone)}sphere(g,0,7,0,5,stone,[1,1.6,1]);for(let i=0;i<10;i++){const a=i*6.28/10;const jet=cylinder(g,Math.cos(a)*11,7,Math.sin(a)*11,.13,.2,8,glass,8);jet.rotation.z=.25} }
+ if(type==='arch'){box(g,0,7,0,26,14,7,stone);box(g,0,14,0,27,3,8,gold);box(g,-8,2,0,7,12,8,stone);box(g,8,2,0,7,12,8,stone);box(g,0,6,0,10,10,9,mat(0x071522));}
+ if(type==='metro'){box(g,0,4,0,48,8,24,concrete);for(let i=0;i<12;i++){const x=-22+i*4;box(g,x,9,-10,1,10,1,stone);box(g,x,9,10,1,10,1,stone)}}
+ if(type==='dome'){cylinder(g,0,2,0,22,22,4,stone,32);const d=sphere(g,0,16,0,22,stone,[1,1,1]);d.scale.y=.72;ring(g,0,29,0,4,.6,gold);cylinder(g,0,5,0,19,19,2,darkStone,32)}
+ if(type==='colosseum'){const c=cylinder(g,0,5,0,48,52,10,stone,48);c.scale.z=.78;for(let j=0;j<3;j++)for(let i=0;i<28;i++){const a=i*6.283/28;const o=box(g,Math.cos(a)*43,3+j*3,Math.sin(a)*34,2,3,2,darkStone);o.rotation.y=-a}}
+ if(type==='aqueduct'){for(let i=0;i<18;i++){const x=-55+i*6.5;cylinder(g,x,6,0,.9,.9,12,stone,8);const arch=ring(g,x+3,7,0,3,.45,stone);arch.rotation.y=Math.PI/2}box(g,0,13,0,120,1.5,3,stone)}
+ if(type==='stadium'){box(g,0,2,0,64,4,52,concrete);const roof=ring(g,0,23,0,38,3,glass);roof.scale.z=.72;for(let i=0;i<24;i++){let a=i*6.283/24;box(g,Math.cos(a)*40,10,Math.sin(a)*30,3,18,3,concrete)}}
+ if(type==='skyline'){for(let i=0;i<7;i++){let h=18+(i*13)%38;box(g,(i-3)*13,h/2,0,9,h,10,i%2?glass:concrete);}}
+ if(type==='roads'){for(let i=0;i<5;i++){let b=box(g,0,3+i*3,0,70,1.4,6,concrete);b.rotation.y=(i%2?1:-1)*.35;}}
+ if(type==='bridge'){box(g,0,12,0,100,2,8,concrete);for(let x of [-35,35]){box(g,x,27,0,3,30,3,gold);for(let i=-5;i<=5;i++)box(g,x+i*7,20,0,.35,15,.35,gold)}}
+ if(type==='savanna'){const ground=box(g,0,-1,0,500,2,500,green);for(let i=0;i<45;i++){let xx=(Math.random()-.5)*220,zz=(Math.random()-.5)*220;sphere(g,xx,1,zz,3,mat(0x8a9a59),[1,.35,1])}}
+ if(type==='vents'){for(let i=0;i<7;i++){let a=i*6.28/7;let xx=Math.cos(a)*10,zz=Math.sin(a)*10;cylinder(g,xx,4,zz,2.2,3.2,9,darkStone);cylinder(g,xx,9,zz,1.3,1.3,1,gold)}}
+ if(type==='fortress'){box(g,0,8,0,45,16,34,stone);for(let x of [-24,24])for(let z of [-18,18])cylinder(g,x,12,z,5,6,24,darkStone,8);box(g,0,19,0,50,3,38,stone)}
+ if(type==='windmills'){for(let i=0;i<5;i++){let xx=(i-2)*15;cylinder(g,xx,5,0,4,6,10,stone);cylinder(g,xx,12,0,1,1,1,gold);for(let a=0;a<4;a++){let b=box(g,xx,17,0,1,10,.6,stone);b.rotation.z=a*Math.PI/2}}}
+ if(type==='canal'){box(g,0,-1,0,100,2,28,waterMat);box(g,0,3,-17,100,6,4,stone);box(g,0,3,17,100,6,4,stone);const bridge=ring(g,0,5,0,15,2,stone);bridge.scale.set(1,.7,.35);bridge.rotation.x=Math.PI/2}
+ if(type==='church'){box(g,0,9,0,28,18,16,stone);cylinder(g,0,21,0,9,9,8,stone,20);const d=sphere(g,0,27,0,9,stone,[1,.65,1]);}
+ if(type==='cistern'){box(g,0,0,0,138,1,64,waterMat);for(let x=-64;x<=64;x+=9.6)for(let z=-28;z<=28;z+=9.2)cylinder(g,x,4,z,.55,.7,8,stone,10);for(let x=-65;x<=65;x+=20)for(let z=-25;z<=25;z+=20){let arch=ring(g,x,9,z,8,.4,stone);arch.scale.z=.55}}
+ const tag=makeLabel(name);tag.position.set(0,Math.max(28, type==='dome'?42:24),0);g.add(tag);landmarkMeshes.push({g,name,pos:new THREE.Vector3(x,y,z)});
+}
+function makeLabel(text){const c=document.createElement('canvas');c.width=512;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='rgba(3,12,20,.72)';ctx.fillRect(0,0,512,64);ctx.strokeStyle='#70e5f2';ctx.strokeRect(1,1,510,62);ctx.font='bold 24px system-ui';ctx.fillStyle='#e9fbff';ctx.fillText(text,12,41);const tex=new THREE.CanvasTexture(c);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));m.scale.set(38,4.75,1);return m}
+function buildWorld(){
+ // Stratified floor plates, shafts, light wells and chunk grid reference.
+ strata.forEach((s,i)=>{const y=s.lo;const floor=box(worldGroup,0,y-1,0,5000,2,5000,mat(i%2?0x263b45:0x30434a,.95,0,.62));floor.userData.floor=true;
+  const deck=box(worldGroup,0,s.hi,0,1500,.35,1500,mat(0x5b8790,.9,0,.12));
+  // four vertical open-well rims (the central shaft remains open)
+  for(const [x,z] of [[-120,-120],[120,-120],[-120,120],[120,120]]){box(worldGroup,x,(s.lo+s.hi)/2,z,5,s.hi-s.lo,5,darkStone)}
+  // ambient deck cloud bands, subtle translucent sheets
+  const cloud=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshBasicMaterial({color:i===3?0x9db9c9:0x8cc9d7,transparent:true,opacity:.035,side:THREE.DoubleSide,depthWrite:false}));cloud.rotation.x=-Math.PI/2;cloud.position.y=s.hi-.7;cloudGroup.add(cloud);
+ });
+ // Tower perimeter pylons imply vertical continuity.
+ for(let x of [-2450,2450])for(let z of [-2450,2450])cylinder(worldGroup,x,-122.5,z,8,8,430,darkStone,12);
+ landmarks.forEach(makeLandmark);
+ // inversion marker rings
+ [45,-5,-60,-265].forEach((y,i)=>{let r=ring(worldGroup,0,y,0,230,.6,[gold,glass,green,gold][i]);r.rotation.x=Math.PI/2});
+ // visible plume columns at geothermal vent
+ for(let i=0;i<7;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(4+i*.5,55,12,1,true),new THREE.MeshBasicMaterial({color:0xffa45c,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));p.position.set(-90+i*4,-30,-90);cloudGroup.add(p)}
+ // chunk grid on request
+}
+function buildProbe(){
+ probe=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(1.05,2.4,5,10),mat(0x43d9ed,.28,.35));probe.add(body);const nose=sphere(probe,0,1.9,0,.6,mat(0xc5fbff,.2,.3));probeGlow=new THREE.PointLight(0x39dff5,2,22);probe.add(probeGlow);scene.add(probe);
+ projectile=new THREE.Mesh(new THREE.SphereGeometry(.75,18,14),gold);projectile.visible=false;scene.add(projectile);
+ projectileTrail=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xf5cb77}));scene.add(projectileTrail);
+}
+function buildAxesUI(){const root=$('axes');axisNames.forEach((n,i)=>{const d=document.createElement('div');d.className='axis';d.innerHTML=`<label>A${i+1}</label><input type="range" min="0" max="1.5" step=".01" value="${axisVals[i]}"><output>${axisVals[i].toFixed(2)}</output>`;const inp=d.querySelector('input'),out=d.querySelector('output');inp.addEventListener('input',()=>{axisVals[i]=+inp.value;out.value=axisVals[i].toFixed(2)});inp.title=n;root.appendChild(d)})}
+function bind(){
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==='KeyE')deploy();if(e.code.startsWith('Digit'))teleport(+e.code.slice(5))});
+ addEventListener('keyup',e=>keys[e.code]=false);
+ document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+ const el=renderer.domElement;el.addEventListener('pointerdown',e=>{dragging=true;lastPointer={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;lastPointer={x:e.clientX,y:e.clientY};yaw-=dx*.005;pitch=clamp(pitch+dy*.004,-1.25,1.25)});el.addEventListener('pointerup',()=>dragging=false);el.addEventListener('wheel',e=>camDistance=clamp(camDistance+e.deltaY*.08,18,500),{passive:true});
+ $('deploy').onclick=deploy;$('reset').onclick=()=>{probePos.set(0,60,0);vel.set(0,0,0);yaw=0;pitch=0;projectileState=null;projectile.visible=false;};
+ $('pause').onchange=e=>paused=e.target.checked;$('showChunks').onchange=drawChunks;$('showVectors').onchange=drawVectors;
+ $('windOverride').oninput=e=>$('windOut').value=(+e.target.value).toFixed(2)+'×';$('heatOverride').oninput=e=>$('heatOut').value=(+e.target.value).toFixed(2)+'×';$('vaporOverride').oninput=e=>$('vaporOut').value=(+e.target.value).toFixed(2)+'×';$('probeMass').oninput=e=>$('massOut').value=e.target.value+' kg';$('thrust').oninput=e=>$('thrustOut').value=e.target.value+' m/s²';
+ for(let i=1;i<=8;i++)$('teleport'+i).onclick=()=>teleport(i);$('help').onclick=()=>alert('WASD / arrows: horizontal thrust\\nSpace: rise · Shift: descend\\nQ / E: yaw · E: deploy test sphere\\n1–8: teleport to each stratum\\nDrag: orbit camera · wheel: zoom\\nMobile: use on-screen arrows and thrust buttons.');
+}
+function drawChunks(){const old=worldGroup.getObjectByName('chunkGrid');if(old){worldGroup.remove(old);old.geometry.dispose();old.material.dispose()}if(!$('showChunks').checked)return;const g=new THREE.Group();g.name='chunkGrid';const m=new THREE.LineBasicMaterial({color:0x3e8394,transparent:true,opacity:.24});for(let x=-2500;x<=2500;x+=50){const pts=[new THREE.Vector3(x,-334,-2500),new THREE.Vector3(x,-334,2500)];g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m))}for(let z=-2500;z<=2500;z+=50){g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2500,-334,z),new THREE.Vector3(2500,-334,z)]),m))}worldGroup.add(g)}
+function drawVectors(){flowGroup.clear();if(!$('showVectors').checked)return;const s=currentStratum(probePos.y),wind=windAt(probePos);for(let i=0;i<28;i++){let x=(Math.random()-.5)*180,z=(Math.random()-.5)*180,y=probePos.y+(Math.random()-.5)*30;const dir=wind.clone().normalize();const a=new THREE.ArrowHelper(dir,new THREE.Vector3(x,y,z),Math.max(4,wind.length()*.7),0x62d9e8,.9,.45);flowGroup.add(a)}}
+function currentStratum(y){return strata.find(s=>y<=s.hi&&y>=s.lo)|| (y>90?strata[0]:strata[7])}
+function smoothstep(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function envAt(y){
+ const depth=clamp((90-y)/425,0,1),s=currentStratum(y);
+ // Reference profile blended continuously between specified endpoint densities.
+ const rho=lerp(1.18,1.58,depth);
+ let T=288.2-.0065*(90-y);
+ // Layer-specific thermal signatures and smooth inversion decks.
+ T+=22*Math.exp(-Math.pow((y+32)/19,2))*(+$('heatOverride').value);
+ T-=15*Math.exp(-Math.pow((y+92)/23,2));
+ T+=7*Math.exp(-Math.pow((y+230)/26,2));
+ T+=9*Math.exp(-Math.pow((y+282)/13,2));
+ T+=11*Math.exp(-Math.pow((y+317)/20,2));
+ const pBase=101.325*Math.exp((90-y)/8200);
+ const hydro= y < -195 ? 1025*9.81*Math.min(3.5,(-195-y)/1000)/1000 : 0;
+ const P=pBase+hydro;
+ const vapor=clamp((.48+.18*Math.sin((y+40)/46))*+$('vaporOverride').value,0,.98);
+ const es=610.94*Math.exp(17.625*(T-273.15)/(T-30.11))/1000;
+ const e=vapor*(P*.035);
+ const rh=clamp(e/Math.max(.001,es),0,2);
+ const cond=clamp((rh-1)*.8,0,1);
+ return {P,T,rho:rho*(1+.025*cond),rh,cond,es,s};
+}
+function windAt(p){
+ const s=currentStratum(p.y),wm=+$('windOverride').value;
+ let vx=s.wind*wm*(.8+.2*Math.sin(p.z*.006+simTime*.25)),vz=s.wind*.22*wm*Math.sin(p.x*.004+simTime*.18);
+ // Localized geothermal plume and wind shear interfaces.
+ const r=Math.hypot(p.x+90,p.z+90),plume=22*(+$('heatOverride').value)*Math.exp(-(r*r)/(2*32*32))*Math.exp(-Math.pow((p.y+28)/70,2));
+ let vy=plume;
+ const shear=18*wm*Math.exp(-Math.pow((p.y-15)/22,2));vx+=shear;
+ // eight rotational basis contributions
+ const rel=new THREE.Vector3(vx,vy,vz);
+ axisDirs.forEach((axis,i)=>{const w=axisVals[i];const radial=new THREE.Vector3(p.x,0,p.z);if(i===0){rel.add(new THREE.Vector3(-p.z,0,p.x).multiplyScalar(w*.006))}else if(i===1){rel.y+=Math.sin(p.x*.008+simTime)*w*2.4}else if(i===2){rel.y+=Math.cos(p.z*.008-simTime)*w*2.1}else if(i===4){rel.x+=Math.sin(p.y*.025+simTime)*w*1.8;rel.z+=Math.cos(p.y*.025+simTime)*w*1.8}else if(i===5){rel.add(new THREE.Vector3(-p.z,0,p.x).normalize().multiplyScalar(w*clamp(1-Math.abs(radial.length()-70)/35,0,1)*3))}});
+ return rel;
+}
+function physicsStep(dt){
+ const env=envAt(probePos.y),wind=windAt(probePos),thrust=+$('thrust').value;
+ const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
+ let input=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)input.add(forward);if(keys.KeyS||keys.ArrowDown)input.sub(forward);if(keys.KeyD||keys.ArrowRight)input.add(right);if(keys.KeyA||keys.ArrowLeft)input.sub(right);
+ let vertical=0;if(keys.Space)vertical+=1;if(keys.ShiftLeft||keys.ShiftRight)vertical-=1;
+ if(keys.KeyQ)yaw+=dt*1.5;if(keys.KeyE&&false)yaw-=dt*1.5;
+ // Drag and buoyancy use local gas density; control input is acceleration.
+ const rel=vel.clone().sub(wind),speed=rel.length(),Cd=.47,area=.85,mass=+$('probeMass').value;
+ const drag=rel.multiplyScalar(-.5*env.rho*Cd*area*speed/Math.max(1,mass));
+ const gravity=new THREE.Vector3(0,-9.81,0);
+ const buoyancy=new THREE.Vector3(0,9.81*(env.rho/1.2)*.16,0);
+ let accel=gravity.add(buoyancy).add(drag).add(input.normalize().multiplyScalar(thrust)).add(new THREE.Vector3(0,vertical*thrust,0));
+ // A7 tilt/slosh coupling; A4 gyroscopic wobble.
+ accel.x+=Math.sin(simTime*1.7)*axisVals[3]*.7+Math.sin(simTime)*axisVals[6]*.45;
+ accel.z+=Math.cos(simTime*1.3)*axisVals[3]*.55;
+ vel.addScaledVector(accel,dt);vel.multiplyScalar(Math.pow(.992,dt*60));if(vel.length()>70)vel.setLength(70);
+ probePos.addScaledVector(vel,dt);probePos.y=clamp(probePos.y,-334,89);
+ probe.rotation.set(pitch*.25, yaw, Math.sin(simTime*1.7)*axisVals[3]*.12);
+ if(projectileState)updateProjectile(dt,env);
+ // floating origin: rebase scene around probe in 100m increments; physics remains absolute.
+ const dx=probePos.x-origin.x,dz=probePos.z-origin.z,dy=probePos.y-origin.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))>100){origin.set(Math.round(probePos.x/100)*100,Math.round(probePos.y/100)*100,Math.round(probePos.z/100)*100);worldGroup.position.set(-origin.x,-origin.y,-origin.z);cloudGroup.position.set(-origin.x,-origin.y,-origin.z);flowGroup.position.set(-origin.x,-origin.y,-origin.z)}
+}
+function deploy(){
+ if(projectileState){projectileState=null;projectile.visible=false;$('mode').textContent='PROBE · FREE FLIGHT';return}
+ const dir=new THREE.Vector3(Math.sin(yaw),.12,-Math.cos(yaw));const p=probePos.clone().add(dir.clone().multiplyScalar(3));projectileState={pos:p,vel:vel.clone().add(dir.multiplyScalar(16)),anchor:probePos.clone(),length:18,spin:22,trail:[]};projectile.visible=true;$('mode').textContent='PROBE + TETHER TEST MASS';
+}
+function updateProjectile(dt,env){
+ const st=projectileState;if(!st)return;const wind=windAt(st.pos),rel=st.vel.clone().sub(wind),v=rel.length(),r=.75,m=1.2;
+ const drag=rel.multiplyScalar(-.5*env.rho*.47*Math.PI*r*r*v/m);
+ const spinLift=new THREE.Vector3(-rel.z,0,rel.x).multiplyScalar(st.spin*.00085*env.rho*v/Math.max(.1,m));
+ st.vel.addScaledVector(drag.add(spinLift).add(new THREE.Vector3(0,-9.81,0)),dt);st.pos.addScaledVector(st.vel,dt);
+ // Spring tether with slack-to-taut behavior; A8 controls tether torque strength.
+ const delta=st.pos.clone().sub(probePos),dist=delta.length(),maxL=st.length;
+ if(dist>maxL){const n=delta.normalize(),stretch=dist-maxL,radial=st.vel.dot(n);const k=8+axisVals[7]*65;st.vel.addScaledVector(n,-(stretch*k+Math.max(0,radial)*5)*dt);probePos.addScaledVector(n,(stretch*k)*dt/(+$('probeMass').value));}
+ if(st.pos.y<-334||st.pos.y>89||dist>150){projectileState=null;projectile.visible=false;$('mode').textContent='PROBE · FREE FLIGHT';return}
+ projectile.position.copy(st.pos).sub(origin);projectile.rotation.x+=dt*st.spin;projectile.rotation.z+=dt*st.spin*.7;
+ st.trail.push(st.pos.clone().sub(origin));if(st.trail.length>40)st.trail.shift();projectileTrail.geometry.dispose();projectileTrail.geometry=new THREE.BufferGeometry().setFromPoints(st.trail);projectileTrail.visible=true;
+}
+function teleport(i){const s=strata[i-1];probePos.set(0,s.center,0);vel.set(0,0,0);if(projectileState){projectileState=null;projectile.visible=false}$('mode').textContent='PROBE · TELEPORT L'+i}
+function nearestLandmark(){let best=null,d=Infinity;landmarkMeshes.forEach(l=>{const v=l.pos.distanceTo(probePos);if(v<d){d=v;best=l.name}});return best}
+function updateHUD(){
+ const e=envAt(probePos.y),wind=windAt(probePos),s=e.s,rel=vel.clone().sub(wind),nu=1.5e-5*(1+e.cond*8),Re=rel.length()*2.1/nu,mach=wind.length()/Math.sqrt(1.4*287*e.T);
+ $('stratumName').textContent=`L${s.id} · ${s.name}`;$('pos').textContent=`${probePos.x.toFixed(1)} / ${probePos.y.toFixed(1)} / ${probePos.z.toFixed(1)} m`;
+ $('landmark').textContent=nearestLandmark();$('pressure').textContent=e.P.toFixed(2)+' kPa';$('temp').textContent=e.T.toFixed(1)+' K';$('density').textContent=e.rho.toFixed(3)+' kg/m³';$('wind').textContent=wind.length().toFixed(2)+' m/s';$('re').textContent=Re.toExponential(2);$('mach').textContent=mach.toFixed(4);$('rh').textContent=(e.rh*100).toFixed(1)+'% · LWC '+e.cond.toFixed(2);$('speed').textContent=vel.length().toFixed(2)+' m/s';$('origin').textContent=`${origin.x}, ${origin.y}, ${origin.z}`;$('chunk').textContent=`${Math.floor(probePos.x/50)} : ${Math.floor(probePos.z/50)}`;
+}
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);if(!paused){simTime+=dt;physicsStep(dt)}
+ probe.position.copy(probePos).sub(origin);
+ const target=probe.position.clone().add(new THREE.Vector3(0,3,0));const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(camDistance);camera.position.copy(target).add(offset);camera.lookAt(target);
+ if(projectileState){projectile.position.copy(projectileState.pos).sub(origin);projectileTrail.position.set(0,0,0)}
+ if(Math.floor(simTime*5)!==Math.floor((simTime-dt)*5)){updateHUD();if($('showVectors').checked)drawVectors()}
+ renderer.render(scene,camera);
+}
+init();
+</script>
+</body></html>

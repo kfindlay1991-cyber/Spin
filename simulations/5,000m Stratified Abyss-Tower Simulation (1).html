@@ -1,0 +1,2981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>5,000m Stratified Abyss-Tower — Continuum Physics & 3D Simulation</title>
+
+  <!-- Tailwind CSS for responsive HUD layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for real-time 3D WebGL rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Fonts: Inter & JetBrains Mono for aerospace telemetry legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --hud-bg: rgba(9, 14, 23, 0.78);
+      --hud-border: rgba(125, 211, 252, 0.24);
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a10;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    .hud-panel {
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Custom sleek range inputs for physics overrides */
+    input[type="range"].tech-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].tech-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].tech-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    input[type="range"].tech-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    }
+
+    /* Scrollbar styling for control drawer */
+    .hud-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .hud-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 4px;
+    }
+    .hud-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 4px;
+    }
+
+    /* Reticle */
+    .reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0.65;
+    }
+
+    /* Stratum button active state */
+    .stratum-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(14, 165, 233, 0.18));
+      border-color: rgba(56, 189, 248, 0.85);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, -10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-visible {
+      animation: toastIn 0.22s ease forwards;
+    }
+
+    /* Pulse indicator */
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Axis toggle pill */
+    .axis-toggle.on {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #e0f2fe;
+    }
+    .axis-toggle.off {
+      background: rgba(30, 41, 59, 0.55);
+      border-color: rgba(100, 116, 139, 0.35);
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="viewport"></div>
+
+  <!-- Subtle Center Crosshair Reticle -->
+  <svg class="reticle" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.3">
+    <circle cx="12" cy="12" r="7" stroke-dasharray="3 3" opacity="0.65" />
+    <line x1="12" y1="2" x2="12" y2="6" />
+    <line x1="12" y1="18" x2="12" y2="22" />
+    <line x1="2" y1="12" x2="6" y2="12" />
+    <line x1="18" y1="12" x2="22" y2="12" />
+    <circle cx="12" cy="12" r="1.2" fill="#38bdf8" stroke="none" />
+  </svg>
+
+  <!-- Floating Toast Notification (Replaces alert) -->
+  <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div class="hud-panel rounded-full px-4 py-1.5 text-xs font-mono-tech text-sky-200 flex items-center gap-2 border-sky-400/50">
+      <span class="status-dot bg-sky-400"></span>
+      <span id="toastText">System Initialized</span>
+    </div>
+  </div>
+
+  <!-- TOP-LEFT HUD: Spatial Coordinates, Floating Origin, Active Stratum & Depth Profile -->
+  <aside class="fixed top-3 left-3 z-20 w-72 sm:w-80 pointer-events-auto flex flex-col gap-2">
+    <div class="hud-panel rounded-2xl p-3">
+      <div class="flex items-center justify-between border-b border-slate-700/60 pb-2 mb-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-sky-400 font-semibold">5,000m Abyss-Tower</div>
+          <div id="hudStratumName" class="text-sm font-bold text-white leading-tight">L1 — Zenith Crown</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] font-mono-tech text-slate-400" id="hudFps">60 FPS</div>
+          <span id="hudBiomeTag" class="inline-block text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            +45m..+90m
+          </span>
+        </div>
+      </div>
+
+      <!-- World Coordinates & Floating Origin -->
+      <div class="grid grid-cols-3 gap-1.5 text-center font-mono-tech mb-2">
+        <div class="bg-slate-900/70 rounded-lg py-1 px-1.5 border border-slate-700/50">
+          <div class="text-[9px] text-slate-400">WORLD X</div>
+          <div id="hudX" class="text-xs font-semibold text-sky-300">0.0m</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-lg py-1 px-1.5 border border-slate-700/50">
+          <div class="text-[9px] text-slate-400">ELEV Y</div>
+          <div id="hudY" class="text-xs font-semibold text-amber-300">+66.0m</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-lg py-1 px-1.5 border border-slate-700/50">
+          <div class="text-[9px] text-slate-400">WORLD Z</div>
+          <div id="hudZ" class="text-xs font-semibold text-sky-300">0.0m</div>
+        </div>
+      </div>
+
+      <!-- Chunk & Floating-Origin Rebase Readout -->
+      <div class="flex items-center justify-between text-[11px] font-mono-tech bg-slate-900/50 rounded-lg px-2 py-1 mb-2 border border-slate-800">
+        <span class="text-slate-400">Chunk 50m: <strong id="hudChunk" class="text-emerald-300">[0, 0]</strong></span>
+        <span class="text-slate-400">Rebase: <strong id="hudRebase" class="text-amber-300">0</strong></span>
+      </div>
+
+      <!-- Nearest Landmark -->
+      <div class="flex items-center justify-between text-xs mb-2">
+        <span class="text-slate-400">Landmark:</span>
+        <span id="hudLandmark" class="font-semibold text-white truncate max-w-[175px] text-right">Trevi Fountain (0m)</span>
+      </div>
+
+      <!-- Continuous Depth Bar (+90m to -335m) with Inversion Deck Markers -->
+      <div class="relative mt-1">
+        <div class="flex justify-between text-[9px] font-mono-tech text-slate-400 mb-0.5">
+          <span>+90m L1</span>
+          <span>Inversions: +45, -5, -60, -265</span>
+          <span>-335m L8</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/70 relative">
+          <div class="absolute inset-0 opacity-40" style="background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 18%, #f59e0b 32%, #22d3ee 48%, #3b82f6 64%, #14b8a6 78%, #a855f7 89%, #0f766e 100%);"></div>
+          <!-- Inversion deck ticks -->
+          <div class="absolute top-0 bottom-0 w-0.5 bg-white/75" style="left: 10.6%" title="+45m Inversion"></div>
+          <div class="absolute top-0 bottom-0 w-0.5 bg-white/75" style="left: 22.4%" title="-5m Inversion"></div>
+          <div class="absolute top-0 bottom-0 w-0.5 bg-white/75" style="left: 35.3%" title="-60m Inversion"></div>
+          <div class="absolute top-0 bottom-0 w-0.5 bg-white/75" style="left: 83.5%" title="-265m Inversion"></div>
+          <!-- Current Elevation Marker -->
+          <div id="depthMarker" class="absolute top-0 bottom-0 w-2 bg-amber-300 shadow-[0_0_8px_#fbbf24] rounded-full transition-all duration-75" style="left: 5%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deployed Probe Live Telemetry Card (Auto-highlights when probe active) -->
+    <div id="probeTelemetryCard" class="hud-panel rounded-2xl p-2.5 hidden sm:block">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-emerald-400 flex items-center gap-1.5">
+          <span id="probeStatusDot" class="status-dot bg-slate-500"></span>
+          <span>Tethered Probe Telemetry</span>
+        </div>
+        <span id="probeTypeBadge" class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">BOYLE SPHERE</span>
+      </div>
+      <div id="probeEmptyMsg" class="text-[11px] text-slate-400 font-mono-tech">
+        Press <kbd class="px-1 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-600">E</kbd> to deploy tethered sphere/spear.
+      </div>
+      <div id="probeLiveStats" class="hidden grid grid-cols-2 gap-1.5 font-mono-tech text-[11px]">
+        <div class="bg-slate-900/60 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">BOYLE V/V₀</div>
+          <div id="hudBoyleVol" class="text-amber-300 font-semibold">100.0%</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">MAGNUS |F|</div>
+          <div id="hudMagnusF" class="text-fuchsia-300 font-semibold">0.00 N</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">TETHER TENS</div>
+          <div id="hudTetherT" class="text-sky-300 font-semibold">0.0 N</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">PROBE Y / ΔP</div>
+          <div id="hudProbeY" class="text-emerald-300 font-semibold">0.0m</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOP-RIGHT HUD: Real-Time Continuum Physics Telemetry + Control Drawer Toggle -->
+  <aside class="fixed top-3 right-3 z-20 w-72 sm:w-80 pointer-events-auto flex flex-col gap-2 max-h-[calc(100vh-5.5rem)]">
+    <!-- Continuum Physics Readout -->
+    <div class="hud-panel rounded-2xl p-3">
+      <div class="flex items-center justify-between border-b border-slate-700/60 pb-1.5 mb-2">
+        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">Continuum Physics Field</span>
+        <button id="btnToggleControls" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition">
+          CONTROLS [H]
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-xs">
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400 flex justify-between">
+            <span>PRESSURE P(y)</span>
+            <span id="hudSubmergedTag" class="hidden text-cyan-300 font-bold">HYDRO</span>
+          </div>
+          <div id="hudPressure" class="font-semibold text-sky-300">101.32 kPa</div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">TEMP T(y)</div>
+          <div id="hudTemp" class="font-semibold text-amber-300">288.2 K</div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">GAS DENSITY ρ</div>
+          <div id="hudRho" class="font-semibold text-emerald-300">1.185 kg/m³</div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">RH / COND LWC</div>
+          <div id="hudHumidity" class="font-semibold text-cyan-300">58% | 0.00</div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">REYNOLDS (Re)</div>
+          <div id="hudReynolds" class="font-semibold text-indigo-300">1.42e5</div>
+        </div>
+
+        <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800">
+          <div class="text-[9px] text-slate-400">WIND / MACH</div>
+          <div id="hudWindMach" class="font-semibold text-rose-300">6.4 m/s | M0.02</div>
+        </div>
+      </div>
+
+      <!-- Shear & Coanda Micro-Row -->
+      <div class="mt-1.5 flex items-center justify-between text-[10px] font-mono-tech bg-slate-900/50 rounded-lg px-2 py-1 border border-slate-800">
+        <span class="text-slate-400">Shear τ: <strong id="hudShear" class="text-sky-200">0.12 mPa</strong></span>
+        <span class="text-slate-400">Coandă: <strong id="hudCoanda" class="text-amber-300">0.0 N</strong></span>
+      </div>
+    </div>
+
+    <!-- Collapsible Physics Overrides & 8-Axis Rotational Basis Drawer -->
+    <div id="controlsDrawer" class="hud-panel rounded-2xl p-3 overflow-y-auto hud-scroll flex flex-col gap-2.5">
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btnDeployProbe" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1">
+          <span>Deploy Probe</span><span class="font-mono-tech text-[10px] opacity-75">[E]</span>
+        </button>
+        <button id="btnToggleProbeType" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold transition flex items-center justify-center gap-1">
+          <span id="lblProbeMode">Sphere</span><span class="font-mono-tech text-[10px] opacity-75">[T]</span>
+        </button>
+        <button id="btnRetractProbes" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-xs font-semibold transition">
+          Retract [R]
+        </button>
+        <button id="btnFlightMode" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">
+          Mode: Stabilized [F]
+        </button>
+      </div>
+
+      <!-- Continuum Override Sliders -->
+      <div class="space-y-2 border-t border-slate-700/60 pt-2">
+        <div>
+          <div class="flex justify-between text-[11px] mb-0.5">
+            <span class="text-slate-300">Venturi Wind Override</span>
+            <span id="valWindOverride" class="font-mono-tech text-sky-300">18.0 m/s</span>
+          </div>
+          <input id="sliderWind" type="range" min="0" max="45" step="0.5" value="18" class="tech-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] mb-0.5">
+            <span class="text-slate-300">L3 Geothermal Plume Heat</span>
+            <span id="valPlumeHeat" class="font-mono-tech text-amber-300">420 K</span>
+          </div>
+          <input id="sliderPlume" type="range" min="300" max="650" step="5" value="420" class="tech-slider" />
+        </div>
+      </div>
+
+      <!-- 8-Axis Master Rotational Basis (A1 - A8) -->
+      <div class="border-t border-slate-700/60 pt-2">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] uppercase tracking-wider font-semibold text-sky-400">8-Axis Rotational Basis (A1–A8)</span>
+          <button id="btnResetAxes" class="text-[10px] font-mono-tech text-slate-400 hover:text-white underline">Reset</button>
+        </div>
+        <div id="axesContainer" class="space-y-1.5">
+          <!-- Dynamically populated A1-A8 controls -->
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MOBILE / TOUCH NAVIGATION PAD (Visible on touch / small screens) -->
+  <div id="mobilePad" class="fixed bottom-16 left-3 z-20 flex sm:hidden flex-col gap-1.5 pointer-events-auto">
+    <div class="flex justify-center">
+      <button data-key="KeyW" class="touch-btn hud-panel w-11 h-11 rounded-xl flex items-center justify-center text-sky-300 font-bold active:bg-sky-500/40">▲</button>
+    </div>
+    <div class="flex gap-1.5">
+      <button data-key="KeyA" class="touch-btn hud-panel w-11 h-11 rounded-xl flex items-center justify-center text-sky-300 font-bold active:bg-sky-500/40">◀</button>
+      <button data-key="KeyS" class="touch-btn hud-panel w-11 h-11 rounded-xl flex items-center justify-center text-sky-300 font-bold active:bg-sky-500/40">▼</button>
+      <button data-key="KeyD" class="touch-btn hud-panel w-11 h-11 rounded-xl flex items-center justify-center text-sky-300 font-bold active:bg-sky-500/40">▶</button>
+    </div>
+  </div>
+  <div id="mobileVertPad" class="fixed bottom-16 right-3 z-20 flex sm:hidden flex-col gap-1.5 pointer-events-auto">
+    <button data-key="Space" class="touch-btn hud-panel px-3 h-11 rounded-xl text-xs font-mono-tech text-emerald-300 font-bold active:bg-emerald-500/40">ASC ▲</button>
+    <button data-key="ShiftLeft" class="touch-btn hud-panel px-3 h-11 rounded-xl text-xs font-mono-tech text-amber-300 font-bold active:bg-amber-500/40">DSC ▼</button>
+    <button id="btnMobileDeploy" class="hud-panel px-3 h-10 rounded-xl text-xs font-mono-tech text-fuchsia-300 font-bold active:bg-fuchsia-500/40">PROBE</button>
+  </div>
+
+  <!-- BOTTOM BAR: Stratum Teleportation [1-8] & Controls Legend -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-4xl pointer-events-auto">
+    <div class="hud-panel rounded-2xl px-2.5 py-2 flex flex-col gap-1.5">
+      <div id="stratumBar" class="grid grid-cols-4 sm:grid-cols-8 gap-1">
+        <!-- Populated dynamically for L1-L8 -->
+      </div>
+      <div class="hidden sm:flex items-center justify-between text-[10px] font-mono-tech text-slate-400 px-1">
+        <span><strong class="text-sky-300">WASD/Arrows</strong> Move • <strong class="text-sky-300">Space/Shift</strong> Buoyancy Thrust • <strong class="text-sky-300">Drag Mouse</strong> Look</span>
+        <span><strong class="text-emerald-300">E</strong> Deploy Probe • <strong class="text-amber-300">1–8</strong> Teleport Stratum • <strong class="text-fuchsia-300">F</strong> Free-Drift</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ARCHITECTURAL & STRATIFICATION DATA REGISTRY
+      // =========================================================================
+      const TOWER_HALF_SIZE = 2500.0;      // 5,000m x 5,000m horizontal footprint
+      const CHUNK_SIZE = 50.0;             // 50m x 50m spatial chunks
+      const REBASE_THRESHOLD = 100.0;      // 100m floating-origin rebase threshold
+      const GRAVITY = 9.80665;             // m/s^2
+      const GAS_CONST_R = 8.31446;         // J/(mol*K)
+      const GAS_CONST_RD = 287.058;        // J/(kg*K) dry air
+
+      // 8 Vertically Stacked Strata (Y: -335m to +90m)
+      const STRATA = [
+        {
+          id: 1, code: 'L1', name: 'Zenith Crown', short: 'Roman',
+          yMin: 45, yMax: 90, floorY: 45,
+          spawn: [26, 65, 68], lookAt: [0, 52, 0],
+          skyHex: 0x76b4e6, fogHex: 0x9ecae8, fogDensity: 0.0011,
+          sunInt: 1.35, ambSky: 0xbae6fd, ambGnd: 0x9c8b73,
+          muS: 0.62, muK: 0.48, baseWind: 6.5, baseRH: 0.62
+        },
+        {
+          id: 2, code: 'L2', name: 'Mid-Tower Metro', short: 'Metro',
+          yMin: -5, yMax: 45, floorY: -5,
+          spawn: [20, 24, 105], lookAt: [90, 18, 210],
+          skyHex: 0x3b5570, fogHex: 0x4c6882, fogDensity: 0.0014,
+          sunInt: 0.95, ambSky: 0x93c5fd, ambGnd: 0x334155,
+          muS: 0.28, muK: 0.19, baseWind: 18.0, baseRH: 0.72
+        },
+        {
+          id: 3, code: 'L3', name: 'Great Fault Plain', short: 'Savanna',
+          yMin: -60, yMax: -5, floorY: -60,
+          spawn: [-25, -35, -35], lookAt: [-90, -48, -90],
+          skyHex: 0x5c432c, fogHex: 0x7a5c3c, fogDensity: 0.0018,
+          sunInt: 0.75, ambSky: 0xfde68a, ambGnd: 0x452c16,
+          muS: 0.54, muK: 0.42, baseWind: 12.0, baseRH: 0.68
+        },
+        {
+          id: 4, code: 'L4', name: 'Northern Bastion', short: 'Oslo',
+          yMin: -125, yMax: -60, floorY: -125,
+          spawn: [-55, -96, 130], lookAt: [-140, -108, 90],
+          skyHex: 0x172838, fogHex: 0x264359, fogDensity: 0.0028,
+          sunInt: 0.55, ambSky: 0x7dd3fc, ambGnd: 0x1e293b,
+          muS: 0.41, muK: 0.31, baseWind: 10.5, baseRH: 0.89
+        },
+        {
+          id: 5, code: 'L5', name: 'Aegean Wind-Terraces', short: 'Mykonos',
+          yMin: -195, yMax: -125, floorY: -195,
+          spawn: [45, -172, -30], lookAt: [110, -182, -80],
+          skyHex: 0x204d74, fogHex: 0x387099, fogDensity: 0.0020,
+          sunInt: 0.85, ambSky: 0x7dd3fc, ambGnd: 0xcbd5e1,
+          muS: 0.41, muK: 0.31, baseWind: 15.0, baseRH: 0.76
+        },
+        {
+          id: 6, code: 'L6', name: 'Sunken Lagoon', short: 'Venice',
+          yMin: -265, yMax: -195, floorY: -265,
+          spawn: [45, -247, 105], lookAt: [0, -256, 60],
+          skyHex: 0x132c30, fogHex: 0x1e4447, fogDensity: 0.0034,
+          sunInt: 0.52, ambSky: 0x5eead4, ambGnd: 0x0f292b,
+          muS: 0.41, muK: 0.31, baseWind: 5.5, baseRH: 0.94
+        },
+        {
+          id: 7, code: 'L7', name: 'Sacred Vaults', short: 'Vaults',
+          yMin: -300, yMax: -265, floorY: -300,
+          spawn: [5, -280, 40], lookAt: [-75, -282, -40],
+          skyHex: 0x241926, fogHex: 0x382836, fogDensity: 0.0031,
+          sunInt: 0.48, ambSky: 0xfcd34d, ambGnd: 0x291a12,
+          muS: 0.62, muK: 0.48, baseWind: 3.5, baseRH: 0.84
+        },
+        {
+          id: 8, code: 'L8', name: 'Abyssal Cistern', short: 'Cistern',
+          yMin: -335, yMax: -300, floorY: -335,
+          spawn: [32, -327, 28], lookAt: [0, -330, 0],
+          skyHex: 0x0b1216, fogHex: 0x132226, fogDensity: 0.0052,
+          sunInt: 0.25, ambSky: 0xf59e0b, ambGnd: 0x0c1a1c,
+          muS: 0.41, muK: 0.31, baseWind: 2.0, baseRH: 0.98
+        }
+      ];
+
+      // Complete Registry of 18 Landmarks with exact coordinates from specification
+      const LANDMARKS = [
+        // L1
+        { name: 'Trevi Fountain', stratum: 1, pos: [0, 45, 0], waterY: 46.2, waterR: 26 },
+        { name: 'Arch of Constantine', stratum: 1, pos: [-85, 45, 55] },
+        { name: 'Roman Metro Station', stratum: 1, pos: [140, 45, -60] },
+        { name: 'The Pantheon', stratum: 1, pos: [-160, 45, -40], coanda: { cx: -160, cy: 67, cz: -40, R: 22.0 } },
+        { name: 'The Colosseum', stratum: 1, pos: [190, 45, 120], coanda: { cx: 190, cy: 68, cz: 120, R: 84.0 } },
+        { name: 'Aqua Claudia Aqueduct', stratum: 1, pos: [-20, 45, -110] },
+        // L2
+        { name: 'Dallas Cowboys Stadium', stratum: 2, pos: [-240, -5, 190], coanda: { cx: -240, cy: 20, cz: 190, R: 120.0 } },
+        { name: 'NYC Skyline Core', stratum: 2, pos: [90, -5, 210] },
+        { name: 'Atlanta Spaghetti Junction', stratum: 2, pos: [-40, -5, -140] },
+        { name: 'Bay Port Suspension Span', stratum: 2, pos: [380, -5, -150], waterY: -2.0, waterR: 200 },
+        // L3
+        { name: 'Open Savanna Plain', stratum: 3, pos: [0, -60, 0] },
+        { name: 'Geothermal Vents', stratum: 3, pos: [-90, -60, -90] },
+        // L4
+        { name: 'Akershus Fortress (Oslo)', stratum: 4, pos: [-140, -125, 90] },
+        // L5
+        { name: 'Mykonos Windmills & Alleys', stratum: 5, pos: [110, -195, -80], coanda: { cx: 110, cy: -184, cz: -80, R: 24.0 } },
+        // L6
+        { name: 'Rialto Bridge & Grand Canal', stratum: 6, pos: [0, -265, 60], waterY: -261.5, waterR: 90 },
+        // L7
+        { name: 'Hagia Sophia', stratum: 7, pos: [-75, -300, -40], coanda: { cx: -75, cy: -268, cz: -40, R: 24.0 } },
+        { name: 'Bastille St-Paul-St-Louis', stratum: 7, pos: [85, -300, -45] },
+        // L8
+        { name: 'Istanbul Basilica Cistern', stratum: 8, pos: [0, -335, 0], waterY: -332.8, waterR: 95 }
+      ];
+
+      // Coandă curved architectural attractors
+      const COANDA_DOMES = LANDMARKS.filter(l => l.coanda).map(l => ({
+        name: l.name,
+        ...l.coanda
+      }));
+
+      // 8-Axis Master Rotational Basis Configuration
+      const AXIS_DEFS = [
+        { id: 'A1', label: 'A1 Vertical Vortex (Ωz)', weight: 0.75, enabled: true, color: '#38bdf8' },
+        { id: 'A2', label: 'A2 E-W Shear Roll (Ωx)', weight: 0.85, enabled: true, color: '#60a5fa' },
+        { id: 'A3', label: 'A3 N-S Baroclinic Roll', weight: 0.70, enabled: true, color: '#22d3ee' },
+        { id: 'A4', label: 'A4 Gyro Nutation/Magnus', weight: 1.00, enabled: true, color: '#e879f9' },
+        { id: 'A5', label: 'A5 Helical Up/Downdraft', weight: 0.90, enabled: true, color: '#fbbf24' },
+        { id: 'A6', label: 'A6 Coandă Boundary Curl', weight: 0.95, enabled: true, color: '#fb923c' },
+        { id: 'A7', label: 'A7 Slosh & 32° Repose', weight: 0.80, enabled: true, color: '#34d399' },
+        { id: 'A8', label: 'A8 Tether/Lorentz Torq', weight: 0.90, enabled: true, color: '#f43f5e' }
+      ];
+
+      // =========================================================================
+      // 2. COUPLED CONTINUUM PHYSICS ENGINE
+      // =========================================================================
+      class ContinuumPhysicsEngine {
+        constructor() {
+          this.windOverride = 18.0;     // Reference L2 Venturi wind (m/s)
+          this.plumeHeatK = 420.0;      // L3 Geothermal chimney temperature (K)
+          this.axes = {};
+          AXIS_DEFS.forEach(a => {
+            this.axes[a.id] = { weight: a.weight, enabled: a.enabled };
+          });
+        }
+
+        getAxis(id) {
+          const a = this.axes[id];
+          return a && a.enabled ? a.weight : 0.0;
+        }
+
+        getStratumByY(y) {
+          for (let i = 0; i < STRATA.length; i++) {
+            if (y >= STRATA[i].yMin) return STRATA[i];
+          }
+          return STRATA[STRATA.length - 1];
+        }
+
+        // Smooth step helper for continuous inversion transitions
+        smoothStep(edge0, edge1, x) {
+          const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+          return t * t * (3 - 2 * t);
+        }
+
+        /**
+         * Continuous Temperature T(x, y, z) in Kelvin:
+         * Combines environmental lapse rate (-0.0065 K/m), thermal inversion decks
+         * at +45m, -5m, -60m, -265m, and the 3D Geothermal Plume at [-90, -60, -90].
+         */
+        computeTemperature(wx, wy, wz) {
+          // Base environmental lapse from +90m reference (286.5 K)
+          let T = 286.5 + (90.0 - wy) * 0.0065;
+
+          // Inversion Deck 1 (+45m): L2 Urban warmth below L1 crisp plaza
+          T += 4.5 * this.smoothStep(48.0, 42.0, wy);
+
+          // Inversion Deck 2 (-5m): L3 Savanna geothermal warmth below -5m
+          T += 6.2 * this.smoothStep(-2.0, -9.0, wy);
+
+          // Inversion Deck 3 (-60m): Sharp cryo-inversion into L4 Oslo freezing bastion
+          const l4ColdBand = this.smoothStep(-56.0, -65.0, wy) * (1.0 - this.smoothStep(-122.0, -135.0, wy));
+          T -= 28.5 * l4ColdBand;
+
+          // L5 Aegean maritime recovery
+          const l5Warm = this.smoothStep(-124.0, -138.0, wy) * (1.0 - this.smoothStep(-192.0, -205.0, wy));
+          T -= 5.0 * l5Warm;
+
+          // Inversion Deck 4 (-265m): L7 Sacred Vaults incense thermal warmth
+          const l7Warm = this.smoothStep(-262.0, -270.0, wy) * (1.0 - this.smoothStep(-298.0, -308.0, wy));
+          T += 5.5 * l7Warm;
+
+          // L8 Abyssal Cistern cool saturated brine
+          T -= 7.5 * this.smoothStep(-299.0, -306.0, wy);
+
+          // Local 3D Geothermal Plume at [-90, -60, -90] rising up to -8m cloud deck
+          let plumeFactor = 0.0;
+          if (wy >= -64.0 && wy <= 2.0) {
+            const dx = wx - (-90.0);
+            const dz = wz - (-90.0);
+            const heightAboveVent = Math.max(0.0, wy - (-60.0));
+            const spreadRadius = 22.0 + heightAboveVent * 0.55;
+            const r2 = dx * dx + dz * dz;
+            const radial = Math.exp(-r2 / (2.0 * spreadRadius * spreadRadius));
+            const vertical = Math.exp(-heightAboveVent / 48.0);
+            plumeFactor = radial * vertical;
+            const deltaPlume = Math.max(0.0, this.plumeHeatK - T);
+            T += deltaPlume * plumeFactor;
+          }
+
+          return { T: Math.max(240.0, T), plumeFactor };
+        }
+
+        /**
+         * Magnus-Tetens Saturation Vapor Pressure e_s(T) in Pascals
+         */
+        computeSaturationVaporPressure(T) {
+          const Tc = T - 273.15;
+          return 610.94 * Math.exp((17.625 * Tc) / (Tc + 243.04));
+        }
+
+        /**
+         * Check hydrostatic water submergence at known architectural water bodies
+         */
+        computeHydrostaticDepth(wx, wy, wz) {
+          // L1 Trevi Fountain basin [0, 45..46.2, 0]
+          if (wy >= 44.5 && wy <= 46.2) {
+            if (Math.abs(wx) <= 24.5 && Math.abs(wz) <= 10.5) {
+              return { depth: 46.2 - wy, rhoFluid: 1000.0, name: 'Trevi Basin' };
+            }
+          }
+          // L2 Bay Port Saltwater [380, -5..-2, -150]
+          if (wy >= -6.0 && wy <= -2.0) {
+            const d = Math.hypot(wx - 380, wz - (-150));
+            if (d < 210) {
+              return { depth: -2.0 - wy, rhoFluid: 1025.0, name: 'Bay Port Saltwater' };
+            }
+          }
+          // L6 Venetian Grand Canal [0, -265..-261.5, 60] (3.5m deep saltwater canal)
+          if (wy >= -265.5 && wy <= -261.5) {
+            if (Math.abs(wx) <= 95 && Math.abs(wz - 60) <= 26) {
+              return { depth: -261.5 - wy, rhoFluid: 1025.0, name: 'Grand Canal' };
+            }
+          }
+          // L8 Istanbul Basilica Cistern [0, -335..-332.8, 0] (2.2m standing brine water)
+          if (wy >= -336.0 && wy <= -332.8) {
+            if (Math.abs(wx) <= 74 && Math.abs(wz) <= 38) {
+              return { depth: -332.8 - wy, rhoFluid: 1038.0, name: 'Basilica Cistern Brine' };
+            }
+          }
+          return { depth: 0.0, rhoFluid: 1000.0, name: null };
+        }
+
+        /**
+         * Base horizontal & vertical background wind field u(x, y, z, time)
+         */
+        computeBaseWind(wx, wy, wz, time, plumeFactor) {
+          const windScale = this.windOverride / 18.0;
+          let ux = 0.0, uy = 0.0, uz = 0.0;
+
+          // Elevation-layered crosswinds
+          const wL1 = this.smoothStep(38, 50, wy);
+          const wL2 = this.smoothStep(-10, 2, wy) * (1.0 - this.smoothStep(40, 50, wy));
+          const wL3 = this.smoothStep(-64, -52, wy) * (1.0 - this.smoothStep(-10, -2, wy));
+          const wL4 = this.smoothStep(-128, -115, wy) * (1.0 - this.smoothStep(-66, -56, wy));
+          const wL5 = this.smoothStep(-198, -185, wy) * (1.0 - this.smoothStep(-130, -118, wy));
+          const wL6 = this.smoothStep(-268, -255, wy) * (1.0 - this.smoothStep(-200, -188, wy));
+          const wL78 = 1.0 - this.smoothStep(-270, -258, wy);
+
+          // L1 crisp laminar breeze
+          ux += wL1 * 5.2 * windScale;
+          uz += wL1 * 2.4 * windScale;
+
+          // L2 18 m/s Venturi canyon wind shear (boosted near NYC Skyline Core)
+          const nycProx = Math.exp(-((wx - 90) ** 2 + (wz - 210) ** 2) / 14000);
+          ux += wL2 * (18.0 + 6.0 * nycProx) * windScale;
+          uz += wL2 * (-4.5 * Math.sin(time * 0.35 + wx * 0.008)) * windScale;
+
+          // L3 12 m/s Savanna crosswinds + 22 m/s rising geothermal plume updraft
+          ux += wL3 * (-10.5) * windScale;
+          uz += wL3 * (5.5) * windScale;
+          const thermalBoost = Math.max(0.0, (this.plumeHeatK - 295.0) / 125.0);
+          uy += plumeFactor * 22.0 * thermalBoost;
+
+          // L4 Katabatic sinking cryo-flow around Oslo Fortress [-140, -125, 90]
+          const osloProx = Math.exp(-((wx + 140) ** 2 + (wz - 90) ** 2) / 18000);
+          ux += wL4 * 6.0 * windScale;
+          uy -= wL4 * (2.2 + 5.8 * osloProx);
+
+          // L5 Mykonos high-vorticity helical wind terraces [110, -195, -80]
+          const mykDx = wx - 110.0;
+          const mykDz = wz + 80.0;
+          const mykR = Math.hypot(mykDx, mykDz) + 1.0;
+          const mykProx = Math.exp(-(mykR * mykR) / 16000);
+          ux += wL5 * (12.0 * windScale - (mykDz / mykR) * 11.0 * mykProx);
+          uz += wL5 * (3.5 * windScale + (mykDx / mykR) * 11.0 * mykProx);
+          uy += wL5 * 2.6 * mykProx * Math.sin(time * 1.4 + mykR * 0.08);
+
+          // L6 Gentle canal capillary draft
+          ux += wL6 * 3.8 * windScale;
+          uz += wL6 * 1.8 * windScale;
+
+          // L7 & L8 Dome thermals + deep abyssal slow circulation
+          const hagiaProx = Math.exp(-((wx + 75) ** 2 + (wz + 40) ** 2) / 4500);
+          uy += wL78 * (wy > -300 ? 3.5 * hagiaProx : 0.25);
+          ux += wL78 * 1.6 * windScale * Math.cos(time * 0.25 + wy * 0.05);
+
+          // --- 8-Axis Rotational Basis (A1 - A8) Velocity Contributions ---
+          const a1 = this.getAxis('A1'); // Primary Vertical Vortex Column
+          const a2 = this.getAxis('A2'); // E-W Shear Roll
+          const a3 = this.getAxis('A3'); // N-S Baroclinic Roll
+          const a5 = this.getAxis('A5'); // Helical Updraft / Downdraft Spiral
+          const a7 = this.getAxis('A7'); // Free-Surface Slosh / 32° Repose
+
+          // A1: Tower-wide cyclonic rotation around tower center (0, y, 0)
+          if (a1 > 0) {
+            const r = Math.hypot(wx, wz) + 12.0;
+            const omegaZ = 0.018 * a1 * (1.0 + (90.0 - wy) / 600.0);
+            const vTang = Math.min(16.0, omegaZ * r);
+            ux += (-wz / r) * vTang;
+            uz += (wx / r) * vTang;
+          }
+
+          // A2: East-West Shear Roll (Kelvin-Helmholtz overturning at interfaces +45, -5, -60)
+          if (a2 > 0) {
+            const khEnv =
+              Math.exp(-((wy - 45.0) ** 2) / 45.0) +
+              Math.exp(-((wy + 5.0) ** 2) / 55.0) +
+              Math.exp(-((wy + 60.0) ** 2) / 55.0);
+            const phase = wx * 0.055 - time * 1.8;
+            ux += a2 * khEnv * 4.5 * windScale * Math.cos(phase);
+            uy += a2 * khEnv * 4.2 * windScale * Math.sin(phase);
+          }
+
+          // A3: North-South Baroclinic Roll (thermal front overturning between L3 & L4)
+          if (a3 > 0) {
+            const baroEnv = Math.exp(-((wy + 60.0) ** 2) / 280.0);
+            const phase = wz * 0.045 + time * 1.25;
+            uz += a3 * baroEnv * 4.8 * Math.cos(phase);
+            uy += a3 * baroEnv * 3.6 * Math.sin(phase);
+          }
+
+          // A5: Helical Updraft/Downdraft Spiral
+          if (a5 > 0) {
+            const hPhase = wy * 0.085 - time * 1.6;
+            const rCent = Math.hypot(wx, wz);
+            const shaftFactor = Math.exp(-(rCent * rCent) / 18000);
+            ux += a5 * 2.8 * Math.cos(hPhase) * (0.4 + shaftFactor);
+            uz += a5 * 2.8 * Math.sin(hPhase) * (0.4 + shaftFactor);
+            uy += a5 * (plumeFactor * 4.5 - osloProx * 3.0);
+          }
+
+          // A7: Free-surface slosh oscillation near water decks
+          if (a7 > 0) {
+            const sloshWave = Math.sin(time * 1.7 + wx * 0.04) * Math.cos(time * 1.3 + wz * 0.04);
+            ux += a7 * 1.2 * sloshWave;
+            uz += a7 * 1.2 * sloshWave;
+          }
+
+          return { x: ux, y: uy, z: uz };
+        }
+
+        /**
+         * Complete Continuum Field Evaluation at world position (wx, wy, wz)
+         */
+        sampleEnvironment(wx, wy, wz, time) {
+          const stratum = this.getStratumByY(wy);
+          const { T, plumeFactor } = this.computeTemperature(wx, wy, wz);
+
+          // Continuous Molar Mass M_mix(y) increasing from 0.02896 (L1) to 0.0372 (L8 heavy brine/Shinsu gas)
+          const depthFrac = Math.max(0, Math.min(1, (90.0 - wy) / 425.0));
+          const M_mix = 0.02896 + 0.0086 * Math.pow(depthFrac, 1.05);
+
+          // Barometric Pressure P_baro(y) with Abyssal stratification factor
+          const yRef = 90.0;
+          const P_ref = 100250.0; // Pa at zenith
+          const abyssalStratScale = 5.45; // Amplified Shinsu-like column stratification
+          const exponent = -(GRAVITY * M_mix * (wy - yRef) * abyssalStratScale) / (GAS_CONST_R * T);
+          const P_baro = P_ref * Math.exp(exponent);
+
+          // Hydrostatic submergence check
+          const hydro = this.computeHydrostaticDepth(wx, wy, wz);
+          const P_hydro = hydro.depth > 0 ? hydro.rhoFluid * GRAVITY * hydro.depth : 0.0;
+          const P_total = P_baro + P_hydro;
+
+          // Saturation Vapor Pressure (Magnus-Tetens) & Excess Condensation
+          const e_s = this.computeSaturationVaporPressure(T);
+
+          // Condensation peaks at inversion cloud decks (+45m, -8m, -60m, -265m) & cistern (-332m)
+          const deckCond =
+            0.35 * Math.exp(-((wy - 45.0) ** 2) / 28.0) +
+            0.55 * Math.exp(-((wy + 8.0) ** 2) / 36.0) +
+            0.52 * Math.exp(-((wy + 60.0) ** 2) / 40.0) +
+            0.48 * Math.exp(-((wy + 265.0) ** 2) / 38.0) +
+            0.40 * Math.exp(-((wy + 332.0) ** 2) / 45.0);
+
+          // Trevi pressurized spray moisture boost
+          const treviSpray = (wy >= 44 && wy <= 68)
+            ? 0.45 * Math.exp(-((wx ** 2 + wz ** 2) / 1100.0))
+            : 0.0;
+
+          const baseRH = stratum.baseRH + deckCond + treviSpray - plumeFactor * 0.35;
+          const e_v = Math.max(120.0, e_s * baseRH);
+          const RH = Math.min(100.0, (e_v / e_s) * 100.0);
+
+          // Liquid Water Content (LWC in [0, 1]) when e_v > e_s(T)
+          const excess = Math.max(0.0, (e_v - e_s) / e_s);
+          const LWC = Math.min(1.0, excess * 1.45);
+
+          // Gas Density rho_gas(y, T, q_v) + heavy brine aerosol: 1.18 (L1) -> 1.58 (L8) kg/m^3
+          const rhoDry = (P_baro / (GAS_CONST_RD * T)) * (1.0 - 0.378 * Math.min(0.2, e_v / P_baro));
+          const rhoAerosol = 0.02 + 0.095 * Math.pow(depthFrac, 1.3) + LWC * 0.035;
+          const rho_gas = Math.max(0.75, Math.min(1.65, rhoDry + rhoAerosol));
+
+          // Effective fluid density (water if submerged, else gas)
+          const rho_eff = hydro.depth > 0 ? hydro.rhoFluid : rho_gas;
+
+          // Dynamic Viscosity eta(T, LWC) via Sutherland's law + droplet suspension term
+          const etaDry = 1.458e-6 * Math.pow(T, 1.5) / (T + 110.4);
+          const eta = hydro.depth > 0 ? 1.08e-3 : etaDry * (1.0 + 2.5 * LWC);
+          const nu = eta / rho_eff;
+
+          // Velocity Field & Vertical Wind Shear Tensor (tau_xy, tau_zy) via finite diff
+          const wind = this.computeBaseWind(wx, wy, wz, time, plumeFactor);
+          const dy = 0.5;
+          const windUp = this.computeBaseWind(wx, wy + dy, wz, time, plumeFactor);
+          const windDn = this.computeBaseWind(wx, wy - dy, wz, time, plumeFactor);
+          const dux_dy = (windUp.x - windDn.x) / (2.0 * dy);
+          const duz_dy = (windUp.z - windDn.z) / (2.0 * dy);
+          const tau_xy = eta * dux_dy;
+          const tau_zy = eta * duz_dy;
+          const shearMag = Math.hypot(tau_xy, tau_zy);
+
+          // Coandă Wall Attachment Suction near curved domes (Pantheon, Dallas Stadium, Hagia Sophia, etc.)
+          let coandaX = 0, coandaY = 0, coandaZ = 0, coandaMag = 0;
+          let coandaName = null;
+          const a6 = this.getAxis('A6');
+          if (a6 > 0) {
+            const windSpeedSq = wind.x * wind.x + wind.y * wind.y + wind.z * wind.z + 4.0;
+            for (let i = 0; i < COANDA_DOMES.length; i++) {
+              const dome = COANDA_DOMES[i];
+              const dx = wx - dome.cx;
+              const dyD = wy - dome.cy;
+              const dz = wz - dome.cz;
+              const dist = Math.hypot(dx, dyD, dz);
+              const surfaceGap = dist - dome.R;
+              // Strong boundary-layer attachment within ~18m of curved dome surface
+              if (surfaceGap > -4.0 && surfaceGap < 26.0 && dist > 1.0) {
+                const decay = Math.exp(-Math.max(0, surfaceGap) / 7.5);
+                const suction = a6 * decay * (rho_gas * windSpeedSq) / Math.max(10.0, dome.R) * 1.45;
+                coandaX += (-dx / dist) * suction;
+                coandaY += (-dyD / dist) * suction;
+                coandaZ += (-dz / dist) * suction;
+                if (suction > coandaMag) {
+                  coandaMag = suction;
+                  coandaName = dome.name;
+                }
+              }
+            }
+          }
+
+          const speedOfSound = Math.sqrt(1.4 * GAS_CONST_RD * T);
+
+          return {
+            stratum,
+            P_Pa: P_total,
+            P_kPa: P_total / 1000.0,
+            P_hydro_kPa: P_hydro / 1000.0,
+            submerged: hydro.depth > 0,
+            waterName: hydro.name,
+            T_K: T,
+            T_C: T - 273.15,
+            plumeFactor,
+            e_s,
+            e_v,
+            RH,
+            LWC,
+            rho_gas,
+            rho_eff,
+            eta,
+            nu,
+            wind,
+            tau_xy,
+            tau_zy,
+            shearMag,
+            coanda: { x: coandaX, y: coandaY, z: coandaZ, mag: coandaMag, name: coandaName },
+            speedOfSound
+          };
+        }
+      }
+
+      // =========================================================================
+      // 3. PROCEDURAL CANVAS TEXTURE GENERATORS (NO EXTERNAL IMAGE URLS)
+      // =========================================================================
+      function createStoneTexture(baseColor, lineColor, scale = 8) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Subtle mineral grain
+        for (let i = 0; i < 1800; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Masonry block lines
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1.5;
+        const rows = scale;
+        const rowH = 256 / rows;
+        for (let r = 0; r < rows; r++) {
+          const y = r * rowH;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(256, y);
+          ctx.stroke();
+
+          const cols = Math.max(2, Math.floor(scale / 2));
+          const offset = (r % 2) * (128 / cols);
+          for (let col = 0; col <= cols; col++) {
+            const x = (col * (256 / cols) + offset) % 256;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + rowH);
+            ctx.stroke();
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createSkyscraperTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let y = 6; y < 252; y += 14) {
+          for (let x = 6; x < 252; x += 12) {
+            const lit = Math.random();
+            if (lit > 0.55) {
+              ctx.fillStyle = lit > 0.85 ? '#fde68a' : '#7dd3fc';
+            } else {
+              ctx.fillStyle = '#334155';
+            }
+            ctx.fillRect(x, y, 7, 9);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createSoftCloudSprite() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.92)');
+        grad.addColorStop(0.35, 'rgba(235, 245, 255, 0.55)');
+        grad.addColorStop(0.7, 'rgba(210, 230, 248, 0.16)');
+        grad.addColorStop(1.0, 'rgba(200, 220, 240, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // =========================================================================
+      // 4. 3D WORLD & ARCHITECTURAL STRATA BUILDER (L1 - L8)
+      // =========================================================================
+      class AbyssTowerBuilder {
+        constructor(worldRoot) {
+          this.root = worldRoot;
+          this.animatedWaterMeshes = [];
+          this.windmillBlades = [];
+          this.geothermalLights = [];
+
+          // Shared procedural materials
+          this.texTravertine = createStoneTexture('#dfd2bc', 'rgba(120,100,75,0.35)', 8);
+          this.texGranite = createStoneTexture('#525b66', 'rgba(20,25,30,0.45)', 10);
+          this.texBrick = createStoneTexture('#8f5741', 'rgba(45,25,15,0.4)', 12);
+          this.texSkyscraper = createSkyscraperTexture();
+          this.texCloud = createSoftCloudSprite();
+
+          this.matTravertine = new THREE.MeshStandardMaterial({ map: this.texTravertine, roughness: 0.78, metalness: 0.05 });
+          this.matMarble = new THREE.MeshStandardMaterial({ color: 0xede7db, roughness: 0.45, metalness: 0.08 });
+          this.matGranite = new THREE.MeshStandardMaterial({ map: this.texGranite, roughness: 0.88, metalness: 0.1 });
+          this.matWhitewash = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.75 });
+          this.matAegeanBlue = new THREE.MeshStandardMaterial({ color: 0x1d6fb8, roughness: 0.45 });
+          this.matSteel = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.72 });
+          this.matGoldenGate = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45, metalness: 0.45 });
+          this.matBrick = new THREE.MeshStandardMaterial({ map: this.texBrick, roughness: 0.85 });
+          this.matSkyscraper = new THREE.MeshStandardMaterial({
+            map: this.texSkyscraper, roughness: 0.3, metalness: 0.65,
+            emissive: 0x1e293b, emissiveIntensity: 0.45
+          });
+          this.matBronzeDome = new THREE.MeshStandardMaterial({ color: 0x8b7e66, roughness: 0.55, metalness: 0.35 });
+          this.matWaterClear = new THREE.MeshStandardMaterial({
+            color: 0x14b8a6, roughness: 0.15, metalness: 0.35, transparent: true, opacity: 0.78
+          });
+          this.matWaterCanal = new THREE.MeshStandardMaterial({
+            color: 0x0f766e, roughness: 0.18, metalness: 0.4, transparent: true, opacity: 0.82
+          });
+          this.matWaterCistern = new THREE.MeshStandardMaterial({
+            color: 0x114449, roughness: 0.12, metalness: 0.65, transparent: true, opacity: 0.86
+          });
+        }
+
+        buildAll() {
+          this.buildTowerMegastructure();
+          this.buildL1RomanCivic();
+          this.buildL2ModernMetro();
+          this.buildL3SavannaGeothermal();
+          this.buildL4OsloFortress();
+          this.buildL5MykonosTerraces();
+          this.buildL6VeniceLagoon();
+          this.buildL7SacredVaults();
+          this.buildL8BasilicaCistern();
+          this.buildAtmosphereAndClouds();
+        }
+
+        // Helper: create a deck slab with open central & peripheral light-wells
+        createStratumDeck(y, outerSize, colorHex, wellOffsets = []) {
+          const group = new THREE.Group();
+          const deckMat = new THREE.MeshStandardMaterial({
+            color: colorHex, roughness: 0.85, metalness: 0.12
+          });
+
+          // Build a 4-quadrant structural deck leaving a central-offset light-well gap (60m x 60m around [55, y, 45])
+          // and outer open abyssal rings so vapors & players pass freely between strata!
+          const slabThick = 2.6;
+          const half = outerSize / 2;
+
+          // Main deck plate (central architectural zone 950m x 950m) with a giant circular abyssal ring around it
+          const ringGeo = new THREE.RingGeometry(48, half, 48, 1);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMesh = new THREE.Mesh(ringGeo, deckMat);
+          ringMesh.position.set(55, y - 0.1, 45);
+          ringMesh.receiveShadow = true;
+          group.add(ringMesh);
+
+          // Glowing light-well curb ring (visual landmark for dropping between strata)
+          const curbGeo = new THREE.TorusGeometry(48.5, 1.4, 10, 48);
+          curbGeo.rotateX(Math.PI / 2);
+          const curbMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.4
+          });
+          const curb = new THREE.Mesh(curbGeo, curbMat);
+          curb.position.set(55, y + 0.5, 45);
+          group.add(curb);
+
+          // Subtle 50m spatial chunk grid overlay on each deck
+          const grid = new THREE.GridHelper(900, 18, 0x38bdf8, 0x334155);
+          grid.position.set(0, y + 0.18, 0);
+          grid.material.transparent = true;
+          grid.material.opacity = 0.14;
+          group.add(grid);
+
+          // Secondary vent shafts if specified
+          wellOffsets.forEach(([vx, vz, vr]) => {
+            const shaftRim = new THREE.Mesh(
+              new THREE.TorusGeometry(vr, 0.8, 8, 24).rotateX(Math.PI / 2),
+              curbMat
+            );
+            shaftRim.position.set(vx, y + 0.4, vz);
+            group.add(shaftRim);
+          });
+
+          this.root.add(group);
+        }
+
+        // Giant 5,000m Abyss-Tower Shell, Full-Height Mega-Columns & Vertical Water Conduits
+        buildTowerMegastructure() {
+          const megaGroup = new THREE.Group();
+
+          // 8 Colossal Peripheral Tower Mega-Pillars spanning full height (-345m to +120m)
+          const pillarGeo = new THREE.CylinderGeometry(16, 22, 470, 12);
+          const pillarMat = new THREE.MeshStandardMaterial({
+            color: 0x263242, roughness: 0.72, metalness: 0.45
+          });
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+            const r = 640;
+            const p = new THREE.Mesh(pillarGeo, pillarMat);
+            p.position.set(Math.cos(ang) * r, -112, Math.sin(ang) * r);
+            megaGroup.add(p);
+          }
+
+          // Distant 5,000m Outer Abyss-Tower Boundary Wall (r = 2480m)
+          const outerWallGeo = new THREE.CylinderGeometry(2480, 2480, 560, 48, 1, true);
+          const outerWallMat = new THREE.MeshBasicMaterial({
+            color: 0x0f1a26, side: THREE.BackSide, transparent: true, opacity: 0.55
+          });
+          const outerWall = new THREE.Mesh(outerWallGeo, outerWallMat);
+          outerWall.position.y = -110;
+          megaGroup.add(outerWall);
+
+          // Illuminated Horizontal Stratum Elevation Rings along the Mega-Pillars
+          STRATA.forEach(s => {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(640, 2.2, 8, 64).rotateX(Math.PI / 2),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 })
+            );
+            ring.position.y = s.floorY;
+            megaGroup.add(ring);
+          });
+
+          // Vertical Light-Well Cascading Water & Mist Column plunging at [55, y, 45]
+          const cascadeGeo = new THREE.CylinderGeometry(3.2, 5.5, 380, 14, 1, true);
+          const cascadeMat = new THREE.MeshBasicMaterial({
+            color: 0x7dd3fc, transparent: true, opacity: 0.22, side: THREE.DoubleSide
+          });
+          const cascade = new THREE.Mesh(cascadeGeo, cascadeMat);
+          cascade.position.set(55, -145, 45);
+          megaGroup.add(cascade);
+          this.animatedWaterMeshes.push(cascade);
+
+          this.root.add(megaGroup);
+        }
+
+        // =====================================================================
+        // LEVEL 1: ZENITH CROWN (+45m to +90m) — Roman Monumental Civic Plaza
+        // =====================================================================
+        buildL1RomanCivic() {
+          this.createStratumDeck(45, 920, 0xc9bc9f, [[140, -60, 12]]);
+          const g = new THREE.Group();
+          const Y = 45;
+
+          // 1. TREVI FOUNTAIN [0, 45, 0] (49.15m W x 20m D x 26.3m H)
+          const trevi = new THREE.Group();
+          trevi.position.set(0, Y, 0);
+          // Palazzo Poli Baroque Facade
+          const facade = new THREE.Mesh(new THREE.BoxGeometry(49.15, 26.3, 6.0), this.matTravertine);
+          facade.position.set(0, 13.15, -7.0);
+          trevi.add(facade);
+          // 3 Iconic Arches (8.2m / 11.5m / 8.2m)
+          const archOffsets = [[-14.5, 8.2, 13], [0, 11.5, 17], [14.5, 8.2, 13]];
+          archOffsets.forEach(([ax, aw, ah]) => {
+            const niche = new THREE.Mesh(
+              new THREE.BoxGeometry(aw * 0.72, ah, 2.2),
+              new THREE.MeshStandardMaterial({ color: 0x6b6052, roughness: 0.9 })
+            );
+            niche.position.set(ax, ah / 2 + 2.0, -3.5);
+            trevi.add(niche);
+          });
+          // Corinthian Pilasters
+          for (let i = -4; i <= 4; i++) {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 20, 10), this.matMarble);
+            col.position.set(i * 5.6, 12.5, -3.6);
+            trevi.add(col);
+          }
+          // Turquoise Basin (1.20m deep) & Rock Reefs
+          const basinWall = new THREE.Mesh(new THREE.BoxGeometry(49.15, 1.5, 20.0), this.matTravertine);
+          basinWall.position.set(0, 0.75, 1.0);
+          trevi.add(basinWall);
+          const water = new THREE.Mesh(new THREE.BoxGeometry(46.5, 1.25, 17.5), this.matWaterClear);
+          water.position.set(0, 1.05, 1.5);
+          trevi.add(water);
+          this.animatedWaterMeshes.push(water);
+          // Pressurized 350 kPa Spray Jets
+          for (let j = -2; j <= 2; j++) {
+            const jet = new THREE.Mesh(
+              new THREE.ConeGeometry(1.1, 8.5, 10),
+              new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55 })
+            );
+            jet.position.set(j * 6.5, 5.2, -1.2);
+            jet.rotation.x = 0.25;
+            trevi.add(jet);
+          }
+          g.add(trevi);
+
+          // 2. ARCH OF CONSTANTINE [-85, 45, 55] (25.9m W x 7.4m D x 21m H)
+          const arch = new THREE.Group();
+          arch.position.set(-85, Y, 55);
+          const pierX = [-10.5, -4.5, 4.5, 10.5];
+          pierX.forEach(px => {
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(3.2, 14.5, 7.4), this.matTravertine);
+            pier.position.set(px, 7.25, 0);
+            arch.add(pier);
+          });
+          const attic = new THREE.Mesh(new THREE.BoxGeometry(25.9, 6.5, 7.4), this.matMarble);
+          attic.position.set(0, 17.75, 0);
+          arch.add(attic);
+          // 24° marble ramps
+          const ramp = new THREE.Mesh(new THREE.BoxGeometry(10, 0.8, 12), this.matMarble);
+          ramp.position.set(0, 1.2, 9.5);
+          ramp.rotation.x = 0.42;
+          arch.add(ramp);
+          g.add(arch);
+
+          // 3. ROMAN METRO STATION [140, 45, -60] (80m W x 35m D x 9.2m H)
+          const metro = new THREE.Group();
+          metro.position.set(140, Y, -60);
+          const vaultGeo = new THREE.CylinderGeometry(17.5, 17.5, 80, 18, 1, true, 0, Math.PI);
+          vaultGeo.rotateZ(Math.PI / 2);
+          const vault = new THREE.Mesh(vaultGeo, new THREE.MeshStandardMaterial({
+            color: 0x94a3b8, side: THREE.DoubleSide, roughness: 0.65, metalness: 0.25
+          }));
+          vault.scale.set(1, 0.52, 1);
+          vault.position.y = 0.2;
+          metro.add(vault);
+          // 12 Exhaust Shafts plunging toward L2
+          for (let s = 0; s < 12; s++) {
+            const sx = -33 + s * 6.0;
+            const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 12, 8), this.matSteel);
+            exhaust.position.set(sx, 6.0, 12);
+            metro.add(exhaust);
+          }
+          g.add(metro);
+
+          // 4. THE PANTHEON [-160, 45, -40] (43.3m Ø drum + coffered dome + 8.2m oculus)
+          const pantheon = new THREE.Group();
+          pantheon.position.set(-160, Y, -40);
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(21.65, 22.0, 21.65, 32, 1, true), this.matTravertine);
+          drum.material = this.matTravertine.clone();
+          drum.material.side = THREE.DoubleSide;
+          drum.position.y = 10.825;
+          pantheon.add(drum);
+          // Hemisphere dome with open oculus (thetaStart = 0.19 rad leaves 8.2m opening)
+          const domeGeo = new THREE.SphereGeometry(21.65, 32, 16, 0, Math.PI * 2, 0.20, Math.PI / 2 - 0.20);
+          const domeMat = this.matBronzeDome.clone();
+          domeMat.side = THREE.DoubleSide;
+          const pDome = new THREE.Mesh(domeGeo, domeMat);
+          pDome.position.y = 21.65;
+          pantheon.add(pDome);
+          // Portico Front Columns & Pediment
+          for (let c = -3; c <= 3; c++) {
+            const pCol = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 14, 10), this.matGranite);
+            pCol.position.set(c * 3.8, 7, 26);
+            pantheon.add(pCol);
+          }
+          const pediment = new THREE.Mesh(new THREE.ConeGeometry(16, 6, 3), this.matMarble);
+          pediment.rotation.y = Math.PI / 6;
+          pediment.scale.set(1.2, 1, 0.5);
+          pediment.position.set(0, 17, 25);
+          pantheon.add(pediment);
+          g.add(pantheon);
+
+          // 5. THE COLOSSEUM [190, 45, 120] (189m x 156m x 48m H) using InstancedMesh
+          const colo = new THREE.Group();
+          colo.position.set(190, Y, 120);
+          const numArches = 64;
+          const pillarInst = new THREE.InstancedMesh(
+            new THREE.BoxGeometry(3.2, 46, 8.5),
+            this.matTravertine,
+            numArches
+          );
+          const dummy = new THREE.Object3D();
+          for (let i = 0; i < numArches; i++) {
+            const ang = (i / numArches) * Math.PI * 2;
+            const rx = 90;
+            const rz = 74;
+            // Iconic broken southern outer rim
+            const hScale = (ang > 0.3 && ang < 1.9) ? 0.68 : 1.0;
+            dummy.position.set(Math.cos(ang) * rx, 23 * hScale, Math.sin(ang) * rz);
+            dummy.rotation.set(0, -ang, 0);
+            dummy.scale.set(1, hScale, 1);
+            dummy.updateMatrix();
+            pillarInst.setMatrixAt(i, dummy.matrix);
+          }
+          colo.add(pillarInst);
+          // Three Horizontal Cornice Rings
+          [14, 28, 42].forEach(ry => {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(82, 2.4, 8, 56).rotateX(Math.PI / 2), this.matTravertine);
+            ring.scale.set(1.1, 1, 0.9);
+            ring.position.y = ry;
+            colo.add(ring);
+          });
+          // Sand Arena Floor
+          const arena = new THREE.Mesh(
+            new THREE.CylinderGeometry(43, 43, 0.6, 32),
+            new THREE.MeshStandardMaterial({ color: 0xd6b98c, roughness: 0.95 })
+          );
+          arena.scale.set(1.0, 1.0, 0.64);
+          arena.position.y = 0.4;
+          colo.add(arena);
+          g.add(colo);
+
+          // 6. AQUA CLAUDIA AQUEDUCT [-20, 45, -110] (120m W x 30m H)
+          const aq = new THREE.Group();
+          aq.position.set(-20, Y, -110);
+          const aqPiers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 28, 2.8), this.matTravertine, 16);
+          for (let i = 0; i < 16; i++) {
+            dummy.position.set(-56 + i * 7.5, 14, 0);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            aqPiers.setMatrixAt(i, dummy.matrix);
+          }
+          aq.add(aqPiers);
+          const aqChannel = new THREE.Mesh(new THREE.BoxGeometry(120, 3.2, 3.0), this.matTravertine);
+          aqChannel.position.y = 28.5;
+          aq.add(aqChannel);
+          const aqWater = new THREE.Mesh(new THREE.BoxGeometry(118, 0.7, 1.4), this.matWaterClear);
+          aqWater.position.y = 30.2;
+          aq.add(aqWater);
+          g.add(aq);
+
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 2: MID-TOWER METRO (-5m to +45m) — Dallas / NYC / Atlanta / Bay
+        // =====================================================================
+        buildL2ModernMetro() {
+          this.createStratumDeck(-5, 960, 0x334155);
+          const g = new THREE.Group();
+          const Y = -5;
+
+          // 7. DALLAS COWBOYS / AT&T STADIUM [-240, -5, 190] (275m x 240m x 49m H)
+          const dallas = new THREE.Group();
+          dallas.position.set(-240, Y, 190);
+          // Translucent Curved Roof Shell
+          const roofGeo = new THREE.CylinderGeometry(115, 115, 240, 24, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
+          roofGeo.rotateZ(Math.PI / 2);
+          const roofMat = new THREE.MeshStandardMaterial({
+            color: 0xcbd5e1, roughness: 0.3, metalness: 0.55, transparent: true, opacity: 0.65, side: THREE.DoubleSide
+          });
+          const roof = new THREE.Mesh(roofGeo, roofMat);
+          roof.scale.set(1.05, 0.42, 0.95);
+          roof.position.y = 1.0;
+          dallas.add(roof);
+          // Twin Monumental Box-Truss Steel Arches
+          [-32, 32].forEach(az => {
+            const arch = new THREE.Mesh(
+              new THREE.TorusGeometry(132, 2.8, 8, 40, Math.PI),
+              this.matSteel
+            );
+            arch.scale.set(1.0, 0.38, 1.0);
+            arch.position.set(0, 0, az);
+            dallas.add(arch);
+          });
+          // Green Turf Field + 600t Center-Hung HD Jumbotron
+          const field = new THREE.Mesh(
+            new THREE.BoxGeometry(110, 0.6, 54),
+            new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 })
+          );
+          field.position.y = 0.5;
+          dallas.add(field);
+          const jumbotron = new THREE.Mesh(
+            new THREE.BoxGeometry(48, 12, 8),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+          );
+          jumbotron.position.set(0, 26, 0);
+          dallas.add(jumbotron);
+          g.add(dallas);
+
+          // 8. EMPIRE STATE / NYC SKYLINE CORE [90, -5, 210] (Art Deco Setbacks)
+          const nyc = new THREE.Group();
+          nyc.position.set(90, Y, 210);
+          const tiers = [
+            [115, 12, 54, 6],
+            [88, 11, 42, 17.5],
+            [62, 10, 32, 28],
+            [40, 9, 24, 37.5],
+            [22, 8, 16, 46]
+          ];
+          tiers.forEach(([w, h, d, ty]) => {
+            const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.matSkyscraper);
+            block.position.y = ty;
+            nyc.add(block);
+          });
+          // Adjacent canyon towers to create 18 m/s Venturi wind tunnels
+          const canyonSpecs = [[-78, 38, 28], [76, 44, -22], [12, 34, -68]];
+          canyonSpecs.forEach(([cx, ch, cz]) => {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(34, ch, 34), this.matSkyscraper);
+            b.position.set(cx, ch / 2, cz);
+            nyc.add(b);
+          });
+          g.add(nyc);
+
+          // 9. ATLANTA SPAGHETTI JUNCTION [-40, -5, -140] (5-level stacked curved viaducts)
+          const atl = new THREE.Group();
+          atl.position.set(-40, Y, -140);
+          const roadMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+          for (let lvl = 0; lvl < 5; lvl++) {
+            const h = 6 + lvl * 4.5;
+            const curveDeck = new THREE.Mesh(
+              new THREE.TorusGeometry(62 + lvl * 12, 4.2, 6, 36, Math.PI * 1.15),
+              roadMat
+            );
+            curveDeck.rotation.x = Math.PI / 2;
+            curveDeck.rotation.z = lvl * 0.72;
+            curveDeck.scale.set(1.2, 0.85, 0.25);
+            curveDeck.position.y = h;
+            atl.add(curveDeck);
+          }
+          // Viaduct Support Piers
+          const pierMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
+          for (let p = -3; p <= 3; p++) {
+            const pier = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 26, 8), pierMat);
+            pier.position.set(p * 28, 13, (p % 2) * 20);
+            atl.add(pier);
+          }
+          g.add(atl);
+
+          // 10. BAY PORT & GOLDEN GATE SUSPENSION SPAN [380, -5, -150] (420m span)
+          const bridge = new THREE.Group();
+          bridge.position.set(380, Y, -150);
+          // Saltwater bay below bridge
+          const bayWater = new THREE.Mesh(new THREE.BoxGeometry(440, 2.5, 160), this.matWaterCanal);
+          bayWater.position.y = 1.5;
+          bridge.add(bayWater);
+          this.animatedWaterMeshes.push(bayWater);
+          // Stiffening Truss Road Deck (+14m)
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(420, 3.2, 27.4), this.matSteel);
+          deck.position.y = 14.0;
+          bridge.add(deck);
+          // Twin International Orange Towers
+          [-110, 110].forEach(tx => {
+            [-12, 12].forEach(tz => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(5.5, 48, 5.5), this.matGoldenGate);
+              leg.position.set(tx, 24, tz);
+              bridge.add(leg);
+            });
+            [24, 38, 46].forEach(by => {
+              const brace = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 26), this.matGoldenGate);
+              brace.position.set(tx, by, 0);
+              bridge.add(brace);
+            });
+          });
+          // Main Catenary Suspension Cables
+          [-12, 12].forEach(cz => {
+            const pts = [];
+            for (let x = -205; x <= 205; x += 10) {
+              let cy;
+              if (Math.abs(x) <= 110) {
+                const u = x / 110;
+                cy = 16.5 + 31.0 * (u * u);
+              } else {
+                const u = (Math.abs(x) - 110) / 95;
+                cy = 47.5 - 31.5 * u;
+              }
+              pts.push(new THREE.Vector3(x, cy, cz));
+            }
+            const cableGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.75, 6, false);
+            bridge.add(new THREE.Mesh(cableGeo, this.matGoldenGate));
+          });
+          g.add(bridge);
+
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 3: GREAT FAULT PLAIN (-60m to -5m) — Savanna & Geothermal Vents
+        // =====================================================================
+        buildL3SavannaGeothermal() {
+          this.createStratumDeck(-60, 980, 0x6b5335);
+          const g = new THREE.Group();
+          const Y = -60;
+
+          // 11. OPEN SAVANNA ROLLING HILLS [0, -60, 0]
+          const hillGeo = new THREE.PlaneGeometry(780, 780, 36, 36);
+          hillGeo.rotateX(-Math.PI / 2);
+          const posAttr = hillGeo.attributes.position;
+          for (let i = 0; i < posAttr.count; i++) {
+            const vx = posAttr.getX(i);
+            const vz = posAttr.getZ(i);
+            // Flatten around light-well [55, 45] & geothermal vents [-90, -90]
+            const dWell = Math.hypot(vx - 55, vz - 45);
+            const dVent = Math.hypot(vx + 90, vz + 90);
+            const mask = Math.min(1, Math.max(0, (dWell - 58) / 40)) * Math.min(1, Math.max(0, (dVent - 32) / 35));
+            const h = (Math.sin(vx * 0.015) * Math.cos(vz * 0.014) * 8.5 + Math.sin((vx + vz) * 0.025) * 4.5 + 4.0) * mask;
+            posAttr.setY(i, Math.max(0, h));
+          }
+          hillGeo.computeVertexNormals();
+          const savanna = new THREE.Mesh(
+            hillGeo,
+            new THREE.MeshStandardMaterial({ color: 0x8c6d42, roughness: 0.95, flatShading: true })
+          );
+          savanna.position.y = Y + 0.1;
+          g.add(savanna);
+
+          // 12. GEOTHERMAL VENTS [-90, -60, -90] (7 sintered silica chimneys, 420 K plume)
+          const vents = new THREE.Group();
+          vents.position.set(-90, Y, -90);
+          const chimneyCoords = [
+            [0, 0, 18, 6.2], [-14, 10, 13, 4.5], [15, -8, 15, 4.8],
+            [-12, -14, 11, 4.0], [10, 14, 12, 4.2], [20, 5, 9, 3.6], [-21, -2, 10, 3.8]
+          ];
+          const silicaMat = new THREE.MeshStandardMaterial({ color: 0x4a433d, roughness: 0.95 });
+          const magmaMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+          chimneyCoords.forEach(([cx, cz, ch, cr]) => {
+            const cone = new THREE.Mesh(new THREE.CylinderGeometry(cr * 0.42, cr, ch, 10), silicaMat);
+            cone.position.set(cx, ch / 2, cz);
+            vents.add(cone);
+            const core = new THREE.Mesh(new THREE.CircleGeometry(cr * 0.36, 10).rotateX(-Math.PI / 2), magmaMat);
+            core.position.set(cx, ch + 0.08, cz);
+            vents.add(core);
+          });
+          // Glowing Amber Geothermal PointLight
+          const geoLight = new THREE.PointLight(0xff6b2b, 3.2, 140);
+          geoLight.position.set(0, 22, 0);
+          vents.add(geoLight);
+          this.geothermalLights.push(geoLight);
+          g.add(vents);
+
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 4: NORTHERN BASTION (-125m to -60m) — Oslo Akershus Fortress
+        // =====================================================================
+        buildL4OsloFortress() {
+          this.createStratumDeck(-125, 900, 0x2c3a47);
+          const g = new THREE.Group();
+          const Y = -125;
+
+          // 13. OSLO AKERSHUS GRANITE FORTRESS [-140, -125, 90] (12° battered walls)
+          const fort = new THREE.Group();
+          fort.position.set(-140, Y, 90);
+          // 12° Battered Granite Outer Bastion (frustum wider at base)
+          const bastion = new THREE.Mesh(new THREE.CylinderGeometry(64, 72, 22, 6), this.matGranite);
+          bastion.position.y = 11;
+          fort.add(bastion);
+          // Inner Keep Hall
+          const keep = new THREE.Mesh(new THREE.BoxGeometry(58, 28, 34), this.matGranite);
+          keep.position.set(0, 24, 0);
+          fort.add(keep);
+          const roof = new THREE.Mesh(
+            new THREE.ConeGeometry(42, 14, 4),
+            new THREE.MeshStandardMaterial({ color: 0x1f4e4f, roughness: 0.6, metalness: 0.25 })
+          );
+          roof.rotation.y = Math.PI / 4;
+          roof.scale.set(1.25, 1, 0.72);
+          roof.position.set(0, 44, 0);
+          fort.add(roof);
+          // Octagonal Spire
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.5, 42, 8), this.matGranite);
+          tower.position.set(28, 32, 14);
+          fort.add(tower);
+          const spire = new THREE.Mesh(
+            new THREE.ConeGeometry(7.2, 20, 8),
+            new THREE.MeshStandardMaterial({ color: 0x164e63, roughness: 0.45, metalness: 0.3 })
+          );
+          spire.position.set(28, 62, 14);
+          fort.add(spire);
+          // Cold Nordic Cryo Light
+          const coldLight = new THREE.PointLight(0x38bdf8, 2.2, 180);
+          coldLight.position.set(0, 48, 35);
+          fort.add(coldLight);
+
+          g.add(fort);
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 5: AEGEAN WIND-TERRACES (-195m to -125m) — Mykonos Windmills
+        // =====================================================================
+        buildL5MykonosTerraces() {
+          this.createStratumDeck(-195, 880, 0x3b688c);
+          const g = new THREE.Group();
+          const Y = -195;
+
+          // 14. MYKONOS WINDMILLS & 32° SLANTED ALLEYS [110, -195, -80]
+          const myk = new THREE.Group();
+          myk.position.set(110, Y, -80);
+
+          // 5 Cylindrical Whitewashed Stone Windmills (6.4m Ø) with rotating canvas sails
+          for (let i = 0; i < 5; i++) {
+            const wm = new THREE.Group();
+            wm.position.set(-48 + i * 24, 0, -24 + i * 5);
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 12.5, 16), this.matWhitewash);
+            body.position.y = 6.25;
+            wm.add(body);
+            const thatch = new THREE.Mesh(
+              new THREE.ConeGeometry(3.7, 3.8, 16),
+              new THREE.MeshStandardMaterial({ color: 0x9a7b4f, roughness: 0.95 })
+            );
+            thatch.position.y = 14.2;
+            wm.add(thatch);
+
+            // Rotating Hub & 8 Triangular Sails
+            const rotor = new THREE.Group();
+            rotor.position.set(0, 11.2, 3.6);
+            for (let b = 0; b < 8; b++) {
+              const arm = new THREE.Mesh(
+                new THREE.BoxGeometry(0.25, 6.2, 0.15),
+                new THREE.MeshStandardMaterial({ color: 0x78350f })
+              );
+              const ang = (b / 8) * Math.PI * 2;
+              arm.position.set(Math.cos(ang) * 3.1, Math.sin(ang) * 3.1, 0);
+              arm.rotation.z = ang - Math.PI / 2;
+              rotor.add(arm);
+
+              const sail = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.5, 4.8),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide })
+              );
+              sail.position.set(Math.cos(ang + 0.18) * 3.5, Math.sin(ang + 0.18) * 3.5, 0.08);
+              sail.rotation.z = ang - Math.PI / 2;
+              rotor.add(sail);
+            }
+            wm.add(rotor);
+            this.windmillBlades.push(rotor);
+            myk.add(wm);
+          }
+
+          // Cycladic Whitewashed Cubes & Blue Domes + 32° Slanted Stairless Alleys
+          const slopeRad = (32 * Math.PI) / 180;
+          for (let r = 0; r < 3; r++) {
+            const ramp = new THREE.Mesh(new THREE.BoxGeometry(18, 1.4, 52), this.matWhitewash);
+            ramp.position.set(-34 + r * 34, 13.5, 22);
+            ramp.rotation.x = -slopeRad; // Exact 32° angle of repose ramp!
+            myk.add(ramp);
+
+            // Slanted 32° Colonade Columns
+            for (let c = 0; c < 4; c++) {
+              const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 11, 10), this.matWhitewash);
+              col.position.set(-42 + r * 34, 6 + c * 4.5, 4 + c * 10);
+              col.rotation.x = slopeRad * 0.5;
+              myk.add(col);
+            }
+
+            // Blue-domed Cycladic Chapels
+            const house = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 14), this.matWhitewash);
+            house.position.set(-20 + r * 34, 4.5, 42);
+            myk.add(house);
+            const bDome = new THREE.Mesh(
+              new THREE.SphereGeometry(5.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+              this.matAegeanBlue
+            );
+            bDome.position.set(-20 + r * 34, 9.0, 42);
+            myk.add(bDome);
+          }
+
+          const aegeanLight = new THREE.PointLight(0x7dd3fc, 2.0, 170);
+          aegeanLight.position.set(0, 38, 10);
+          myk.add(aegeanLight);
+
+          g.add(myk);
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 6: SUNKEN LAGOON (-265m to -195m) — Venice Grand Canal & Rialto
+        // =====================================================================
+        buildL6VeniceLagoon() {
+          this.createStratumDeck(-265, 860, 0x1b3336);
+          const g = new THREE.Group();
+          const Y = -265;
+
+          // 15. VENETIAN GRAND CANAL & RIALTO BRIDGE [0, -265, 60]
+          const venice = new THREE.Group();
+          venice.position.set(0, Y, 60);
+
+          // 3.5m Deep Saltwater Grand Canal (180m W x 48m D)
+          const canalWater = new THREE.Mesh(new THREE.BoxGeometry(185, 3.5, 48), this.matWaterCanal);
+          canalWater.position.y = 1.75;
+          venice.add(canalWater);
+          this.animatedWaterMeshes.push(canalWater);
+
+          // Rialto Bridge (28.8m single-span stone arch, 7.32m water clearance, porticoed deck)
+          const archGeo = new THREE.TorusGeometry(19.5, 2.6, 8, 28, Math.PI * 0.72);
+          const rialtoArch = new THREE.Mesh(archGeo, this.matMarble);
+          rialtoArch.rotation.y = Math.PI / 2;
+          rialtoArch.rotation.z = Math.PI * 0.14;
+          rialtoArch.scale.set(1.2, 0.56, 3.2);
+          rialtoArch.position.set(0, 1.2, 0);
+          venice.add(rialtoArch);
+
+          // Rialto Central Portico Pavilion
+          const portico = new THREE.Mesh(new THREE.BoxGeometry(18, 6.5, 11), this.matMarble);
+          portico.position.set(0, 14.5, 0);
+          venice.add(portico);
+
+          // Flanking Venetian Palazzos with Warm Amber Lanterns
+          const palColors = [0xb97a57, 0xc79a6b, 0x9e5b4e, 0xd4b483];
+          for (let side of [-1, 1]) {
+            for (let i = -3; i <= 3; i++) {
+              if (i === 0) continue;
+              const pMat = new THREE.MeshStandardMaterial({
+                color: palColors[Math.abs(i + (side > 0 ? 1 : 0)) % palColors.length],
+                roughness: 0.78
+              });
+              const pal = new THREE.Mesh(new THREE.BoxGeometry(22, 16 + (Math.abs(i) % 3) * 4, 16), pMat);
+              pal.position.set(i * 25, 9, side * 32);
+              venice.add(pal);
+            }
+          }
+
+          const lantern = new THREE.PointLight(0xfbbf24, 2.5, 150);
+          lantern.position.set(0, 22, 0);
+          venice.add(lantern);
+
+          g.add(venice);
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 7: SACRED VAULTS (-300m to -265m) — Hagia Sophia & Bastille
+        // =====================================================================
+        buildL7SacredVaults() {
+          this.createStratumDeck(-300, 820, 0x2b2229);
+          const g = new THREE.Group();
+          const Y = -300;
+
+          // 16. HAGIA SOPHIA [-75, -300, -40] (31.8m shallow ribbed dome + twin semi-domes + 4 minarets)
+          const hagia = new THREE.Group();
+          hagia.position.set(-75, Y, -40);
+
+          const baseWall = new THREE.Mesh(new THREE.BoxGeometry(72, 22, 64), this.matBrick);
+          baseWall.position.y = 11;
+          hagia.add(baseWall);
+
+          // Central 31.8m Shallow Ribbed Dome on Pendentives
+          const mainDome = new THREE.Mesh(
+            new THREE.SphereGeometry(18.5, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+            this.matBronzeDome
+          );
+          mainDome.scale.set(1, 0.72, 1);
+          mainDome.position.y = 22;
+          hagia.add(mainDome);
+
+          // Twin Semi-Domes
+          [-22, 22].forEach(sx => {
+            const semi = new THREE.Mesh(
+              new THREE.SphereGeometry(15.0, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+              this.matBronzeDome
+            );
+            semi.scale.set(0.85, 0.65, 1.0);
+            semi.position.set(sx, 17, 0);
+            hagia.add(semi);
+          });
+
+          // 4 Minarets at corners
+          [[-38, -34], [38, -34], [-38, 34], [38, 34]].forEach(([mx, mz]) => {
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 42, 10), this.matTravertine);
+            shaft.position.set(mx, 21, mz);
+            hagia.add(shaft);
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(1.9, 6.5, 10), this.matBronzeDome);
+            tip.position.set(mx, 45, mz);
+            hagia.add(tip);
+          });
+
+          const incenseLight = new THREE.PointLight(0xf59e0b, 2.8, 125);
+          incenseLight.position.set(0, 26, 0);
+          hagia.add(incenseLight);
+          g.add(hagia);
+
+          // 17. CHURCH OF SAINT-PAUL-SAINT-LOUIS, BASTILLE [85, -300, -45]
+          const bastille = new THREE.Group();
+          bastille.position.set(85, Y, -45);
+          const nave = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 46), this.matTravertine);
+          nave.position.y = 11;
+          bastille.add(nave);
+          // 3-Tier French Baroque Facade
+          const bFacade = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 5), this.matMarble);
+          bFacade.position.set(0, 15, 24);
+          bastille.add(bFacade);
+          // Octagonal Crossing Dome & Lantern
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.5, 11, 8), this.matTravertine);
+          drum.position.set(0, 25, -4);
+          bastille.add(drum);
+          const octDome = new THREE.Mesh(
+            new THREE.SphereGeometry(7.3, 8, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
+          );
+          octDome.position.set(0, 30.5, -4);
+          bastille.add(octDome);
+          const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.1, 6.5, 8), this.matMarble);
+          lantern.position.set(0, 39.5, -4);
+          bastille.add(lantern);
+
+          const bLight = new THREE.PointLight(0xfde68a, 2.2, 110);
+          bLight.position.set(0, 28, 32);
+          bastille.add(bLight);
+          g.add(bastille);
+
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // LEVEL 8: ABYSSAL CISTERN (-335m to -300m) — Istanbul Basilica Cistern
+        // =====================================================================
+        buildL8BasilicaCistern() {
+          const g = new THREE.Group();
+          const Y = -335;
+
+          // Solid Abyssal Bedrock Floor
+          const floor = new THREE.Mesh(
+            new THREE.BoxGeometry(1000, 3, 1000),
+            new THREE.MeshStandardMaterial({ color: 0x0f171a, roughness: 0.9 })
+          );
+          floor.position.y = Y - 1.5;
+          g.add(floor);
+
+          // 18. ISTANBUL BASILICA CISTERN [0, -335, 0] — EXACTLY 336 MARBLE COLUMNS (28 x 12 grid)
+          const cistern = new THREE.Group();
+          cistern.position.set(0, Y, 0);
+
+          const colsX = 28;
+          const colsZ = 12;
+          const totalCols = colsX * colsZ; // 336 columns!
+          const spacing = 4.8;
+
+          const colGeo = new THREE.CylinderGeometry(0.42, 0.48, 9.0, 10);
+          const capGeo = new THREE.BoxGeometry(1.35, 0.85, 1.35);
+
+          const colInst = new THREE.InstancedMesh(colGeo, this.matMarble, totalCols);
+          const capInst = new THREE.InstancedMesh(capGeo, this.matTravertine, totalCols);
+
+          const dummy = new THREE.Object3D();
+          let idx = 0;
+          for (let ix = 0; ix < colsX; ix++) {
+            for (let iz = 0; iz < colsZ; iz++) {
+              const cx = (ix - (colsX - 1) / 2) * spacing;
+              const cz = (iz - (colsZ - 1) / 2) * spacing;
+
+              dummy.position.set(cx, 4.5, cz);
+              dummy.rotation.set(0, 0, 0);
+              dummy.scale.set(1, 1, 1);
+              dummy.updateMatrix();
+              colInst.setMatrixAt(idx, dummy.matrix);
+
+              dummy.position.set(cx, 9.0, cz);
+              dummy.updateMatrix();
+              capInst.setMatrixAt(idx, dummy.matrix);
+              idx++;
+            }
+          }
+          cistern.add(colInst);
+          cistern.add(capInst);
+
+          // Brick Vault Ceiling Slab (with central skylight opening for inspection)
+          const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(142, 1.6, 24), this.matBrick);
+          roofLeft.position.set(0, 10.2, -20);
+          cistern.add(roofLeft);
+          const roofRight = new THREE.Mesh(new THREE.BoxGeometry(142, 1.6, 24), this.matBrick);
+          roofRight.position.set(0, 10.2, 20);
+          cistern.add(roofRight);
+
+          // 2.2m Standing Saturated Brine Reservoir
+          const brineWater = new THREE.Mesh(new THREE.BoxGeometry(144, 2.2, 68), this.matWaterCistern);
+          brineWater.position.y = 1.1;
+          cistern.add(brineWater);
+          this.animatedWaterMeshes.push(brineWater);
+
+          // Iconic Warm Amber Underwater Uplights
+          const lightCoords = [[-48, -14], [0, -14], [48, -14], [-48, 14], [0, 14], [48, 14]];
+          lightCoords.forEach(([lx, lz]) => {
+            const pLight = new THREE.PointLight(0xf59e0b, 2.4, 58);
+            pLight.position.set(lx, 3.6, lz);
+            cistern.add(pLight);
+          });
+
+          // Elevated Inspection Walkway over the 2.2m water
+          const walkway = new THREE.Mesh(
+            new THREE.BoxGeometry(138, 0.35, 3.2),
+            new THREE.MeshStandardMaterial({ color: 0x5c4734, roughness: 0.85 })
+          );
+          walkway.position.set(0, 2.65, 0);
+          cistern.add(walkway);
+
+          g.add(cistern);
+          this.root.add(g);
+        }
+
+        // =====================================================================
+        // ATMOSPHERIC INVERSION CLOUD DECKS & ADVECTED CONTINUUM PARTICLES
+        // =====================================================================
+        buildAtmosphereAndClouds() {
+          // 1. Stratified Condensation Cloud Decks at Inversion Layers (+45, -8, -60, -120, -262, -331)
+          const deckConfigs = [
+            { y: 47, spread: 420, count: 240, size: 32, color: 0xe0f2fe, opacity: 0.22 },  // L1 Laminar mist
+            { y: -8, spread: 520, count: 380, size: 54, color: 0xf1f5f9, opacity: 0.34 },  // L3 -8m Cumulus Inversion Ceiling
+            { y: -62, spread: 460, count: 320, size: 46, color: 0xbae6fd, opacity: 0.30 }, // L3/L4 Kelvin-Helmholtz Shear Interface
+            { y: -120, spread: 340, count: 220, size: 38, color: 0x67e8f9, opacity: 0.28 },// L4 Freezing Katabatic Fog
+            { y: -260, spread: 320, count: 260, size: 36, color: 0x99f6e4, opacity: 0.32 },// L6 Venetian Capillary Fog
+            { y: -330, spread: 240, count: 260, size: 28, color: 0xfde68a, opacity: 0.24 } // L8 Saturated Brine Vapor
+          ];
+
+          this.cloudSheets = [];
+          deckConfigs.forEach(cfg => {
+            const positions = new Float32Array(cfg.count * 3);
+            const phases = new Float32Array(cfg.count);
+            for (let i = 0; i < cfg.count; i++) {
+              positions[i * 3] = (Math.random() - 0.5) * cfg.spread * 2;
+              positions[i * 3 + 1] = cfg.y + (Math.random() - 0.5) * 4.5;
+              positions[i * 3 + 2] = (Math.random() - 0.5) * cfg.spread * 2;
+              phases[i] = Math.random() * Math.PI * 2;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+              map: this.texCloud,
+              color: cfg.color,
+              size: cfg.size,
+              transparent: true,
+              opacity: cfg.opacity,
+              depthWrite: false
+            });
+            const pts = new THREE.Points(geo, mat);
+            this.root.add(pts);
+            this.cloudSheets.push({ pts, baseY: cfg.y, spread: cfg.spread, phases });
+          });
+
+          // 2. Dynamic Continuum Advected Particles (Plumes, Helical Swirls, Shear Tracers)
+          const pCount = 1400;
+          const pPos = new Float32Array(pCount * 3);
+          const pCol = new Float32Array(pCount * 3);
+          const pMeta = []; // { type: 'plume'|'trevi'|'mykonos'|'global', life }
+
+          for (let i = 0; i < pCount; i++) {
+            let type = 'global';
+            if (i < 320) type = 'plume';
+            else if (i < 520) type = 'trevi';
+            else if (i < 760) type = 'mykonos';
+
+            const meta = { type, age: Math.random() * 10 };
+            this.respawnAdvectedParticle(i, pPos, pCol, meta);
+            pMeta.push(meta);
+          }
+
+          const advGeo = new THREE.BufferGeometry();
+          advGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+          advGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+          const advMat = new THREE.PointsMaterial({
+            map: this.texCloud,
+            size: 5.5,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.65,
+            depthWrite: false
+          });
+          this.advectedPoints = new THREE.Points(advGeo, advMat);
+          this.advectedMeta = pMeta;
+          this.root.add(this.advectedPoints);
+        }
+
+        respawnAdvectedParticle(i, posArr, colArr, meta) {
+          const i3 = i * 3;
+          if (meta.type === 'plume') {
+            // L3 Geothermal Vents [-90, -60, -90]
+            posArr[i3] = -90 + (Math.random() - 0.5) * 32;
+            posArr[i3 + 1] = -58 + Math.random() * 14;
+            posArr[i3 + 2] = -90 + (Math.random() - 0.5) * 32;
+            colArr[i3] = 1.0; colArr[i3 + 1] = 0.55; colArr[i3 + 2] = 0.2;
+          } else if (meta.type === 'trevi') {
+            // L1 Trevi 350 kPa Spray Mist [0, 45, 0]
+            posArr[i3] = (Math.random() - 0.5) * 36;
+            posArr[i3 + 1] = 46.5 + Math.random() * 4;
+            posArr[i3 + 2] = -2 + (Math.random() - 0.5) * 14;
+            colArr[i3] = 0.78; colArr[i3 + 1] = 0.94; colArr[i3 + 2] = 1.0;
+          } else if (meta.type === 'mykonos') {
+            // L5 Mykonos Helical Dust & Sea-Vapor Swirls [110, -195, -80]
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 10 + Math.random() * 65;
+            posArr[i3] = 110 + Math.cos(ang) * rad;
+            posArr[i3 + 1] = -194 + Math.random() * 26;
+            posArr[i3 + 2] = -80 + Math.sin(ang) * rad;
+            colArr[i3] = 0.85; colArr[i3 + 1] = 0.92; colArr[i3 + 2] = 0.98;
+          } else {
+            // Tower-wide atmospheric flow tracers across all 8 strata
+            posArr[i3] = (Math.random() - 0.5) * 620;
+            posArr[i3 + 1] = -333 + Math.random() * 420;
+            posArr[i3 + 2] = (Math.random() - 0.5) * 620;
+            colArr[i3] = 0.65; colArr[i3 + 1] = 0.85; colArr[i3 + 2] = 1.0;
+          }
+          meta.age = 0;
+        }
+
+        updateAtmosphere(dt, time, physics) {
+          // Rotate Mykonos windmill sails proportional to wind speed
+          const sailSpeed = (0.35 + physics.windOverride * 0.08) * dt;
+          for (let i = 0; i < this.windmillBlades.length; i++) {
+            this.windmillBlades[i].rotation.z -= sailSpeed;
+          }
+
+          // Flicker geothermal glow based on plume temperature
+          const heatScale = Math.max(0.5, (physics.plumeHeatK - 280) / 140);
+          for (let i = 0; i < this.geothermalLights.length; i++) {
+            this.geothermalLights[i].intensity = (2.6 + Math.sin(time * 6.5) * 0.45) * heatScale;
+          }
+
+          // Animate Kelvin-Helmholtz billows on stratified cloud decks
+          const a2 = physics.getAxis('A2');
+          const windDrift = (physics.windOverride * 0.35) * dt;
+          for (let s = 0; s < this.cloudSheets.length; s++) {
+            const sheet = this.cloudSheets[s];
+            const arr = sheet.pts.geometry.attributes.position.array;
+            const len = arr.length / 3;
+            for (let i = 0; i < len; i++) {
+              const i3 = i * 3;
+              arr[i3] += windDrift * (s === 1 || s === 2 ? 1.4 : 0.6);
+              if (arr[i3] > sheet.spread) arr[i3] -= sheet.spread * 2;
+              if (arr[i3] < -sheet.spread) arr[i3] += sheet.spread * 2;
+              // Billow wave undulation
+              arr[i3 + 1] = sheet.baseY + Math.sin(time * 0.9 + sheet.phases[i] + arr[i3] * 0.025) * (1.2 + a2 * 2.4);
+            }
+            sheet.pts.geometry.attributes.position.needsUpdate = true;
+          }
+
+          // Advect continuum tracer particles through the live physics velocity field
+          const pArr = this.advectedPoints.geometry.attributes.position.array;
+          const cArr = this.advectedPoints.geometry.attributes.color.array;
+          const n = this.advectedMeta.length;
+          for (let i = 0; i < n; i++) {
+            const meta = this.advectedMeta[i];
+            const i3 = i * 3;
+            const wx = pArr[i3], wy = pArr[i3 + 1], wz = pArr[i3 + 2];
+
+            // Fast plume check & wind velocity sample
+            let plumeF = 0;
+            if (meta.type === 'plume' || (wy >= -62 && wy <= -4)) {
+              const r2 = (wx + 90) ** 2 + (wz + 90) ** 2;
+              plumeF = Math.exp(-r2 / 900) * Math.exp(-Math.max(0, wy + 60) / 42);
+            }
+            const vel = physics.computeBaseWind(wx, wy, wz, time, plumeF);
+
+            pArr[i3] += vel.x * dt * 0.85;
+            pArr[i3 + 1] += vel.y * dt * 0.85;
+            pArr[i3 + 2] += vel.z * dt * 0.85;
+
+            if (meta.type === 'trevi') {
+              pArr[i3 + 1] += (4.5 - meta.age * 1.4) * dt;
+            }
+
+            meta.age += dt;
+            const outOfBounds =
+              meta.age > 8.5 ||
+              (meta.type === 'plume' && wy > -6) ||
+              (meta.type === 'trevi' && (wy < 45.2 || meta.age > 3.2)) ||
+              Math.abs(pArr[i3]) > 480 ||
+              Math.abs(pArr[i3 + 2]) > 480 ||
+              pArr[i3 + 1] > 95 ||
+              pArr[i3 + 1] < -335;
+
+            if (outOfBounds) {
+              this.respawnAdvectedParticle(i, pArr, cArr, meta);
+            }
+          }
+          this.advectedPoints.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+
+      // =========================================================================
+      // 5. DEPLOYED TETHERED TEST PROBE MANAGER (BOYLE'S LAW + MAGNUS + COANDA)
+      // =========================================================================
+      class DeployedProbeManager {
+        constructor(scene, physics) {
+          this.scene = scene;
+          this.physics = physics;
+          this.probeType = 'sphere'; // 'sphere' | 'spear'
+          this.activeProbe = null;
+        }
+
+        deploy(anchorWorldPos, launchDir) {
+          this.retract();
+
+          const env0 = this.physics.sampleEnvironment(
+            anchorWorldPos.x, anchorWorldPos.y, anchorWorldPos.z, performance.now() * 0.001
+          );
+
+          const group = new THREE.Group();
+          const baseRadius = 1.45;
+
+          if (this.probeType === 'sphere') {
+            // Hollow Pressure-Sensitive Boyle Sphere (translucent shell + inner wireframe)
+            const shell = new THREE.Mesh(
+              new THREE.SphereGeometry(baseRadius, 24, 18),
+              new THREE.MeshStandardMaterial({
+                color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.45,
+                roughness: 0.2, metalness: 0.25, transparent: true, opacity: 0.62
+              })
+            );
+            const cage = new THREE.Mesh(
+              new THREE.IcosahedronGeometry(baseRadius * 1.02, 1),
+              new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true })
+            );
+            // Equatorial spin stripe so spin angular velocity is visible
+            const band = new THREE.Mesh(
+              new THREE.TorusGeometry(baseRadius * 1.03, 0.09, 8, 24),
+              new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+            );
+            group.add(shell, cage, band);
+          } else {
+            // Gyro-Stabilized Aerodynamic Spear
+            const shaft = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.18, 0.24, 5.2, 12).rotateX(Math.PI / 2),
+              new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+            );
+            const tip = new THREE.Mesh(
+              new THREE.ConeGeometry(0.32, 1.3, 12).rotateX(Math.PI / 2),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+            );
+            tip.position.z = 3.1;
+            const fins = new THREE.Mesh(
+              new THREE.BoxGeometry(1.5, 0.08, 1.1),
+              new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            fins.position.z = -2.0;
+            const finsV = fins.clone();
+            finsV.rotation.z = Math.PI / 2;
+            group.add(shaft, tip, fins, finsV);
+          }
+
+          // Tether Line (Anchor -> Probe)
+          const tetherGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(), new THREE.Vector3()
+          ]);
+          const tetherMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+          const tetherLine = new THREE.Line(tetherGeo, tetherMat);
+
+          // Trajectory Trail Ribbon (last 160 positions to visualize Magnus arc & helical drift)
+          const maxTrail = 160;
+          const trailPositions = new Float32Array(maxTrail * 3);
+          const trailGeo = new THREE.BufferGeometry();
+          trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+          trailGeo.setDrawRange(0, 0);
+          const trailLine = new THREE.Line(
+            trailGeo,
+            new THREE.LineBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.85 })
+          );
+
+          this.scene.add(group);
+          this.scene.add(tetherLine);
+          this.scene.add(trailLine);
+
+          const startPos = {
+            x: anchorWorldPos.x + launchDir.x * 4.5,
+            y: anchorWorldPos.y + launchDir.y * 4.5,
+            z: anchorWorldPos.z + launchDir.z * 4.5
+          };
+
+          const launchSpeed = this.probeType === 'spear' ? 26.0 : 17.5;
+          const mass = this.probeType === 'spear' ? 9.5 : 14.2;
+          const v0 = (4 / 3) * Math.PI * Math.pow(baseRadius, 3);
+
+          // Strong initial spin vector for unmistakable Magnus curve deflection
+          const spin = {
+            x: -launchDir.z * 8.0,
+            y: 16.0,
+            z: launchDir.x * 8.0
+          };
+
+          this.activeProbe = {
+            type: this.probeType,
+            mesh: group,
+            tetherLine,
+            trailLine,
+            trailHistory: [],
+            maxTrail,
+            worldPos: startPos,
+            vel: {
+              x: launchDir.x * launchSpeed,
+              y: launchDir.y * launchSpeed + 2.5,
+              z: launchDir.z * launchSpeed
+            },
+            omega: spin,
+            mass,
+            baseRadius,
+            P0_Pa: env0.P_Pa,
+            V0: v0,
+            tetherRestLen: 36.0,
+            stats: {
+              boyleRatio: 1.0,
+              radiusScale: 1.0,
+              magnusMag: 0.0,
+              tetherTension: 0.0,
+              deltaP_kPa: 0.0
+            }
+          };
+
+          return this.activeProbe;
+        }
+
+        retract() {
+          if (!this.activeProbe) return;
+          this.scene.remove(this.activeProbe.mesh);
+          this.scene.remove(this.activeProbe.tetherLine);
+          this.scene.remove(this.activeProbe.trailLine);
+          this.activeProbe.tetherLine.geometry.dispose();
+          this.activeProbe.trailLine.geometry.dispose();
+          this.activeProbe = null;
+        }
+
+        update(dt, time, anchorWorldPos, originOffset) {
+          const p = this.activeProbe;
+          if (!p) return null;
+
+          const subSteps = 3;
+          const h = dt / subSteps;
+          let lastEnv = null;
+
+          for (let s = 0; s < subSteps; s++) {
+            const env = this.physics.sampleEnvironment(p.worldPos.x, p.worldPos.y, p.worldPos.z, time);
+            lastEnv = env;
+
+            // 1. Boyle's Law Compression: P1 * V1 = P2 * V2
+            const boyleRatio = Math.max(0.35, Math.min(2.2, p.P0_Pa / env.P_Pa));
+            const currentVol = p.V0 * boyleRatio;
+            const radiusScale = Math.cbrt(boyleRatio);
+            const curR = p.baseRadius * radiusScale;
+
+            // Relative velocity of probe with respect to moving fluid
+            const uRelX = p.vel.x - env.wind.x;
+            const uRelY = p.vel.y - env.wind.y;
+            const uRelZ = p.vel.z - env.wind.z;
+            const uRelMag = Math.hypot(uRelX, uRelY, uRelZ);
+
+            // 2. Aerodynamic / Hydrodynamic Drag scaled by rho_eff(y) & compressed area
+            const Cd = p.type === 'spear' ? 0.16 : 0.47;
+            const area = Math.PI * curR * curR;
+            const dragCoeff = 0.5 * env.rho_eff * Cd * area * uRelMag;
+            let fx = -dragCoeff * uRelX;
+            let fy = -dragCoeff * uRelY;
+            let fz = -dragCoeff * uRelZ;
+
+            // 3. Gravity & Archimedian Buoyancy (scaled by Boyle-compressed volume V(y) & rho_eff(y))
+            const F_grav = -p.mass * GRAVITY;
+            const F_buoy = env.rho_eff * currentVol * GRAVITY;
+            fy += F_grav + F_buoy;
+
+            // 4. Magnus Lift Force: F_M = S * (omega x u_rel) scaled by A4 & rho_eff(y)
+            const a4 = this.physics.getAxis('A4');
+            const mx = p.omega.y * uRelZ - p.omega.z * uRelY;
+            const my = p.omega.z * uRelX - p.omega.x * uRelZ;
+            const mz = p.omega.x * uRelY - p.omega.y * uRelX;
+            const magnusGain = a4 * 0.55 * env.rho_eff * Math.pow(curR, 3);
+            const fmx = mx * magnusGain;
+            const fmy = my * magnusGain;
+            const fmz = mz * magnusGain;
+            fx += fmx; fy += fmy; fz += fmz;
+
+            // 5. Coandă Curved Surface Suction
+            fx += env.coanda.x * area;
+            fy += env.coanda.y * area;
+            fz += env.coanda.z * area;
+
+            // 6. A8 Tether Spring-Damper + Orbital Lorentz Torquer
+            const a8 = this.physics.getAxis('A8');
+            const dxA = p.worldPos.x - anchorWorldPos.x;
+            const dyA = p.worldPos.y - anchorWorldPos.y;
+            const dzA = p.worldPos.z - anchorWorldPos.z;
+            const distA = Math.hypot(dxA, dyA, dzA) + 1e-5;
+            let tetherTension = 0.0;
+
+            if (distA > p.tetherRestLen) {
+              const stretch = distA - p.tetherRestLen;
+              const nx = dxA / distA, ny = dyA / distA, nz = dzA / distA;
+              const radialVel = p.vel.x * nx + p.vel.y * ny + p.vel.z * nz;
+              const kSpring = 28.0 * (0.4 + a8);
+              const cDamp = 6.5;
+              tetherTension = Math.max(0, kSpring * stretch + cDamp * radialVel);
+              fx -= nx * tetherTension;
+              fy -= ny * tetherTension;
+              fz -= nz * tetherTension;
+
+              // Orbital Lorentz tangential torquer (E x B swirl on taut tether)
+              if (a8 > 0) {
+                fx += (-nz) * a8 * 4.2;
+                fz += (nx) * a8 * 4.2;
+              }
+            }
+
+            // 7. A7 Granular 32° Repose Slope Impulse near Mykonos [110, -195, -80]
+            const a7 = this.physics.getAxis('A7');
+            if (a7 > 0 && p.worldPos.y > -196 && p.worldPos.y < -170) {
+              if (Math.hypot(p.worldPos.x - 110, p.worldPos.z + 80) < 65) {
+                fz += a7 * p.mass * GRAVITY * Math.sin((32 * Math.PI) / 180) * 0.45;
+              }
+            }
+
+            // Integrate velocity & position (semi-implicit Euler)
+            p.vel.x += (fx / p.mass) * h;
+            p.vel.y += (fy / p.mass) * h;
+            p.vel.z += (fz / p.mass) * h;
+
+            // Subtle spin decay
+            const spinDecay = Math.exp(-0.08 * h * (env.submerged ? 8.0 : 1.0));
+            p.omega.x *= spinDecay;
+            p.omega.y *= spinDecay;
+            p.omega.z *= spinDecay;
+
+            p.worldPos.x += p.vel.x * h;
+            p.worldPos.y += p.vel.y * h;
+            p.worldPos.z += p.vel.z * h;
+
+            // Floor Collision & Stratum Friction (Skip over central light-well [55, 45] so probe can plunge!)
+            const overLightWell = Math.hypot(p.worldPos.x - 55, p.worldPos.z - 45) < 47.0;
+            const floorY = overLightWell ? -335.0 : env.stratum.floorY;
+            if (p.worldPos.y - curR < floorY) {
+              p.worldPos.y = floorY + curR;
+              if (p.vel.y < 0) p.vel.y = -p.vel.y * 0.42;
+              const fric = Math.max(0.0, 1.0 - env.stratum.muK * 3.5 * h);
+              p.vel.x *= fric;
+              p.vel.z *= fric;
+            }
+
+            p.stats.boyleRatio = boyleRatio;
+            p.stats.radiusScale = radiusScale;
+            p.stats.magnusMag = Math.hypot(fmx, fmy, fmz);
+            p.stats.tetherTension = tetherTension;
+            p.stats.deltaP_kPa = (env.P_Pa - p.P0_Pa) / 1000.0;
+          }
+
+          // Update Visual Mesh Transform in Floating-Origin Local Coordinates
+          const localX = p.worldPos.x - originOffset.x;
+          const localY = p.worldPos.y;
+          const localZ = p.worldPos.z - originOffset.z;
+          p.mesh.position.set(localX, localY, localZ);
+
+          if (p.type === 'sphere') {
+            const s = p.stats.radiusScale;
+            p.mesh.scale.set(s, s, s);
+            p.mesh.rotation.x += p.omega.x * dt * 0.35;
+            p.mesh.rotation.y += p.omega.y * dt * 0.35;
+            p.mesh.rotation.z += p.omega.z * dt * 0.35;
+          } else {
+            // Orient spear along velocity vector + axial gyro spin
+            const spd = Math.hypot(p.vel.x, p.vel.y, p.vel.z);
+            if (spd > 0.5) {
+              const target = new THREE.Vector3(localX + p.vel.x, localY + p.vel.y, localZ + p.vel.z);
+              p.mesh.lookAt(target);
+            }
+            p.mesh.rotateZ(p.omega.y * dt * 0.6);
+          }
+
+          // Update Tether Line & Tension Color (Cyan slack -> Amber/Red taut)
+          const tPos = p.tetherLine.geometry.attributes.position.array;
+          tPos[0] = anchorWorldPos.x - originOffset.x;
+          tPos[1] = anchorWorldPos.y - 0.8;
+          tPos[2] = anchorWorldPos.z - originOffset.z;
+          tPos[3] = localX;
+          tPos[4] = localY;
+          tPos[5] = localZ;
+          p.tetherLine.geometry.attributes.position.needsUpdate = true;
+
+          if (p.stats.tetherTension > 80) p.tetherLine.material.color.setHex(0xf43f5e);
+          else if (p.stats.tetherTension > 5) p.tetherLine.material.color.setHex(0xfbbf24);
+          else p.tetherLine.material.color.setHex(0x38bdf8);
+
+          // Update Trajectory Trail (in world coords converted to current floating origin)
+          p.trailHistory.push({ x: p.worldPos.x, y: p.worldPos.y, z: p.worldPos.z });
+          if (p.trailHistory.length > p.maxTrail) p.trailHistory.shift();
+          const trArr = p.trailLine.geometry.attributes.position.array;
+          for (let i = 0; i < p.trailHistory.length; i++) {
+            const pt = p.trailHistory[i];
+            trArr[i * 3] = pt.x - originOffset.x;
+            trArr[i * 3 + 1] = pt.y;
+            trArr[i * 3 + 2] = pt.z - originOffset.z;
+          }
+          p.trailLine.geometry.setDrawRange(0, p.trailHistory.length);
+          p.trailLine.geometry.attributes.position.needsUpdate = true;
+
+          return { probe: p, env: lastEnv };
+        }
+      }
+
+      // =========================================================================
+      // 6. MAIN SIMULATION CONTROLLER & FLOATING-ORIGIN ENGINE
+      // =========================================================================
+      class AbyssTowerSimulation {
+        constructor() {
+          this.container = document.getElementById('viewport');
+          this.physics = new ContinuumPhysicsEngine();
+
+          // Floating-Origin Coordinate State (Double Precision World Coordinates)
+          this.worldPos = { x: 26, y: 65, z: 68 };
+          this.originOffset = { x: 0, y: 0, z: 0 };
+          this.rebaseCount = 0;
+
+          // Camera & Probe Flight Dynamics
+          this.vel = { x: 0, y: 0, z: 0 };
+          this.yaw = 0.36;    // radians
+          this.pitch = -0.18; // radians
+          this.freeDriftMode = false; // Stabilized flight vs pure continuum wind drift
+
+          // Input State
+          this.keys = {};
+          this.isDragging = false;
+          this.lastMouseX = 0;
+          this.lastMouseY = 0;
+          this.activeTouchId = null;
+
+          // Performance Timing
+          this.clock = new THREE.Clock();
+          this.elapsedTime = 0;
+          this.fpsFrames = 0;
+          this.fpsTimer = 0;
+          this.hudTimer = 0;
+          this.currentStratumId = 1;
+
+          this.initRendererAndScene();
+          this.worldBuilder = new AbyssTowerBuilder(this.worldRoot);
+          this.worldBuilder.buildAll();
+          this.probeManager = new DeployedProbeManager(this.scene, this.physics);
+
+          this.initUI();
+          this.bindEvents();
+          this.teleportToStratum(1, true);
+        }
+
+        initRendererAndScene() {
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x76b4e6);
+          this.scene.fog = new THREE.FogExp2(0x9ecae8, 0.0011);
+
+          const w = this.container.clientWidth || window.innerWidth;
+          const h = this.container.clientHeight || window.innerHeight;
+          this.camera = new THREE.PerspectiveCamera(64, w / h, 0.3, 3200);
+          this.camera.rotation.order = 'YXZ';
+
+          this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          this.renderer.setSize(w, h);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.08;
+          this.container.appendChild(this.renderer.domElement);
+
+          // Floating-origin root group (shifted whenever rebase triggers)
+          this.worldRoot = new THREE.Group();
+          this.scene.add(this.worldRoot);
+
+          // Elevation-adaptive lighting rig
+          this.hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x9c8b73, 0.95);
+          this.scene.add(this.hemiLight);
+
+          this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+          this.sunLight.position.set(180, 320, 140);
+          this.scene.add(this.sunLight);
+
+          // Local Probe Headlamp so deep abyssal strata remain readable up close
+          this.probeLight = new THREE.PointLight(0x7dd3fc, 1.1, 75);
+          this.scene.add(this.probeLight);
+        }
+
+        showToast(msg) {
+          const banner = document.getElementById('toastBanner');
+          const txt = document.getElementById('toastText');
+          if (!banner || !txt) return;
+          txt.textContent = msg;
+          banner.classList.remove('hidden', 'toast-visible');
+          void banner.offsetWidth; // trigger reflow
+          banner.classList.add('toast-visible');
+          clearTimeout(this.toastTimeout);
+          this.toastTimeout = setTimeout(() => {
+            banner.classList.add('hidden');
+          }, 2200);
+        }
+
+        initUI() {
+          // 1. Populate Stratum Teleport Bar [1-8]
+          const bar = document.getElementById('stratumBar');
+          STRATA.forEach(s => {
+            const btn = document.createElement('button');
+            btn.className = 'stratum-btn rounded-xl px-1.5 py-1.5 text-center border border-slate-700/70 bg-slate-900/65 hover:bg-slate-800/80 transition flex flex-col items-center leading-tight';
+            btn.dataset.stratum = s.id;
+            btn.innerHTML = `
+              <span class="text-[10px] font-mono-tech font-bold text-sky-300">[${s.id}] ${s.code}</span>
+              <span class="text-[10px] text-slate-200 truncate w-full">${s.short}</span>
+            `;
+            btn.addEventListener('click', () => this.teleportToStratum(s.id));
+            bar.appendChild(btn);
+          });
+
+          // 2. Populate A1-A8 Master Rotational Basis Controls
+          const axesBox = document.getElementById('axesContainer');
+          AXIS_DEFS.forEach(def => {
+            const row = document.createElement('div');
+            row.className = 'bg-slate-900/55 rounded-xl p-1.5 border border-slate-800';
+            row.innerHTML = `
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <button id="toggle_${def.id}" class="axis-toggle on text-[10px] font-mono-tech px-1.5 py-0.5 rounded-md border transition truncate">
+                  ${def.label}
+                </button>
+                <span id="val_${def.id}" class="text-[10px] font-mono-tech text-slate-300 w-8 text-right">${def.weight.toFixed(2)}</span>
+              </div>
+              <input id="slider_${def.id}" type="range" min="0" max="2" step="0.05" value="${def.weight}" class="tech-slider" />
+            `;
+            axesBox.appendChild(row);
+
+            const toggleBtn = row.querySelector(`#toggle_${def.id}`);
+            const slider = row.querySelector(`#slider_${def.id}`);
+            const valLbl = row.querySelector(`#val_${def.id}`);
+
+            toggleBtn.addEventListener('click', () => {
+              const ax = this.physics.axes[def.id];
+              ax.enabled = !ax.enabled;
+              toggleBtn.classList.toggle('on', ax.enabled);
+              toggleBtn.classList.toggle('off', !ax.enabled);
+            });
+
+            slider.addEventListener('input', (e) => {
+              const v = parseFloat(e.target.value);
+              this.physics.axes[def.id].weight = v;
+              valLbl.textContent = v.toFixed(2);
+            });
+          });
+
+          // 3. Global Physics Sliders & Buttons
+          const sliderWind = document.getElementById('sliderWind');
+          const valWind = document.getElementById('valWindOverride');
+          sliderWind.addEventListener('input', (e) => {
+            this.physics.windOverride = parseFloat(e.target.value);
+            valWind.textContent = `${this.physics.windOverride.toFixed(1)} m/s`;
+          });
+
+          const sliderPlume = document.getElementById('sliderPlume');
+          const valPlume = document.getElementById('valPlumeHeat');
+          sliderPlume.addEventListener('input', (e) => {
+            this.physics.plumeHeatK = parseFloat(e.target.value);
+            valPlume.textContent = `${this.physics.plumeHeatK.toFixed(0)} K`;
+          });
+
+          document.getElementById('btnResetAxes').addEventListener('click', () => {
+            AXIS_DEFS.forEach(def => {
+              this.physics.axes[def.id] = { weight: def.weight, enabled: true };
+              document.getElementById(`slider_${def.id}`).value = def.weight;
+              document.getElementById(`val_${def.id}`).textContent = def.weight.toFixed(2);
+              const t = document.getElementById(`toggle_${def.id}`);
+              t.classList.add('on');
+              t.classList.remove('off');
+            });
+            this.showToast('A1–A8 Rotational Basis Reset');
+          });
+
+          document.getElementById('btnDeployProbe').addEventListener('click', () => this.deployProbeAction());
+          document.getElementById('btnMobileDeploy').addEventListener('click', () => this.deployProbeAction());
+          document.getElementById('btnToggleProbeType').addEventListener('click', () => this.toggleProbeType());
+          document.getElementById('btnRetractProbes').addEventListener('click', () => {
+            this.probeManager.retract();
+            this.showToast('Tethered Probe Retracted');
+          });
+          document.getElementById('btnFlightMode').addEventListener('click', () => this.toggleFlightMode());
+
+          const drawer = document.getElementById('controlsDrawer');
+          // Start collapsed on small mobile screens so viewport is wide open
+          if (window.innerWidth < 640) drawer.classList.add('hidden');
+          document.getElementById('btnToggleControls').addEventListener('click', () => {
+            drawer.classList.toggle('hidden');
+          });
+        }
+
+        toggleProbeType() {
+          this.probeManager.probeType = this.probeManager.probeType === 'sphere' ? 'spear' : 'sphere';
+          const isSphere = this.probeManager.probeType === 'sphere';
+          document.getElementById('lblProbeMode').textContent = isSphere ? 'Sphere' : 'Gyro-Spear';
+          document.getElementById('probeTypeBadge').textContent = isSphere ? 'BOYLE SPHERE' : 'GYRO-SPEAR';
+          this.showToast(`Probe Payload: ${isSphere ? 'Hollow Boyle Sphere' : 'Spinning Gyro-Spear'}`);
+        }
+
+        toggleFlightMode() {
+          this.freeDriftMode = !this.freeDriftMode;
+          document.getElementById('btnFlightMode').textContent = this.freeDriftMode
+            ? 'Mode: Free-Drift [F]'
+            : 'Mode: Stabilized [F]';
+          this.showToast(this.freeDriftMode
+            ? 'Free-Drift: Probe advected by continuum wind & vortices'
+            : 'Stabilized Flight: Inertial thrust damping active');
+        }
+
+        deployProbeAction() {
+          const dir = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation).normalize();
+          this.probeManager.deploy(this.worldPos, dir);
+          this.showToast(`Deployed Tethered ${this.probeManager.probeType === 'sphere' ? 'Boyle Sphere' : 'Gyro-Spear'}`);
+        }
+
+        teleportToStratum(id, silent = false) {
+          const s = STRATA.find(st => st.id === id);
+          if (!s) return;
+
+          this.worldPos.x = s.spawn[0];
+          this.worldPos.y = s.spawn[1];
+          this.worldPos.z = s.spawn[2];
+          this.vel.x = this.vel.y = this.vel.z = 0;
+
+          // Aim camera smoothly toward stratum focal landmark
+          const dx = s.lookAt[0] - s.spawn[0];
+          const dy = s.lookAt[1] - s.spawn[1];
+          const dz = s.lookAt[2] - s.spawn[2];
+          this.yaw = Math.atan2(-dx, -dz);
+          this.pitch = Math.max(-1.3, Math.min(1.3, Math.atan2(dy, Math.hypot(dx, dz))));
+
+          // Immediate floating-origin alignment on teleport
+          this.checkFloatingOriginRebase(true);
+          this.updateActiveStratumButtons(id);
+
+          if (!silent) {
+            this.showToast(`Teleported to ${s.code} — ${s.name} (Y: ${s.spawn[1]}m)`);
+          }
+        }
+
+        updateActiveStratumButtons(id) {
+          this.currentStratumId = id;
+          document.querySelectorAll('.stratum-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.stratum, 10) === id);
+          });
+        }
+
+        /**
+         * Floating-Origin Rebase System (100m threshold):
+         * Keeps local WebGL coordinates near (0, y, 0) for full Float32 precision
+         * across the 5,000m x 5,000m domain.
+         */
+        checkFloatingOriginRebase(force = false) {
+          const localX = this.worldPos.x - this.originOffset.x;
+          const localZ = this.worldPos.z - this.originOffset.z;
+          const distFromLocalOrigin = Math.hypot(localX, localZ);
+
+          if (force || distFromLocalOrigin >= REBASE_THRESHOLD) {
+            // Snap originOffset to 50m spatial chunk multiples
+            const newOx = Math.round(this.worldPos.x / CHUNK_SIZE) * CHUNK_SIZE;
+            const newOz = Math.round(this.worldPos.z / CHUNK_SIZE) * CHUNK_SIZE;
+            if (newOx !== this.originOffset.x || newOz !== this.originOffset.z) {
+              this.originOffset.x = newOx;
+              this.originOffset.z = newOz;
+              this.worldRoot.position.set(-this.originOffset.x, 0, -this.originOffset.z);
+              if (!force) {
+                this.rebaseCount++;
+                this.showToast(`Floating Origin Rebased -> Offset [${newOx}m, ${newOz}m]`);
+              }
+            }
+          }
+        }
+
+        bindEvents() {
+          window.addEventListener('resize', () => {
+            const w = this.container.clientWidth || window.innerWidth;
+            const h = this.container.clientHeight || window.innerHeight;
+            this.camera.aspect = w / h;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(w, h);
+          });
+
+          window.addEventListener('keydown', (e) => {
+            // Prevent scrolling on space/arrows
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+              e.preventDefault();
+            }
+            this.keys[e.code] = true;
+
+            if (e.repeat) return;
+            if (e.code === 'KeyE') this.deployProbeAction();
+            else if (e.code === 'KeyR') {
+              this.probeManager.retract();
+              this.showToast('Tethered Probe Retracted');
+            }
+            else if (e.code === 'KeyT') this.toggleProbeType();
+            else if (e.code === 'KeyF') this.toggleFlightMode();
+            else if (e.code === 'KeyH') document.getElementById('controlsDrawer').classList.toggle('hidden');
+            else if (e.code.startsWith('Digit')) {
+              const num = parseInt(e.code.replace('Digit', ''), 10);
+              if (num >= 1 && num <= 8) this.teleportToStratum(num);
+            }
+          });
+
+          window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+          });
+
+          // Mouse Click-Drag Camera Orbit/Look (Seamless inside sandboxed iFrames)
+          this.container.addEventListener('mousedown', (e) => {
+            this.isDragging = true;
+            this.lastMouseX = e.clientX;
+            this.lastMouseY = e.clientY;
+          });
+
+          window.addEventListener('mouseup', () => {
+            this.isDragging = false;
+          });
+
+          window.addEventListener('mousemove', (e) => {
+            if (!this.isDragging) return;
+            const dx = e.clientX - this.lastMouseX;
+            const dy = e.clientY - this.lastMouseY;
+            this.lastMouseX = e.clientX;
+            this.lastMouseY = e.clientY;
+
+            this.yaw -= dx * 0.0042;
+            this.pitch = Math.max(-1.48, Math.min(1.48, this.pitch - dy * 0.0042));
+          });
+
+          // Touch Drag Look on Viewport
+          this.container.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+              const t = e.touches[0];
+              this.activeTouchId = t.identifier;
+              this.lastMouseX = t.clientX;
+              this.lastMouseY = t.clientY;
+            }
+          }, { passive: true });
+
+          this.container.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.touches.length; i++) {
+              const t = e.touches[i];
+              if (t.identifier === this.activeTouchId) {
+                const dx = t.clientX - this.lastMouseX;
+                const dy = t.clientY - this.lastMouseY;
+                this.lastMouseX = t.clientX;
+                this.lastMouseY = t.clientY;
+                this.yaw -= dx * 0.0055;
+                this.pitch = Math.max(-1.48, Math.min(1.48, this.pitch - dy * 0.0055));
+                break;
+              }
+            }
+          }, { passive: true });
+
+          this.container.addEventListener('touchend', () => {
+            this.activeTouchId = null;
+          });
+
+          // Mobile Virtual Movement Buttons
+          document.querySelectorAll('.touch-btn').forEach(btn => {
+            const code = btn.dataset.key;
+            const start = (ev) => { ev.preventDefault(); this.keys[code] = true; };
+            const end = (ev) => { ev.preventDefault(); this.keys[code] = false; };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+          });
+        }
+
+        updateCameraProbe(dt, env) {
+          // Camera forward & right vectors in XZ plane
+          const forwardX = -Math.sin(this.yaw);
+          const forwardZ = -Math.cos(this.yaw);
+          const rightX = Math.cos(this.yaw);
+          const rightZ = -Math.sin(this.yaw);
+
+          let moveF = 0, moveR = 0, moveU = 0;
+          if (this.keys['KeyW'] || this.keys['ArrowUp']) moveF += 1;
+          if (this.keys['KeyS'] || this.keys['ArrowDown']) moveF -= 1;
+          if (this.keys['KeyD'] || this.keys['ArrowRight']) moveR += 1;
+          if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveR -= 1;
+          if (this.keys['Space']) moveU += 1;
+          if (this.keys['ShiftLeft'] || this.keys['ShiftRight']) moveU -= 1;
+
+          const accel = this.freeDriftMode ? 48.0 : 95.0;
+          const horizLen = Math.hypot(moveF, moveR);
+          if (horizLen > 0) {
+            moveF /= horizLen;
+            moveR /= horizLen;
+          }
+
+          let ax = (forwardX * moveF + rightX * moveR) * accel;
+          let az = (forwardZ * moveF + rightZ * moveR) * accel;
+          let ay = moveU * (accel * 0.72);
+
+          if (this.freeDriftMode) {
+            // In Free-Drift mode, the user's probe directly feels continuum wind, Coandă & dense drag!
+            const dragK = 0.55 * env.rho_gas;
+            ax += (env.wind.x - this.vel.x) * dragK + env.coanda.x * 0.5;
+            ay += (env.wind.y - this.vel.y) * dragK + env.coanda.y * 0.5;
+            az += (env.wind.z - this.vel.z) * dragK + env.coanda.z * 0.5;
+          } else {
+            // Stabilized Aerospace Thrust Mode with subtle wind buffeting feel
+            const damp = 3.6 + (env.rho_gas - 1.18) * 1.4;
+            ax += env.wind.x * 0.14 - this.vel.x * damp;
+            ay += env.wind.y * 0.12 - this.vel.y * damp;
+            az += env.wind.z * 0.14 - this.vel.z * damp;
+          }
+
+          this.vel.x += ax * dt;
+          this.vel.y += ay * dt;
+          this.vel.z += az * dt;
+
+          // Clamp max probe velocity
+          const maxSpd = 68.0;
+          const curSpd = Math.hypot(this.vel.x, this.vel.y, this.vel.z);
+          if (curSpd > maxSpd) {
+            const sc = maxSpd / curSpd;
+            this.vel.x *= sc; this.vel.y *= sc; this.vel.z *= sc;
+          }
+
+          // Update double-precision world coordinates & enforce 5,000m tower bounds
+          this.worldPos.x = Math.max(-TOWER_HALF_SIZE + 25, Math.min(TOWER_HALF_SIZE - 25, this.worldPos.x + this.vel.x * dt));
+          this.worldPos.y = Math.max(-333.6, Math.min(135.0, this.worldPos.y + this.vel.y * dt));
+          this.worldPos.z = Math.max(-TOWER_HALF_SIZE + 25, Math.min(TOWER_HALF_SIZE - 25, this.worldPos.z + this.vel.z * dt));
+
+          // Check 100m Floating-Origin Rebase
+          this.checkFloatingOriginRebase(false);
+
+          // Apply local coordinates to Three.js camera
+          const localX = this.worldPos.x - this.originOffset.x;
+          const localZ = this.worldPos.z - this.originOffset.z;
+          this.camera.position.set(localX, this.worldPos.y, localZ);
+          this.camera.rotation.set(this.pitch, this.yaw, 0);
+          this.probeLight.position.set(localX, this.worldPos.y, localZ);
+        }
+
+        updateAtmosphereVisuals(dt, env) {
+          // Smoothly blend sky, fog & lighting to active stratum
+          const s = env.stratum;
+          const lerpRate = Math.min(1, dt * 2.2);
+          const targetBg = new THREE.Color(s.skyHex);
+          const targetFog = new THREE.Color(s.fogHex);
+
+          this.scene.background.lerp(targetBg, lerpRate);
+          this.scene.fog.color.lerp(targetFog, lerpRate);
+
+          // Condensation LWC boosts local fog optical density!
+          const targetDensity = s.fogDensity * (1.0 + env.LWC * 1.45) + (env.submerged ? 0.018 : 0.0);
+          this.scene.fog.density += (targetDensity - this.scene.fog.density) * lerpRate;
+
+          this.sunLight.intensity += (s.sunInt - this.sunLight.intensity) * lerpRate;
+          this.hemiLight.color.lerp(new THREE.Color(s.ambSky), lerpRate);
+          this.hemiLight.groundColor.lerp(new THREE.Color(s.ambGnd), lerpRate);
+
+          if (s.id !== this.currentStratumId) {
+            this.updateActiveStratumButtons(s.id);
+          }
+        }
+
+        findNearestLandmark() {
+          let best = LANDMARKS[0];
+          let bestD = Infinity;
+          for (let i = 0; i < LANDMARKS.length; i++) {
+            const lm = LANDMARKS[i];
+            const d = Math.hypot(
+              this.worldPos.x - lm.pos[0],
+              (this.worldPos.y - lm.pos[1]) * 1.4,
+              this.worldPos.z - lm.pos[2]
+            );
+            if (d < bestD) {
+              bestD = d;
+              best = lm;
+            }
+          }
+          return { name: best.name, dist: bestD };
+        }
+
+        updateHUD(env, probeResult) {
+          const s = env.stratum;
+          document.getElementById('hudStratumName').textContent = `${s.code} — ${s.name}`;
+          document.getElementById('hudBiomeTag').textContent = `${s.yMin >= 0 ? '+' : ''}${s.yMin}m..${s.yMax >= 0 ? '+' : ''}${s.yMax}m`;
+
+          document.getElementById('hudX').textContent = `${this.worldPos.x.toFixed(1)}m`;
+          document.getElementById('hudY').textContent = `${this.worldPos.y >= 0 ? '+' : ''}${this.worldPos.y.toFixed(1)}m`;
+          document.getElementById('hudZ').textContent = `${this.worldPos.z.toFixed(1)}m`;
+
+          const cx = Math.floor(this.worldPos.x / CHUNK_SIZE);
+          const cz = Math.floor(this.worldPos.z / CHUNK_SIZE);
+          document.getElementById('hudChunk').textContent = `[${cx}, ${cz}]`;
+          document.getElementById('hudRebase').textContent = String(this.rebaseCount);
+
+          const nearest = this.findNearestLandmark();
+          document.getElementById('hudLandmark').textContent = `${nearest.name} (${nearest.dist.toFixed(0)}m)`;
+
+          // Depth progress marker (+90m -> 0%, -335m -> 100%)
+          const pct = Math.max(0, Math.min(100, ((90.0 - this.worldPos.y) / 425.0) * 100));
+          document.getElementById('depthMarker').style.left = `calc(${pct.toFixed(1)}% - 4px)`;
+
+          // Continuum Telemetry
+          document.getElementById('hudPressure').textContent = `${env.P_kPa.toFixed(2)} kPa`;
+          const subTag = document.getElementById('hudSubmergedTag');
+          subTag.classList.toggle('hidden', !env.submerged);
+
+          document.getElementById('hudTemp').textContent = `${env.T_K.toFixed(1)} K (${env.T_C.toFixed(1)}°C)`;
+          document.getElementById('hudRho').textContent = `${env.rho_gas.toFixed(3)} kg/m³`;
+          document.getElementById('hudHumidity').textContent = `${env.RH.toFixed(0)}% | ${env.LWC.toFixed(2)}`;
+
+          // Relative speed for Reynolds & Mach
+          const uRel = Math.hypot(
+            this.vel.x - env.wind.x,
+            this.vel.y - env.wind.y,
+            this.vel.z - env.wind.z
+          );
+          const charLen = 2.0; // 2m test probe characteristic length
+          const Re = (uRel * charLen) / Math.max(1e-7, env.nu);
+          const mach = uRel / env.speedOfSound;
+          const windSpeed = Math.hypot(env.wind.x, env.wind.y, env.wind.z);
+
+          document.getElementById('hudReynolds').textContent = Re.toExponential(2);
+          document.getElementById('hudWindMach').textContent = `${windSpeed.toFixed(1)} m/s | M${mach.toFixed(3)}`;
+          document.getElementById('hudShear').textContent = `${(env.shearMag * 1000).toFixed(2)} mPa`;
+          document.getElementById('hudCoanda').textContent = env.coanda.mag > 0.05
+            ? `${env.coanda.mag.toFixed(1)} N`
+            : '0.0 N';
+
+          // Deployed Probe Telemetry
+          const emptyMsg = document.getElementById('probeEmptyMsg');
+          const liveStats = document.getElementById('probeLiveStats');
+          const statusDot = document.getElementById('probeStatusDot');
+
+          if (probeResult && probeResult.probe) {
+            const st = probeResult.probe.stats;
+            emptyMsg.classList.add('hidden');
+            liveStats.classList.remove('hidden');
+            statusDot.className = 'status-dot bg-emerald-400 shadow-[0_0_8px_#34d399]';
+            document.getElementById('hudBoyleVol').textContent = `${(st.boyleRatio * 100).toFixed(1)}% (r×${st.radiusScale.toFixed(2)})`;
+            document.getElementById('hudMagnusF').textContent = `${st.magnusMag.toFixed(2)} N`;
+            document.getElementById('hudTetherT').textContent = `${st.tetherTension.toFixed(1)} N`;
+            document.getElementById('hudProbeY').textContent = `${probeResult.probe.worldPos.y.toFixed(1)}m (${st.deltaP_kPa >= 0 ? '+' : ''}${st.deltaP_kPa.toFixed(1)}kPa)`;
+          } else {
+            emptyMsg.classList.remove('hidden');
+            liveStats.classList.add('hidden');
+            statusDot.className = 'status-dot bg-slate-500';
+          }
+        }
+
+        animate() {
+          requestAnimationFrame(() => this.animate());
+          try {
+            const rawDt = this.clock.getDelta();
+            const dt = Math.min(rawDt, 0.05);
+            this.elapsedTime += dt;
+
+            // Sample continuum field at player's probe world position
+            const env = this.physics.sampleEnvironment(
+              this.worldPos.x, this.worldPos.y, this.worldPos.z, this.elapsedTime
+            );
+
+            // Update probe flight, floating origin & atmosphere
+            this.updateCameraProbe(dt, env);
+            this.updateAtmosphereVisuals(dt, env);
+            this.worldBuilder.updateAtmosphere(dt, this.elapsedTime, this.physics);
+
+            // Update deployed tethered test sphere/spear
+            const probeRes = this.probeManager.update(dt, this.elapsedTime, this.worldPos, this.originOffset);
+
+            // Render WebGL Scene
+            this.renderer.render(this.scene, this.camera);
+
+            // FPS Counter & 15 Hz Telemetry DOM Refresh
+            this.fpsFrames++;
+            this.fpsTimer += rawDt;
+            if (this.fpsTimer >= 0.5) {
+              const fps = Math.round(this.fpsFrames / this.fpsTimer);
+              document.getElementById('hudFps').textContent = `${fps} FPS`;
+              this.fpsFrames = 0;
+              this.fpsTimer = 0;
+            }
+
+            this.hudTimer += rawDt;
+            if (this.hudTimer >= 0.065) {
+              this.updateHUD(env, probeRes);
+              this.hudTimer = 0;
+            }
+          } catch (err) {
+            console.error('Simulation frame error:', err);
+          }
+        }
+      }
+
+      // Initialize simulation strictly after window load
+      window.onload = function () {
+        try {
+          const sim = new AbyssTowerSimulation();
+          sim.animate();
+          sim.showToast('Abyss-Tower Online — Press E to deploy Boyle/Magnus Probe');
+        } catch (err) {
+          console.error('Initialization failed:', err);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

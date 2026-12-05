@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>360° Courtyard Gyro, 7-Vector &amp; Confined Airflow Simulator</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg-deep: #0b0f14;
+    --bg-slate: #131619;
+    --card-bg: #111722;
+    --card-trans: rgba(18, 23, 31, 0.92);
+    --card-inner: #151c28;
+    --card-hover: #1b2434;
+    --border-chalk: rgba(240, 234, 214, 0.18);
+    --border-bright: rgba(229, 181, 103, 0.48);
+    --parchment: #f0ead6;
+    --muted: #9aa5b1;
+    --ochre: #e5b567;
+    --sienna: #d97757;
+    --amber: #f59e0b;
+    --cyan: #38bdf8;
+    --cyan-gas: #6ec6ca;
+    --emerald: #34d399;
+    --violet: #c084fc;
+    --rose: #fb7185;
+    --lime: #a3e635;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg-deep);
+    color: var(--parchment);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, 'Courier New', monospace;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Responsive Layout: Mobile vertical split (55dvh viewport + scrollable drawer), Desktop side-by-side */
+  .app-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #viewport-container {
+    position: relative;
+    width: 100%;
+    height: 55dvh;
+    flex-shrink: 0;
+    background: radial-gradient(circle at 50% 48%, #161d26 0%, #0b0f14 100%);
+    border-bottom: 1px solid var(--border-chalk);
+    overflow: hidden;
+  }
+
+  #controls-drawer {
+    flex: 1;
+    min-height: 0;
+    background: var(--card-trans);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 12px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  #controls-drawer::-webkit-scrollbar {
+    width: 6px;
+  }
+  #controls-drawer::-webkit-scrollbar-thumb {
+    background: rgba(240, 234, 214, 0.22);
+    border-radius: 4px;
+  }
+
+  @media (min-width: 960px) {
+    .app-layout {
+      flex-direction: row;
+    }
+    #viewport-container {
+      flex: 1;
+      width: auto;
+      height: 100dvh;
+      border-bottom: none;
+      border-right: 1px solid var(--border-chalk);
+    }
+    #controls-drawer {
+      flex: none;
+      width: 38vw;
+      min-width: 370px;
+      max-width: 440px;
+      height: 100dvh;
+      padding: 14px 15px 30px;
+      gap: 13px;
+    }
+  }
+
+  /* 3D Canvas */
+  #simCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #simCanvas:active {
+    cursor: grabbing;
+  }
+  #simCanvas.spin-cursor {
+    cursor: crosshair;
+  }
+
+  /* 2D Parchment Schematic HUD Overlay */
+  #parchment-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 4;
+  }
+
+  .hud-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pov-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    pointer-events: auto;
+    background: rgba(11, 15, 20, 0.84);
+    border: 1px solid var(--border-chalk);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 3px;
+    border-radius: 8px;
+  }
+
+  .pov-btn {
+    background: transparent;
+    color: var(--parchment);
+    border: 1px solid transparent;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .pov-btn:hover {
+    background: rgba(240, 234, 214, 0.1);
+  }
+  .pov-btn.active {
+    background: var(--ochre);
+    color: #0b0f14;
+  }
+  .pov-btn.spin-active {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: var(--cyan);
+    color: #e0f2fe;
+  }
+
+  .hud-right-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    max-width: 215px;
+  }
+
+  .zone-badge {
+    background: rgba(11, 15, 20, 0.86);
+    border: 1px dashed var(--ochre);
+    color: var(--ochre);
+    padding: 4px 8px;
+    font-size: 9.5px;
+    line-height: 1.32;
+    border-radius: 6px;
+    text-align: right;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .zone-badge strong {
+    display: block;
+    color: var(--parchment);
+    font-size: 9.8px;
+  }
+
+  .micro-cam-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .micro-btn {
+    background: rgba(11, 15, 20, 0.84);
+    border: 1px solid var(--border-chalk);
+    color: var(--parchment);
+    border-radius: 6px;
+    padding: 4px 6px;
+    min-width: 25px;
+    font-family: inherit;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: all 0.12s ease;
+  }
+  .micro-btn:hover {
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+  .micro-btn.active {
+    background: rgba(229, 181, 103, 0.24);
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+
+  /* Center 2D Parchment 360° Attitude Reticle */
+  #reticle-svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 158px;
+    height: 158px;
+    transform: translate(-50%, -50%);
+    opacity: 0.72;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #reticle-svg.hidden {
+    opacity: 0;
+  }
+
+  /* Bottom Viewport Telemetry Bar */
+  .hud-bottom-telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 12px;
+    font-size: 10px;
+    color: var(--parchment);
+    background: rgba(11, 15, 20, 0.82);
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px dashed var(--border-chalk);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .telemetry-val {
+    color: var(--ochre);
+    font-weight: 700;
+  }
+  .telemetry-cyan {
+    color: var(--cyan-gas);
+    font-weight: 700;
+  }
+
+  /* Drawer Sections & Cards */
+  .drawer-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border-chalk);
+  }
+  .drawer-title h1 {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+  .drawer-sub {
+    font-size: 9.5px;
+    color: var(--cyan-gas);
+    border: 1px solid rgba(110, 198, 202, 0.35);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .sec-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+  .sec-tag {
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+
+  .panel-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border-chalk);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Action Buttons */
+  .action-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    background: #18202c;
+    color: var(--parchment);
+    border: 1px solid var(--border-chalk);
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.13s ease;
+  }
+  .ctrl-btn:hover:not(:disabled) {
+    background: #222d3e;
+    border-color: var(--ochre);
+  }
+  .ctrl-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .ctrl-btn.btn-ochre {
+    background: rgba(229, 181, 103, 0.18);
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+  .ctrl-btn.btn-sienna {
+    background: rgba(217, 119, 87, 0.18);
+    border-color: var(--sienna);
+    color: #fca5a5;
+  }
+  .ctrl-btn.btn-cyan {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--cyan);
+    color: #bae6fd;
+  }
+  .ctrl-btn.btn-emerald {
+    background: rgba(52, 211, 153, 0.18);
+    border-color: var(--emerald);
+    color: #a7f3d0;
+  }
+  .ctrl-btn.btn-violet {
+    background: rgba(192, 132, 252, 0.18);
+    border-color: var(--violet);
+    color: #f3e8ff;
+  }
+  .ctrl-btn.recording {
+    background: #be123c;
+    border-color: #fda4af;
+    color: #fff;
+    animation: recPulse 1s infinite;
+  }
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.58; }
+  }
+
+  /* 2x2 Live Metrics Grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .m-card {
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.13);
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .m-lbl {
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .m-val {
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .c-cyan { color: var(--cyan); }
+  .c-ochre { color: var(--ochre); }
+  .c-emerald { color: var(--emerald); }
+  .c-parch { color: var(--parchment); font-size: 12px; }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--parchment);
+  }
+  .slider-val {
+    color: var(--ochre);
+    font-weight: 700;
+  }
+  input[type="range"].sci-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(240, 234, 214, 0.18);
+    outline: none;
+    cursor: pointer;
+    margin: 5px 0;
+  }
+  input[type="range"].sci-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--thumb-col, #e5b567);
+    border: 2px solid #0b0f14;
+    box-shadow: 0 0 8px var(--thumb-col, #e5b567);
+    cursor: pointer;
+  }
+  input[type="range"].sci-slider::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--thumb-col, #e5b567);
+    border: 2px solid #0b0f14;
+    box-shadow: 0 0 8px var(--thumb-col, #e5b567);
+    cursor: pointer;
+  }
+
+  .catalyst-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  /* 2-Column Scenario Presets Grid */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .preset-card {
+    background: var(--card-inner);
+    border: 1px solid var(--border-chalk);
+    border-radius: 8px;
+    padding: 7px 8px;
+    text-align: left;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 9.5px;
+    line-height: 1.32;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .preset-card:hover {
+    background: var(--card-hover);
+    border-color: var(--ochre);
+  }
+  .preset-card.selected {
+    background: rgba(229, 181, 103, 0.14);
+    border-color: var(--ochre);
+  }
+  .preset-card strong {
+    display: block;
+    color: var(--ochre);
+    font-size: 10.5px;
+    margin-bottom: 2px;
+  }
+
+  /* Independent 3D Rotation Axes Cards (1-7) */
+  .axis-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .axis-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .axis-card {
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.14);
+    border-radius: 9px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .axis-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(240, 234, 214, 0.1);
+  }
+  .axis-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--parchment);
+  }
+  .axis-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .axis-live-pill {
+    font-size: 9.8px;
+    color: var(--cyan-gas);
+    background: rgba(11, 15, 20, 0.8);
+    border: 1px solid rgba(240, 234, 214, 0.18);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+
+  /* Recording Playback Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 40;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .modal-bg.open {
+    display: flex;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 500px;
+    background: var(--card-bg);
+    border: 1px solid var(--ochre);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.75);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ochre);
+  }
+  .modal-vid {
+    width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+    background: #080b10;
+    border: 1px solid var(--border-chalk);
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Non-blocking Toast */
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(17, 23, 34, 0.96);
+    border: 1px solid var(--ochre);
+    color: var(--parchment);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 11px;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- LEFT / TOP: 3D SCIENTIFIC VIEWPORT + PARCHMENT SCHEMATIC HUD -->
+  <section id="viewport-container">
+    <canvas id="simCanvas"></canvas>
+
+    <div id="parchment-hud">
+      <!-- Top Bar: POV Pills + Dynamic Zone Badge & Micro Camera Controls -->
+      <div class="hud-top-bar">
+        <div class="pov-pills">
+          <button class="pov-btn active" data-pov="gimbal">360&deg; Gimbal</button>
+          <button class="pov-btn" data-pov="body">Body Lock</button>
+          <button class="pov-btn" data-pov="courtyard">Courtyard</button>
+          <button class="pov-btn" id="btnSpinMode">&#10022; Spin</button>
+        </div>
+
+        <div class="hud-right-stack">
+          <div class="zone-badge" id="zone-indicator">
+            <strong>LVL 2: COURTYARD BASE (0m)</strong>
+            Ambient Mixing Zone
+          </div>
+          <div class="micro-cam-row">
+            <button class="micro-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button class="micro-btn" id="btnZoomIn" title="Zoom In">+</button>
+            <button class="micro-btn" id="btnRollL" title="Roll -15&deg;">&#8634;R</button>
+            <button class="micro-btn" id="btnRollR" title="Roll +15&deg;">&#8635;R</button>
+            <button class="micro-btn" id="btnAuto360" title="Auto 360&deg; Orbit">&#10226; 360&deg;</button>
+            <button class="micro-btn active" id="btnReticle" title="Toggle Attitude Reticle">Reticle</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vintage 2D Parchment 360° Attitude Reticle SVG -->
+      <svg id="reticle-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#f0ead6" stroke-width="1" stroke-dasharray="4 4" />
+        <circle cx="100" cy="100" r="62" fill="none" stroke="#e5b567" stroke-width="0.9" opacity="0.85" />
+        <!-- Cardinal compass ticks -->
+        <line x1="100" y1="8" x2="100" y2="16" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="100" y1="184" x2="100" y2="192" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="8" y1="100" x2="16" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="184" y1="100" x2="192" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <!-- Dynamic Horizon & Pitch Group -->
+        <g id="reticle-horizon">
+          <line x1="22" y1="100" x2="74" y2="100" stroke="#e5b567" stroke-width="1.5" />
+          <line x1="126" y1="100" x2="178" y2="100" stroke="#e5b567" stroke-width="1.5" />
+          <line x1="68" y1="78" x2="132" y2="78" stroke="#6ec6ca" stroke-width="0.9" stroke-dasharray="3 3" />
+          <line x1="68" y1="122" x2="132" y2="122" stroke="#d97757" stroke-width="0.9" stroke-dasharray="3 3" />
+          <line x1="100" y1="26" x2="100" y2="46" stroke="#d97757" stroke-width="1.5" />
+          <polygon points="100,15 96,24 104,24" fill="#d97757" />
+        </g>
+        <!-- Fixed Center Gyro Crosshair -->
+        <circle cx="100" cy="100" r="4" fill="none" stroke="#f0ead6" stroke-width="1.3" />
+        <line x1="90" y1="100" x2="95" y2="100" stroke="#f0ead6" stroke-width="1" />
+        <line x1="105" y1="100" x2="110" y2="100" stroke="#f0ead6" stroke-width="1" />
+      </svg>
+
+      <!-- Bottom Viewport Telemetry Strip -->
+      <div class="hud-bottom-telemetry">
+        <div>360&deg; P/R/Y: <span class="telemetry-val" id="tel-pry">0&deg;/0&deg;/0&deg;</span></div>
+        <div>SPIN &omega;: <span class="telemetry-val" id="tel-omega">24.0 r/s</span></div>
+        <div>PRESSURE: <span class="telemetry-cyan" id="tel-press">101.3 kPa</span></div>
+        <div>TEMP/&rho;: <span class="telemetry-cyan" id="tel-trho">293K &middot; 1.20</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT / BOTTOM: SCROLLABLE SCIENTIFIC CONTROL DRAWER -->
+  <aside id="controls-drawer">
+    <div class="drawer-title">
+      <h1>Courtyard Gyro &amp; 7-Vector Lab</h1>
+      <span class="drawer-sub" id="hdr-regime">AMBIENT &middot; 4-TIER</span>
+    </div>
+
+    <!-- 1. Action Row -->
+    <div class="action-grid">
+      <button class="ctrl-btn btn-ochre" id="btn-impulse">&#9889; Launch Impulse</button>
+      <button class="ctrl-btn" id="btn-slowmo">&#9201; Slow-Mo: OFF</button>
+      <button class="ctrl-btn btn-sienna" id="btn-reset">&#8634; Reset Gyro</button>
+      <button class="ctrl-btn btn-cyan" id="btn-pause">&#9208; Pause</button>
+      <button class="ctrl-btn btn-violet" id="btn-7laws">7-Law Vectors</button>
+      <button class="ctrl-btn btn-sienna" id="btn-record">&#9679; Record (.webm)</button>
+      <button class="ctrl-btn" id="btn-png">&#128247; PNG</button>
+    </div>
+
+    <!-- 2. 2x2 Live Metrics Grid -->
+    <div class="metrics-grid">
+      <div class="m-card">
+        <span class="m-lbl">Net Angular Rate (rad/s)</span>
+        <span class="m-val c-cyan" id="m-omega">0.00</span>
+      </div>
+      <div class="m-card">
+        <span class="m-lbl">Applied Torque (N&middot;m)</span>
+        <span class="m-val c-ochre" id="m-torque">0.00</span>
+      </div>
+      <div class="m-card">
+        <span class="m-lbl">Rotational Energy (J)</span>
+        <span class="m-val c-emerald" id="m-energy">0.0</span>
+      </div>
+      <div class="m-card">
+        <span class="m-lbl">Emergent Interaction</span>
+        <span class="m-val c-parch" id="m-emergent">Tri-Shear Cascade</span>
+      </div>
+    </div>
+
+    <!-- 3. Gyro, Precession & Gas Laws Panel -->
+    <div class="panel-box">
+      <div class="sec-head">
+        <span class="sec-title">Gyro, Precession &amp; Gas Laws</span>
+        <span class="sec-tag">PV = nRT &middot; &rho; &middot; Coand&#259;</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Spin Torque (X/Y)</span><span class="slider-val" id="val-spin">24 r/s</span></div>
+        <input type="range" id="sl-spin" class="sci-slider" style="--thumb-col:#e5b567;" min="-50" max="50" step="1" value="24" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>360&deg; Precession</span><span class="slider-val" id="val-precess">45%</span></div>
+        <input type="range" id="sl-precess" class="sci-slider" style="--thumb-col:#c084fc;" min="0" max="100" step="1" value="45" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Thermal / Wind</span><span class="slider-val" id="val-airflow">100%</span></div>
+        <input type="range" id="sl-airflow" class="sci-slider" style="--thumb-col:#38bdf8;" min="0" max="200" step="5" value="100" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Core Temp (T)</span><span class="slider-val" id="val-temp">293 K</span></div>
+        <input type="range" id="sl-temp" class="sci-slider" style="--thumb-col:#d97757;" min="250" max="11500" step="10" value="293" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Gas Density (&rho;)</span><span class="slider-val" id="val-rho">1.20 kg/m&sup3;</span></div>
+        <input type="range" id="sl-rho" class="sci-slider" style="--thumb-col:#6ec6ca;" min="0.15" max="2.20" step="0.01" value="1.20" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-head"><span>Coand&#259; Coupling</span><span class="slider-val" id="val-coanda">45%</span></div>
+        <input type="range" id="sl-coanda" class="sci-slider" style="--thumb-col:#34d399;" min="0" max="100" step="5" value="45" />
+      </div>
+
+      <div class="catalyst-row">
+        <button class="ctrl-btn btn-sienna" id="btn-ignite" style="justify-content:center;">&#128293; Ignite Spark</button>
+        <button class="ctrl-btn btn-cyan" id="btn-cryo" style="justify-content:center;">&#10052; Cryo Quench</button>
+        <button class="ctrl-btn btn-violet" id="btn-ion" style="justify-content:center;">&#128167; Ionized Mist</button>
+      </div>
+    </div>
+
+    <!-- 4. Merged Scenario Presets Grid (2 Columns, 8 Presets) -->
+    <div class="panel-box">
+      <div class="sec-head">
+        <span class="sec-title">Courtyard &amp; Spin Polarity Presets</span>
+        <span class="sec-tag">8 Scenarios</span>
+      </div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <!-- 5. Independent 3D Rotation Axes (1-7 Editable Cards) -->
+    <div class="panel-box">
+      <div class="axis-header-bar">
+        <span class="sec-title">3D Rotation Axes (<span id="axisCountLbl">3 / 7</span>)</span>
+        <div style="display:flex; gap:5px;">
+          <button class="ctrl-btn btn-emerald" id="btn-add-axis">+ Add Axis</button>
+          <button class="ctrl-btn btn-sienna" id="btn-rem-axis">&minus; Remove Axis</button>
+        </div>
+      </div>
+      <div class="axis-cards" id="axisCards"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- In-App Recording Preview & Download Modal -->
+<div class="modal-bg" id="recModal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+  <div class="modal-box">
+    <div class="modal-head" id="recModalTitle">
+      <span>RECORDING READY</span>
+      <span id="recMeta" style="color:var(--cyan-gas); font-size:10.5px;">.webm</span>
+    </div>
+    <video id="recVideo" class="modal-vid" controls autoplay loop playsinline></video>
+    <div class="modal-foot">
+      <button class="ctrl-btn btn-ochre" id="btnDownloadClip">Download Video</button>
+      <button class="ctrl-btn" id="btnCloseModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Non-blocking Toast Notification -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     1. 3x3 ORTHONORMAL ROTATION MATRIX MATH (TRUE 360° WITHOUT GIMBAL LOCK)
+     ========================================================================== */
+  function matIdentity() {
+    return [1, 0, 0,  0, 1, 0,  0, 0, 1];
+  }
+
+  function matMul(a, b) {
+    return [
+      a[0]*b[0] + a[1]*b[3] + a[2]*b[6], a[0]*b[1] + a[1]*b[4] + a[2]*b[7], a[0]*b[2] + a[1]*b[5] + a[2]*b[8],
+      a[3]*b[0] + a[4]*b[3] + a[5]*b[6], a[3]*b[1] + a[4]*b[4] + a[5]*b[7], a[3]*b[2] + a[4]*b[5] + a[5]*b[8],
+      a[6]*b[0] + a[7]*b[3] + a[8]*b[6], a[6]*b[1] + a[7]*b[4] + a[8]*b[7], a[6]*b[2] + a[7]*b[5] + a[8]*b[8]
+    ];
+  }
+
+  function matTranspose(m) {
+    return [
+      m[0], m[3], m[6],
+      m[1], m[4], m[7],
+      m[2], m[5], m[8]
+    ];
+  }
+
+  function matRotX(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [1, 0, 0,  0, c, -s,  0, s, c];
+  }
+
+  function matRotY(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, 0, s,  0, 1, 0,  -s, 0, c];
+  }
+
+  function matRotZ(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, -s, 0,  s, c, 0,  0, 0, 1];
+  }
+
+  function matOrthonormalize(m) {
+    let x0 = m[0], y0 = m[1], z0 = m[2];
+    const l0 = Math.hypot(x0, y0, z0) || 1;
+    x0 /= l0; y0 /= l0; z0 /= l0;
+
+    let x1 = m[3], y1 = m[4], z1 = m[5];
+    const d01 = x0*x1 + y0*y1 + z0*z1;
+    x1 -= d01*x0; y1 -= d01*y0; z1 -= d01*z0;
+    const l1 = Math.hypot(x1, y1, z1) || 1;
+    x1 /= l1; y1 /= l1; z1 /= l1;
+
+    const x2 = y0*z1 - z0*y1;
+    const y2 = z0*x1 - x0*z1;
+    const z2 = x0*y1 - y0*x1;
+    return [x0, y0, z0,  x1, y1, z1,  x2, y2, z2];
+  }
+
+  function matLerpOrtho(a, b, t) {
+    const res = new Array(9);
+    for (let i = 0; i < 9; i++) {
+      res[i] = a[i] + (b[i] - a[i]) * t;
+    }
+    return matOrthonormalize(res);
+  }
+
+  function matVec(m, x, y, z) {
+    return {
+      x: m[0]*x + m[1]*y + m[2]*z,
+      y: m[3]*x + m[4]*y + m[5]*z,
+      z: m[6]*x + m[7]*y + m[8]*z
+    };
+  }
+
+  function extractPRY(m) {
+    const pitch = Math.asin(Math.max(-1, Math.min(1, -m[5])));
+    const roll = Math.atan2(m[3], m[4]);
+    const yaw = Math.atan2(m[2], m[8]);
+    return {
+      pitchDeg: Math.round((pitch * 180) / Math.PI),
+      rollDeg: Math.round((roll * 180) / Math.PI),
+      yawDeg: Math.round((((yaw * 180) / Math.PI) % 360 + 360) % 360),
+      pitchRad: pitch,
+      rollRad: roll
+    };
+  }
+
+  function defaultCameraMat() {
+    // Clean 3/4 scientific vantage looking across courtyard & stairwell
+    return matOrthonormalize(matMul(matRotX(0.32), matRotY(-0.52)));
+  }
+
+  /* ==========================================================================
+     2. PHYSICAL CONSTANTS, 7 AXES, ARCHITECTURE & 8 MERGED PRESETS
+     ========================================================================== */
+  const GRAVITY = 9.81;
+  const AIR_RHO = 1.204;
+  const T0_K = 293.0;
+  const P0_KPA = 101.325;
+
+  // Courtyard 4-Tier Architectural Dimensions (meters, +Y up)
+  const ARCH = {
+    pitMinX: -2.0, pitMaxX: 2.0, pitMinZ: -2.0, pitMaxZ: 2.0, pitFloorY: -3.6,
+    wallX: 5.0,       // Right masonry / Coanda boundary wall
+    backZ: -5.0,      // Back masonry wall
+    stairStartX: 1.4, // Stairwell steps rise from x=1.4 (y=0) to x=5.0 (y=4.2) along z=-4.8..-2.2
+    stairEndX: 5.0,
+    stairMinZ: -4.8,
+    stairMaxZ: -2.2,
+    stairSteps: 9,
+    parapetY: 4.4,    // Lvl 4 Upper Parapet Balcony (x: 3.2..6.2, z: -5.0..+2.0)
+    parapetMinX: 3.2,
+    parapetMaxX: 6.2,
+    parapetMinZ: -5.0,
+    parapetMaxZ: 2.0
+  };
+
+  const AXIS_COLORS = [
+    '#38bdf8', // A1 Cyan
+    '#e5b567', // A2 Ochre
+    '#34d399', // A3 Emerald
+    '#c084fc', // A4 Violet
+    '#d97757', // A5 Sienna
+    '#6ec6ca', // A6 Teal-Cyan
+    '#a3e635'  // A7 Lime
+  ];
+
+  const DEFAULT_AXIS_SPECS = [
+    { pitch:  78, yaw:    0, torque:  14.0, inertia: 1.8, friction: 0.42, omega:  24.1, phase: 0.4 },
+    { pitch:  12, yaw:   85, torque: -12.0, inertia: 1.2, friction: 0.46, omega: -31.4, phase: 2.2 },
+    { pitch: -18, yaw: -165, torque:  15.0, inertia: 2.4, friction: 0.40, omega:  36.0, phase: 4.1 },
+    { pitch:  42, yaw:  -45, torque: -16.0, inertia: 1.6, friction: 0.45, omega: -22.5, phase: 1.3 },
+    { pitch: -36, yaw:  130, torque:  18.0, inertia: 2.0, friction: 0.42, omega:  29.0, phase: 3.6 },
+    { pitch:  24, yaw: -120, torque: -14.0, inertia: 1.5, friction: 0.44, omega: -24.0, phase: 5.1 },
+    { pitch: -60, yaw:   35, torque:  20.0, inertia: 2.2, friction: 0.38, omega:  38.0, phase: 0.9 }
+  ];
+
+  const PRESETS = [
+    {
+      id: 'pit-updraft',
+      name: 'Lvl 1 \u2192 4 Thermal Climb',
+      desc: 'Sunken vent buoyant rise + 360\u00b0 tumble',
+      pov: 'courtyard',
+      spinTorque: 28, precess: 55, airflow: 145, tempK: 1450, rho: 0.42, coanda: 35,
+      gyro: { x: 0.0, y: -3.1, z: 0.0, vx: 1.2, vy: 5.4, vz: -0.8 },
+      axes: DEFAULT_AXIS_SPECS.slice(0, 3)
+    },
+    {
+      id: 'stair-ricochet',
+      name: 'Stair Spin-Kick',
+      desc: 'High-RPM ricochet across stairwell steps',
+      pov: 'gimbal',
+      spinTorque: 44, precess: 35, airflow: 100, tempK: 310, rho: 1.20, coanda: 40,
+      gyro: { x: 4.3, y: 4.2, z: -3.5, vx: -3.4, vy: -1.6, vz: 0.6 },
+      axes: DEFAULT_AXIS_SPECS.slice(0, 2)
+    },
+    {
+      id: 'parapet-shear',
+      name: 'Lvl 4 Crosswind Shear',
+      desc: 'Upper roofline gust + Magnus curve',
+      pov: 'courtyard',
+      spinTorque: -38, precess: 60, airflow: 175, tempK: 340, rho: 1.12, coanda: 25,
+      gyro: { x: 4.2, y: 4.85, z: -1.5, vx: -5.2, vy: 1.2, vz: 1.4 },
+      axes: [
+        { pitch: 12, yaw: 0, torque: -20, inertia: 1.4, friction: 0.40, omega: -38, phase: 0.5 },
+        { pitch: 75, yaw: 90, torque: 16, inertia: 1.5, friction: 0.42, omega: 30, phase: 2.7 }
+      ]
+    },
+    {
+      id: 'coanda-hug',
+      name: 'Coand\u0103 Wall Hugger',
+      desc: 'Skewed twin spin clinging to stone masonry',
+      pov: 'courtyard',
+      spinTorque: 32, precess: 40, airflow: 120, tempK: 320, rho: 1.18, coanda: 95,
+      gyro: { x: 4.35, y: 1.4, z: 2.2, vx: 0.3, vy: 2.6, vz: -4.2 },
+      axes: [
+        { pitch: 48, yaw: -25, torque: 16, inertia: 1.5, friction: 0.42, omega: 31, phase: 0.8 },
+        { pitch: 18, yaw: 45, torque: 12, inertia: 1.4, friction: 0.44, omega: 24, phase: 3.1 }
+      ]
+    },
+    {
+      id: 'counter-shear',
+      name: 'Counter-Rotating Shear',
+      desc: 'CCW+CC high-shear boundary layer (1920K)',
+      pov: 'gimbal',
+      spinTorque: 36, precess: 50, airflow: 125, tempK: 1920, rho: 0.62, coanda: 30,
+      gyro: { x: 0.0, y: 1.2, z: 0.0, vx: 2.2, vy: 1.0, vz: -1.8 },
+      axes: [
+        { pitch: 65, yaw: 15, torque: 24, inertia: 1.3, friction: 0.38, omega: 46, phase: 0.4 },
+        { pitch: 62, yaw: -165, torque: -24, inertia: 1.3, friction: 0.38, omega: -46, phase: 3.5 }
+      ]
+    },
+    {
+      id: 'yoyo-return',
+      name: 'Yo-Yo Vortex Return',
+      desc: 'Asymmetric suction trough return loop',
+      pov: 'gimbal',
+      spinTorque: 42, precess: 70, airflow: 130, tempK: 380, rho: 1.08, coanda: 45,
+      gyro: { x: -3.2, y: 1.5, z: 0.2, vx: 6.4, vy: 0.8, vz: 0.5 },
+      axes: [
+        { pitch: 58, yaw: 110, torque: 20, inertia: 1.7, friction: 0.40, omega: 38, phase: 1.6 },
+        { pitch: -24, yaw: -65, torque: -14, inertia: 1.3, friction: 0.44, omega: -26, phase: 4.8 }
+      ]
+    },
+    {
+      id: 'full-7axis',
+      name: '7-Axis Full-Law Synthesis',
+      desc: 'All 7 independent 3D axes + 9,200K plasma core',
+      pov: 'courtyard',
+      spinTorque: 46, precess: 85, airflow: 160, tempK: 9200, rho: 0.32, coanda: 65,
+      gyro: { x: 0.0, y: 1.6, z: 0.0, vx: 2.4, vy: 1.8, vz: -1.6 },
+      axes: DEFAULT_AXIS_SPECS
+    },
+    {
+      id: 'clean-wind',
+      name: 'Clean Wind Vortex',
+      desc: 'Single-axis laminar baseline at 293 K',
+      pov: 'courtyard',
+      spinTorque: 16, precess: 20, airflow: 85, tempK: 293, rho: 1.20, coanda: 20,
+      gyro: { x: -1.8, y: 1.2, z: 1.4, vx: 3.2, vy: 1.2, vz: -2.0 },
+      axes: [{ pitch: 82, yaw: 0, torque: 8.0, inertia: 1.6, friction: 0.45, omega: 16.0, phase: 0.3 }]
+    }
+  ];
+
+  /* ==========================================================================
+     3. SIMULATION STATE, 420 STREAMLINES & GYRO OBJECT
+     ========================================================================== */
+  const state = {
+    pov: 'gimbal',          // 'gimbal' | 'body' | 'courtyard'
+    spinDragMode: false,    // true = Fingertip Spin, false = 3D Camera Orbit
+    show7Laws: true,
+    showReticle: true,
+    auto360: false,
+    slowMo: false,
+    paused: false,
+    selectedPreset: 'stair-ricochet',
+    camMat: defaultCameraMat(),
+    camTarget: { x: 0, y: 1.2, z: 0 },
+    camDist: 12.0,
+    zoom: 1.0,
+    params: {
+      spinTorque: 24,       // -50..50 r/s
+      precessPct: 45,       // 0..100%
+      airflowPct: 100,      // 0..200%
+      tempK: 293,           // 250..11500 K
+      rho: 1.20,            // 0.15..2.20 kg/m3
+      coandaPct: 45,        // 0..100%
+      ionizedMist: 0.0,
+      flashPulse: 0.0
+    },
+    gyro: {
+      x: 0.0, y: 1.4, z: 0.4,
+      vx: 2.8, vy: 1.6, vz: -2.2,
+      mat: matIdentity(),
+      omega: 24.0,
+      precessPhase: 0.0,
+      radius: 0.38,
+      trail: [],            // up to 80 3D points
+      forces: {
+        g: { x: 0, y: -9.81, z: 0 },
+        fb: { x: 0, y: 0, z: 0 },
+        gas: { x: 0, y: 0, z: 0 },
+        magnus: { x: 0, y: 0, z: 0 },
+        dp: { x: 0, y: 0, z: 0 },
+        coanda: { x: 0, y: 0, z: 0 },
+        precess: { x: 0, y: 0, z: 0 }
+      }
+    },
+    axes: DEFAULT_AXIS_SPECS.slice(0, 3).map((s, i) => createAxis(i, s))
+  };
+
+  function createAxis(idx, s) {
+    const ax = {
+      idx,
+      color: AXIS_COLORS[idx % AXIS_COLORS.length],
+      pitch: s.pitch,
+      yaw: s.yaw,
+      torque: s.torque,
+      inertia: s.inertia,
+      friction: s.friction,
+      omega: s.omega,
+      phase: s.phase,
+      dir: { x: 0, y: 1, z: 0 }
+    };
+    updateAxisDir(ax);
+    return ax;
+  }
+
+  function updateAxisDir(ax) {
+    const p = (ax.pitch * Math.PI) / 180;
+    const y = (ax.yaw * Math.PI) / 180;
+    const cp = Math.cos(p);
+    ax.dir.x = cp * Math.cos(y);
+    ax.dir.y = Math.sin(p);
+    ax.dir.z = cp * Math.sin(y);
+  }
+
+  // 420 Luminous 3D Confined Airflow & Gas Streamlines
+  const STREAK_COUNT = 420;
+  const streaks = Array.from({ length: STREAK_COUNT }, () => resetStreak({}));
+  const thermalWaves = [];
+  const swirlTrails = [];
+
+  function resetStreak(s, mist = false) {
+    const zoneRoll = Math.random();
+    if (zoneRoll < 0.24) {
+      // Sunken vent pit & rising chimney
+      s.x = (Math.random() - 0.5) * 3.8;
+      s.y = -3.4 + Math.random() * 3.6;
+      s.z = (Math.random() - 0.5) * 3.8;
+    } else if (zoneRoll < 0.45) {
+      // Stairwell & Parapet crosswind zone
+      s.x = 1.0 + Math.random() * 4.5;
+      s.y = 1.2 + Math.random() * 4.2;
+      s.z = -4.8 + Math.random() * 6.5;
+    } else {
+      // Main courtyard volume
+      const r = 0.6 + Math.sqrt(Math.random()) * 5.2;
+      const a = Math.random() * Math.PI * 2;
+      s.x = Math.cos(a) * r;
+      s.y = 0.1 + Math.random() * 4.6;
+      s.z = Math.sin(a) * r;
+    }
+    s.px = s.x; s.py = s.y; s.pz = s.z;
+    s.life = 0.55 + Math.random() * 1.65;
+    s.maxLife = s.life;
+    s.alpha = 0.28 + Math.random() * 0.58;
+    s.mist = mist || (state.params.ionizedMist > 0.25 && Math.random() < state.params.ionizedMist * 0.45);
+    return s;
+  }
+
+  /* ==========================================================================
+     4. CANVAS SIZING, TOAST & 3D PERSPECTIVE PROJECTION
+     ========================================================================== */
+  const viewportEl = document.getElementById('viewport-container');
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let CW = 0, CH = 0, DPR = 1;
+  function resizeCanvas() {
+    const rect = viewportEl.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    CW = Math.max(240, rect.width);
+    CH = Math.max(200, rect.height);
+    canvas.width = Math.floor(CW * DPR);
+    canvas.height = Math.floor(CH * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let toastTimer = null;
+  const toastEl = document.getElementById('toast');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function project3D(x, y, z) {
+    const dx = x - state.camTarget.x;
+    const dy = y - state.camTarget.y;
+    const dz = z - state.camTarget.z;
+    const m = state.camMat;
+
+    const cx = m[0]*dx + m[1]*dy + m[2]*dz;
+    const cy = m[3]*dx + m[4]*dy + m[5]*dz;
+    const cz = m[6]*dx + m[7]*dy + m[8]*dz;
+
+    const effDist = state.camDist / state.zoom;
+    const depth = effDist - cz;
+    if (depth < 0.9) {
+      return { sx: -9999, sy: -9999, scale: 0, depth, visible: false };
+    }
+    const fov = Math.min(CW, CH) * 1.15;
+    const scale = fov / depth;
+    return {
+      sx: CW * 0.5 + cx * scale,
+      sy: CH * 0.5 - cy * scale,
+      scale,
+      depth,
+      visible: true
+    };
+  }
+
+  /* ==========================================================================
+     5. PHYSICS ENGINE: AXES, 4-TIER AIRFLOW FIELD, GAS LAWS & GYRO DYNAMICS
+     ========================================================================== */
+  function getEffectiveRho() {
+    return Math.max(0.04, Math.min(2.6, state.params.rho * (T0_K / Math.max(250, state.params.tempK))));
+  }
+
+  function stepAxes(dt) {
+    if (state.paused) return;
+    for (const ax of state.axes) {
+      const alpha = (ax.torque - ax.friction * ax.omega) / Math.max(0.25, ax.inertia);
+      ax.omega = Math.max(-95, Math.min(95, ax.omega + alpha * dt));
+      ax.phase = (ax.phase + ax.omega * dt * 0.13) % (Math.PI * 2);
+      if (ax.phase < 0) ax.phase += Math.PI * 2;
+    }
+  }
+
+  function sampleAirflow3D(x, y, z, t) {
+    const airScale = state.params.airflowPct / 100;
+    const coanda = state.params.coandaPct / 100;
+    const effRho = getEffectiveRho();
+    const norm = 1 / Math.sqrt(Math.max(1, state.axes.length * 0.65));
+
+    // 1) Multi-Axis Composite 3D Rotational Velocity around Courtyard Core (0, 1.2, 0)
+    const rx = x, ry = y - 1.2, rz = z;
+    let vx = 0, vy = 0, vz = 0;
+    for (let i = 0; i < state.axes.length; i++) {
+      const ax = state.axes[i];
+      const w = ax.omega * 0.036 * norm;
+      vx += (ax.dir.y * rz - ax.dir.z * ry) * w;
+      vy += (ax.dir.z * rx - ax.dir.x * rz) * w;
+      vz += (ax.dir.x * ry - ax.dir.y * rx) * w;
+    }
+
+    // 2) Lvl 1 Sunken Vent Pit Thermal Updraft Chimney (x,z in pit)
+    const inPitXZ = (Math.abs(x) < 2.2 && Math.abs(z) < 2.2);
+    const thermalBoost = Math.max(0.4, Math.sqrt(state.params.tempK / T0_K));
+    if (inPitXZ && y < 3.6) {
+      vy += 2.6 * airScale * thermalBoost;
+    }
+
+    // 3) Archimedes Buoyancy (rises if effRho < 1.204, sinks if effRho > 1.204)
+    const buoy = Math.max(-3.6, Math.min(5.2, GRAVITY * (AIR_RHO - effRho) / Math.max(0.14, effRho) * 0.22));
+    vy += buoy;
+
+    // 4) Lvl 3 Confined Stairwell Stack-Effect Draft (along stairwell rising toward parapet)
+    if (x > 1.0 && x < 5.2 && z > -5.0 && z < -1.8 && y > -0.2 && y < 4.5) {
+      vx += 1.4 * airScale * thermalBoost;
+      vy += 1.6 * airScale * thermalBoost;
+    }
+
+    // 5) Lvl 4 Upper Parapet Roofline Crosswind Shear (y >= 3.8m)
+    if (y >= 3.8) {
+      const gust = 1.0 + 0.25 * Math.sin(t * 2.2 + z * 0.8);
+      vx -= 4.2 * airScale * gust;
+      vz += 1.1 * airScale;
+    }
+
+    // 6) Coanda Masonry Wall Attachment along Right Wall (x = +5.0m)
+    if (coanda > 0.04 && x > 1.8) {
+      const wallFactor = Math.min(1.0, (x - 1.8) / (ARCH.wallX - 1.8)) * coanda;
+      vx += (ARCH.wallX - 0.3 - x) * 1.1 * wallFactor;
+      vy += 1.5 * wallFactor;
+      vz -= 2.2 * wallFactor;
+    }
+
+    // 7) Thermal Expansion Shock Pulse (PV=nRT spark)
+    if (state.params.flashPulse > 0.02) {
+      const dist = Math.hypot(rx, ry, rz) || 0.1;
+      const pOut = state.params.flashPulse * 4.8;
+      vx += (rx / dist) * pOut;
+      vy += (ry / dist) * pOut;
+      vz += (rz / dist) * pOut;
+    }
+
+    return { vx, vy, vz };
+  }
+
+  function stepStreamlines(dt, t) {
+    if (state.paused) return;
+    if (state.params.flashPulse > 0) {
+      state.params.flashPulse = Math.max(0, state.params.flashPulse - dt * 1.6);
+    }
+
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const s = streaks[i];
+      s.px = s.x; s.py = s.y; s.pz = s.z;
+      const f = sampleAirflow3D(s.x, s.y, s.z, t);
+      s.x += f.vx * dt;
+      s.y += f.vy * dt;
+      s.z += f.vz * dt;
+      s.life -= dt;
+
+      // Confine to masonry right & back walls and floor/pit
+      if (s.x > ARCH.wallX - 0.08) s.x = ARCH.wallX - 0.08;
+      if (s.z < ARCH.backZ + 0.08) s.z = ARCH.backZ + 0.08;
+      const inPit = (Math.abs(s.x) < ARCH.pitMaxX && Math.abs(s.z) < ARCH.pitMaxZ);
+      const minY = inPit ? ARCH.pitFloorY + 0.1 : 0.06;
+      if (s.y < minY) s.y = minY;
+
+      if (s.life <= 0 || Math.abs(s.x) > 7.5 || Math.abs(s.z) > 7.5 || s.y > 7.2) {
+        resetStreak(s);
+      }
+    }
+
+    for (let i = thermalWaves.length - 1; i >= 0; i--) {
+      const tw = thermalWaves[i];
+      tw.age += dt;
+      if (tw.age >= tw.dur) { thermalWaves.splice(i, 1); continue; }
+      const p = tw.age / tw.dur;
+      tw.r = tw.inward ? tw.maxR * (1 - p) : 0.25 + tw.maxR * p;
+    }
+  }
+
+  function stepGyro(dt, t) {
+    if (state.paused) return;
+    const g = state.gyro;
+    const coanda = state.params.coandaPct / 100;
+    const precessFactor = state.params.precessPct / 100;
+    const effRho = getEffectiveRho();
+
+    // Blend gyro spin rate smoothly toward slider torque
+    g.omega += (state.params.spinTorque - g.omega) * Math.min(1, dt * 2.2);
+
+    // Local airflow velocity at gyro position
+    const air = sampleAirflow3D(g.x, g.y, g.z, t);
+    const relVx = g.vx - air.vx;
+    const relVy = g.vy - air.vy;
+    const relVz = g.vz - air.vz;
+
+    // Spin Axis in World Space (local Y column of gyro.mat)
+    const spinAxis = { x: g.mat[1], y: g.mat[4], z: g.mat[7] };
+
+    // 1) Gravity V1
+    const fg = { x: 0, y: -GRAVITY * 0.45, z: 0 };
+
+    // 2) Archimedes Buoyancy V2 (gas envelope around gyro)
+    const buoyA = Math.max(-4.5, Math.min(7.8, GRAVITY * (AIR_RHO - effRho) / Math.max(0.14, effRho) * 0.42));
+    const fFb = { x: 0, y: buoyA, z: 0 };
+
+    // 3) Ideal Gas Thermal Expansion V3
+    const pRatio = state.params.tempK / T0_K;
+    const rCore = Math.hypot(g.x, g.y - 1.2, g.z) || 0.1;
+    const expMag = (pRatio - 1.0) * 0.22 + state.params.flashPulse * 6.5;
+    const fGas = { x: (g.x / rCore) * expMag, y: ((g.y - 1.2) / rCore) * expMag + (pRatio > 1.5 ? 1.4 : 0), z: (g.z / rCore) * expMag };
+
+    // 4) Magnus Force V4: S * (omega x v_rel)
+    const wx = spinAxis.x * g.omega;
+    const wy = spinAxis.y * g.omega;
+    const wz = spinAxis.z * g.omega;
+    const mK = 0.022 * (effRho / AIR_RHO);
+    const fMag = {
+      x: (wy * relVz - wz * relVy) * mK,
+      y: (wz * relVx - wx * relVz) * mK,
+      z: (wx * relVy - wy * relVx) * mK
+    };
+
+    // 5) Bernoulli Core Pressure V5 (inward suction toward field center, stronger in Yo-Yo preset)
+    const yoyoBoost = state.selectedPreset === 'yoyo-return' ? 3.2 : 0.75;
+    const netAxisW = Math.sqrt(state.axes.reduce((s, a) => s + a.omega * a.omega, 0));
+    const dpPull = -Math.min(5.5, (netAxisW * 0.035 + 0.6) * yoyoBoost);
+    const fDP = {
+      x: (g.x / rCore) * dpPull * 0.45,
+      y: ((g.y - 1.2) / rCore) * dpPull * 0.25,
+      z: (g.z / rCore) * dpPull * 0.45
+    };
+
+    // 6) Coanda Wall Attachment Pull V6 near right masonry wall (x = +5.0m) or back wall (z = -5.0m)
+    const fCoanda = { x: 0, y: 0, z: 0 };
+    if (coanda > 0.05) {
+      const dWallX = ARCH.wallX - g.x;
+      if (dWallX < 2.8 && dWallX > 0) {
+        const pull = (1 - dWallX / 2.8) * coanda * 8.5;
+        fCoanda.x += pull;
+        fCoanda.y += pull * 0.35;
+        fCoanda.z -= pull * 0.45;
+      }
+      const dWallZ = g.z - ARCH.backZ;
+      if (dWallZ < 2.6 && dWallZ > 0) {
+        const pull = (1 - dWallZ / 2.6) * coanda * 6.5;
+        fCoanda.z -= pull;
+        fCoanda.x += pull * 0.35;
+      }
+    }
+
+    // 7) Gyroscopic Precession / Lorentz V7
+    g.precessPhase += dt * (1.2 + precessFactor * 3.8);
+    const precTorque = precessFactor * Math.abs(g.omega) * 0.045;
+    const fPrecess = {
+      x: Math.cos(g.precessPhase) * precTorque,
+      y: Math.sin(g.precessPhase * 0.7) * precTorque * 0.45,
+      z: Math.sin(g.precessPhase) * precTorque
+    };
+
+    // Aerodynamic Drag against local airflow
+    const dragK = 0.26;
+    const fDragX = -relVx * dragK;
+    const fDragY = -relVy * dragK;
+    const fDragZ = -relVz * dragK;
+
+    // Integrate Velocity & Position
+    const axTotal = fg.x + fFb.x + fGas.x + fMag.x + fDP.x + fCoanda.x + fPrecess.x + fDragX;
+    const ayTotal = fg.y + fFb.y + fGas.y + fMag.y + fDP.y + fCoanda.y + fPrecess.y + fDragY;
+    const azTotal = fg.z + fFb.z + fGas.z + fMag.z + fDP.z + fCoanda.z + fPrecess.z + fDragZ;
+
+    g.vx += axTotal * dt;
+    g.vy += ayTotal * dt;
+    g.vz += azTotal * dt;
+
+    // Velocity cap for numerical stability
+    const spd = Math.hypot(g.vx, g.vy, g.vz);
+    if (spd > 15.0) {
+      g.vx = (g.vx / spd) * 15.0;
+      g.vy = (g.vy / spd) * 15.0;
+      g.vz = (g.vz / spd) * 15.0;
+    }
+
+    g.x += g.vx * dt;
+    g.y += g.vy * dt;
+    g.z += g.vz * dt;
+
+    // True 3D Gyro Orientation Update (Spin around local Y + 360° Precession around X & Z)
+    const spinStep = g.omega * dt * 0.16;
+    const precX = Math.sin(g.precessPhase) * precessFactor * dt * 1.45;
+    const precZ = Math.cos(g.precessPhase) * precessFactor * dt * 1.45;
+    g.mat = matOrthonormalize(matMul(matMul(matRotX(precX), matRotZ(precZ)), matMul(g.mat, matRotY(spinStep))));
+
+    // Architectural Collisions (Floor, Sunken Pit, Stair Steps, Parapet Balcony & Walls)
+    const r = g.radius;
+    const bounce = 0.78;
+    const spinKick = g.omega * 0.032;
+
+    // 1) Stairwell steps slope collision (x in 1.4..5.0, z in -4.8..-2.2)
+    if (g.x >= ARCH.stairStartX && g.x <= ARCH.stairEndX && g.z >= ARCH.stairMinZ && g.z <= ARCH.stairMaxZ) {
+      const frac = (g.x - ARCH.stairStartX) / (ARCH.stairEndX - ARCH.stairStartX);
+      const stepIdx = Math.floor(frac * ARCH.stairSteps);
+      const stepTopY = ((stepIdx + 1) / ARCH.stairSteps) * 4.2;
+      if (g.y - r < stepTopY && g.y > stepTopY - 0.85 && g.vy < 0) {
+        g.y = stepTopY + r;
+        g.vy = Math.abs(g.vy) * bounce + 0.6;
+        g.vx -= 0.9 + spinKick * 0.5;
+        g.vz += spinKick * 0.4;
+      }
+    }
+
+    // 2) Lvl 4 Parapet Balcony floor (y = 4.4m)
+    if (g.x >= ARCH.parapetMinX && g.x <= ARCH.parapetMaxX && g.z >= ARCH.parapetMinZ && g.z <= ARCH.parapetMaxZ) {
+      if (g.y - r < ARCH.parapetY && g.y > ARCH.parapetY - 0.6 && g.vy < 0) {
+        g.y = ARCH.parapetY + r;
+        g.vy = Math.abs(g.vy) * bounce;
+        g.vx += spinKick * 0.35;
+      }
+    }
+
+    // 3) Sunken Pit Floor vs Courtyard Floor
+    const inPit = (g.x > ARCH.pitMinX && g.x < ARCH.pitMaxX && g.z > ARCH.pitMinZ && g.z < ARCH.pitMaxZ);
+    const floorY = inPit ? ARCH.pitFloorY : 0.0;
+    if (g.y - r < floorY) {
+      g.y = floorY + r;
+      g.vy = Math.abs(g.vy) * bounce;
+      g.vx += spinKick * 0.28;
+      g.vz -= spinKick * 0.22;
+      if (Math.abs(g.vy) < 0.25) g.vy = 0;
+    }
+
+    // Sunken pit vertical side walls when below y=0
+    if (g.y < -0.15) {
+      if (g.x + r > ARCH.pitMaxX) { g.x = ARCH.pitMaxX - r; g.vx = -Math.abs(g.vx) * bounce; }
+      if (g.x - r < ARCH.pitMinX) { g.x = ARCH.pitMinX + r; g.vx =  Math.abs(g.vx) * bounce; }
+      if (g.z + r > ARCH.pitMaxZ) { g.z = ARCH.pitMaxZ - r; g.vz = -Math.abs(g.vz) * bounce; }
+      if (g.z - r < ARCH.pitMinZ) { g.z = ARCH.pitMinZ + r; g.vz =  Math.abs(g.vz) * bounce; }
+    }
+
+    // 4) Masonry Right Wall, Back Wall & Courtyard Outer Bounds
+    if (g.x + r > ARCH.wallX) { g.x = ARCH.wallX - r; g.vx = -Math.abs(g.vx) * bounce; g.vz += spinKick * 0.35; }
+    if (g.x - r < -6.2)       { g.x = -6.2 + r;       g.vx =  Math.abs(g.vx) * bounce; }
+    if (g.z - r < ARCH.backZ) { g.z = ARCH.backZ + r; g.vz =  Math.abs(g.vz) * bounce; g.vx -= spinKick * 0.35; }
+    if (g.z + r > 6.2)        { g.z =  6.2 - r;       g.vz = -Math.abs(g.vz) * bounce; }
+    if (g.y + r > 7.2)        { g.y =  7.2 - r;       g.vy = -Math.abs(g.vy) * bounce; }
+
+    // Store live 7 law vectors for rendering
+    g.forces.g = fg;
+    g.forces.fb = fFb;
+    g.forces.gas = fGas;
+    g.forces.magnus = fMag;
+    g.forces.dp = fDP;
+    g.forces.coanda = fCoanda;
+    g.forces.precess = fPrecess;
+
+    // 80-point 3D trajectory ribbon trail
+    g.trail.push({ x: g.x, y: g.y, z: g.z });
+    if (g.trail.length > 80) g.trail.shift();
+  }
+
+  function updateCameraTracking(dt) {
+    const g = state.gyro;
+    let goalTarget = { x: 0.5, y: 1.0, z: -0.4 };
+    let goalDist = 17.5;
+
+    if (state.pov === 'gimbal') {
+      goalTarget = { x: g.x, y: g.y, z: g.z };
+      goalDist = 10.5;
+    } else if (state.pov === 'body') {
+      goalTarget = { x: g.x, y: g.y, z: g.z };
+      goalDist = 7.6;
+      // Camera rides with the gyro's 360° pitch/roll/yaw orientation
+      const desiredMat = matTranspose(g.mat);
+      state.camMat = matLerpOrtho(state.camMat, desiredMat, Math.min(1, dt * 6.0));
+    }
+
+    const lerpK = Math.min(1, dt * 6.5);
+    state.camTarget.x += (goalTarget.x - state.camTarget.x) * lerpK;
+    state.camTarget.y += (goalTarget.y - state.camTarget.y) * lerpK;
+    state.camTarget.z += (goalTarget.z - state.camTarget.z) * lerpK;
+    state.camDist += (goalDist - state.camDist) * lerpK;
+
+    if (state.auto360 && state.pov !== 'body' && !state.paused) {
+      state.camMat = matOrthonormalize(matMul(matRotY(dt * 0.42), state.camMat));
+    }
+  }
+
+  /* ==========================================================================
+     6. PURE SCIENTIFIC 3D RENDERING (BLUEPRINT, STREAMLINES, GYRO, 7 VECTORS)
+     ========================================================================== */
+  function drawLine3D(x1, y1, z1, x2, y2, z2, color, width = 1, alpha = 1, dash = null) {
+    const p1 = project3D(x1, y1, z1);
+    const p2 = project3D(x2, y2, z2);
+    if (!p1.visible || !p2.visible) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrow3D(p1, p2, color, width, headLen, label, alpha = 0.94) {
+    if (!p1.visible || !p2.visible) return;
+    const dx = p2.sx - p1.sx;
+    const dy = p2.sy - p1.sy;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const ang = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(p2.sx, p2.sy);
+    ctx.lineTo(p2.sx - Math.cos(ang - 0.4) * headLen, p2.sy - Math.sin(ang - 0.4) * headLen);
+    ctx.lineTo(p2.sx - Math.cos(ang + 0.4) * headLen, p2.sy - Math.sin(ang + 0.4) * headLen);
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = '700 9.8px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = dx >= 0 ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, p2.sx + (dx >= 0 ? 6 : -6), p2.sy - 3);
+    }
+    ctx.restore();
+  }
+
+  function getStreamlineColor(isMist) {
+    const T = state.params.tempK;
+    if (T >= 7500) return isMist ? '#f3e8ff' : '#c084fc'; // Violet Plasma
+    if (T >= 1650) return isMist ? '#bae6fd' : '#38bdf8'; // Cobalt Blue Flame
+    if (T >= 850)  return isMist ? '#fde68a' : '#d97757'; // Warm Sienna/Amber Flame
+    if (T <= 275)  return '#93c5fd';                      // Cryo Ice Blue
+    if (state.params.rho >= 1.45) return '#e5b567';       // Ochre Heavy Oil-Mist
+    if (isMist) return '#7dd3fc';
+    return '#6ec6ca';                                     // Cyan Gas / Wind
+  }
+
+  function drawBlueprintCourtyard(t) {
+    // 1) Lvl 2 Courtyard Base 1m Metric Grid (-6m..+6m at y = 0, skipping inside pit)
+    for (let i = -6; i <= 6; i++) {
+      const col = i === 0 ? 'rgba(229, 181, 103, 0.22)' : 'rgba(240, 234, 214, 0.08)';
+      if (Math.abs(i) >= 2) {
+        drawLine3D(-6, 0, i, 5, 0, i, col, 1);
+        drawLine3D(i, 0, -5, i, 0, 6, col, 1);
+      } else {
+        // Split grid lines around sunken pit opening
+        drawLine3D(-6, 0, i, -2, 0, i, col, 1);
+        drawLine3D( 2, 0, i,  5, 0, i, col, 1);
+        drawLine3D(i, 0, -5, i, 0, -2, col, 1);
+        drawLine3D(i, 0,  2, i, 0,  6, col, 1);
+      }
+    }
+
+    // 8m Radius Reference Ring on Courtyard Base
+    ctx.save();
+    ctx.strokeStyle = 'rgba(229, 181, 103, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      const p = project3D(Math.cos(a) * 6.0, 0, Math.sin(a) * 6.0);
+      if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 2) Lvl 1 Sunken Vent Pit (-3.6m) Dashed Blueprint Walls & Rising Thermal Vent Rings
+    const py = ARCH.pitFloorY;
+    const pitCol = 'rgba(217, 119, 87, 0.45)';
+    // Pit rim & floor squares
+    [0, py].forEach(y => {
+      drawLine3D(-2, y, -2,  2, y, -2, pitCol, 1.2);
+      drawLine3D( 2, y, -2,  2, y,  2, pitCol, 1.2);
+      drawLine3D( 2, y,  2, -2, y,  2, pitCol, 1.2);
+      drawLine3D(-2, y,  2, -2, y, -2, pitCol, 1.2);
+    });
+    [[-2,-2],[2,-2],[2,2],[-2,2]].forEach(([px, pz]) => {
+      drawLine3D(px, 0, pz, px, py, pz, pitCol, 1.1, 0.8, [4, 4]);
+    });
+
+    // Animated Rising Thermal Vent Rings inside Sunken Pit
+    for (let k = 0; k < 3; k++) {
+      const prog = ((t * 0.45 + k / 3) % 1);
+      const ry = py + prog * 3.6;
+      const rr = 0.8 + prog * 0.75;
+      ctx.save();
+      ctx.strokeStyle = state.params.tempK >= 1650 ? '#38bdf8' : '#d97757';
+      ctx.globalAlpha = (1 - prog) * 0.45;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let s = 0; s <= 28; s++) {
+        const a = (s / 28) * Math.PI * 2;
+        const p = project3D(Math.cos(a) * rr, ry, Math.sin(a) * rr);
+        if (s === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3) Right Masonry / Coanda Wall (x = +5.0m) & Back Wall (z = -5.0m)
+    const wallAlpha = 0.22 + (state.params.coandaPct / 100) * 0.35;
+    const wallCol = state.params.coandaPct > 55 ? `rgba(52, 211, 153, ${wallAlpha})` : `rgba(240, 234, 214, ${wallAlpha})`;
+    drawLine3D(ARCH.wallX, 0, -5, ARCH.wallX, 4.4, -5, wallCol, 1.3);
+    drawLine3D(ARCH.wallX, 0,  5, ARCH.wallX, 4.4,  5, wallCol, 1.3);
+    drawLine3D(ARCH.wallX, 4.4, -5, ARCH.wallX, 4.4, 5, wallCol, 1.3);
+    drawLine3D(-5, 0, ARCH.backZ, -5, 4.4, ARCH.backZ, 'rgba(240,234,214,0.2)', 1.1);
+    drawLine3D(-5, 4.4, ARCH.backZ, ARCH.wallX, 4.4, ARCH.backZ, 'rgba(240,234,214,0.2)', 1.1);
+
+    // 4) Lvl 3 Confined Stairwell Steps (9 crisp blueprint steps rising from y=0 to y=4.2m)
+    const stCol = 'rgba(229, 181, 103, 0.42)';
+    const nSteps = ARCH.stairSteps;
+    for (let i = 0; i < nSteps; i++) {
+      const x0 = ARCH.stairStartX + (i / nSteps) * (ARCH.stairEndX - ARCH.stairStartX);
+      const x1 = ARCH.stairStartX + ((i + 1) / nSteps) * (ARCH.stairEndX - ARCH.stairStartX);
+      const yTop = ((i + 1) / nSteps) * 4.2;
+      const yPrev = (i / nSteps) * 4.2;
+      // Front edge & back edge of tread
+      drawLine3D(x0, yTop, ARCH.stairMinZ, x0, yTop, ARCH.stairMaxZ, stCol, 1.15);
+      drawLine3D(x0, yTop, ARCH.stairMaxZ, x1, yTop, ARCH.stairMaxZ, stCol, 1.15);
+      drawLine3D(x0, yTop, ARCH.stairMinZ, x1, yTop, ARCH.stairMinZ, stCol, 0.9, 0.65);
+      // Riser vertical
+      drawLine3D(x0, yPrev, ARCH.stairMaxZ, x0, yTop, ARCH.stairMaxZ, stCol, 0.9, 0.7);
+    }
+
+    // 5) Lvl 4 Upper Parapet Balcony (y = +4.4m)
+    const pCol = 'rgba(110, 198, 202, 0.45)';
+    const py4 = ARCH.parapetY;
+    drawLine3D(ARCH.parapetMinX, py4, ARCH.parapetMinZ, ARCH.parapetMaxX, py4, ARCH.parapetMinZ, pCol, 1.3);
+    drawLine3D(ARCH.parapetMaxX, py4, ARCH.parapetMinZ, ARCH.parapetMaxX, py4, ARCH.parapetMaxZ, pCol, 1.3);
+    drawLine3D(ARCH.parapetMaxX, py4, ARCH.parapetMaxZ, ARCH.parapetMinX, py4, ARCH.parapetMaxZ, pCol, 1.3);
+    drawLine3D(ARCH.parapetMinX, py4, ARCH.parapetMaxZ, ARCH.parapetMinX, py4, ARCH.parapetMinZ, pCol, 1.3);
+    // Subtle railing posts
+    drawLine3D(ARCH.parapetMinX, py4, ARCH.parapetMaxZ, ARCH.parapetMinX, py4 + 0.85, ARCH.parapetMaxZ, pCol, 1, 0.6);
+    drawLine3D(ARCH.parapetMinX, py4 + 0.85, ARCH.parapetMinZ, ARCH.parapetMinX, py4 + 0.85, ARCH.parapetMaxZ, pCol, 1, 0.55);
+
+    // Subtle Blueprint Labels
+    ctx.save();
+    ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = 'rgba(240, 234, 214, 0.48)';
+    const l1 = project3D(0, py - 0.25, 2.2);
+    if (l1.visible) ctx.fillText('LVL 1 PIT (-3.6m)', l1.sx - 38, l1.sy);
+    const l4 = project3D(4.6, py4 + 1.05, 1.6);
+    if (l4.visible) ctx.fillText('LVL 4 PARAPET (+4.4m)', l4.sx - 44, l4.sy);
+    const lW = project3D(ARCH.wallX + 0.15, 2.2, 4.8);
+    if (lW.visible) ctx.fillText('COAND\u0102 WALL', lW.sx, lW.sy);
+    ctx.restore();
+  }
+
+  function drawGyroWireframe() {
+    const g = state.gyro;
+
+    // 1) 80-point Luminous 3D Trajectory Ribbon Trail
+    if (g.trail.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 1; i < g.trail.length; i++) {
+        const a = project3D(g.trail[i - 1].x, g.trail[i - 1].y, g.trail[i - 1].z);
+        const b = project3D(g.trail[i].x, g.trail[i].y, g.trail[i].z);
+        if (!a.visible || !b.visible) continue;
+        const frac = i / g.trail.length;
+        ctx.strokeStyle = '#e5b567';
+        ctx.globalAlpha = frac * 0.78;
+        ctx.lineWidth = 1.0 + frac * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        ctx.lineTo(b.sx, b.sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2) 3 Orthogonal Wireframe Meridian Rings rotated by g.mat
+    const r = g.radius;
+    const rings = [
+      { color: '#f0ead6', fn: a => [Math.cos(a)*r, 0, Math.sin(a)*r] }, // Equator
+      { color: '#e5b567', fn: a => [Math.cos(a)*r, Math.sin(a)*r, 0] }, // XY Meridian
+      { color: '#6ec6ca', fn: a => [0, Math.sin(a)*r, Math.cos(a)*r] }  // YZ Meridian
+    ];
+
+    rings.forEach(ring => {
+      ctx.save();
+      ctx.strokeStyle = ring.color;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      const segs = 28;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const [lx, ly, lz] = ring.fn(a);
+        const w = matVec(g.mat, lx, ly, lz);
+        const p = project3D(g.x + w.x, g.y + w.y, g.z + w.z);
+        if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 3) Glowing Spin-Axis Shaft & Precession Cone
+    const topL = matVec(g.mat, 0, r * 2.1, 0);
+    const botL = matVec(g.mat, 0, -r * 1.4, 0);
+    const pBot = project3D(g.x + botL.x, g.y + botL.y, g.z + botL.z);
+    const pTop = project3D(g.x + topL.x, g.y + topL.y, g.z + topL.z);
+    drawArrow3D(pBot, pTop, '#f0ead6', 2.0, 6, '\u03c9', 0.95);
+
+    // Subtle Precession Cone Ring above Gyro
+    if (state.params.precessPct > 5) {
+      const cRad = 0.25 + (state.params.precessPct / 100) * 0.45;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.52)';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const p = project3D(g.x + Math.cos(a) * cRad, g.y + r * 2.1, g.z + Math.sin(a) * cRad);
+        if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4) All 7 Physical Law Vectors (V1-V7) anchored to the Gyro
+    if (state.show7Laws) {
+      const origin = project3D(g.x, g.y, g.z);
+      if (origin.visible) {
+        const f = g.forces;
+        const laws = [
+          { lbl: 'V1 g',        col: '#fb7185', v: f.g,       s: 0.22 },
+          { lbl: 'V2 Fb',       col: '#6ec6ca', v: f.fb,      s: 0.30 },
+          { lbl: 'V3 PV=nRT',   col: '#f59e0b', v: f.gas,     s: 0.35 },
+          { lbl: 'V4 \u03c9\u00d7v', col: '#38bdf8', v: f.magnus, s: 0.38 },
+          { lbl: 'V5 \u0394P',  col: '#e5b567', v: f.dp,      s: 0.35 },
+          { lbl: 'V6 Coand\u0103', col: '#34d399', v: f.coanda, s: 0.28 },
+          { lbl: 'V7 Precess',  col: '#c084fc', v: f.precess, s: 0.42 }
+        ];
+        laws.forEach(item => {
+          const mag = Math.hypot(item.v.x, item.v.y, item.v.z);
+          if (mag < 0.08) return;
+          const clamped = Math.min(2.6, 0.55 + mag * item.s);
+          const tip = project3D(
+            g.x + (item.v.x / mag) * clamped,
+            g.y + (item.v.y / mag) * clamped,
+            g.z + (item.v.z / mag) * clamped
+          );
+          drawArrow3D(origin, tip, item.col, 1.55, 5.5, item.lbl, 0.88);
+        });
+      }
+    }
+  }
+
+  function render3DScene(t, dt) {
+    // 1) Deep Slate/Navy Scientific Background
+    const bg = ctx.createRadialGradient(CW * 0.5, CH * 0.48, 20, CW * 0.5, CH * 0.48, Math.max(CW, CH) * 0.78);
+    bg.addColorStop(0, '#161e29');
+    bg.addColorStop(0.65, '#0e131a');
+    bg.addColorStop(1, '#080b10');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, CW, CH);
+
+    // 2) Blueprint 4-Tier Courtyard & Stairwell Wireframe
+    drawBlueprintCourtyard(t);
+
+    // 3) 420 Luminous 3D Confined Airflow & Gas Streamlines
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const s = streaks[i];
+      const p1 = project3D(s.px, s.py, s.pz);
+      const p2 = project3D(s.x, s.y, s.z);
+      if (!p1.visible || !p2.visible) continue;
+
+      const dx = p2.sx - p1.sx;
+      const dy = p2.sy - p1.sy;
+      const tx = p2.sx - dx * 4.4;
+      const ty = p2.sy - dy * 4.4;
+      if (Math.hypot(p2.sx - tx, p2.sy - ty) > 120) continue;
+
+      const lifeA = Math.sin((s.life / s.maxLife) * Math.PI);
+      const depthA = Math.max(0.16, Math.min(1.0, 15 / Math.max(6, p2.depth)));
+      ctx.strokeStyle = getStreamlineColor(s.mist);
+      ctx.globalAlpha = s.alpha * lifeA * depthA * 0.82;
+      ctx.lineWidth = Math.max(0.9, Math.min(2.2, p2.scale * 0.028));
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4) Thermal Expansion / Quench Pulse Waves at Courtyard Core (0, 1.2, 0)
+    const coreProj = project3D(0, 1.2, 0);
+    for (const tw of thermalWaves) {
+      if (!coreProj.visible) continue;
+      const a = Math.max(0, 1 - tw.age / tw.dur);
+      ctx.save();
+      ctx.strokeStyle = tw.color;
+      ctx.globalAlpha = a * 0.78;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(coreProj.sx, coreProj.sy, Math.max(4, tw.r * coreProj.scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5) 1 to 7 Independent 3D Rotation Axes (A1-A7) centered at (0, 1.2, 0)
+    state.axes.forEach((ax, idx) => {
+      const cx = 0, cy = 1.2, cz = 0;
+      const len = 2.6 + idx * 0.16;
+      const pS = project3D(cx - ax.dir.x * len * 0.45, cy - ax.dir.y * len * 0.45, cz - ax.dir.z * len * 0.45);
+      const pE = project3D(cx + ax.dir.x * len, cy + ax.dir.y * len, cz + ax.dir.z * len);
+
+      // Orthonormal basis for orbiting phase dot
+      const refX = Math.abs(ax.dir.y) < 0.9 ? 0 : 1;
+      const refY = Math.abs(ax.dir.y) < 0.9 ? 1 : 0;
+      let ux = -ax.dir.z * refY;
+      let uy = ax.dir.z * refX;
+      let uz = ax.dir.x * refY - ax.dir.y * refX;
+      const ul = Math.hypot(ux, uy, uz) || 1;
+      ux /= ul; uy /= ul; uz /= ul;
+      const vx = ax.dir.y * uz - ax.dir.z * uy;
+      const vy = ax.dir.z * ux - ax.dir.x * uz;
+      const vz = ax.dir.x * uy - ax.dir.y * ux;
+
+      const orbR = 0.85 + idx * 0.22;
+      const cp = Math.cos(ax.phase), sp = Math.sin(ax.phase);
+      const dotP = project3D(
+        cx + (ux*cp + vx*sp) * orbR,
+        cy + (uy*cp + vy*sp) * orbR,
+        cz + (uz*cp + vz*sp) * orbR
+      );
+      if (dotP.visible) {
+        ctx.save();
+        ctx.fillStyle = ax.color;
+        ctx.shadowColor = ax.color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(dotP.sx, dotP.sy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawArrow3D(pS, pE, ax.color, 1.85, 6.5, `A${idx + 1} (${ax.omega.toFixed(1)} r/s)`, 0.88);
+    });
+
+    // 6) Scientific 3D Wireframe Gyro + 7 Law Vectors (V1-V7)
+    drawGyroWireframe();
+
+    // 7) Fingertip Spin Glowing Trails
+    for (let i = swirlTrails.length - 1; i >= 0; i--) {
+      const tr = swirlTrails[i];
+      tr.life -= dt * 2.5;
+      if (tr.life <= 0) { swirlTrails.splice(i, 1); continue; }
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${tr.life * 0.85})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1);
+      ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8) On-Canvas Live REC 00:00 Badge (embedded directly in recorded video)
+    if (isRecording) {
+      const sec = Math.floor((performance.now() - recStartMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      ctx.save();
+      ctx.fillStyle = 'rgba(136, 19, 55, 0.9)';
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(10, CH - 58, 92, 22, 6);
+      else ctx.rect(10, CH - 58, 92, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.arc(22, CH - 47, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`REC ${mm}:${ss}`, 32, CH - 47);
+      ctx.restore();
+    }
+  }
+
+  /* ==========================================================================
+     7. DYNAMIC UI BUILDERS (8 PRESETS & 1-7 INDEPENDENT AXIS CARDS)
+     ========================================================================== */
+  const presetGrid = document.getElementById('presetGrid');
+  const axisCardsEl = document.getElementById('axisCards');
+  const axisCountLbl = document.getElementById('axisCountLbl');
+  const btnAddAxis = document.getElementById('btn-add-axis');
+  const btnRemAxis = document.getElementById('btn-rem-axis');
+
+  function renderPresets() {
+    presetGrid.innerHTML = '';
+    PRESETS.forEach(pr => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset-card' + (state.selectedPreset === pr.id ? ' selected' : '');
+      b.innerHTML = `<strong>${pr.name}</strong>${pr.desc}`;
+      b.addEventListener('click', () => applyPreset(pr.id));
+      presetGrid.appendChild(b);
+    });
+  }
+
+  function applyPreset(id) {
+    const pr = PRESETS.find(p => p.id === id);
+    if (!pr) return;
+    state.selectedPreset = pr.id;
+    state.pov = pr.pov;
+    state.params.spinTorque = pr.spinTorque;
+    state.params.precessPct = pr.precess;
+    state.params.airflowPct = pr.airflow;
+    state.params.tempK = pr.tempK;
+    state.params.rho = pr.rho;
+    state.params.coandaPct = pr.coanda;
+
+    state.gyro.x = pr.gyro.x;
+    state.gyro.y = pr.gyro.y;
+    state.gyro.z = pr.gyro.z;
+    state.gyro.vx = pr.gyro.vx;
+    state.gyro.vy = pr.gyro.vy;
+    state.gyro.vz = pr.gyro.vz;
+    state.gyro.omega = pr.spinTorque;
+    state.gyro.trail = [];
+
+    state.axes = pr.axes.map((s, idx) => createAxis(idx, s));
+    renderPresets();
+    renderAxisCards();
+    syncSliders();
+    syncPOVUI();
+    showToast(`Scenario: ${pr.name}`);
+  }
+
+  function renderAxisCards() {
+    axisCardsEl.innerHTML = '';
+    const n = state.axes.length;
+    axisCountLbl.textContent = `${n} / 7`;
+    btnAddAxis.disabled = n >= 7;
+    btnRemAxis.disabled = n <= 1;
+
+    state.axes.forEach((ax, idx) => {
+      const card = document.createElement('div');
+      card.className = 'axis-card';
+      const pDeg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+      card.innerHTML = `
+        <div class="axis-card-top">
+          <span class="axis-name">
+            <span class="axis-dot" style="background:${ax.color}; box-shadow:0 0 7px ${ax.color};"></span>
+            Axis ${idx + 1}
+          </span>
+          <span class="axis-live-pill" id="axLive_${idx}">&omega; ${ax.omega.toFixed(1)} &middot; ${pDeg}&deg;</span>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Pitch</span><span class="slider-val" id="axP_${idx}">${ax.pitch}&deg;</span></div>
+          <input type="range" class="sci-slider" style="--thumb-col:${ax.color};" min="-90" max="90" step="1" value="${ax.pitch}" data-i="${idx}" data-k="pitch" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Yaw</span><span class="slider-val" id="axY_${idx}">${ax.yaw}&deg;</span></div>
+          <input type="range" class="sci-slider" style="--thumb-col:${ax.color};" min="-180" max="180" step="1" value="${ax.yaw}" data-i="${idx}" data-k="yaw" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Torque (N&middot;m)</span><span class="slider-val" id="axT_${idx}">${ax.torque >= 0 ? '+' : ''}${ax.torque.toFixed(1)}</span></div>
+          <input type="range" class="sci-slider" style="--thumb-col:${ax.color};" min="-40" max="40" step="0.5" value="${ax.torque}" data-i="${idx}" data-k="torque" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Inertia (kg&middot;m&sup2;)</span><span class="slider-val" id="axI_${idx}">${ax.inertia.toFixed(1)}</span></div>
+          <input type="range" class="sci-slider" style="--thumb-col:${ax.color};" min="0.5" max="5.0" step="0.1" value="${ax.inertia}" data-i="${idx}" data-k="inertia" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Friction</span><span class="slider-val" id="axF_${idx}">${ax.friction.toFixed(2)}</span></div>
+          <input type="range" class="sci-slider" style="--thumb-col:${ax.color};" min="0.05" max="1.00" step="0.01" value="${ax.friction}" data-i="${idx}" data-k="friction" />
+        </div>
+      `;
+
+      card.querySelectorAll('input[type="range"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.i);
+          const k = inp.dataset.k;
+          const v = Number(inp.value);
+          const target = state.axes[i];
+          if (!target) return;
+          target[k] = v;
+          if (k === 'pitch') { document.getElementById(`axP_${i}`).textContent = `${v}\u00b0`; updateAxisDir(target); }
+          else if (k === 'yaw') { document.getElementById(`axY_${i}`).textContent = `${v}\u00b0`; updateAxisDir(target); }
+          else if (k === 'torque') document.getElementById(`axT_${i}`).textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+          else if (k === 'inertia') document.getElementById(`axI_${i}`).textContent = v.toFixed(1);
+          else if (k === 'friction') document.getElementById(`axF_${i}`).textContent = v.toFixed(2);
+        });
+      });
+
+      axisCardsEl.appendChild(card);
+    });
+  }
+
+  /* ==========================================================================
+     8. CONTROLS, SLIDERS, POV MODES, CATALYSTS & RECORDING WIRING
+     ========================================================================== */
+  const btnSpinMode = document.getElementById('btnSpinMode');
+  const reticleSvg = document.getElementById('reticle-svg');
+  const reticleHorizon = document.getElementById('reticle-horizon');
+  const btnReticle = document.getElementById('btnReticle');
+  const btnAuto360 = document.getElementById('btnAuto360');
+
+  function syncPOVUI() {
+    document.querySelectorAll('[data-pov]').forEach(b => {
+      b.classList.toggle('active', b.dataset.pov === state.pov);
+    });
+    btnSpinMode.classList.toggle('spin-active', state.spinDragMode);
+    canvas.classList.toggle('spin-cursor', state.spinDragMode);
+  }
+
+  document.querySelectorAll('[data-pov]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.pov = b.dataset.pov;
+      syncPOVUI();
+      showToast(`POV: ${b.textContent}`);
+    });
+  });
+
+  btnSpinMode.addEventListener('click', () => {
+    state.spinDragMode = !state.spinDragMode;
+    syncPOVUI();
+    showToast(state.spinDragMode ? 'Fingertip Spin Active: drag to inject torque' : '3D Camera Orbit Active');
+  });
+
+  // Micro Camera Controls
+  function rotateCam(delta) {
+    state.camMat = matOrthonormalize(matMul(delta, state.camMat));
+  }
+  function setZoom(z) {
+    state.zoom = Math.max(0.45, Math.min(2.8, z));
+  }
+  const ROLL_STEP = (15 * Math.PI) / 180;
+  document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(state.zoom * 1.18));
+  document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(state.zoom / 1.18));
+  document.getElementById('btnRollL').addEventListener('click', () => rotateCam(matRotZ(-ROLL_STEP)));
+  document.getElementById('btnRollR').addEventListener('click', () => rotateCam(matRotZ(ROLL_STEP)));
+  btnAuto360.addEventListener('click', () => {
+    state.auto360 = !state.auto360;
+    btnAuto360.classList.toggle('active', state.auto360);
+  });
+  btnReticle.addEventListener('click', () => {
+    state.showReticle = !state.showReticle;
+    btnReticle.classList.toggle('active', state.showReticle);
+    reticleSvg.classList.toggle('hidden', !state.showReticle);
+  });
+
+  // Action Row Buttons
+  document.getElementById('btn-impulse').addEventListener('click', () => {
+    const g = state.gyro;
+    g.vx += (Math.random() - 0.5) * 6.0 + 2.5;
+    g.vy += 4.2 + Math.random() * 2.4;
+    g.vz += (Math.random() - 0.5) * 6.0 - 1.5;
+    g.omega = Math.max(-75, Math.min(75, g.omega + (g.omega >= 0 ? 12 : -12)));
+    showToast('Launch Impulse injected!');
+  });
+
+  const btnSlowmo = document.getElementById('btn-slowmo');
+  btnSlowmo.addEventListener('click', () => {
+    state.slowMo = !state.slowMo;
+    btnSlowmo.textContent = `\u23f1 Slow-Mo: ${state.slowMo ? 'ON' : 'OFF'}`;
+    btnSlowmo.classList.toggle('btn-ochre', state.slowMo);
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    state.gyro.x = 0; state.gyro.y = 1.4; state.gyro.z = 0.4;
+    state.gyro.vx = 2.8; state.gyro.vy = 1.6; state.gyro.vz = -2.2;
+    state.gyro.mat = matIdentity();
+    state.gyro.trail = [];
+    state.camMat = defaultCameraMat();
+    setZoom(1.0);
+    showToast('Gyro & 3D Camera Reset');
+  });
+
+  const btnPause = document.getElementById('btn-pause');
+  btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    btnPause.innerHTML = state.paused ? '&#9654; Resume' : '&#9208; Pause';
+  });
+
+  const btn7Laws = document.getElementById('btn-7laws');
+  btn7Laws.addEventListener('click', () => {
+    state.show7Laws = !state.show7Laws;
+    btn7Laws.classList.toggle('btn-violet', state.show7Laws);
+  });
+
+  btnAddAxis.addEventListener('click', () => {
+    if (state.axes.length >= 7) return;
+    const idx = state.axes.length;
+    state.axes.push(createAxis(idx, DEFAULT_AXIS_SPECS[idx]));
+    renderAxisCards();
+    showToast(`Added Axis ${idx + 1}`);
+  });
+
+  btnRemAxis.addEventListener('click', () => {
+    if (state.axes.length <= 1) return;
+    state.axes.pop();
+    renderAxisCards();
+  });
+
+  // Sliders
+  const slSpin = document.getElementById('sl-spin');
+  const valSpin = document.getElementById('val-spin');
+  const slPrecess = document.getElementById('sl-precess');
+  const valPrecess = document.getElementById('val-precess');
+  const slAirflow = document.getElementById('sl-airflow');
+  const valAirflow = document.getElementById('val-airflow');
+  const slTemp = document.getElementById('sl-temp');
+  const valTemp = document.getElementById('val-temp');
+  const slRho = document.getElementById('sl-rho');
+  const valRho = document.getElementById('val-rho');
+  const slCoanda = document.getElementById('sl-coanda');
+  const valCoanda = document.getElementById('val-coanda');
+
+  function syncSliders() {
+    slSpin.value = state.params.spinTorque;
+    valSpin.textContent = `${state.params.spinTorque} r/s`;
+    slPrecess.value = state.params.precessPct;
+    valPrecess.textContent = `${state.params.precessPct}%`;
+    slAirflow.value = state.params.airflowPct;
+    valAirflow.textContent = `${state.params.airflowPct}%`;
+    slTemp.value = state.params.tempK;
+    valTemp.textContent = `${Math.round(state.params.tempK).toLocaleString()} K`;
+    slRho.value = state.params.rho.toFixed(2);
+    valRho.textContent = `${state.params.rho.toFixed(2)} kg/m\u00b3`;
+    slCoanda.value = state.params.coandaPct;
+    valCoanda.textContent = `${state.params.coandaPct}%`;
+  }
+
+  slSpin.addEventListener('input', () => { state.params.spinTorque = Number(slSpin.value); valSpin.textContent = `${state.params.spinTorque} r/s`; });
+  slPrecess.addEventListener('input', () => { state.params.precessPct = Number(slPrecess.value); valPrecess.textContent = `${state.params.precessPct}%`; });
+  slAirflow.addEventListener('input', () => { state.params.airflowPct = Number(slAirflow.value); valAirflow.textContent = `${state.params.airflowPct}%`; });
+  slTemp.addEventListener('input', () => { state.params.tempK = Number(slTemp.value); valTemp.textContent = `${Math.round(state.params.tempK).toLocaleString()} K`; });
+  slRho.addEventListener('input', () => { state.params.rho = Number(slRho.value); valRho.textContent = `${state.params.rho.toFixed(2)} kg/m\u00b3`; });
+  slCoanda.addEventListener('input', () => { state.params.coandaPct = Number(slCoanda.value); valCoanda.textContent = `${state.params.coandaPct}%`; });
+
+  // Catalysts / Reactions
+  document.getElementById('btn-ignite').addEventListener('click', () => {
+    state.params.tempK = Math.max(state.params.tempK, 1920);
+    state.params.flashPulse = 1.0;
+    thermalWaves.push({ r: 0.2, maxR: 5.5, color: '#f59e0b', inward: false, age: 0, dur: 0.72 });
+    thermalWaves.push({ r: 0.2, maxR: 3.6, color: '#38bdf8', inward: false, age: 0, dur: 0.55 });
+    state.gyro.vy += 3.2;
+    syncSliders();
+    showToast('PV=nRT Spark Ignition! Thermal Expansion Pulse (1,920 K)');
+  });
+
+  document.getElementById('btn-cryo').addEventListener('click', () => {
+    state.params.tempK = 262;
+    state.params.rho = 1.62;
+    state.params.ionizedMist = 0;
+    thermalWaves.push({ r: 4.8, maxR: 4.8, color: '#6ec6ca', inward: true, age: 0, dur: 0.65 });
+    syncSliders();
+    showToast('Cryo Quench: Dense Vapor Contraction (262 K, \u03c1 1.62)');
+  });
+
+  document.getElementById('btn-ion').addEventListener('click', () => {
+    state.params.ionizedMist = Math.min(1.0, state.params.ionizedMist + 0.5);
+    if (state.params.tempK >= 1650) {
+      state.params.tempK = 9200;
+      thermalWaves.push({ r: 0.2, maxR: 5.0, color: '#c084fc', inward: false, age: 0, dur: 0.75 });
+      showToast('Ionized Mist \u2192 9,200 K Violet Plasma Ionization!');
+    } else {
+      for (let i = 0; i < 95; i++) resetStreak(streaks[Math.floor(Math.random() * STREAK_COUNT)], true);
+      showToast('Ionized Mist injected into airflow');
+    }
+    syncSliders();
+  });
+
+  // PNG Snapshot
+  document.getElementById('btn-png').addEventListener('click', () => {
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `courtyard-gyro-3d-${Date.now()}.png`;
+      a.click();
+      showToast('PNG Snapshot downloaded');
+    } catch (_) {
+      showToast('Unable to export PNG snapshot');
+    }
+  });
+
+  /* ==========================================================================
+     9. WORKING .WEBM VIDEO RECORDER + IN-APP PREVIEW MODAL
+     ========================================================================== */
+  let mediaRecorder = null;
+  let recChunks = [];
+  let isRecording = false;
+  let recStartMs = 0;
+  let lastRecUrl = null;
+  let lastRecExt = 'webm';
+
+  const btnRecord = document.getElementById('btn-record');
+  const recModal = document.getElementById('recModal');
+  const recVideo = document.getElementById('recVideo');
+  const recMeta = document.getElementById('recMeta');
+
+  function setRecUI(active) {
+    isRecording = active;
+    btnRecord.classList.toggle('recording', active);
+    btnRecord.innerHTML = active ? '&#9632; Stop Rec' : '&#9679; Record (.webm)';
+  }
+
+  function downloadClip() {
+    if (!lastRecUrl) return;
+    const a = document.createElement('a');
+    a.href = lastRecUrl;
+    a.download = `courtyard-gyro-360-${Date.now()}.${lastRecExt}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  btnRecord.addEventListener('click', () => {
+    try {
+      if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('Canvas recording is not supported in this browser.');
+        return;
+      }
+      const mimes = [
+        { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' },
+        { mime: 'video/mp4', ext: 'mp4' }
+      ];
+      let chosen = { mime: '', ext: 'webm' };
+      for (const c of mimes) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mime)) {
+          chosen = c;
+          break;
+        }
+      }
+      recChunks = [];
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, chosen.mime ? { mimeType: chosen.mime, videoBitsPerSecond: 5000000 } : {});
+      lastRecExt = chosen.ext;
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = () => {
+        setRecUI(false);
+        const blob = new Blob(recChunks, { type: chosen.mime || 'video/webm' });
+        if (lastRecUrl) URL.revokeObjectURL(lastRecUrl);
+        lastRecUrl = URL.createObjectURL(blob);
+        downloadClip();
+        recVideo.src = lastRecUrl;
+        recMeta.textContent = `.${lastRecExt} \u00b7 ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+        recModal.classList.add('open');
+        showToast('Recording Ready!');
+      };
+
+      recStartMs = performance.now();
+      mediaRecorder.start(200);
+      setRecUI(true);
+      showToast('Recording 3D viewport...');
+    } catch (_) {
+      setRecUI(false);
+      showToast('Unable to start recording on this browser.');
+    }
+  });
+
+  document.getElementById('btnDownloadClip').addEventListener('click', downloadClip);
+  document.getElementById('btnCloseModal').addEventListener('click', () => {
+    recVideo.pause();
+    recModal.classList.remove('open');
+  });
+
+  /* ==========================================================================
+     10. FULL 360° TOUCH & MOUSE INTERACTION (ORBIT, PINCH, TWIST ROLL & SPIN)
+     ========================================================================== */
+  const pointers = new Map();
+  let lastPx = 0, lastPy = 0, pinchDist = 0, pinchAng = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      lastPx = e.clientX; lastPy = e.clientY;
+    } else if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchAng = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Two-finger pinch zoom + twist roll
+    if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const a = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+      setZoom(state.zoom * (d / pinchDist));
+      rotateCam(matRotZ(a - pinchAng));
+      pinchDist = d; pinchAng = a;
+      return;
+    }
+
+    if (pointers.size !== 1) return;
+    const dx = e.clientX - lastPx;
+    const dy = e.clientY - lastPy;
+
+    if (state.spinDragMode) {
+      const rect = canvas.getBoundingClientRect();
+      const x1 = lastPx - rect.left, y1 = lastPy - rect.top;
+      const x2 = e.clientX - rect.left, y2 = e.clientY - rect.top;
+      swirlTrails.push({ x1, y1, x2, y2, life: 1.0 });
+
+      const rx = (x2 - CW * 0.5) / Math.max(60, CW * 0.35);
+      const ry = (y2 - CH * 0.5) / Math.max(60, CH * 0.35);
+      const cross = rx * dy - ry * dx;
+      state.gyro.omega = Math.max(-80, Math.min(80, state.gyro.omega + cross * 0.16));
+      state.axes.forEach((ax, i) => {
+        const w = 1 / (1 + i * 0.35);
+        ax.omega = Math.max(-95, Math.min(95, ax.omega + cross * 0.14 * w));
+        ax.phase = (ax.phase + cross * 0.006 * w + Math.PI * 2) % (Math.PI * 2);
+      });
+    } else if (state.pov !== 'body') {
+      if (e.shiftKey || e.buttons === 2) {
+        rotateCam(matRotZ(dx * 0.009));
+      } else {
+        rotateCam(matMul(matRotX(dy * 0.0075), matRotY(dx * 0.0075)));
+      }
+    }
+
+    lastPx = e.clientX; lastPy = e.clientY;
+  });
+
+  function clearPtr(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const rem = Array.from(pointers.values())[0];
+      lastPx = rem.x; lastPy = rem.y;
+    }
+  }
+  window.addEventListener('pointerup', clearPtr);
+  window.addEventListener('pointercancel', clearPtr);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.shiftKey) rotateCam(matRotZ(e.deltaY > 0 ? 0.12 : -0.12));
+    else setZoom(state.zoom * (e.deltaY < 0 ? 1.1 : 0.91));
+  }, { passive: false });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ==========================================================================
+     11. HUD TELEMETRY, RETICLE & MAIN ANIMATION LOOP
+     ========================================================================== */
+  const zoneIndicator = document.getElementById('zone-indicator');
+  const telPRY = document.getElementById('tel-pry');
+  const telOmega = document.getElementById('tel-omega');
+  const telPress = document.getElementById('tel-press');
+  const telTRho = document.getElementById('tel-trho');
+  const mOmega = document.getElementById('m-omega');
+  const mTorque = document.getElementById('m-torque');
+  const mEnergy = document.getElementById('m-energy');
+  const mEmergent = document.getElementById('m-emergent');
+  const hdrRegime = document.getElementById('hdr-regime');
+
+  function updateHUD() {
+    const g = state.gyro;
+    const effRho = getEffectiveRho();
+    const pKPa = P0_KPA * (state.params.tempK / T0_K);
+
+    // 1) Dynamic Zone Badge by Gyro Altitude y
+    if (g.y < -0.5) {
+      zoneIndicator.innerHTML = '<strong>LVL 1: SUNKEN VENT PIT (-3.6m)</strong>Heavy Vapor &amp; Thermal Updraft';
+    } else if (g.y < 1.8) {
+      zoneIndicator.innerHTML = '<strong>LVL 2: COURTYARD BASE (0m)</strong>Ambient Mixing Zone';
+    } else if (g.y < 4.0) {
+      zoneIndicator.innerHTML = '<strong>LVL 3: STAIRWELL DRAFT (+2.5m)</strong>Confined Coand\u0103 &amp; Ricochet';
+    } else {
+      zoneIndicator.innerHTML = '<strong>LVL 4: PARAPET SHEAR (+4.4m)</strong>Upper Roofline Crosswind';
+    }
+
+    // 2) Attitude Reticle & P/R/Y Readout
+    const attMat = state.pov === 'body' ? g.mat : state.camMat;
+    const pry = extractPRY(attMat);
+    telPRY.textContent = `${pry.pitchDeg}\u00b0/${pry.rollDeg}\u00b0/${pry.yawDeg}\u00b0`;
+    telOmega.textContent = `${g.omega.toFixed(1)} r/s`;
+    telPress.textContent = `${pKPa.toFixed(1)} kPa`;
+    telTRho.textContent = `${Math.round(state.params.tempK)}K \u00b7 ${effRho.toFixed(2)}`;
+
+    const pitchShiftY = Math.max(-36, Math.min(36, pry.pitchDeg * 0.65));
+    reticleHorizon.setAttribute('transform', `translate(0 ${pitchShiftY.toFixed(1)}) rotate(${pry.rollDeg} 100 100)`);
+
+    // 3) 2x2 Metrics & Emergent Interaction
+    let wSq = g.omega * g.omega * 0.25;
+    let tSum = Math.abs(state.params.spinTorque) * 0.4;
+    let eSum = 0.5 * 1.2 * g.omega * g.omega;
+    let pos = 0, neg = 0;
+
+    state.axes.forEach((ax, idx) => {
+      wSq += ax.omega * ax.omega;
+      tSum += Math.abs(ax.torque);
+      eSum += 0.5 * ax.inertia * ax.omega * ax.omega * 2.2;
+      if (ax.omega > 2.5) pos++;
+      if (ax.omega < -2.5) neg++;
+
+      const el = document.getElementById(`axLive_${idx}`);
+      if (el) {
+        const deg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+        el.textContent = `\u03c9 ${ax.omega.toFixed(1)} \u00b7 ${deg}\u00b0`;
+      }
+    });
+
+    mOmega.textContent = Math.sqrt(wSq).toFixed(2);
+    mTorque.textContent = tSum.toFixed(2);
+    mEnergy.textContent = eSum.toFixed(1);
+
+    let emergent = 'Ambient Mixing';
+    if (state.params.tempK >= 7500) emergent = 'Plasma Ionization';
+    else if (state.params.tempK >= 1650) emergent = 'Thermal Updraft';
+    else if (state.axes.length === 7) emergent = '7-Axis Law Synthesis';
+    else if (state.params.coandaPct >= 70) emergent = 'Coand\u0103 Wall-Hug';
+    else if (state.selectedPreset === 'yoyo-return') emergent = 'Yo-Yo Vortex Return';
+    else if (state.axes.length >= 3 && pos > 0 && neg > 0) emergent = 'Tri-Shear Cascade';
+    else if (pos > 0 && neg > 0) emergent = 'Counter-Shear Layer';
+    else if (g.y >= 4.0) emergent = 'Parapet Wind Shear';
+    mEmergent.textContent = emergent;
+
+    hdrRegime.textContent = state.params.tempK >= 7500 ? 'PLASMA \u00b7 7-VECTOR'
+      : (state.params.tempK >= 1650 ? 'BLUE SHEAR \u00b7 PV=nRT' : 'AMBIENT \u00b7 4-TIER');
+  }
+
+  let lastTs = performance.now();
+  let uiAcc = 0;
+
+  function loop(now) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const dt = rawDt * (state.slowMo ? 0.28 : 1.0);
+    const t = now * 0.001;
+
+    stepAxes(dt);
+    stepStreamlines(dt, t);
+    stepGyro(dt, t);
+    updateCameraTracking(rawDt);
+    render3DScene(t, dt);
+
+    uiAcc += rawDt;
+    if (uiAcc >= 0.08) {
+      uiAcc = 0;
+      updateHUD();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    resizeCanvas();
+    renderPresets();
+    renderAxisCards();
+    syncSliders();
+    syncPOVUI();
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'complete') {
+    boot();
+  } else {
+    window.addEventListener('load', boot);
+  }
+})();
+</script>
+</body>
+</html>

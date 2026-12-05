@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pragmatist 3D — Quantitative Physics, Forces &amp; Thermodynamics Engine Specification</title>
+  <style>
+    :root {
+      --desk: #e5e7eb;
+      --paper: #ffffff;
+      --ink: #111827;
+      --muted: #4b5563;
+      --accent: #1e3a8a;
+      --accent-soft: #eff6ff;
+      --border: #cbd5e1;
+      --toolbar: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: "Calibri", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    /* Sticky Export & Edit Toolbar (Hidden in Print / PDF & Word Export) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--toolbar);
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-bottom: 2px solid #d97706;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .toolbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #fde68a;
+    }
+
+    .toolbar-sub {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-word { background: #2563eb; color: #ffffff; }
+    .btn-word:hover { background: #1d4ed8; }
+    .btn-pdf { background: #dc2626; color: #ffffff; }
+    .btn-pdf:hover { background: #b91c1c; }
+    .btn-rich { background: #059669; color: #ffffff; }
+    .btn-rich:hover { background: #047857; }
+    .btn-plain { background: #334155; color: #f8fafc; border-color: #64748b; }
+    .btn-plain:hover { background: #475569; }
+
+    /* Paper Document Sheet */
+    .sheet-wrap {
+      max-width: 960px;
+      margin: 22px auto 48px;
+      padding: 0 12px;
+    }
+
+    .paper {
+      background: var(--paper);
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      padding: 40px 44px;
+      outline: none;
+    }
+
+    .paper:focus {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25), 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    @media (max-width: 680px) {
+      .paper { padding: 20px 16px; }
+      .btn { flex: 1 1 auto; text-align: center; }
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: #0f172a;
+      border-bottom: 2.5px solid var(--accent);
+      padding-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    h2 {
+      margin: 28px 0 10px;
+      font-size: 17.5px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 14.5px;
+      color: #1e293b;
+      page-break-after: avoid;
+    }
+
+    p { margin: 8px 0; font-size: 13.5px; }
+
+    ul, ol {
+      margin: 6px 0 12px;
+      padding-left: 22px;
+      font-size: 13.5px;
+    }
+
+    li { margin-bottom: 5px; }
+
+    .meta-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 11px 14px;
+      margin: 12px 0 20px;
+      font-size: 12.8px;
+      color: #1e293b;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .combo-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #334155;
+      border-radius: 6px;
+      padding: 12px 15px;
+      margin: 12px 0;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+
+    .combo-card h4 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: #0f172a;
+    }
+
+    .formula-block {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 7px 11px;
+      margin: 7px 0;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 13.5px;
+      text-align: center;
+      color: #0f172a;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.3);
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    /* Responsive Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      margin: 10px 0 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #ffffff;
+    }
+
+    th {
+      background: #1e293b;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 9px;
+      border: 1px solid #334155;
+    }
+
+    td {
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      color: #1f2937;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    /* Non-blocking Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #fde68a;
+      border: 1px solid #f59e0b;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 200;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Clean PDF / Print Layout */
+    @media print {
+      @page { margin: 0.55in; }
+      body { background: #ffffff; }
+      .toolbar, .toast { display: none !important; }
+      .sheet-wrap { margin: 0; padding: 0; max-width: 100%; }
+      .paper {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+      .table-scroll { overflow: visible; }
+      table { font-size: 10.5px; }
+      th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .meta-box, .combo-card, .swatch { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Action Bar -->
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div>
+        <div class="toolbar-title">EDITABLE SPECIFICATION DOCUMENT — WORD, PDF &amp; COPY-PASTE READY</div>
+        <div class="toolbar-sub">Click anywhere on the page below to edit directly before saving or copying.</div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-word" onclick="downloadWord()">Download Word (.doc)</button>
+        <button type="button" class="btn btn-pdf" onclick="savePdf()">Save as PDF / Print</button>
+        <button type="button" class="btn btn-rich" onclick="copyRich()">Copy for Word / Docs</button>
+        <button type="button" class="btn btn-plain" onclick="copyPlain()">Copy Plain Text</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editable Document Sheet -->
+  <div class="sheet-wrap">
+    <article id="docContent" class="paper" contenteditable="true" spellcheck="true">
+
+      <h1>THE PRAGMATIST 3D — Quantitative Physics, Forces &amp; Thermodynamics Engine Specification</h1>
+
+      <div class="meta-box">
+        <strong>Engine Unit Standard:</strong> <code>1.0 unit = 1.0 meter (m)</code> | Mass in <code>kilograms (kg)</code> | Force in <code>Newtons (N)</code> | Impulse in <code>N&middot;s</code> | Pressure in <code>Pascals (Pa / kPa)</code> | Temperature in <code>Kelvin (K)</code> &amp; <code>&deg;C</code> | Ambient Air (<code>293 K / 20&deg;C</code>): &rho;<sub>air</sub> = 1.204 kg/m<sup>3</sup>, <em>g</em> = 9.81 m/s<sup>2</sup>.<br />
+        <strong>Simulation Design Note:</strong> Chemical reactions below are parameterized for real-time 3D game physics, particle shaders, and state-machine triggers using standard thermodynamic laws (<em>PV = nRT</em>, equivalence ratio &Phi;, enthalpy of solution &Delta;<em>H</em>, and game-abstracted reagent molarities <em>M</em>) rather than real-world hazard recipes.
+      </div>
+
+      <h2>1. Character Dimensions, Mass, Kinematics &amp; Movement Curves</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Entity</th>
+              <th>Capsule Size (H &times; R)</th>
+              <th>Mass (kg)</th>
+              <th>Walk / Sprint (m/s)</th>
+              <th>Acceleration Curve</th>
+              <th>Jump / Aerial Spec (m, s, g)</th>
+              <th>Dash / Blink Spec</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Protagonist (MC)</strong></td>
+              <td>1.80m &times; 0.36m</td>
+              <td>75 kg</td>
+              <td>5.2 / 8.6 m/s</td>
+              <td>0 &rarr; 8.6 m/s in 0.28s (30.7 m/s<sup>2</sup>); decel 42 m/s<sup>2</sup></td>
+              <td>Peak 2.50m in 0.45s (v<sub>0</sub> = 11.1 m/s), falls at 1.5&times; g (14.7 m/s<sup>2</sup>); Wind-Jump 2.1m</td>
+              <td><strong>Wind-Step:</strong> 6.0m horizontal in 0.24s (25 m/s), 0.35s i-frames, 0.90s CD</td>
+            </tr>
+            <tr>
+              <td><strong>Tank Ally</strong></td>
+              <td>2.05m &times; 0.52m</td>
+              <td>135 kg <em>(plate &amp; shield)</em></td>
+              <td>3.8 / 5.8 m/s</td>
+              <td>0 &rarr; 5.8 m/s in 0.45s (12.9 m/s<sup>2</sup>)</td>
+              <td>Peak 1.30m in 0.38s, falls at 1.7&times; g</td>
+              <td><strong>Shield Bash:</strong> 3.5m surge applying 2,400 N forward knockback</td>
+            </tr>
+            <tr>
+              <td><strong>Spatial / Scout Ally</strong></td>
+              <td>1.72m &times; 0.34m</td>
+              <td>64 kg</td>
+              <td>5.6 / 7.8 m/s</td>
+              <td>0 &rarr; 7.8 m/s in 0.22s (35.5 m/s<sup>2</sup>)</td>
+              <td>Peak 2.80m in 0.48s, falls at 1.3&times; g</td>
+              <td><strong>Spatial Rift Peel:</strong> Instant 12.0m displacement warp (7.0s CD)</td>
+            </tr>
+            <tr>
+              <td><strong>Blitz Samurai</strong></td>
+              <td>1.82m &times; 0.38m</td>
+              <td>82 kg</td>
+              <td>5.4 / 7.9 m/s</td>
+              <td>0 &rarr; 7.9 m/s in 0.20s (39.5 m/s<sup>2</sup>)</td>
+              <td>Peak 2.40m in 0.42s, falls at 1.5&times; g</td>
+              <td><strong>Iai Flush Lunge:</strong> 4.8m in 0.18s (26.7 m/s), 1,150 N impact</td>
+            </tr>
+            <tr>
+              <td><strong>Flank Gunner</strong></td>
+              <td>1.78m &times; 0.37m</td>
+              <td>78 kg</td>
+              <td>4.8 / 6.4 m/s</td>
+              <td>0 &rarr; 6.4 m/s in 0.30s</td>
+              <td>Peak 1.90m in 0.40s, falls at 1.5&times; g</td>
+              <td><strong>Slide-Flank:</strong> 4.2m lateral strafe at 14.0 m/s</td>
+            </tr>
+            <tr>
+              <td><strong>Dragoon / Jumper</strong></td>
+              <td>1.90m &times; 0.44m</td>
+              <td>105 kg <em>(armored)</em></td>
+              <td>4.5 / 6.0 m/s</td>
+              <td>Launch thrust 2,850 N vertical burst</td>
+              <td><strong>Hard 30.0s Ceiling:</strong> Parabolic 20&ndash;55m (10&ndash;20m apex) OR Vertical Lock 25&ndash;45m (&plusmn;0.25m bob); freefall 1.6&times; g at T=30.0s</td>
+              <td><strong>Air-Kick Pulse:</strong> 1,600 N downward impulse every 1.7s (1&ndash;2 MP/kick)</td>
+            </tr>
+            <tr>
+              <td><strong>Aerial Arch-Mage</strong></td>
+              <td>1.76m &times; 0.35m</td>
+              <td>66 kg</td>
+              <td>4.0 / 5.2 m/s</td>
+              <td>Smooth hover damping 12 m/s<sup>2</sup></td>
+              <td><strong>Hard 30.0s Ceiling:</strong> Vertical Lock 20&ndash;40m; snap-off freefall 1.2&times; g if disrupted</td>
+              <td><strong>Glide Drift:</strong> 4.2 m/s lateral air strafe</td>
+            </tr>
+            <tr>
+              <td><strong>Stationary Mage</strong></td>
+              <td>1.78m &times; 0.38m</td>
+              <td>70 kg</td>
+              <td>0.0 m/s <em>(anchored)</em></td>
+              <td>Anchored inside 5.2m diameter leyline ring</td>
+              <td>Grounded (y = -3.6m basement node)</td>
+              <td><strong>Rune Barrier:</strong> Absorbs 110 HP kinetic/thermal before stagger</td>
+            </tr>
+            <tr>
+              <td><strong>Overwatch Sniper</strong></td>
+              <td>1.75m &times; 0.35m</td>
+              <td>68 kg</td>
+              <td>0.0 m/s <em>(balcony perch)</em></td>
+              <td>Perched at y = +4.4m (22&ndash;45m slant range)</td>
+              <td>Grounded balcony (+4.4m elevation)</td>
+              <td><strong>Laser Lock:</strong> 2.2s continuous line-of-sight acquisition (56 DMG, 1,900 N slug)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. The 6-Spin Polarity Matrix — Aerodynamic &amp; Rotational Physics</h2>
+      <p>Every wind-assisted or rotational move uses the 6-Spin Polarity parameters below to drive 3D particle velocity fields, angular momentum, and pressure differentials (&Delta;<em>P</em> = &frac12;&rho;<sub>air</sub><em>v</em><sub>&theta;</sub><sup>2</sup>):</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Spin Polarity</th>
+              <th>Orientation</th>
+              <th>Angular Velocity (&omega;)</th>
+              <th>Tangential Air Speed (v<sub>&theta;</sub>)</th>
+              <th>Core Pressure Delta (&Delta;P)</th>
+              <th>Radial Particle Behavior</th>
+              <th>Shader Color (Hex)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>0-Spin (Dead-Hang)</strong></td>
+              <td>Neutral</td>
+              <td>0 rad/s</td>
+              <td>0.0 m/s</td>
+              <td>0 Pa</td>
+              <td>Gravity-only vertical drop; heavy vapors sink at -1.8 m/s</td>
+              <td><span class="swatch" style="background:#94A3B8;"></span>#94A3B8 (Slate)</td>
+            </tr>
+            <tr>
+              <td><strong>CC (Clockwise)</strong></td>
+              <td>Inward</td>
+              <td>-18 rad/s</td>
+              <td>14.5 m/s</td>
+              <td>-126 Pa <em>(inward suction)</em></td>
+              <td>Pulls cloud mass inward into a 1.4m tight core</td>
+              <td><span class="swatch" style="background:#F59E0B;"></span>#F59E0B (Amber)</td>
+            </tr>
+            <tr>
+              <td><strong>CCW (Counter-CW)</strong></td>
+              <td>Outward</td>
+              <td>+18 rad/s</td>
+              <td>14.5 m/s</td>
+              <td>+126 Pa <em>(radial push)</em></td>
+              <td>Expands droplets outward across 4.5&ndash;6.5m radius</td>
+              <td><span class="swatch" style="background:#34D399;"></span>#34D399 (Emerald)</td>
+            </tr>
+            <tr>
+              <td><strong>CC + CC (Stacked CW)</strong></td>
+              <td>Inward / Thermal Split</td>
+              <td>-32 rad/s</td>
+              <td>26.0 m/s</td>
+              <td>-407 Pa <em>(core)</em> / +180 Pa <em>(sheath)</em></td>
+              <td><strong>Ranque&ndash;Hilsch Split:</strong> Outer wall heats +150&deg;C, inner core chills -40&deg;C</td>
+              <td><span class="swatch" style="background:#FB923C;"></span>#FB923C + <span class="swatch" style="background:#7DD3FC;"></span>#7DD3FC</td>
+            </tr>
+            <tr>
+              <td><strong>CCW + CC (Counter-Shear)</strong></td>
+              <td>Stabilized Shear</td>
+              <td>+28 / -28 rad/s</td>
+              <td>31.0 m/s <em>(relative shear 62 m/s)</em></td>
+              <td>-580 Pa <em>(pinned zero-backdraft core)</em></td>
+              <td>Locks fuel &amp; O<sub>2</sub> into stoichiometric <strong>Blue Flame</strong> (&Phi; = 1.0); zero corridor backdraft</td>
+              <td><span class="swatch" style="background:#38BDF8;"></span>#38BDF8 + <span class="swatch" style="background:#1D4ED8;"></span>#1D4ED8</td>
+            </tr>
+            <tr>
+              <td><strong>CCW + CCW (Double Outward)</strong></td>
+              <td>Outward Expansion</td>
+              <td>+30 rad/s</td>
+              <td>24.0 m/s</td>
+              <td>+347 Pa</td>
+              <td>Wide 7.5m dispersal curtain; lifts smoke/miasma at +6.5 m/s</td>
+              <td><span class="swatch" style="background:#4ADE80;"></span>#4ADE80 (Miasma Green)</td>
+            </tr>
+            <tr>
+              <td><strong>CC + CCW (Asymmetric Shear)</strong></td>
+              <td>Boundary Conflict</td>
+              <td>-26 / +18 rad/s</td>
+              <td>22.0 m/s <em>(precessing)</em></td>
+              <td>Oscillating &plusmn;240 Pa at 12 Hz</td>
+              <td><strong>Boundary Entrainment / K&aacute;rm&aacute;n Flutter:</strong> Scavenges dust &amp; vibrates barrels &plusmn;18&deg;</td>
+              <td><span class="swatch" style="background:#C084FC;"></span>#C084FC + <span class="swatch" style="background:#38BDF8;"></span>#38BDF8</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Weapons &amp; Single-Step Offensive Attacks (Exact Newtons, Hitboxes &amp; Thermal Specs)</h2>
+
+      <h3>A. Protagonist 5 Switchable Weapons (0 MP Core Economy)</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Weapon</th>
+              <th>Mass (kg)</th>
+              <th>Hitbox / Range (m)</th>
+              <th>Swing / Fire Rate</th>
+              <th>Impact Force (N)</th>
+              <th>Impulse (N&middot;s)</th>
+              <th>Physics Effect &amp; Special Property</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Metal-Banded Charged Staff</strong></td>
+              <td>2.4 kg</td>
+              <td>Melee 2.2m sweep; Pre-Charged 3.0&ndash;5.2m cone</td>
+              <td>3.7 swings/sec (0.27s CD)</td>
+              <td>1,350 N (blunt) / 2,200 N (Counter)</td>
+              <td>54 N&middot;s</td>
+              <td>Deflects projectiles inside 2.4m; 2.5&times; <strong>Brittle-Shatter</strong> bonus on chilled armor</td>
+            </tr>
+            <tr>
+              <td><strong>2. Smooth Blunt Iron Mace</strong> <em>(No Spikes)</em></td>
+              <td>1.9 kg</td>
+              <td>1.6m arc (3.9m step-in lunge)</td>
+              <td>2.85 swings/sec (0.35s CD)</td>
+              <td>2,150 N (high shock transmission)</td>
+              <td>82 N&middot;s</td>
+              <td>Zero snag in steel plate; deforms helm seals &amp; cracks Mage rune shields (1.8&times; Guard Break)</td>
+            </tr>
+            <tr>
+              <td><strong>3. 5 Throwing Knives</strong></td>
+              <td>0.18 kg each</td>
+              <td>19.0m linear (v<sub>0</sub> = 32 m/s)</td>
+              <td>5.25 throws/sec (0.19s CD)</td>
+              <td>380 N (puncture)</td>
+              <td>5.8 N&middot;s</td>
+              <td>1-beat zero-delay interrupt; remotely triggers staged arena objects</td>
+            </tr>
+            <tr>
+              <td><strong>4. Brass Snatch Conduit</strong></td>
+              <td>1.5 kg</td>
+              <td>13.5m focused jet (0.9m radius)</td>
+              <td>3.33 bursts/sec (0.30s CD)</td>
+              <td>920 N (pressure jet)</td>
+              <td>28 N&middot;s</td>
+              <td>Hijacks active flames via &Delta;P = -320 Pa pressure differential; ignites clouds cleanly</td>
+            </tr>
+            <tr>
+              <td><strong>5. Alchemical Sling</strong></td>
+              <td>0.45 kg payload</td>
+              <td>22.0m ballistic arc (v<sub>0</sub> = 28 m/s, 35&deg; launch)</td>
+              <td>3.45 lobs/sec (0.29s CD)</td>
+              <td>640 N (blunt shatter)</td>
+              <td>12.6 N&middot;s</td>
+              <td>Delivers 4&ndash;6 oz globes onto +4.4m balcony Sniper perches</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>B. Base Catalysts &amp; Tier 1&ndash;2 Individual Moves</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Move / Catalyst</th>
+              <th>MP Cost</th>
+              <th>Effective Range &amp; Radius (m)</th>
+              <th>Force / Pressure (N / kPa)</th>
+              <th>Temp (K / &deg;C)</th>
+              <th>Visual Color (Hex)</th>
+              <th>Cadence / Duration (s)</th>
+              <th>Fluid &amp; Thermodynamic Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Step-2 Wind-Spin Seed</strong></td>
+              <td>1.0&ndash;1.5 MP</td>
+              <td>14.0m reach, 1.8m cylinder</td>
+              <td>680 N push / &plusmn;0.45 kPa shear</td>
+              <td>293 K (20&deg;C ambient)</td>
+              <td><span class="swatch" style="background:#38BDF8;"></span>#38BDF8 (Cyan Mist)</td>
+              <td>0.32s CD / 0.42s flight</td>
+              <td>Aborts N-step spell at Step 2; curves &lt;10&deg; along walls (<strong>Coand&#259; Effect</strong>) and sheds K&aacute;rm&aacute;n vortices (f = 0.2&middot;v/D &asymp; 16&ndash;24 Hz)</td>
+            </tr>
+            <tr>
+              <td><strong>Ember / Friction Spark</strong></td>
+              <td>1.0 MP (or 0 MP Quartz-Iron)</td>
+              <td>12.0m (v<sub>0</sub> = 28 m/s), 0.6m spark</td>
+              <td>140 N impact</td>
+              <td>1,173 K (900&deg;C spark core)</td>
+              <td><span class="swatch" style="background:#F97316;"></span>#F97316 &rarr; <span class="swatch" style="background:#FDE047;"></span>#FDE047</td>
+              <td>0.28s CD</td>
+              <td>Ignition primer; raises target surface temp +180&deg;C on direct hit and triggers fuel-air/vapor chains</td>
+            </tr>
+            <tr>
+              <td><strong>Poison / Blight-Ash Vial</strong></td>
+              <td>0.0 MP (Item)</td>
+              <td>16.0m lob, 5.4m cloud radius</td>
+              <td>Buoyancy: -1.8 m/s<sup>2</sup> (sinks)</td>
+              <td>295 K (22&deg;C)</td>
+              <td><span class="swatch" style="background:#4ADE80;"></span>#4ADE80 + <span class="swatch" style="background:#7E22CE;"></span>#7E22CE</td>
+              <td>20.0s cloud life</td>
+              <td>Heavy particulate cloud (&rho; = 1.65 kg/m<sup>3</sup>, C = 0.85 mol/m<sup>3</sup> game-toxin units); sinks into sunken basement (-3.6m)</td>
+            </tr>
+            <tr>
+              <td><strong>Aerosol Oil-Mist Globe</strong></td>
+              <td>0.0 MP (Item)</td>
+              <td>16.0m lob, 5.0m radius</td>
+              <td>Neutral drift (&rho; &asymp; 1.24 kg/m<sup>3</sup>)</td>
+              <td>293 K (20&deg;C)</td>
+              <td><span class="swatch" style="background:#FBBF24;"></span>#FBBF24 (Amber Haze)</td>
+              <td>18.0s suspension</td>
+              <td>Atomized droplets (20&ndash;50 &mu;m diameter); scatters Sniper laser (opacity 0.72) and creates reactive &Phi; = 1.0 zone</td>
+            </tr>
+            <tr>
+              <td><strong>Ionized Water-Mist Vial</strong></td>
+              <td>1.0 MP</td>
+              <td>15.0m lob, 5.4m radius</td>
+              <td>v<sub>settle</sub> = -0.25 m/s</td>
+              <td>288 K (15&deg;C)</td>
+              <td><span class="swatch" style="background:#7DD3FC;"></span>#7DD3FC (Electric Mist)</td>
+              <td>18.0s cloud life</td>
+              <td>Conductive saline mist ([NaCl] = 2.0 M game electrolyte state); lowers dielectric breakdown threshold for Plasma arcs</td>
+            </tr>
+            <tr>
+              <td><strong>Metal Shavings Pouch</strong></td>
+              <td>0.0 MP (Item)</td>
+              <td>12.0m cone (3.8m spread)</td>
+              <td>90 N scatter</td>
+              <td>293 K (20&deg;C)</td>
+              <td><span class="swatch" style="background:#CBD5E1;"></span>#CBD5E1 + <span class="swatch" style="background:#D97706;"></span>#D97706</td>
+              <td>15.0s airborne</td>
+              <td>Suspended Cu/Fe filings (40&ndash;100 &mu;m mesh); boosts conductivity &amp; sparks brightly when struck by thermal energy</td>
+            </tr>
+            <tr>
+              <td><strong>Staged Pressure Cylinder</strong></td>
+              <td>0.0 MP (Item)</td>
+              <td>14.0m lob; sits armed 20.0s</td>
+              <td>Latent potential (0 N until triggered)</td>
+              <td>293 K (20&deg;C)</td>
+              <td><span class="swatch" style="background:#FB7185;"></span>#FB7185 (Fuse Glow)</td>
+              <td>0.45s stage / 20.0s armed</td>
+              <td>Dormant 2.2 kg banded vessel; waits for Fire, Wind, Poison, or Throwing Knife to trigger multiplied AoE reaction</td>
+            </tr>
+            <tr>
+              <td><strong>Tamping Ward Anvil</strong></td>
+              <td>1.0 MP</td>
+              <td>4.2m &times; 4.2m rigid plane</td>
+              <td>Rigidity 100% wave reflection</td>
+              <td>293 K (20&deg;C)</td>
+              <td><span class="swatch" style="background:#C084FC;"></span>#C084FC (Rune Violet)</td>
+              <td>14.0s duration</td>
+              <td>Acts as an infinite rigid boundary (Mach-Stem reflection), doubling forward overpressure (2.0&times; &Delta;P)</td>
+            </tr>
+            <tr>
+              <td><strong>120 dB Rijke Pulse-Jet Horn</strong></td>
+              <td>1.0 MP</td>
+              <td>18.0m directional cone (35&deg; arc)</td>
+              <td>120 dB (20 Pa RMS acoustic pressure, 850 N stagger)</td>
+              <td>620 K (347&deg;C bore pulse)</td>
+              <td><span class="swatch" style="background:#C084FC;"></span>#C084FC + <span class="swatch" style="background:#38BDF8;"></span>#38BDF8</td>
+              <td>0.55s CD / 0.35s pulse</td>
+              <td>Thermoacoustic standing wave (180&ndash;260 Hz); passes straight through autonomous barriers and breaks 30.0s Mage levitation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>4. Amplified Combinations &amp; 4&ndash;7 Step Chain Physics (Exact Forces, Temps &amp; Stoichiometry)</h2>
+
+      <h3>A. 4&ndash;7 Step Low-Mana Chain Scaling Formula (Game Engine Curve)</h3>
+      <p>Raw weapon swings deal modest chip damage (13&ndash;24 DMG) against tough enemies (340&ndash;480 HP). Chaining low-MP items and primers within an 8.0s combo window multiplies Force, AoE Radius, and Damage so Steps 4&ndash;7 achieve 2&ndash;3 Hit KOs:</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Chain Step</th>
+              <th>Damage Multiplier</th>
+              <th>Impulse Force Scale</th>
+              <th>AoE Radius Bonus</th>
+              <th>Tactical Tier &amp; Kill Threshold</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Steps 1&ndash;3</strong> (Primer Setup)</td>
+              <td>1.12&times; &ndash; 1.36&times;</td>
+              <td>1.15&times;</td>
+              <td>+0.0 m</td>
+              <td>Chip, spacing control, blind Sniper, apply debuffs</td>
+            </tr>
+            <tr>
+              <td><strong>Step 4</strong> (Threshold Break)</td>
+              <td><strong>1.60&times;</strong></td>
+              <td>1.50&times;</td>
+              <td>+1.6 m</td>
+              <td>Amplified AoE active; shatters mage shields</td>
+            </tr>
+            <tr>
+              <td><strong>Step 5</strong> (Resonance Spike)</td>
+              <td><strong>1.92&times;</strong></td>
+              <td>1.80&times;</td>
+              <td>+3.2 m</td>
+              <td>Heavy AoE stagger; ~200&ndash;280 DMG bursts</td>
+            </tr>
+            <tr>
+              <td><strong>Step 6</strong> (Over-Pressure Peak)</td>
+              <td><strong>2.25&times;</strong></td>
+              <td>2.10&times;</td>
+              <td>+4.8 m</td>
+              <td>2&ndash;3 Hit KO territory on 390&ndash;460 HP elites</td>
+            </tr>
+            <tr>
+              <td><strong>Step 7</strong> (Apex Synthesis)</td>
+              <td><strong>2.55&times;</strong> (up to 4.97&times; w/ &times;3 Overload)</td>
+              <td>2.50&times;</td>
+              <td>+6.4 m</td>
+              <td>Instant AoE wipe on clustered flankers + aerial ground-out</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>B. Detailed Physics, Thermodynamics &amp; Stoichiometry for Every Major Offensive Combination</h3>
+
+      <div class="combo-card" style="border-left-color:#3B82F6;">
+        <h4>1. CCW+CW Blue Flame Shear (Wind Spin + Ember &mdash; 2.0 MP)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> Linear jet 6.5m long &times; 1.1m diameter; axial thrust 1,100 N (42 N&middot;s impulse); zero corridor backdraft due to -580 Pa counter-shear core pin.</li>
+          <li><strong>Thermodynamics &amp; Color:</strong> Ideal stoichiometric fuel-air combustion (<strong>Equivalence Ratio &Phi; = 1.00</strong>). Complete soot-free oxidation raises flame temperature from standard orange (1,250 K / 977&deg;C, <span class="swatch" style="background:#F97316;"></span>#F97316) to <strong>Cobalt Blue Flame (1,920 K / 1,647&deg;C</strong>, <span class="swatch" style="background:#3B82F6;"></span>#3B82F6 outer / <span class="swatch" style="background:#E0F2FE;"></span>#E0F2FE inner core).</li>
+        </ul>
+        <div class="formula-block">C<sub>n</sub>H<sub>2n+2</sub> + ((3n + 1) / 2) O<sub>2</sub> &longrightarrow; n CO<sub>2</sub> + (n + 1) H<sub>2</sub>O + &Delta;H<sub>comb</sub></div>
+        <ul>
+          <li><strong>Simulation State:</strong> Sets target <code>heated = 7.0s</code> (raises armor surface temp to 850 K), priming Endothermic Brittle-Shatter.</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#0EA5E9;">
+        <h4>2. Coand&#259; Wall-Peel &rarr; Endothermic Brittle-Shatter (Blue Flame + Saltpeter Cold-Fog + Blunt Staff &mdash; 1.5 MP + 0 MP)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> Grazing &lt;10&deg; wall-hug jet (7.5m wrap around 90&deg; corners) &rarr; 4.2m freezing fog globe &rarr; 2,150 N blunt strike (2.5&times; brittle damage multiplier).</li>
+          <li><strong>Thermodynamics &amp; Textbook Dissolution Stoichiometry:</strong> Aqueous dissolution of potassium nitrate (saltpeter) in a 4.0 M (~404 g/L) game-model solution is strongly endothermic (&Delta;H<sub>sol</sub> = +34.9 kJ/mol):</li>
+        </ul>
+        <div class="formula-block">KNO<sub>3</sub>(s) &mdash;[H<sub>2</sub>O(l)]&rarr; K<sup>+</sup>(aq) + NO<sub>3</sub><sup>&minus;</sup>(aq) &nbsp;&nbsp; (&Delta;H = +34.9 kJ/mol)</div>
+        <ul>
+          <li><strong>Thermal Shock Stress:</strong> Dropping a superheated shield (850 K) instantly against 268 K (-5&deg;C) brine induces severe thermal shock stress: &sigma;<sub>th</sub> = E &middot; &alpha; &middot; &Delta;T &asymp; 200 GPa &times; 12&times;10<sup>-6</sup> K<sup>-1</sup> &times; 582 K &asymp; 1.40 GPa, exceeding tempered steel yield strength and creating brittle micro-fractures (<span class="swatch" style="background:#7DD3FC;"></span>#7DD3FC icy crack shader).</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#22C55E;">
+        <h4>3. Miasma Air-Poison Cyclone (Poison + Wind &mdash; 1.5 MP | 6v3 Objective Primary)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> Twin counter-rotating helical vortex (5.4m &rarr; 11.8m radius at Chain 7, 7.5m height); tangential shear 26 m/s, radial lift 980 N, pulls loose flankers inward at 3.8 m/s.</li>
+          <li><strong>Concentration &amp; Buoyancy:</strong> Game-engine toxin molarity C<sub>tox</sub> = 1.4 mol/m<sup>3</sup> suspended in turbulent air (Re &gt; 4&times;10<sup>5</sup>); lowers local optical visibility to &lt;15%, <strong>blinding the Sniper's crimson laser (10&ndash;16s)</strong> and applying -38% enemy damage / +45% vulnerability.</li>
+          <li><strong>Color &amp; Temp:</strong> Ambient 296 K (23&deg;C); bioluminescent emerald-violet mist (<span class="swatch" style="background:#4ADE80;"></span>#4ADE80 core / <span class="swatch" style="background:#A855F7;"></span>#A855F7 corrosive tendrils).</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#F97316;">
+        <h4>4. Fuel-Air Volumetric Blast &amp; Two-Phase Pressure Cycle (Aerosol + Ember &mdash; 2.0 MP)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> Spherical deflagration (7.0m &rarr; 13.4m radius at Chain 7).</li>
+          <li><strong>Phase 1 (Outward Overpressure +):</strong> 0.00&ndash;0.28s, radial impulse <strong>2,800 N</strong> (+45 kPa game peak overpressure), 108 dB muffled thud (safe from basement collapse).</li>
+          <li><strong>Phase 2 (Inward Vacuum Implosion &minus;):</strong> 0.28&ndash;0.65s, rapid thermal cooling drops core pressure via <em>PV = nRT</em> (-22 kPa negative phase), pulling enemies inward at 1,400 N backdraft force while MC stands protected inside a 1.2m Wind-Draft Inversion Safe Pocket.</li>
+          <li><strong>Temp &amp; Color:</strong> Peak flash 2,150 K (1,877&deg;C, <span class="swatch" style="background:#FFFBEB;"></span>#FFFBEB core &rarr; <span class="swatch" style="background:#F97316;"></span>#F97316 fireball &rarr; <span class="swatch" style="background:#334155;"></span>#334155 soot plume).</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#F59E0B;">
+        <h4>5. 88 dB Subsonic Closed-Helm Pop (0-Spin Heavy Vapor + Oil/Ember &mdash; 1.0&ndash;2.0 MP)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> Localized subsonic pressure spike (2.2m helmet/head-height zone); 1,250 N concussive shockwave, acoustic profile strictly capped at <strong>88 dB</strong> (0.5 Pa RMS &mdash; muffled low-frequency thud, &lt;5% basement collapse risk vs. 165 dB / 85% collapse for supersonic blasts).</li>
+          <li><strong>Temp &amp; Color:</strong> Brief 1,350 K (1,077&deg;C) orange-amber pressure flash (<span class="swatch" style="background:#F59E0B;"></span>#F59E0B), 2.0s heavy stun.</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#E11D48;">
+        <h4>6. Staged Pressure Cylinder &rarr; Mach-Stem Shockwave &amp; Linear Breacher (Cylinder + Wind / Tamp &mdash; 1.5&ndash;2.0 MP)</h4>
+        <ul>
+          <li><strong>Shrapnel Burst (Cylinder + Ember):</strong> 3,200 N radial impulse across 7.8m radius (120&deg; cone debris at 42 m/s).</li>
+          <li><strong>Mach-Stem Implosion (Cylinder + Wind):</strong> Wall-reflected pressure wave fuses with incident wave (P<sub>Mach</sub> &asymp; 1.85 &times; P<sub>inc</sub>), delivering <strong>4,400 N</strong> radial + inward snap impulse.</li>
+          <li><strong>Confined Linear Breacher (Cylinder + Tamp):</strong> Rigid tamping anvil reflects 100% of backward momentum forward into a 14.0m &times; 2.8m directional corridor lance (5,200 N forward impulse, instant guard-break).</li>
+          <li><strong>Temp &amp; Color:</strong> 2,200 K (1,927&deg;C), white-gold core <span class="swatch" style="background:#FEF08A;"></span>#FEF08A + cyan shock ring <span class="swatch" style="background:#38BDF8;"></span>#38BDF8.</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#EAB308;">
+        <h4>7. Amplified Thunder-Arc Storm (Metal Shavings + Ember &mdash; 2.5 MP)</h4>
+        <ul>
+          <li><strong>Forces &amp; Dimensions:</strong> 7.5m &rarr; 14.0m AoE arc zone; 5 branching volumetric plasma-lightning filaments (0.22m tube radius, 0.55s flash); electromagnetic recoil impulse 2,400 N + 1.8s neuromuscular stun.</li>
+          <li><strong>Game-Engine Physics &amp; Plasma State:</strong> Incandescent conductive particulate cloud ([Cu/Fe] = 0.65 kg/m<sup>3</sup> suspended dust) heated past thermal-ionization threshold in the game's high-tier engine (8,500 K / 8,227&deg;C), driving rapid charge-separation discharge across 40&ndash;80 kV game-arc potential.</li>
+          <li><strong>Color:</strong> Blinding yellow-white core <span class="swatch" style="background:#FEF08A;"></span>#FEF08A with electric cyan sheath <span class="swatch" style="background:#7DD3FC;"></span>#7DD3FC.</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#9333EA;">
+        <h4>8. Ionized Mist Vial &rarr; Baked Plasma Storm &amp; Summon Lightning (Ionized Mist + Ember / CCW Wind + CW Fire &mdash; 2.5&ndash;5.0 MP)</h4>
+        <ul>
+          <li><strong>Phase 1 (Ground Vapor &amp; Counter-Rotation Bake &mdash; 0.0&ndash;0.45s):</strong> Spreads 2.0 M ionized water mist across 9.0m radius while spinning CCW Wind (+30 rad/s) and CW Fire (-30 rad/s) in opposing directions. Rotational shear heats and compresses the central vapor vortex into a glowing <strong>Hovering Plasma Core</strong> (11,500 K / 11,227&deg;C, <span class="swatch" style="background:#C084FC;"></span>#C084FC violet-white).</li>
+          <li><strong>Phase 2 (Sky-to-Ground Discharge &mdash; 0.45&ndash;1.05s):</strong> Low-resistance ionized column bridges sky potential to the baked plasma core, pulling 5&ndash;8 jagged lightning bolts (3,800 N radial shockwave per bolt, 135 dB thunderclap, 2&ndash;3 Hit KO at Chain 4&ndash;7).</li>
+          <li><strong>Color:</strong> <span class="swatch" style="background:#F8FAFC;"></span>#F8FAFC core &rarr; <span class="swatch" style="background:#C084FC;"></span>#C084FC plasma halo &rarr; <span class="swatch" style="background:#38BDF8;"></span>#38BDF8 ground-spread arcs.</li>
+        </ul>
+      </div>
+
+      <div class="combo-card" style="border-left-color:#14B8A6;">
+        <h4>9. Buoyancy Vise &amp; Drop-Zone Trap (Rising Buoyant Plume + Prince Rupert Glass + Gel &mdash; 0&ndash;2 MP)</h4>
+        <ul>
+          <li><strong>Buoyancy Physics:</strong> Light gas plume (&rho;<sub>plume</sub> &asymp; 0.18 kg/m<sup>3</sup> vs. &rho;<sub>air</sub> = 1.204 kg/m<sup>3</sup>) accelerates straight upward to 40m altitude via a<sub>b</sub> = g (&rho;<sub>air</sub> &minus; &rho;<sub>plume</sub>) / &rho;<sub>plume</sub> (clamped in-engine to v<sub>rise</sub> = 18.0 m/s for visual readability), severing aerial sniper vision cones.</li>
+          <li><strong>Prince Rupert Trap (0 MP):</strong> Quenched glass beads store ~500 MPa internal residual stress; snapping the tail under a 105 kg Dragoon's 30.0s landing drop triggers a <strong>1,450 m/s (~Mach 4.2)</strong> crack-propagation shatter wave (3,100 N upward foot-shredding impulse + 2.6s adhesive gel root).</li>
+        </ul>
+      </div>
+
+      <h2>5. Simulation Architecture Possibilities for Your 3D Engine</h2>
+      <p>To make your 3D combat game (Three.js, Unity, Unreal, or Godot) feel physically authentic while running smoothly at 60 fps on mobile &amp; desktop:</p>
+      <ol>
+        <li><strong>Voxel-Lite Fluid &amp; Vapor Grid (1.5m &times; 1.5m &times; 1.5m cells):</strong> Store 4 scalar fields per cell: <code>temp (K)</code>, <code>fuel_conc (mol/m&sup3;)</code>, <code>poison_conc (mol/m&sup3;)</code>, and <code>wind_vel (vec3)</code>. Every 0.1s tick, advect clouds along <code>wind_vel</code>, sink cells where &rho; &gt; 1.25 kg/m<sup>3</sup> (Heavy Poison falls straight down the stairs into the -3.6m basement), and rise cells where T &gt; 340 K or &rho; &lt; 1.0 kg/m<sup>3</sup> (Buoyancy Smoke climbs to +40m to blind Dragoons &amp; Snipers).</li>
+        <li><strong>Dynamic Blackbody &amp; Stoichiometry Shader:</strong> Map particle <code>temp (K)</code> and &Phi; (equivalence ratio) directly to color:
+          <ul>
+            <li><code>300&ndash;600 K</code>: Dark smoke / steam (<span class="swatch" style="background:#475569;"></span>#475569 / <span class="swatch" style="background:#CBD5E1;"></span>#CBD5E1)</li>
+            <li><code>900&ndash;1,400 K</code> (&Phi; &gt; 1.2 fuel-rich): Sooty orange fire (<span class="swatch" style="background:#F97316;"></span>#F97316)</li>
+            <li><code>1,700&ndash;2,100 K</code> (&Phi; &asymp; 1.0 stoichiometric): <strong>Cobalt Blue Flame</strong> (<span class="swatch" style="background:#38BDF8;"></span>#38BDF8 / <span class="swatch" style="background:#1D4ED8;"></span>#1D4ED8)</li>
+            <li><code>&gt;8,000 K</code> (ionized discharge): <strong>Electric Violet-White Plasma</strong> (<span class="swatch" style="background:#C084FC;"></span>#C084FC / <span class="swatch" style="background:#F8FAFC;"></span>#F8FAFC)</li>
+          </ul>
+        </li>
+        <li><strong>Real-Time Raycast Occlusion for AI:</strong> Cast the Sniper's crimson laser ray against both solid geometry (the 3.2m Tower Shield, crates, basement rim) and active vapor/smoke cells (<code>opacity &gt; 0.45</code>). If occluded, the Sniper's lock meter drains automatically&mdash;rewarding tactical smoke and Air+Poison placement without scripted wins.</li>
+        <li><strong>Coupled Multi-Beat Trigger Graph:</strong> Any projectile carrying <code>temp &gt; 850 K</code> intersecting a cell with <code>fuel_conc &gt; 0.5 mol/m&sup3;</code> automatically spawns a Two-Phase Overpressure + Vacuum Implosion event, propagating to adjacent cells (0.08s chain delay) so multi-step 4&ndash;7 setups visually cascade across the courtyard.</li>
+      </ol>
+
+    </article>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Done!</div>
+
+  <script>
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // 1. Download Directly as an Editable Microsoft Word Document (.doc)
+    function downloadWord() {
+      const content = document.getElementById('docContent').innerHTML;
+      const wordDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8" />
+          <title>Pragmatist 3D Physics Spec</title>
+          <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #111827; line-height: 1.45; }
+            h1 { font-size: 18pt; color: #0f172a; border-bottom: 2pt solid #1e3a8a; padding-bottom: 4pt; }
+            h2 { font-size: 13.5pt; color: #1e3a8a; border-bottom: 1pt solid #cbd5e1; margin-top: 16pt; }
+            h3 { font-size: 11.5pt; color: #1e293b; margin-top: 12pt; }
+            h4 { font-size: 11pt; color: #0f172a; margin: 8pt 0 4pt; }
+            table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9.5pt; }
+            th { background-color: #1e293b; color: #ffffff; padding: 5pt 6pt; border: 1pt solid #334155; text-align: left; }
+            td { padding: 5pt 6pt; border: 1pt solid #cbd5e1; vertical-align: top; }
+            .meta-box { background-color: #eff6ff; border-left: 3pt solid #1e3a8a; padding: 8pt 10pt; margin: 8pt 0 14pt; }
+            .combo-card { background-color: #f8fafc; border: 1pt solid #cbd5e1; padding: 8pt 10pt; margin: 8pt 0; }
+            .formula-block { background-color: #ffffff; border: 1pt solid #cbd5e1; padding: 5pt 8pt; text-align: center; font-family: Georgia, serif; }
+            code { font-family: Consolas, Courier New, monospace; font-size: 9.5pt; background-color: #f1f5f9; }
+            .swatch { display: none; }
+          </style>
+        </head>
+        <body>${content}</body>
+        </html>
+      `;
+
+      try {
+        const blob = new Blob(['\ufeff', wordDoc], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Pragmatist_3D_Physics_Spec.doc';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Saved Pragmatist_3D_Physics_Spec.doc (Opens in Word & Google Docs!)');
+      } catch (err) {
+        showToast('Download blocked in this preview — try "Copy for Word / Docs" instead.');
+      }
+    }
+
+    // 2. Print / Save as PDF
+    function savePdf() {
+      showToast('Opening Print / Save as PDF dialog...');
+      setTimeout(() => window.print(), 150);
+    }
+
+    // 3. Copy Formatted Rich Text (Preserves Tables, Headings & Bold when Pasted into Word / Google Docs)
+    async function copyRich() {
+      const node = document.getElementById('docContent');
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          const htmlBlob = new Blob([node.innerHTML], { type: 'text/html' });
+          const textBlob = new Blob([node.innerText], { type: 'text/plain' });
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+          ]);
+          showToast('Copied formatted document! Paste directly into Word or Google Docs.');
+          return;
+        }
+      } catch (e) {}
+
+      // Reliable Fallback via Range Selection
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+        showToast('Copied formatted document! Paste directly into Word or Google Docs.');
+      } catch (err) {
+        showToast('Select all text inside the page and press Copy.');
+      }
+    }
+
+    // 4. Copy Clean Plain Text (Great for Prompting Engines or Notes Apps)
+    async function copyPlain() {
+      const text = document.getElementById('docContent').innerText;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast('Copied clean plain text to clipboard!');
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied clean plain text to clipboard!');
+      } catch (err) {
+        showToast('Unable to access clipboard automatically.');
+      }
+    }
+  </script>
+</body>
+</html>

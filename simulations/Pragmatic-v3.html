@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 3D — Beach Shoreline Summon Sequence</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #070d19;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Cinematic Letterbox Bars */
+  .letterbox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 7.5vh;
+    background: #03050a;
+    z-index: 4;
+    pointer-events: none;
+    transition: height 0.4s ease;
+  }
+  #lbTop { top: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.25); }
+  #lbBot { bottom: 0; border-top: 1px solid rgba(56, 189, 248, 0.25); }
+
+  /* Summon Banner (Final Fantasy / Anime style) */
+  #summonBanner {
+    position: absolute;
+    top: 10.5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 6;
+    width: 92%;
+    max-width: 640px;
+    transition: opacity 0.35s ease;
+  }
+  .summon-kicker {
+    font-size: 10px;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.85);
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+  .summon-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(2, 6, 23, 0.9), 0 0 18px rgba(56, 189, 248, 0.75);
+  }
+  .summon-rule {
+    height: 1px;
+    width: 240px;
+    margin: 6px auto 0;
+    background: linear-gradient(90deg, transparent, #38bdf8, #c084fc, #38bdf8, transparent);
+  }
+
+  /* Telemetry HUD */
+  #hud {
+    position: absolute;
+    top: 18vh;
+    left: 14px;
+    right: 14px;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 5;
+    transition: opacity 0.25s ease;
+  }
+  .panel {
+    background: rgba(6, 12, 24, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    backdrop-filter: blur(6px);
+    padding: 9px 12px;
+    border-radius: 8px;
+    max-width: 295px;
+  }
+  .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    margin-bottom: 3px;
+  }
+  .phase-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 3px;
+  }
+  .desc-text {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+  .telemetry {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.48;
+  }
+  .val { color: #38bdf8; font-weight: 700; }
+  .val-purple { color: #e879f9; font-weight: 700; }
+
+  /* Controls */
+  #controls {
+    position: absolute;
+    bottom: 9vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(6, 12, 24, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    backdrop-filter: blur(8px);
+    padding: 8px 12px;
+    border-radius: 12px;
+    z-index: 7;
+    width: max-content;
+    max-width: 96vw;
+  }
+  button {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.record { background: #be123c; border-color: #fb7185; }
+  button.record.recording { background: #e11d48; animation: pulse 1s infinite; }
+  #timelineWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+  }
+  #scrubber {
+    flex: 1;
+    accent-color: #38bdf8;
+    cursor: pointer;
+    height: 4px;
+  }
+  #timeLabel {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: #cbd5e1;
+    min-width: 78px;
+    text-align: right;
+  }
+  .hidden-hud { opacity: 0 !important; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+</style>
+</head>
+<body>
+
+<div id="lbTop" class="letterbox"></div>
+<div id="lbBot" class="letterbox"></div>
+
+<div id="summonBanner">
+  <div class="summon-kicker" id="summonKicker">SHORELINE TRIAL // CHAPTER IV</div>
+  <div class="summon-title" id="summonTitle">FLINT SPARK &amp; EMBER IGNITION</div>
+  <div class="summon-rule"></div>
+</div>
+
+<div id="hud">
+  <div class="panel">
+    <div class="label">Kinetic Stage</div>
+    <div class="phase-text" id="phaseTitle">1. Lower Hand Spark</div>
+    <div class="desc-text" id="phaseDesc">Lower hand strikes spark, igniting an extended flame trail into a roaring fireball.</div>
+  </div>
+  <div class="panel telemetry">
+    <div>CAMERA ORBIT: <span class="val" id="camAzimuth">0°</span> (<span class="val" id="camSpeed">0.15 rad/s</span>)</div>
+    <div>POLARITY: <span class="val" id="spinPolarity">0-SPIN (IGNITE)</span></div>
+    <div>SHEAR / ΔP: <span class="val" id="shearVal">0 rad/s | 0 Pa</span></div>
+    <div>CORE TEMP: <span class="val" id="tempVal">1,173 K</span></div>
+    <div>PLASMA STATE: <span class="val-purple" id="stateVal">FUEL-RICH EMBER</span></div>
+  </div>
+</div>
+
+<canvas id="simCanvas"></canvas>
+
+<div id="controls">
+  <button class="primary" id="btnReplay">Replay (22s)</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnHud">Clean Screen</button>
+  <button class="record" id="btnRecord">Record Video</button>
+  <div id="timelineWrap">
+    <input type="range" id="scrubber" min="0" max="22" step="0.05" value="0" />
+    <div id="timeLabel">0.0s / 22.0s</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Colors matching Pragmatist 3D Spec
+const COL = {
+  SPARK: '#fef08a',
+  ORANGE: '#f97316',
+  AMBER: '#f59e0b',
+  BLUE_OUT: '#38bdf8',
+  BLUE_DEEP: '#1d4ed8',
+  BLUE_CORE: '#e0f2fe',
+  MIST: '#7dd3fc',
+  PURPLE: '#c084fc',
+  VIOLET_DEEP: '#7e22ce',
+  WHITE: '#f8fafc'
+};
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function lerpColor(c1, c2, t) {
+  t = Math.max(0, Math.min(1, t));
+  const a = hexToRgb(c1), b = hexToRgb(c2);
+  return `rgb(${Math.round(a.r + (b.r - a.r)*t)},${Math.round(a.g + (b.g - a.g)*t)},${Math.round(a.b + (b.b - a.b)*t)})`;
+}
+function smoothstep(e0, e1, x) {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+// 3D Projection Helper around Core Origin (0,0,0)
+// Camera orbits at azimuth `camYaw` and elevation `camPitch`
+let camYaw = 0;
+let camPitch = 0.14;
+let camDist = 640;
+
+function project3D(x, y, z, shakeX, shakeY) {
+  const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+  const rx = x * cosY - z * sinY;
+  const rz1 = x * sinY + z * cosY;
+
+  const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+  const ry = y * cosP - rz1 * sinP;
+  const rz = y * sinP + rz1 * cosP;
+
+  const fov = 680;
+  const depth = Math.max(120, camDist + rz);
+  const scale = fov / depth;
+  return {
+    sx: W * 0.5 + rx * scale + shakeX,
+    sy: H * 0.48 + ry * scale + shakeY,
+    scale,
+    rz
+  };
+}
+
+// Background Reference Landmarks in 360-degree World Space
+const landmarks = [
+  { angle: 0.0, type: 'cliff', h: 170, w: 220, label: 'BASALT SEA ARCH' },
+  { angle: 0.85, type: 'lighthouse', h: 195, w: 46, label: 'WATCHTOWER BEACON' },
+  { angle: 1.75, type: 'shipwreck', h: 95, w: 160, label: 'SUNKEN GALLEON HULL' },
+  { angle: 2.65, type: 'monolith', h: 150, w: 75, label: 'TIDAL RUNE PILLAR' },
+  { angle: 3.55, type: 'stacks', h: 165, w: 190, label: 'TWIN SEA STACKS' },
+  { angle: 4.45, type: 'torii', h: 135, w: 120, label: 'SHORELINE GATE' },
+  { angle: 5.35, type: 'cove', h: 120, w: 240, label: 'DRIFTWOOD COVE' }
+];
+
+// Foreground Beach Stones / Driftwood anchored on the 3D ground ring (y = +155)
+const beachProps = [];
+for (let i = 0; i < 42; i++) {
+  const ang = (i / 42) * Math.PI * 2;
+  const rad = 210 + (i % 5) * 65;
+  beachProps.push({
+    x: Math.cos(ang) * rad,
+    y: 160,
+    z: Math.sin(ang) * rad,
+    size: 5 + (i % 4) * 4,
+    kind: i % 3 === 0 ? 'driftwood' : 'rock'
+  });
+}
+
+// Simulation Entities
+const TOTAL_DURATION = 22.0;
+let simTime = 0;
+let paused = false;
+let lastTs = null;
+let screenFlash = 0;
+
+let flameParticles = [];
+let windRibbons = [];
+let mistParticles = [];
+let bolts = [];
+
+function initEntities() {
+  flameParticles = [];
+  for (let i = 0; i < 230; i++) {
+    flameParticles.push({
+      theta: Math.random() * Math.PI * 2,
+      phi: Math.acos(2 * Math.random() - 1),
+      rOffset: Math.random(),
+      speed: 0.7 + Math.random() * 1.1,
+      size: 2.2 + Math.random() * 4.5,
+      layer: i % 2 === 0 ? 1 : -1,
+      trailPhase: Math.random()
+    });
+  }
+
+  windRibbons = [];
+  for (let i = 0; i < 36; i++) {
+    windRibbons.push({
+      dir: i % 2 === 0 ? 1 : -1, // +1 CCW, -1 CW
+      angle: (i / 36) * Math.PI * 2,
+      yOff: (Math.random() - 0.5) * 150,
+      radius: 175 + Math.random() * 95,
+      speed: 2.6 + Math.random() * 1.8,
+      len: 0.45 + Math.random() * 0.4
+    });
+  }
+
+  mistParticles = [];
+  for (let i = 0; i < 150; i++) {
+    mistParticles.push({
+      angle: Math.random() * Math.PI * 2,
+      inclination: (Math.random() - 0.5) * 2.2,
+      orbitR: 130 + Math.random() * 85,
+      wobbleFreq: 1.6 + Math.random() * 1.8,
+      wobblePhase: Math.random() * Math.PI * 2,
+      size: 10 + Math.random() * 14,
+      delay: (i / 150) * 3.0 // staggered sprinkle over 3s
+    });
+  }
+
+  bolts = [];
+}
+initEntities();
+
+function spawnBolt(radius, colorMain, colorGlow) {
+  const startTheta = Math.random() * Math.PI * 2;
+  const startPhi = (Math.random() - 0.5) * 2.2;
+  const sx = Math.cos(startTheta) * Math.cos(startPhi) * radius * 0.65;
+  const sy = Math.sin(startPhi) * radius * 0.65;
+  const sz = Math.sin(startTheta) * Math.cos(startPhi) * radius * 0.65;
+
+  const outLen = radius * (1.5 + Math.random() * 1.1);
+  const ex = sx * (outLen / Math.max(1, radius * 0.65)) + (Math.random() - 0.5) * 60;
+  const ey = sy * (outLen / Math.max(1, radius * 0.65)) + (Math.random() - 0.5) * 60;
+  const ez = sz * (outLen / Math.max(1, radius * 0.65)) + (Math.random() - 0.5) * 60;
+
+  const pts = [];
+  const segs = 11;
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const jit = Math.sin(f * Math.PI) * 26;
+    pts.push({
+      x: sx + (ex - sx) * f + (Math.random() - 0.5) * jit,
+      y: sy + (ey - sy) * f + (Math.random() - 0.5) * jit,
+      z: sz + (ez - sz) * f + (Math.random() - 0.5) * jit
+    });
+  }
+  bolts.push({ pts, life: 0.22, maxLife: 0.22, colorMain, colorGlow });
+}
+
+// Draw 360-degree Panoramic Beach Environment tied to camYaw
+function drawBeachEnvironment(t, energyLevel, shakeX, shakeY) {
+  const horizonY = H * 0.54 + Math.sin(camPitch) * 90 + shakeY;
+
+  // 1. Coastal Dusk Sky Gradient (shifts slightly violet-charged during climax)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  const chargeBoost = smoothstep(14.5, 20.0, t);
+  skyGrad.addColorStop(0, lerpColor('#071326', '#110a29', chargeBoost));
+  skyGrad.addColorStop(0.55, lerpColor('#163254', '#24184a', chargeBoost));
+  skyGrad.addColorStop(0.88, lerpColor('#c26d4a', '#6d4c9c', chargeBoost));
+  skyGrad.addColorStop(1, lerpColor('#f59e0b', '#93c5fd', chargeBoost));
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, horizonY + 4);
+
+  // Sun / Moon & Coastal Cloud Bands moving horizontally with camYaw
+  const sunScreenX = ((0.6 - camYaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  if (sunScreenX < Math.PI) {
+    const sx = (sunScreenX / Math.PI) * W;
+    const sy = horizonY - 58;
+    const sunG = ctx.createRadialGradient(sx, sy, 4, sx, sy, 90);
+    sunG.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    sunG.addColorStop(0.35, 'rgba(251, 146, 60, 0.45)');
+    sunG.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = sunG;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 90, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Drifting Horizon Clouds (Reference markers in sky)
+  ctx.fillStyle = 'rgba(255, 237, 213, 0.12)';
+  for (let c = 0; c < 12; c++) {
+    const cAng = ((c * 0.52 - camYaw) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    if (cAng < Math.PI * 1.1) {
+      const cx = (cAng / Math.PI) * W - 60;
+      const cy = horizonY - 28 - (c % 4) * 26;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 75 + (c % 3) * 30, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 2. 360-Degree Horizon Reference Landmarks (Cliffs, Lighthouse, Shipwreck, Sea Stacks)
+  landmarks.forEach(lm => {
+    // Wrap relative angle into [-PI, PI]
+    let rel = (lm.angle - camYaw) % (Math.PI * 2);
+    if (rel > Math.PI) rel -= Math.PI * 2;
+    if (rel < -Math.PI) rel += Math.PI * 2;
+
+    if (Math.abs(rel) < 1.15) {
+      const lx = W * 0.5 + (rel / 1.05) * (W * 0.58) + shakeX;
+      const ly = horizonY + 2;
+
+      ctx.save();
+      ctx.translate(lx, ly);
+
+      if (lm.type === 'cliff') {
+        // Sea Arch Silhouette
+        ctx.fillStyle = '#0f1c2e';
+        ctx.beginPath();
+        ctx.moveTo(-lm.w * 0.5, 0);
+        ctx.lineTo(-lm.w * 0.35, -lm.h * 0.85);
+        ctx.lineTo(lm.w * 0.1, -lm.h);
+        ctx.lineTo(lm.w * 0.48, -lm.h * 0.55);
+        ctx.lineTo(lm.w * 0.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        // Arch cutout
+        ctx.fillStyle = lerpColor('#c26d4a', '#6d4c9c', chargeBoost);
+        ctx.beginPath();
+        ctx.arc(lm.w * 0.05, 0, lm.w * 0.14, Math.PI, 0);
+        ctx.fill();
+      } else if (lm.type === 'lighthouse') {
+        // Rocky outcrop + Lighthouse tower + glowing beacon
+        ctx.fillStyle = '#0c1726';
+        ctx.beginPath();
+        ctx.moveTo(-45, 0);
+        ctx.lineTo(-22, -45);
+        ctx.lineTo(25, -45);
+        ctx.lineTo(48, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-12, -45);
+        ctx.lineTo(-7, -lm.h);
+        ctx.lineTo(7, -lm.h);
+        ctx.lineTo(12, -45);
+        ctx.fill();
+
+        // Beacon glow
+        const pulse = 0.65 + 0.35 * Math.sin(t * 4);
+        ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(0, -lm.h - 4, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (lm.type === 'shipwreck') {
+        // Tilted wooden hull & broken mast on sandbar
+        ctx.fillStyle = '#131c2b';
+        ctx.beginPath();
+        ctx.moveTo(-lm.w * 0.45, 0);
+        ctx.lineTo(-lm.w * 0.5, -34);
+        ctx.lineTo(lm.w * 0.35, -18);
+        ctx.lineTo(lm.w * 0.45, 0);
+        ctx.fill();
+        ctx.strokeStyle = '#131c2b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -22);
+        ctx.lineTo(14, -lm.h);
+        ctx.stroke();
+      } else if (lm.type === 'torii') {
+        // Coastal Torii Gate
+        ctx.strokeStyle = '#141e30';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(-34, 0); ctx.lineTo(-30, -lm.h * 0.85);
+        ctx.moveTo(34, 0); ctx.lineTo(30, -lm.h * 0.85);
+        ctx.moveTo(-48, -lm.h * 0.85); ctx.lineTo(48, -lm.h * 0.85);
+        ctx.moveTo(-40, -lm.h * 0.68); ctx.lineTo(40, -lm.h * 0.68);
+        ctx.stroke();
+      } else {
+        // Sea Stacks / Monolith
+        ctx.fillStyle = '#0f1b2d';
+        ctx.beginPath();
+        ctx.moveTo(-lm.w * 0.45, 0);
+        ctx.lineTo(-lm.w * 0.25, -lm.h);
+        ctx.lineTo(lm.w * 0.15, -lm.h * 0.9);
+        ctx.lineTo(lm.w * 0.45, 0);
+        ctx.fill();
+      }
+
+      // Subtle Landmark Reference Tag so rotation is unmistakable
+      ctx.font = '600 9px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.textAlign = 'center';
+      ctx.fillText(lm.label, 0, -lm.h - 14);
+      ctx.restore();
+    }
+  });
+
+  // 3. Ocean Surface & Shoreline Waves
+  const oceanTop = horizonY;
+  const shoreY = H * 0.69 + Math.sin(camPitch) * 60 + shakeY;
+  const oceanGrad = ctx.createLinearGradient(0, oceanTop, 0, shoreY);
+  oceanGrad.addColorStop(0, '#0c3559');
+  oceanGrad.addColorStop(0.65, '#0e527a');
+  oceanGrad.addColorStop(1, '#1d789e');
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(0, oceanTop, W, Math.max(10, shoreY - oceanTop));
+
+  // Animated Ocean Ripples & Rolling Surf Foam
+  for (let w = 0; w < 7; w++) {
+    const prog = (w / 7 + t * 0.08) % 1;
+    const wy = oceanTop + prog * (shoreY - oceanTop);
+    ctx.strokeStyle = `rgba(186, 230, 253, ${0.12 + prog * 0.25})`;
+    ctx.lineWidth = 1 + prog * 1.6;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 36) {
+      const waveOffset = Math.sin(x * 0.015 + camYaw * 4 + t * 2.5 + w) * (2 + prog * 4);
+      if (x === 0) ctx.moveTo(x, wy + waveOffset);
+      else ctx.lineTo(x, wy + waveOffset);
+    }
+    ctx.stroke();
+  }
+
+  // 4. Wet Sand & Dry Beach Foreground
+  const sandGrad = ctx.createLinearGradient(0, shoreY, 0, H);
+  sandGrad.addColorStop(0, '#6e5d4f'); // wet shoreline
+  sandGrad.addColorStop(0.22, '#9c8467'); // damp sand
+  sandGrad.addColorStop(1, '#b89d7a'); // dry golden-dusk sand
+  ctx.fillStyle = sandGrad;
+  ctx.fillRect(0, shoreY, W, H - shoreY);
+
+  // White Surf Foam Line at Shore
+  ctx.strokeStyle = 'rgba(240, 249, 255, 0.65)';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 24) {
+    const foamY = shoreY + Math.sin(x * 0.012 + camYaw * 5 + t * 2.2) * 5;
+    if (x === 0) ctx.moveTo(x, foamY);
+    else ctx.lineTo(x, foamY);
+  }
+  ctx.stroke();
+
+  // 3D Grounded Beach Rocks & Driftwood (rotate in 3D space with camera!)
+  beachProps.forEach(p => {
+    const proj = project3D(p.x, p.y, p.z, shakeX, shakeY);
+    if (proj.rz > -450 && proj.sy > shoreY - 6) {
+      const s = p.size * proj.scale;
+      ctx.fillStyle = p.kind === 'driftwood' ? '#4a3728' : '#334155';
+      ctx.beginPath();
+      if (p.kind === 'driftwood') {
+        ctx.ellipse(proj.sx, proj.sy, s * 2.2, s * 0.55, 0.2, 0, Math.PI * 2);
+      } else {
+        ctx.ellipse(proj.sx, proj.sy, s * 1.2, s * 0.75, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+  });
+}
+
+// Draw Lower Hand Holding Light & Sparking the Flame (0s - 5.5s, fading after)
+function drawLowerSparkHand(t, corePos, shakeX, shakeY) {
+  const handFadeIn = smoothstep(0.0, 0.5, t);
+  const handFadeOut = 1 - smoothstep(4.8, 6.2, t);
+  const alpha = handFadeIn * handFadeOut;
+  if (alpha <= 0.01) return;
+
+  // Hand anchored in 3D space just below and slightly forward of the ignition origin
+  const hand3D = project3D(-18, 92, -35, shakeX, shakeY);
+  const hx = hand3D.sx;
+  const hy = hand3D.sy;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Forearm & Gauntlet rising from lower-left foreground
+  const armGrad = ctx.createLinearGradient(hx - 95, hy + 145, hx, hy);
+  armGrad.addColorStop(0, '#1e293b');
+  armGrad.addColorStop(0.65, '#334155');
+  armGrad.addColorStop(1, '#475569');
+  ctx.strokeStyle = armGrad;
+  ctx.lineWidth = 24;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(hx - 110, hy + 165);
+  ctx.quadraticCurveTo(hx - 52, hy + 82, hx - 8, hy + 18);
+  ctx.stroke();
+
+  // Leather/metal cuff band
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(hx - 36, hy + 52);
+  ctx.lineTo(hx - 16, hy + 38);
+  ctx.stroke();
+
+  // Upward-cupped Palm & Curled Fingers holding the Light Catalyst
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath();
+  ctx.ellipse(hx, hy + 12, 16, 11, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Fingers curling up around the light orb
+  const fingerOffsets = [
+    { dx: -14, dy: 2, ang: -0.6 },
+    { dx: -5, dy: -4, ang: -0.25 },
+    { dx: 5, dy: -4, ang: 0.15 },
+    { dx: 14, dy: 1, ang: 0.55 }
+  ];
+  fingerOffsets.forEach(f => {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(hx + f.dx * 0.7, hy + 10);
+    ctx.quadraticCurveTo(hx + f.dx * 1.2, hy + f.dy - 6, hx + f.dx * 0.85, hy + f.dy - 14);
+    ctx.stroke();
+  });
+
+  // Glowing Light Catalyst held in the palm (0.0s - 1.8s spark strike)
+  const sparkPulse = 1 + 0.35 * Math.sin(t * 28);
+  const lightOrbY = hy - 14;
+  const lg = ctx.createRadialGradient(hx, lightOrbY, 2, hx, lightOrbY, 36 * sparkPulse);
+  lg.addColorStop(0, '#ffffff');
+  lg.addColorStop(0.25, '#fef08a');
+  lg.addColorStop(0.65, 'rgba(249, 115, 22, 0.55)');
+  lg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.arc(hx, lightOrbY, 36 * sparkPulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp 4-point spark star flare during ignition (0.2s - 1.8s)
+  if (t < 2.2) {
+    const flare = (1 - t / 2.2) * 32;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(hx - flare, lightOrbY); ctx.lineTo(hx + flare, lightOrbY);
+    ctx.moveTo(hx, lightOrbY - flare); ctx.lineTo(hx, lightOrbY + flare);
+    ctx.stroke();
+  }
+
+  // Extending Flame Stream / Jet Trail from Lower Hand up into the Fireball (1.0s - 4.5s)
+  const trailStrength = smoothstep(0.8, 1.8, t) * (1 - smoothstep(3.8, 5.2, t));
+  if (trailStrength > 0.02) {
+    const steps = 26;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const flutter = Math.sin(f * 10 - t * 18) * (12 * f) * trailStrength;
+      const tx = hx + (corePos.sx - hx) * f + flutter;
+      const ty = lightOrbY + (corePos.sy - lightOrbY) * f;
+      const rad = (5 + f * 24) * trailStrength;
+
+      const tg = ctx.createRadialGradient(tx, ty, 1, tx, ty, rad);
+      tg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+      tg.addColorStop(0.5, 'rgba(249, 115, 22, 0.55)');
+      tg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(tx, ty, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+// Draw Upper Hovering Hand Sprinkling Ionized Mist (11.0s - 14.5s)
+function drawUpperMistHand(t, shakeX, shakeY) {
+  const inF = smoothstep(10.8, 11.5, t);
+  const outF = 1 - smoothstep(14.0, 14.8, t);
+  const alpha = inF * outF;
+  if (alpha <= 0.01) return;
+
+  const hoverY = -148 + Math.sin(t * 3.2) * 6;
+  const hProj = project3D(0, hoverY, 0, shakeX, shakeY);
+  const hx = hProj.sx;
+  const hy = hProj.sy;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Mystical Rune Halo behind Upper Hand
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(hx, hy - 6, 48, 14, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Ethereal Downward Hand Silhouette
+  const grad = ctx.createLinearGradient(hx, hy - 42, hx, hy + 22);
+  grad.addColorStop(0, 'rgba(56, 189, 248, 0.15)');
+  grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.85)');
+  grad.addColorStop(1, '#e0f2fe');
+  ctx.fillStyle = grad;
+
+  ctx.beginPath();
+  ctx.moveTo(hx - 14, hy - 44);
+  ctx.lineTo(hx + 14, hy - 44);
+  ctx.lineTo(hx + 18, hy - 8);
+  ctx.lineTo(hx - 18, hy - 8);
+  ctx.closePath();
+  ctx.fill();
+
+  const fingers = [-14, -5, 4, 13];
+  fingers.forEach((fx, idx) => {
+    const curl = Math.sin(t * 5 + idx) * 2.5;
+    ctx.beginPath();
+    ctx.roundRect(hx + fx - 2.5, hy - 8, 5, 19 + curl, 3);
+    ctx.fill();
+  });
+
+  // Slow Delayed Mist Sprinkling down from fingertips
+  const sprinkleProg = smoothstep(11.2, 14.2, t);
+  for (let d = 0; d < 24; d++) {
+    const p = ((sprinkleProg * 2.4 + d * 0.13) % 1);
+    const dx = hx + Math.sin(d * 2.3 + t * 3) * (14 + p * 22);
+    const dy = hy + 14 + p * 125;
+    const r = 3 + p * 9;
+    ctx.fillStyle = `rgba(125, 211, 252, ${(1 - p) * 0.55})`;
+    ctx.beginPath();
+    ctx.arc(dx, dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function updateHUD(t) {
+  const kicker = document.getElementById('summonKicker');
+  const title = document.getElementById('summonTitle');
+  const pTitle = document.getElementById('phaseTitle');
+  const pDesc = document.getElementById('phaseDesc');
+  const sPol = document.getElementById('spinPolarity');
+  const shear = document.getElementById('shearVal');
+  const temp = document.getElementById('tempVal');
+  const state = document.getElementById('stateVal');
+
+  if (t < 2.2) {
+    kicker.textContent = 'SHORELINE TRIAL // BEAT I';
+    title.textContent = 'LOWER HAND SPARK & IGNITION';
+    pTitle.textContent = '1. Lower Hand Light Spark';
+    pDesc.textContent = 'Lower hand sparks a catalyst light, igniting a sharp pilot flame on the beach.';
+    sPol.textContent = '0-SPIN (SPARK)';
+    shear.textContent = '0 rad/s | 0 Pa';
+    temp.textContent = '1,173 K (900°C)';
+    state.textContent = 'IGNITION PRIMER';
+  } else if (t < 5.5) {
+    kicker.textContent = 'SHORELINE TRIAL // BEAT II';
+    title.textContent = 'FLAME TRAIL TO EXPANDED FIREBALL';
+    pTitle.textContent = '2. Flame Extension & Fireball';
+    pDesc.textContent = 'Flame extends upward from the hand, trailing and swelling into a roaring fireball.';
+    sPol.textContent = 'THERMAL EXPANSION';
+    shear.textContent = '+6 rad/s | +85 Pa';
+    temp.textContent = '1,350 K (1,077°C)';
+    state.textContent = 'FUEL-RICH FIREBALL (Φ > 1.2)';
+  } else if (t < 11.0) {
+    kicker.textContent = 'SHORELINE TRIAL // BEAT III';
+    title.textContent = 'CCW + CC SHEAR → COBALT BLUE CORE';
+    pTitle.textContent = '3. Gradual Counter-Shear Compression';
+    pDesc.textContent = 'Opposing winds slice inward, slowly compressing the fireball into dense Cobalt Blue flame.';
+    sPol.textContent = 'CCW + CC (COUNTER-SHEAR)';
+    shear.textContent = '+28 / -28 rad/s | -580 Pa';
+    temp.textContent = '1,920 K (1,647°C)';
+    state.textContent = 'STOICHIOMETRIC BLUE (Φ = 1.0)';
+  } else if (t < 16.5) {
+    kicker.textContent = 'SHORELINE TRIAL // BEAT IV';
+    title.textContent = 'IONIZED MIST & FULL-AXIS ORBITAL BAKE';
+    pTitle.textContent = '4. Mist Sprinkle & Wobbly Compression';
+    pDesc.textContent = 'Hovering hand sprinkles 2.0 M mist; opposite-angle wobbly orbit compresses into violet plasma.';
+    sPol.textContent = 'CCW + CW FULL-AXIS ORBIT';
+    shear.textContent = '+30 / -30 rad/s | -720 Pa';
+    temp.textContent = '8,500 K → 11,500 K';
+    state.textContent = 'IONIZING VIOLET PLASMA';
+  } else {
+    kicker.textContent = 'APEX SYNTHESIS // BEAT V';
+    title.textContent = 'DIELECTRIC LIGHTNING ERUPTION';
+    pTitle.textContent = '5. Violent Energy & Lightning Storm';
+    pDesc.textContent = 'Camera whips around the compressed core as 11,500 K plasma lightning arcs across the shore.';
+    sPol.textContent = 'APEX PLASMA DISCHARGE';
+    shear.textContent = '62 m/s SHEAR | 80 kV ARC';
+    temp.textContent = '11,500 K (11,227°C)';
+    state.textContent = 'SKY-TO-GROUND LIGHTNING';
+  }
+
+  const deg = Math.round(((camYaw * 180 / Math.PI) % 360 + 360) % 360);
+  document.getElementById('camAzimuth').textContent = `${deg}°`;
+}
+
+function renderFrame(dt) {
+  if (!paused) {
+    simTime += dt;
+    if (simTime > TOTAL_DURATION) {
+      simTime = TOTAL_DURATION;
+      paused = true;
+      document.getElementById('btnPause').textContent = 'Play';
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+      }
+    }
+  }
+
+  const t = simTime;
+  document.getElementById('scrubber').value = t.toFixed(2);
+  document.getElementById('timeLabel').textContent = `${t.toFixed(1)}s / 22.0s`;
+
+  // 1. Dynamic Camera Orbit & Escalating Energy Motion
+  // Starts with slow drift so you see the beach, then accelerates into a full 360+ orbit with dynamic zoom & shake
+  const baseOrbitSpeed = 0.14;
+  const accelOrbit = smoothstep(5.5, 16.5, t) * 0.75 + smoothstep(16.5, 22.0, t) * 1.45;
+  if (!paused) {
+    camYaw += (baseOrbitSpeed + accelOrbit) * dt;
+  }
+  camPitch = 0.12 + Math.sin(t * 0.65) * 0.08 + smoothstep(11.0, 21.0, t) * 0.12;
+  camDist = 660 - smoothstep(2.0, 5.5, t) * 60 + smoothstep(5.5, 11.0, t) * 50 - smoothstep(15.0, 21.5, t) * 165;
+
+  const currentCamSpeed = (baseOrbitSpeed + accelOrbit).toFixed(2);
+  document.getElementById('camSpeed').textContent = `${currentCamSpeed} rad/s`;
+
+  // Escalating Camera Shake during high-energy compression & lightning climax
+  const energyRamp = smoothstep(6.0, 16.5, t) * 2.5 + smoothstep(16.5, 22.0, t) * 9.5;
+  const shakeX = (Math.random() - 0.5) * energyRamp * 2;
+  const shakeY = (Math.random() - 0.5) * energyRamp * 2;
+
+  // 2. Render 360-degree Beach Environment & Reference Landmarks
+  drawBeachEnvironment(t, energyRamp, shakeX, shakeY);
+
+  // Core 3D Position (rises slightly from hand height y=+45 to hovering center y=-15)
+  const coreY = 45 - smoothstep(1.2, 4.5, t) * 60;
+  const coreProj = project3D(0, coreY, 0, shakeX, shakeY);
+
+  // Ground Light Reflection on the Beach Sand directly underneath the floating core!
+  const blueShift = smoothstep(5.5, 9.8, t);
+  const purpleShift = smoothstep(12.2, 16.2, t);
+  let activeGlowCol = lerpColor(COL.ORANGE, COL.BLUE_OUT, blueShift);
+  activeGlowCol = lerpColor(activeGlowCol, COL.PURPLE, purpleShift);
+
+  const groundProj = project3D(0, 160, 0, shakeX, shakeY);
+  const gRad = (95 + smoothstep(2.0, 5.0, t) * 90 - smoothstep(5.5, 10.5, t) * 45 + smoothstep(16.5, 21.0, t) * 110) * groundProj.scale;
+  const sandGlow = ctx.createRadialGradient(groundProj.sx, groundProj.sy, 4, groundProj.sx, groundProj.sy, Math.max(20, gRad));
+  sandGlow.addColorStop(0, activeGlowCol.replace('rgb(', 'rgba(').replace(')', ', 0.48)'));
+  sandGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sandGlow;
+  ctx.beginPath();
+  ctx.ellipse(groundProj.sx, groundProj.sy, Math.max(20, gRad), Math.max(8, gRad * 0.35), 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Draw Lower Hand Spark & Extending Flame Trail (0s - 5.5s)
+  drawLowerSparkHand(t, coreProj, shakeX, shakeY);
+
+  // 4. Core Radius & Compression Logic
+  // 0->2.2s: small spark/pilot flame (r=14)
+  // 2.2->5.5s: expands into large roaring fireball (r=14 -> 92)
+  // 5.5->11.0s: slowly & logically compresses under CCW+CC wind shear (r=92 -> 34)
+  // 11.0->16.5s: further tight ionized compression (r=34 -> 22)
+  // 16.5->22.0s: violent pulsing core (r=22..32)
+  let coreRadius = 12 + smoothstep(0.5, 2.2, t) * 10;
+  coreRadius += smoothstep(2.2, 5.3, t) * 76;
+  coreRadius -= smoothstep(5.5, 10.8, t) * 56;
+  coreRadius -= smoothstep(11.0, 16.2, t) * 12;
+  if (t > 16.5) {
+    coreRadius += Math.sin(t * 42) * 5 + smoothstep(16.5, 22.0, t) * 8;
+  }
+
+  // 5. Visible Wind Ribbons & Counter-Shear Streams (4.8s - 17.5s)
+  const windVis = smoothstep(4.8, 6.2, t) * (1 - smoothstep(16.8, 18.5, t));
+  if (windVis > 0.01) {
+    const spinSpeed = 1.5 + smoothstep(5.5, 16.5, t) * 4.2;
+    const compressPull = smoothstep(5.5, 15.5, t);
+
+    windRibbons.forEach(w => {
+      if (!paused) {
+        w.angle += w.dir * w.speed * spinSpeed * dt;
+      }
+      const rNow = (w.radius * (1 - compressPull * 0.58)) + coreRadius * 0.65;
+      const yNow = coreY + w.yOff * (1 - compressPull * 0.65);
+
+      ctx.beginPath();
+      const segs = 10;
+      for (let s = 0; s <= segs; s++) {
+        const a = w.angle - w.dir * (s / segs) * w.len;
+        const px = Math.cos(a) * rNow;
+        const pz = Math.sin(a) * rNow;
+        const py = yNow + Math.sin(a * 3 + t * 4) * 8;
+        const p = project3D(px, py, pz, shakeX, shakeY);
+        if (s === 0) ctx.moveTo(p.sx, p.sy);
+        else ctx.lineTo(p.sx, p.sy);
+      }
+      const ribCol = w.dir > 0 ? '#7dd3fc' : '#e0f2fe';
+      ctx.strokeStyle = ribCol;
+      ctx.globalAlpha = windVis * (0.28 + compressPull * 0.35);
+      ctx.lineWidth = 1.4 + compressPull * 1.4;
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // 6. Volumetric Core Halo & Inner Plasma Sphere
+  const outerHaloR = coreRadius * 2.35 * coreProj.scale;
+  const haloGrad = ctx.createRadialGradient(coreProj.sx, coreProj.sy, coreRadius * 0.2 * coreProj.scale, coreProj.sx, coreProj.sy, Math.max(10, outerHaloR));
+  let innerCoreCol = lerpColor(COL.SPARK, COL.BLUE_CORE, blueShift);
+  innerCoreCol = lerpColor(innerCoreCol, COL.WHITE, purpleShift);
+
+  haloGrad.addColorStop(0, innerCoreCol);
+  haloGrad.addColorStop(0.4, activeGlowCol);
+  haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.arc(coreProj.sx, coreProj.sy, Math.max(10, outerHaloR), 0, Math.PI * 2);
+  ctx.fill();
+
+  // 7. 3D Swirling Flame / Plasma Particles
+  const swirlMult = 1.2 + smoothstep(5.5, 16.5, t) * 6.5;
+  flameParticles.forEach(p => {
+    if (!paused) {
+      p.theta += p.layer * p.speed * swirlMult * dt;
+      p.phi += Math.sin(t * 2.5 + p.trailPhase * 6) * 0.6 * dt;
+    }
+    const r = coreRadius * (0.35 + p.rOffset * 0.78);
+    // Elongate upward slightly during early flame phase (0 - 4s)
+    const stretchY = t < 4.5 ? 1.45 - smoothstep(2.0, 4.5, t) * 0.45 : 1.0;
+
+    const px = Math.cos(p.theta) * Math.sin(p.phi) * r;
+    const py = coreY + Math.cos(p.phi) * r * stretchY;
+    const pz = Math.sin(p.theta) * Math.sin(p.phi) * r;
+
+    const proj = project3D(px, py, pz, shakeX, shakeY);
+    const pSize = Math.max(1.2, p.size * proj.scale * (0.65 + smoothstep(2.0, 5.0, t) * 0.55 - smoothstep(5.5, 11.0, t) * 0.35));
+
+    let pCol = p.rOffset < 0.45 ? innerCoreCol : activeGlowCol;
+    ctx.fillStyle = pCol;
+    ctx.globalAlpha = 0.78;
+    ctx.beginPath();
+    ctx.arc(proj.sx, proj.sy, pSize, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // 8. Upper Hovering Hand & Delayed Ionized Mist (11.0s - 16.8s)
+  drawUpperMistHand(t, shakeX, shakeY);
+
+  // Opposite-angle Wobbly Full-Axis Orbital Mist Compression (11.5s - 17.5s)
+  const mistActive = smoothstep(11.2, 12.2, t) * (1 - smoothstep(16.8, 18.2, t));
+  if (mistActive > 0.01) {
+    const orbitCompress = smoothstep(12.2, 16.5, t);
+    // Full-axis tilting precession angle
+    const axisTiltX = t * 1.35;
+    const axisTiltZ = t * 0.95;
+
+    mistParticles.forEach(m => {
+      const localT = t - 11.2 - m.delay * 0.55;
+      if (localT <= 0) return;
+
+      // Opposite rotational direction (-1) + wobbly harmonic perturbation
+      const ang = -m.angle - localT * (1.8 + orbitCompress * 3.4);
+      const wobble = Math.sin(localT * m.wobbleFreq + m.wobblePhase) * (18 * (1 - orbitCompress * 0.6));
+      const r = (m.orbitR * (1 - orbitCompress * 0.76)) + coreRadius * 0.85 + wobble;
+
+      // Base orbital point
+      let mx = Math.cos(ang) * r;
+      let my = Math.sin(m.inclination + localT * 1.1) * r * 0.75;
+      let mz = Math.sin(ang) * r;
+
+      // Rotate around full 3D axes so the mist precesses wildly around the core
+      const y1 = my * Math.cos(axisTiltX) - mz * Math.sin(axisTiltX);
+      const z1 = my * Math.sin(axisTiltX) + mz * Math.cos(axisTiltX);
+      const x2 = mx * Math.cos(axisTiltZ) - y1 * Math.sin(axisTiltZ);
+      const y2 = mx * Math.sin(axisTiltZ) + y1 * Math.cos(axisTiltZ);
+
+      const mProj = project3D(x2, coreY + y2, z1, shakeX, shakeY);
+      const mr = Math.max(3, m.size * mProj.scale * (1 - orbitCompress * 0.45));
+      const mCol = lerpColor(COL.MIST, COL.PURPLE, orbitCompress);
+
+      const mg = ctx.createRadialGradient(mProj.sx, mProj.sy, 1, mProj.sx, mProj.sy, mr);
+      mg.addColorStop(0, mCol.replace('rgb(', 'rgba(').replace(')', `, ${0.42 * mistActive})`));
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(mProj.sx, mProj.sy, mr, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // 9. Ionization Crackles (14.5s+) & Violent Lightning Storm (16.5s - 22.0s)
+  if (!paused && t > 14.5) {
+    const rate = t < 16.5 ? 0.25 : 0.75;
+    if (Math.random() < rate) {
+      spawnBolt(coreRadius, COL.WHITE, t < 16.5 ? COL.PURPLE : COL.BLUE_OUT);
+      if (t > 16.5 && Math.random() < 0.35) {
+        screenFlash = 0.38;
+      }
+    }
+  }
+
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i];
+    if (!paused) b.life -= dt;
+    if (b.life <= 0) {
+      bolts.splice(i, 1);
+      continue;
+    }
+    const alpha = b.life / b.maxLife;
+    ctx.save();
+    ctx.strokeStyle = b.colorGlow;
+    ctx.lineWidth = 5.5;
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.beginPath();
+    b.pts.forEach((pt, idx) => {
+      const p = project3D(pt.x, coreY + pt.y, pt.z, shakeX, shakeY);
+      if (idx === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = b.colorMain;
+    ctx.lineWidth = 2.0;
+    ctx.globalAlpha = alpha;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Screen Flash Overlay during Lightning Strikes
+  if (screenFlash > 0.01) {
+    ctx.fillStyle = `rgba(224, 242, 254, ${screenFlash})`;
+    ctx.fillRect(0, 0, W, H);
+    if (!paused) screenFlash *= 0.82;
+  }
+
+  updateHUD(t);
+}
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  renderFrame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// UI Event Listeners
+document.getElementById('btnReplay').addEventListener('click', () => {
+  simTime = 0;
+  camYaw = 0;
+  paused = false;
+  initEntities();
+  document.getElementById('btnPause').textContent = 'Pause';
+});
+
+document.getElementById('btnPause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Play' : 'Pause';
+});
+
+let hudHidden = false;
+document.getElementById('btnHud').addEventListener('click', (e) => {
+  hudHidden = !hudHidden;
+  document.getElementById('hud').classList.toggle('hidden-hud', hudHidden);
+  document.getElementById('summonBanner').classList.toggle('hidden-hud', hudHidden);
+  e.target.textContent = hudHidden ? 'Show HUD' : 'Clean Screen';
+});
+
+document.getElementById('scrubber').addEventListener('input', (e) => {
+  simTime = parseFloat(e.target.value);
+  camYaw = simTime * 0.42;
+  paused = true;
+  document.getElementById('btnPause').textContent = 'Play';
+});
+
+// Built-in Canvas Video Recorder
+let mediaRecorder = null;
+let recordedChunks = [];
+const btnRecord = document.getElementById('btnRecord');
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+  }
+  btnRecord.textContent = 'Record Video';
+  btnRecord.classList.remove('recording');
+}
+
+btnRecord.addEventListener('click', () => {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+    return;
+  }
+  if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+    alert('Canvas recording is best supported in desktop Chrome/Edge on your Dell laptop.');
+    return;
+  }
+  recordedChunks = [];
+  const stream = canvas.captureStream(60);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+  mediaRecorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Pragmatist3D_Beach_Summon.webm';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  simTime = 0;
+  camYaw = 0;
+  paused = false;
+  initEntities();
+  document.getElementById('btnPause').textContent = 'Pause';
+  mediaRecorder.start();
+  btnRecord.textContent = 'Stop & Save';
+  btnRecord.classList.add('recording');
+});
+</script>
+</body>
+</html>

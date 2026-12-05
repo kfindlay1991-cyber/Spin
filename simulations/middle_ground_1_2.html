@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pragmatist 3D — Middle Ground 1.2 Navigation &amp; Field Lab</title>
+  <style>
+    :root {
+      --bg: #080d16;
+      --bg-deep: #050911;
+      --panel: #0e1624;
+      --panel2: #142034;
+      --line: rgba(216, 195, 158, 0.22);
+      --line-cyan: rgba(56, 189, 248, 0.38);
+      --ink: #f0ead6;
+      --muted: #94a3b8;
+      --gold: #e5b567;
+      --gold-soft: #f5d89e;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --amber: #f97316;
+      --violet: #c084fc;
+      --rose: #fb7185;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body.clean-hud .hud-hideable {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100%;
+      height: 55dvh;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 50% 45%, #122036 0%, #060a12 85%);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    #drawer {
+      flex: 1;
+      min-height: 0;
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 980px) {
+      .app {
+        flex-direction: row;
+      }
+      #viewport {
+        width: auto;
+        min-width: 58%;
+        flex: 1;
+        height: 100dvh;
+        border-bottom: none;
+        border-right: 1px solid var(--line);
+      }
+      #drawer {
+        flex: none;
+        width: 420px;
+        height: 100dvh;
+      }
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #simCanvas.grabbing { cursor: grabbing; }
+    #simCanvas.fingertip { cursor: crosshair; }
+
+    /* Top & Bottom Viewport HUD Bars */
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      padding: 8px 10px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 6;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .hud-group {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      background: rgba(8, 13, 22, 0.86);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .h-btn {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .h-btn:hover { border-color: var(--cyan); color: #fff; }
+    .h-btn.active { background: var(--gold); color: #080d16; }
+    .h-btn.cyan { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #e0f2fe; }
+    .h-btn.green { background: rgba(52, 211, 153, 0.22); border-color: var(--green); color: #d1fae5; }
+    .h-btn.rec { background: #e11d48; color: #fff; border-color: #fda4af; }
+
+    .badge-chip {
+      pointer-events: auto;
+      background: rgba(8, 13, 22, 0.88);
+      border: 1px dashed var(--line-cyan);
+      color: var(--cyan);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      font-weight: 700;
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .tel-strip {
+      pointer-events: auto;
+      background: rgba(8, 13, 22, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tel-strip b { color: var(--gold); }
+    .tel-strip .c-cyan { color: var(--cyan); font-weight: 700; }
+    .tel-strip .c-green { color: var(--green); font-weight: 700; }
+
+    /* Drawer Header & Tabs */
+    .drawer-head {
+      background: var(--bg-deep);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .drawer-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .drawer-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--ink); border-color: var(--cyan); }
+    .tab-btn.active {
+      background: rgba(229, 181, 103, 0.16);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+    }
+
+    .drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      text-transform: uppercase;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    button.btn {
+      background: #1b2a44;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    button.btn:hover:not(:disabled) { border-color: var(--cyan); color: #fff; }
+    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.btn.active { background: rgba(229, 181, 103, 0.22); border-color: var(--gold); color: var(--gold-soft); }
+    button.btn.cyan { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: #e0f2fe; }
+    button.btn.green { background: rgba(52, 211, 153, 0.2); border-color: var(--green); color: #d1fae5; }
+    button.btn.rose { background: rgba(251, 113, 133, 0.2); border-color: var(--rose); color: #ffe4e6; }
+
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      color: var(--muted);
+    }
+    .ctrl-val { color: var(--ink); font-weight: 700; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    select.sel {
+      width: 100%;
+      background: #0b1220;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .vessel-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: #0c1424;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      cursor: pointer;
+    }
+    .vessel-row.selected {
+      border-color: var(--gold);
+      background: rgba(229, 181, 103, 0.12);
+    }
+
+    .axis-mini {
+      background: #0c1424;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .axis-mini-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 9.8px;
+      font-weight: 700;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .log-box {
+      background: #070c15;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      color: var(--muted);
+      max-height: 130px;
+      overflow-y: auto;
+      line-height: 1.45;
+    }
+
+    .note {
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      z-index: 90;
+      background: rgba(14, 22, 36, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dpad {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 3px;
+      background: rgba(8, 13, 22, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .dpad button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(14, 22, 36, 0.96);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      touch-action: none;
+    }
+    .dpad button:active { background: var(--cyan); color: #080d16; }
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .center { grid-column: 2; grid-row: 2; color: var(--gold); }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 3; }
+
+    .item-spawner { display: flex; flex-wrap: wrap; gap: 4px; }
+    .item-spawner .btn { flex: 1 1 135px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- =====================================================================
+         3D VIEWPORT (1 UNIT = 1 METRE · 3D SPIN + VESSELS + 20x14x20 GRID)
+         ===================================================================== -->
+    <section id="viewport">
+      <canvas id="simCanvas" aria-label="Pragmatist 3D Middle-Ground Simulation"></canvas>
+
+      <div class="hud-layer">
+        <div class="hud-top">
+          <div class="hud-group hud-hideable">
+            <button type="button" class="h-btn cyan" id="hudCamOrbit">◎ Orbit</button>
+            <button type="button" class="h-btn" id="hudCamFollow">⌖ Follow</button>
+            <button type="button" class="h-btn" id="hudSpinFinger">✦ Fingertip Spin</button>
+            <button type="button" class="h-btn" id="hudResetView">↺ View</button>
+            <button type="button" class="h-btn" id="hudMoveItems">✥ Move Items (3D)</button>
+          </div>
+
+          <div class="hud-group hud-hideable">
+            <button type="button" class="h-btn green" id="hudPause">⏸ Run</button>
+            <button type="button" class="h-btn" id="hudReset">↺ Reset</button>
+            <button type="button" class="h-btn" id="hudSnap">📷 PNG</button>
+            <button type="button" class="h-btn" id="hudRec">● WebM</button>
+            <button type="button" class="h-btn" id="hudClean">◰ Clean</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="dpad hud-hideable" aria-label="3D plane navigation">
+            <button type="button" class="up" data-nav="forward" aria-label="Pan forward">▲</button>
+            <button type="button" class="left" data-nav="left" aria-label="Pan left">◀</button>
+            <button type="button" class="center" data-nav="reset" aria-label="Reset camera">●</button>
+            <button type="button" class="right" data-nav="right" aria-label="Pan right">▶</button>
+            <button type="button" class="down" data-nav="back" aria-label="Pan backward">▼</button>
+          </div>
+          <div class="tel-strip hud-hideable">
+            <span>|ω| <b class="c-cyan" id="telOmega">0.00</b> r/s</span>
+            <span>τ <b id="telTorque">0.00</b> N·m</span>
+            <span>E_rot <b class="c-green" id="telEnergy">0.0</b> J</span>
+            <span>Grid <b id="telGrid">24×24m · 20×14×20</b></span>
+            <span>Mode <b id="telEmergent">Laminar Vortex</b></span>
+          </div>
+          <div class="badge-chip" id="stageBadge">STAGE 1 · WIND ONLY</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4-TAB CONTROL DRAWER (SPIN & AXES · VESSELS & FIELD · STAGES · EXPORT)
+         ===================================================================== -->
+    <aside id="drawer" class="hud-hideable">
+      <div class="drawer-head">
+        <div class="drawer-title-row">
+          <span class="drawer-title">Pragmatist 3D · Unified Lab</span>
+          <span class="drawer-sub">1u = 1m · 8-Axis + Vessels</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="spin">1. Spin &amp; Axes</button>
+          <button type="button" class="tab-btn" data-tab="vessels">2. Vessels &amp; Grid</button>
+          <button type="button" class="tab-btn" data-tab="stages">3. Stages &amp; Presets</button>
+          <button type="button" class="tab-btn" data-tab="export">4. Traces &amp; Log</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <!-- TAB 1: A1-A8 AXES, FORMS & PATHS -->
+        <div class="tab-pane active" id="tab-spin">
+          <div class="card">
+            <div class="card-head">
+              <span>Form &amp; Path Shaping</span>
+              <span class="mono" id="axesActiveLbl">Active: 1 / 8</span>
+            </div>
+            <div class="grid2">
+              <div class="ctrl">
+                <span class="ctrl-row"><span>Rotation Form</span></span>
+                <select id="selForm" class="sel">
+                  <option value="vortex">Vortex / Cylindrical</option>
+                  <option value="sheet">Sheet / Planar</option>
+                  <option value="shell">Shell / Radial</option>
+                  <option value="helix">Helical</option>
+                </select>
+              </div>
+              <div class="ctrl">
+                <span class="ctrl-row"><span>Path Behavior</span></span>
+                <select id="selPath" class="sel">
+                  <option value="forward">Forward Propagation</option>
+                  <option value="orbit">Orbit / Loop</option>
+                  <option value="wall">Coandă Wall-Hug</option>
+                  <option value="return">Return / Reverse</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid2">
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Envelope R</span><span class="ctrl-val" id="valRadius">3.2 m</span></div>
+                <input type="range" id="inRadius" min="1.0" max="7.5" step="0.1" value="3.2" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Coupling</span><span class="ctrl-val" id="valCoupling">0.30</span></div>
+                <input type="range" id="inCoupling" min="0" max="1" step="0.02" value="0.30" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>Rotational Basis (A1–A8)</span>
+              <span class="mono">αᵢ = (τᵢ − cᵢωᵢ + τ_c)/Iᵢ</span>
+            </div>
+            <div id="axesList"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: VESSELS (SPEAR, BEAKER, SPHERE) + 20x14x20 GRID -->
+        <div class="tab-pane" id="tab-vessels">
+          <div class="card">
+            <div class="card-head">
+              <span>Physical Vessels (Click Row or 3D)</span>
+              <button type="button" class="btn cyan" id="btnLaunchAll">⚡ Launch Active</button>
+            </div>
+            <div id="vesselsList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>Selected Vessel Controls</span>
+              <span class="mono" id="selVesselName">Quartz Spear</span>
+            </div>
+            <div class="grid3">
+              <button type="button" class="btn" data-fill="empty">Empty</button>
+              <button type="button" class="btn active" data-fill="partial">50% Fill</button>
+              <button type="button" class="btn" data-fill="full">100% Fill</button>
+            </div>
+            <div class="grid3">
+              <button type="button" class="btn" data-seal="open">Open</button>
+              <button type="button" class="btn" data-seal="vented">Vented</button>
+              <button type="button" class="btn active" data-seal="closed">Closed</button>
+            </div>
+            <div class="grid2">
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Launch Speed</span><span class="ctrl-val" id="valLaunchV">7.5 m/s</span></div>
+                <input type="range" id="inLaunchV" min="2" max="18" step="0.5" value="7.5" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Elevation</span><span class="ctrl-val" id="valLaunchElev">24°</span></div>
+                <input type="range" id="inLaunchElev" min="0" max="75" step="1" value="24" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>Movable Variable Items</span>
+              <span class="mono" id="selectedItemName">Core</span>
+            </div>
+            <div class="item-spawner">
+              <button type="button" class="btn cyan" data-item-add="vortex">+ Vortex Sub-Emitter</button>
+              <button type="button" class="btn" data-item-add="harmonic">+ Harmonic Conduit</button>
+              <button type="button" class="btn" data-item-add="deflector">+ Deflector Sphere</button>
+              <button type="button" class="btn" data-item-add="sink">+ Cryo/Thermal Sink</button>
+            </div>
+            <div id="variableItemsList"></div>
+            <div class="grid2">
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Pos X</span><span class="ctrl-val" id="valItemX">0.0 m</span></div>
+                <input type="range" id="inItemX" min="-12" max="12" step="0.1" value="0" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Height Y</span><span class="ctrl-val" id="valItemY">0.2 m</span></div>
+                <input type="range" id="inItemY" min="-2" max="8" step="0.1" value="0.2" />
+              </div>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Pos Z</span><span class="ctrl-val" id="valItemZ">0.0 m</span></div>
+              <input type="range" id="inItemZ" min="-12" max="12" step="0.1" value="0" />
+            </div>
+            <p class="note">Alt+Drag in Move Items mode changes Y height. Variable items alter local particle flow and coupling.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>24×24 m Plane · 20×14×20 Eulerian Grid &amp; Strata</span>
+              <span class="mono" id="valStratum">L2 · Metro</span>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Ambient Temp</span><span class="ctrl-val" id="valTemp">293.15 K</span></div>
+              <input type="range" id="inTemp" min="250" max="1400" step="0.05" value="293.15" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Density / Particles</span><span class="ctrl-val" id="valDensity">420 pts</span></div>
+              <input type="range" id="inDensity" min="150" max="900" step="25" value="420" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: STAGE 1-3 LOCKOUTS & PRESETS -->
+        <div class="tab-pane" id="tab-stages">
+          <div class="card">
+            <div class="card-head">
+              <span>Staged Training Lockouts</span>
+              <span class="mono" id="stageRuleTag">No Fire/Sparks</span>
+            </div>
+            <div class="grid3">
+              <button type="button" class="btn cyan" id="btnStg1">1 · Wind Only</button>
+              <button type="button" class="btn" id="btnStg2">2 · +Fire/Earth</button>
+              <button type="button" class="btn" id="btnStg3">3 · +Media/Ign</button>
+            </div>
+            <p class="note" id="stageNote">
+              Stage 1 locks out fire, sparks, and elemental MP so pure wind-spin, axis orientation, and fingertip spin remain isolated.
+            </p>
+            <button type="button" class="btn active" id="btnDelayedIgn" disabled>
+              ⚡ Trigger Delayed Ignition (Stage 3 Additive)
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>8 Spin Polarity Presets</span></div>
+            <div class="grid2" id="presetsBox"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Stage Drills</span></div>
+            <button type="button" class="btn" id="drillWind">Wind Axis Isolation</button>
+            <button type="button" class="btn" id="drillThermal">Thermal/Earth Coupling</button>
+            <button type="button" class="btn" id="drillMedia">Media + 1.15s Ignition</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Interactive Reference Plates I–IV</span></div>
+            <div class="grid2">
+              <button type="button" class="btn" data-plate="I">I · Axial Basis</button>
+              <button type="button" class="btn" data-plate="II">II · Shear/Orbit</button>
+              <button type="button" class="btn" data-plate="III">III · Media Lockout</button>
+              <button type="button" class="btn" data-plate="IV">IV · Navigation</button>
+            </div>
+            <p class="note" id="plateNote">Select a reference plate to load its visual drill.</p>
+          </div>
+        </div>
+
+        <!-- TAB 4: 9-FIELD TELEMETRY, EXPORT & EVENT LOG -->
+        <div class="tab-pane" id="tab-export">
+          <div class="card">
+            <div class="card-head">
+              <span>Telemetry &amp; Export</span>
+              <span class="mono" id="sampleCount">0 samples</span>
+            </div>
+            <div class="grid2">
+              <button type="button" class="btn cyan" id="btnExportJson">⬇ Export JSON Trace</button>
+              <button type="button" class="btn" id="btnClearLog">🗑 Clear Log</button>
+            </div>
+            <p class="note">
+              Records 9 telemetry fields per tick (time, omega, torque, energy, tempK, pressurePa, density, form, path).
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Event Log</span></div>
+            <div class="log-box" id="eventLog">Ready · Pragmatist 3D Unified Lab initialized.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEG2RAD = Math.PI / 180;
+      const TWO_PI = Math.PI * 2;
+      const AXIS_COLORS = ['#38bdf8', '#e5b567', '#34d399', '#c084fc', '#f97316', '#7dd3fc', '#fb7185', '#fde047'];
+
+      const BASIS_8 = [
+        { id: 'A1', name: 'A1 · Primary Vertical Vortex', enabled: true, pitch: 88, yaw: 0, torque: 16, inertia: 2.0, friction: 0.42, omega: 7.5, phase: 0.2, impulse: 0 },
+        { id: 'A2', name: 'A2 · E–W Shear Roll', enabled: false, pitch: 4, yaw: 0, torque: 14, inertia: 2.4, friction: 0.40, omega: 6.0, phase: 1.4, impulse: 0 },
+        { id: 'A3', name: 'A3 · N–S Baroclinic Roll', enabled: false, pitch: 4, yaw: 90, torque: -13.5, inertia: 2.5, friction: 0.40, omega: -5.8, phase: 2.7, impulse: 0 },
+        { id: 'A4', name: 'A4 · Gyroscopic Nutation', enabled: false, pitch: 42, yaw: -45, torque: 15, inertia: 2.2, friction: 0.38, omega: 6.8, phase: 3.9, impulse: 0 },
+        { id: 'A5', name: 'A5 · Helical Updraft Spiral', enabled: false, pitch: -36, yaw: 130, torque: 17.5, inertia: 1.9, friction: 0.36, omega: 8.2, phase: 4.8, impulse: 0 },
+        { id: 'A6', name: 'A6 · Coandă Boundary Curl', enabled: false, pitch: 24, yaw: -120, torque: 14.5, inertia: 2.3, friction: 0.44, omega: 6.2, phase: 5.5, impulse: 0 },
+        { id: 'A7', name: 'A7 · Slosh & Repose Tilt', enabled: false, pitch: -60, yaw: 35, torque: -11, inertia: 3.1, friction: 0.46, omega: -4.4, phase: 0.9, impulse: 0 },
+        { id: 'A8', name: 'A8 · Tether / Lorentz Cone', enabled: false, pitch: 55, yaw: 155, torque: 18, inertia: 2.1, friction: 0.39, omega: 8.0, phase: 2.1, impulse: 0 }
+      ];
+
+      const PRESETS = [
+        { id: 'single_wind', label: 'Single Wind-Spin', form: 'vortex', path: 'forward', radius: 3.2, coupling: 0.20, active: [0], axes: [{ pitch:84,yaw:0,torque:14,inertia:2.0,friction:0.45,omega:6.5,phase:0.4 }] },
+        { id: 'counter_shear', label: 'Counter-Rotating Shear', form: 'sheet', path: 'orbit', radius: 3.6, coupling: 0.35, active: [0,1], axes: [{ pitch:82,yaw:0,torque:19,inertia:2.2,friction:0.42,omega:8.5,phase:0.2 },{ pitch:76,yaw:180,torque:-18,inertia:2.4,friction:0.44,omega:-8.0,phase:2.4 }] },
+        { id: 'orthogonal_gyro', label: 'Orthogonal Gyro-Cross', form: 'vortex', path: 'orbit', radius: 3.4, coupling: 0.58, active: [0,2], axes: [{ pitch:88,yaw:0,torque:17,inertia:2.1,friction:0.38,omega:8.2,phase:0.0 },{ pitch:2,yaw:90,torque:14,inertia:2.6,friction:0.40,omega:6.0,phase:1.7 }] },
+        { id: 'dual_helix', label: 'Dual Co-Spin Helix', form: 'helix', path: 'forward', radius: 3.0, coupling: 0.42, active: [0,1], axes: [{ pitch:66,yaw:-22,torque:18,inertia:1.9,friction:0.36,omega:9.0,phase:0.5 },{ pitch:72,yaw:24,torque:15,inertia:2.3,friction:0.38,omega:7.4,phase:3.1 }] },
+        { id: 'tri_shell', label: 'Tri-Axis Containment Shell', form: 'shell', path: 'orbit', radius: 3.8, coupling: 0.52, active: [0,1,2], axes: [{ pitch:88,yaw:0,torque:16,inertia:2.4,friction:0.40,omega:7.5,phase:0.3 },{ pitch:4,yaw:0,torque:14,inertia:2.7,friction:0.42,omega:6.4,phase:2.1 },{ pitch:-3,yaw:90,torque:-15,inertia:2.5,friction:0.41,omega:-6.8,phase:4.5 }] },
+        { id: 'coanda_wall', label: 'Coandă Wall Hugger', form: 'sheet', path: 'wall', radius: 3.5, coupling: 0.36, active: [0,1], axes: [{ pitch:70,yaw:35,torque:20,inertia:2.0,friction:0.42,omega:9.2,phase:0.9 },{ pitch:40,yaw:-25,torque:12,inertia:2.8,friction:0.48,omega:4.8,phase:3.8 }] },
+        { id: 'boomerang_return', label: 'Boomerang Return Loop', form: 'vortex', path: 'return', radius: 4.2, coupling: 0.45, active: [0,1], axes: [{ pitch:78,yaw:18,torque:22,inertia:1.8,friction:0.40,omega:10.2,phase:0.2 },{ pitch:18,yaw:-65,torque:-11,inertia:3.2,friction:0.44,omega:-4.2,phase:2.9 }] },
+        { id: 'harmonic_beat', label: 'Harmonic Beat Oscillator', form: 'helix', path: 'orbit', radius: 3.6, coupling: 0.68, active: [0,1,2], axes: [{ pitch:82,yaw:10,torque:16,inertia:1.2,friction:0.34,omega:9.8,phase:0.1 },{ pitch:38,yaw:125,torque:15,inertia:3.8,friction:0.35,omega:5.5,phase:1.9 },{ pitch:-28,yaw:-110,torque:-14,inertia:6.2,friction:0.36,omega:-3.9,phase:4.2 }] }
+      ];
+
+      // 20x14x20 Eulerian Grid state
+      const NX = 20, NY = 14, NZ = 20;
+      const gridTemp = new Float32Array(NX * NY * NZ);
+      const gridRho = new Float32Array(NX * NY * NZ);
+
+      const state = {
+        running: true,
+        time: 0,
+        stage: 1,
+        form: 'vortex',
+        path: 'forward',
+        radius: 3.2,
+        coupling: 0.30,
+        ambientTempK: 293.15,
+        particleCount: 420,
+        interactionMode: 'orbit', // 'orbit' | 'fingertip'
+        camMode: 'orbit',         // 'orbit' | 'follow'
+        selectedVesselId: 'spear',
+        activePresetId: 'wind_vortex',
+        axes: BASIS_8.map(a => ({ ...a, ux: 0, uy: 1, uz: 0 })),
+        vessels: [
+          {
+            id: 'spear', name: 'Quartz Spear', enabled: true,
+            fill: 'partial', seal: 'closed',
+            x: -1.3, y: 0.6, z: 0.2, vx: 0, vy: 0, vz: 0,
+            launchV: 7.5, launchElev: 24, spin: 0
+          },
+          {
+            id: 'beaker', name: 'Pipette Beaker', enabled: true,
+            fill: 'partial', seal: 'open',
+            x: 1.3, y: 0.6, z: -0.3, vx: 0, vy: 0, vz: 0,
+            launchV: 7.5, launchElev: 24, spin: 0
+          },
+          {
+            id: 'sphere', name: 'Alchemist Sphere', enabled: true,
+            fill: 'full', seal: 'closed',
+            x: 0.0, y: 1.4, z: 0.8, vx: 0, vy: 0, vz: 0,
+            launchV: 7.5, launchElev: 24, spin: 0
+          }
+        ],
+        ignition: { charging: false, timer: 0, waveR: 0, waveAlpha: 0 },
+        metrics: { netOmega: 0, netTorque: 0, energy: 0, emergent: 'Laminar Vortex' },
+        cam: { yaw: 0.65, pitch: 0.42, dist: 12.5, targetYaw: 0.65, targetPitch: 0.42, targetDist: 12.5, panX: 0, panY: 0.2, panZ: 0, targetPanX: 0, targetPanZ: 0 },
+        variableItems: [
+          { id: 'core', name: 'Spin Field Core', type: 'core', x: 0, y: 0.2, z: 0, strength: 1.0, enabled: true },
+          { id: 'wall', name: 'Coandă Boundary Wall', type: 'wall', x: 3.2, y: 0.2, z: 0, strength: 0.8, enabled: true }
+        ],
+        selectedItemId: 'core',
+        moveItemsMode: false,
+        fingerTrail: [],
+        fingerEdies: [],
+        logs: ['Ready · Pragmatist 3D Unified Lab initialized.'],
+        telemetryHistory: [],
+        recording: false,
+        mediaRecorder: null,
+        recordedChunks: []
+      };
+
+      const particles = [];
+
+      function logEvent(msg) {
+        const stamp = `[${state.time.toFixed(1)}s] ${msg}`;
+        state.logs.unshift(stamp);
+        if (state.logs.length > 40) state.logs.pop();
+        const el = document.getElementById('eventLog');
+        if (el) el.innerHTML = state.logs.map(line => `<div>${line}</div>`).join('');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+      }
+
+      function unitVecFromAngles(pitchDeg, yawDeg) {
+        const p = pitchDeg * DEG2RAD;
+        const y = yawDeg * DEG2RAD;
+        const x = Math.cos(p) * Math.sin(y);
+        const yy = Math.sin(p);
+        const z = Math.cos(p) * Math.cos(y);
+        const len = Math.hypot(x, yy, z) || 1;
+        return { x: x / len, y: yy / len, z: z / len };
+      }
+
+      function stepEulerianGrid() {
+        const baseT = state.ambientTempK;
+        for (let iz = 0; iz < NZ; iz++) {
+          const zNorm = (iz / (NZ - 1)) * 2 - 1;
+          for (let iy = 0; iy < NY; iy++) {
+            const yNorm = iy / (NY - 1); // 0 bottom (-2.2m), 1 top (+4.5m)
+            const yM = -2.2 + yNorm * 6.7;
+            // Lapse rate + thermal inversion band around y = 0.2m
+            const invBoost = Math.exp(-Math.pow((yM - 0.2) / 1.1, 2)) * (state.stage >= 2 ? 38 : 6);
+            const tCell = Math.max(220, baseT - 0.0065 * yM + invBoost);
+            const rhoCell = (101325 / (287.05 * tCell)) * (1 - 0.04 * yNorm);
+            for (let ix = 0; ix < NX; ix++) {
+              const xNorm = (ix / (NX - 1)) * 2 - 1;
+              const idx = (iz * NY + iy) * NX + ix;
+              const swirlFactor = 1 + 0.12 * Math.sin(state.time * 2 + xNorm * 3 + zNorm * 3);
+              gridTemp[idx] = tCell * swirlFactor;
+              gridRho[idx] = rhoCell;
+            }
+          }
+        }
+      }
+
+      function sampleGridTemp(x, y, z) {
+        const fx = Math.max(0, Math.min(NX - 1, Math.round(((x / 8) * 0.5 + 0.5) * (NX - 1))));
+        const fy = Math.max(0, Math.min(NY - 1, Math.round(((y + 2.2) / 6.7) * (NY - 1))));
+        const fz = Math.max(0, Math.min(NZ - 1, Math.round(((z / 8) * 0.5 + 0.5) * (NZ - 1))));
+        return gridTemp[(fz * NY + fy) * NX + fx] || state.ambientTempK;
+      }
+
+      function makeParticle(seedSpread) {
+        const r = Math.sqrt(Math.random()) * state.radius;
+        const ang = Math.random() * TWO_PI;
+        const x = Math.cos(ang) * r;
+        const z = Math.sin(ang) * r;
+        const y = seedSpread ? (Math.random() - 0.35) * state.radius * 1.1 : -state.radius * 0.7;
+        let kind = 'wind';
+        if (state.stage === 2) {
+          const die = Math.random();
+          kind = die < 0.32 ? 'fire' : die < 0.56 ? 'earth' : 'wind';
+        } else if (state.stage === 3) {
+          const die = Math.random();
+          if (die < 0.16) kind = 'fire';
+          else if (die < 0.32) kind = 'earth';
+          else if (die < 0.48) kind = 'glass';
+          else if (die < 0.64) kind = 'metal';
+          else if (die < 0.80) kind = 'saltwater';
+          else kind = 'wind';
+        }
+        return { x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, kind, life: 1.5 + Math.random() * 2.5, seed: Math.random() * TWO_PI };
+      }
+
+      function syncParticles() {
+        while (particles.length < state.particleCount) particles.push(makeParticle(true));
+        if (particles.length > state.particleCount) particles.length = state.particleCount;
+      }
+
+      function refreshParticleKinds() {
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (state.stage === 1) {
+            p.kind = 'wind';
+          } else if (state.stage === 2) {
+            const die = (i * 0.61803398875) % 1;
+            p.kind = die < 0.32 ? 'fire' : die < 0.56 ? 'earth' : 'wind';
+          } else {
+            const die = (i * 0.61803398875) % 1;
+            p.kind = die < 0.16 ? 'fire' : die < 0.32 ? 'earth' : die < 0.48 ? 'glass' : die < 0.64 ? 'metal' : die < 0.80 ? 'saltwater' : 'wind';
+          }
+        }
+      }
+
+      function stepPhysics(dt) {
+        stepEulerianGrid();
+
+        const activeAxes = state.axes.filter(a => a.enabled);
+        for (let i = 0; i < activeAxes.length; i++) {
+          const u = unitVecFromAngles(activeAxes[i].pitch, activeAxes[i].yaw);
+          activeAxes[i].ux = u.x; activeAxes[i].uy = u.y; activeAxes[i].uz = u.z;
+        }
+
+        // Substepped rotational ODE: alpha_i = (tau_i - c_i*omega_i + tau_couple + tau_impulse) / I_i
+        const sub = 2;
+        const h = dt / sub;
+        for (let s = 0; s < sub; s++) {
+          for (let i = 0; i < activeAxes.length; i++) {
+            const ai = activeAxes[i];
+            let couple = 0;
+            for (let j = 0; j < activeAxes.length; j++) {
+              if (i === j) continue;
+              const aj = activeAxes[j];
+              const align = ai.ux * aj.ux + ai.uy * aj.uy + ai.uz * aj.uz;
+              couple += state.coupling * align * (aj.omega - ai.omega) * 1.35 +
+                        state.coupling * (1 - Math.abs(align)) * aj.omega * 0.35 * Math.sin(ai.phase - aj.phase);
+            }
+            const netTau = ai.torque + couple + ai.impulse - ai.friction * ai.omega;
+            const alpha = netTau / Math.max(0.3, ai.inertia);
+            ai.omega = Math.max(-45, Math.min(45, ai.omega + alpha * h));
+            ai.phase = (((ai.phase + ai.omega * h) % TWO_PI) + TWO_PI) % TWO_PI;
+            ai.impulse *= Math.exp(-3.0 * h);
+            if (Math.abs(ai.impulse) < 0.01) ai.impulse = 0;
+          }
+        }
+
+        let wx = 0, wy = 0, wz = 0, tx = 0, ty = 0, tz = 0, energy = 0;
+        for (let i = 0; i < activeAxes.length; i++) {
+          const a = activeAxes[i];
+          wx += a.ux * a.omega; wy += a.uy * a.omega; wz += a.uz * a.omega;
+          tx += a.ux * (a.torque + a.impulse); ty += a.uy * (a.torque + a.impulse); tz += a.uz * (a.torque + a.impulse);
+          energy += 0.5 * a.inertia * a.omega * a.omega;
+        }
+        state.metrics.netOmega = Math.hypot(wx, wy, wz);
+        state.metrics.netTorque = Math.hypot(tx, ty, tz);
+        state.metrics.energy = energy;
+
+        // Stage 3 delayed ignition wave
+        if (state.ignition.charging) {
+          state.ignition.timer += dt;
+          if (state.ignition.timer >= 1.15) {
+            state.ignition.charging = false;
+            state.ignition.timer = 0;
+            state.ignition.waveR = 0.3;
+            state.ignition.waveAlpha = 1.0;
+            activeAxes.forEach(a => { a.impulse += (a.omega >= 0 ? 1 : -1) * 8; });
+            logEvent('Stage 3 delayed ignition pulse released (additive synergy).');
+          }
+        }
+        if (state.ignition.waveAlpha > 0) {
+          state.ignition.waveR += dt * (state.radius * 2.2 + 2.5);
+          state.ignition.waveAlpha = Math.max(0, state.ignition.waveAlpha - dt * 0.95);
+        }
+
+        // Decay fingertip trail & eddies
+        for (let i = state.fingerTrail.length - 1; i >= 0; i--) {
+          state.fingerTrail[i].life -= dt;
+          if (state.fingerTrail[i].life <= 0) state.fingerTrail.splice(i, 1);
+        }
+        for (let i = state.fingerEdies.length - 1; i >= 0; i--) {
+          state.fingerEdies[i].life -= dt;
+          if (state.fingerEdies[i].life <= 0) state.fingerEdies.splice(i, 1);
+        }
+
+        // Step 3D Vessels (1u = 1m, g = 9.81 m/s^2, floor at y = -2.2m)
+        const floorY = -2.2;
+        for (let vIdx = 0; vIdx < state.vessels.length; vIdx++) {
+          const v = state.vessels[vIdx];
+          if (!v.enabled) continue;
+          const rV = 0.38;
+          v.vy -= 9.81 * dt;
+          v.x += v.vx * dt;
+          v.y += v.vy * dt;
+          v.z += v.vz * dt;
+          v.spin += (activeAxes[0] ? activeAxes[0].omega * 0.25 : 1.0) * dt;
+
+          if (v.y - rV < floorY) {
+            v.y = floorY + rV;
+            v.vy = Math.abs(v.vy) * 0.52;
+            v.vx *= 0.86;
+            v.vz *= 0.86;
+          }
+          const bound = Math.max(4.5, state.radius * 1.35);
+          if (Math.abs(v.x) > bound) { v.x = Math.sign(v.x) * bound; v.vx *= -0.6; }
+          if (Math.abs(v.z) > bound) { v.z = Math.sign(v.z) * bound; v.vz *= -0.6; }
+        }
+
+        // Vessel-to-vessel elastic impulse
+        for (let i = 0; i < state.vessels.length; i++) {
+          const a = state.vessels[i];
+          if (!a.enabled) continue;
+          for (let j = i + 1; j < state.vessels.length; j++) {
+            const b = state.vessels[j];
+            if (!b.enabled) continue;
+            const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+            const dist = Math.hypot(dx, dy, dz);
+            const minD = 0.78;
+            if (dist > 1e-4 && dist < minD) {
+              const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+              const overlap = (minD - dist) * 0.5;
+              a.x -= nx * overlap; a.y -= ny * overlap; a.z -= nz * overlap;
+              b.x += nx * overlap; b.y += ny * overlap; b.z += nz * overlap;
+              a.vx -= nx * 1.4; a.vy -= ny * 1.4; a.vz -= nz * 1.4;
+              b.vx += nx * 1.4; b.vy += ny * 1.4; b.vz += nz * 1.4;
+            }
+          }
+        }
+
+        // Step particles under active axes, form, and path
+        syncParticles();
+        const R = state.radius;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.px = p.x; p.py = p.y; p.pz = p.z;
+          let vx = 0, vy = 0, vz = 0;
+
+          for (let j = 0; j < activeAxes.length; j++) {
+            const ax = activeAxes[j];
+            const rx = p.x, ry = p.y - 0.2, rz = p.z;
+            const proj = rx * ax.ux + ry * ax.uy + rz * ax.uz;
+            const px = rx - proj * ax.ux;
+            const py = ry - proj * ax.uy;
+            const pz = rz - proj * ax.uz;
+            const rPerp = Math.hypot(px, py, pz) + 0.08;
+            const falloff = rPerp < R ? (0.45 + 0.55 * (rPerp / R)) : Math.exp(-1.1 * ((rPerp / R) - 1));
+            const sx = ax.uy * pz - ax.uz * py;
+            const sy = ax.uz * px - ax.ux * pz;
+            const sz = ax.ux * py - ax.uy * px;
+            const sc = ax.omega * 0.34 * falloff;
+            vx += sx * sc; vy += sy * sc; vz += sz * sc;
+
+            if (state.form === 'vortex') {
+              const pull = (rPerp - R * 0.55) * 0.45;
+              vx -= (px / rPerp) * pull; vy -= (py / rPerp) * pull - ax.uy * 0.15; vz -= (pz / rPerp) * pull;
+            } else if (state.form === 'sheet') {
+              vx -= ax.ux * proj * 2.4; vy -= ax.uy * proj * 2.4; vz -= ax.uz * proj * 2.4;
+            } else if (state.form === 'shell') {
+              const d3 = Math.hypot(rx, ry, rz) + 0.05;
+              const err = (d3 - R * 0.92) * 2.2;
+              vx -= (rx / d3) * err; vy -= (ry / d3) * err; vz -= (rz / d3) * err;
+            } else if (state.form === 'helix') {
+              const targetR = R * (0.58 + 0.18 * Math.sin(proj * 1.4 - ax.phase + p.seed));
+              const err = (rPerp - targetR) * 1.4;
+              vx -= (px / rPerp) * err; vy -= (py / rPerp) * err; vz -= (pz / rPerp) * err;
+              vx += ax.ux * 0.22 * ax.omega; vy += ax.uy * 0.22 * ax.omega; vz += ax.uz * 0.22 * ax.omega;
+            }
+          }
+
+          if (state.path === 'forward') {
+            vz += 0.4 * Math.min(10, Math.max(1.5, state.metrics.netOmega));
+            if (p.z > R * 1.4) { p.z = -R * 1.3; p.pz = p.z; }
+          } else if (state.path === 'orbit') {
+            const dC = Math.hypot(p.x, p.y - 0.2, p.z) + 0.01;
+            if (dC > R * 1.15) {
+              const pull = (dC - R * 1.15) * 2.1;
+              vx -= (p.x / dC) * pull; vy -= ((p.y - 0.2) / dC) * pull; vz -= (p.z / dC) * pull;
+            }
+          } else if (state.path === 'wall') {
+            const wallItem = state.variableItems.find(item => item.type === 'wall' && item.enabled);
+            const wallX = wallItem ? wallItem.x : R * 0.9;
+            const dW = wallX - p.x;
+            if (dW < R * 0.85) {
+              const suc = Math.max(0, 1 - Math.abs(dW) / (R * 0.9)) * 2.7;
+              vx += dW > 0.2 ? suc : -suc * 2.5;
+              vz += suc * 1.4;
+            }
+          } else if (state.path === 'return') {
+            vz += (p.x >= 0 ? 1 : -1) * (1.4 + 0.15 * state.metrics.netOmega);
+            vx -= p.z * 0.52;
+          }
+
+          for (let f = 0; f < state.variableItems.length; f++) {
+            const item = state.variableItems[f];
+            if (!item.enabled) continue;
+            const dx = p.x - item.x, dy = p.y - item.y, dz = p.z - item.z;
+            const d = Math.hypot(dx, dy, dz) + 0.25;
+            if (d > 6) continue;
+            const w = item.strength * (1 - d / 6);
+            if (item.type === 'core') {
+              vx += (-dx / d) * w * 0.35; vy += (-dy / d) * w * 0.35; vz += (-dz / d) * w * 0.35;
+            } else if (item.type === 'wall') {
+              vx += (item.x - p.x) * w * 0.12;
+            } else if (item.type === 'vortex') {
+              vx += -dz * w * 0.22; vz += dx * w * 0.22;
+            } else if (item.type === 'harmonic') {
+              vx += Math.sin(state.time * 4 + p.seed) * w * 0.55; vz += Math.cos(state.time * 4 + p.seed) * w * 0.55;
+            } else if (item.type === 'deflector') {
+              vx += (dx / d) * w * 1.6; vy += (dy / d) * w * 0.8; vz += (dz / d) * w * 1.6;
+            } else if (item.type === 'sink') {
+              vx += (-dx / d) * w * 1.2; vy += (-dy / d) * w * 1.2; vz += (-dz / d) * w * 1.2;
+              p.kind = p.y > item.y ? 'fire' : p.kind;
+            }
+            state.coupling = Math.max(0, Math.min(1, state.coupling));
+          }
+
+          for (let f = 0; f < state.fingerEdies.length; f++) {
+            const fe = state.fingerEdies[f];
+            const dx = p.x - fe.x, dy = p.y - fe.y, dz = p.z - fe.z;
+            const d2 = dx * dx + dy * dy + dz * dz + 0.35;
+            if (d2 < 14) {
+              const w = (fe.life / fe.maxLife) * (2.4 / d2);
+              vx += fe.vx * w - dz * fe.swirl * w * 0.75;
+              vy += fe.vy * w;
+              vz += fe.vz * w + dx * fe.swirl * w * 0.75;
+            }
+          }
+
+          if (p.kind === 'fire') vy += 0.65;
+          else if (p.kind === 'earth') vy -= 0.75;
+
+          p.vx = p.vx * 0.78 + vx * 0.22;
+          p.vy = p.vy * 0.78 + vy * 0.22;
+          p.vz = p.vz * 0.78 + vz * 0.22;
+          p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+          if (p.y < floorY) { p.y = floorY; p.vy = Math.abs(p.vy) * 0.35; }
+
+          p.life -= dt;
+          if (p.life <= 0 || Math.hypot(p.x, p.y, p.z) > Math.max(9, R * 2.1)) {
+            particles[i] = makeParticle(false);
+          }
+        }
+
+        // Append 9-field telemetry snapshot
+        const tSample = sampleGridTemp(0, 0.2, 0);
+        state.telemetryHistory.push([
+          Number(state.time.toFixed(2)),
+          Number(state.metrics.netOmega.toFixed(2)),
+          Number(state.metrics.netTorque.toFixed(2)),
+          Number(state.metrics.energy.toFixed(2)),
+          Number(tSample.toFixed(1)),
+          101325,
+          1.204,
+          state.form,
+          state.path
+        ]);
+        if (state.telemetryHistory.length > 600) state.telemetryHistory.shift();
+      }
+
+      // Canvas 2.5D/3D Projection & Renderer
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      let viewW = 800, viewH = 500;
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.max(240, rect.width);
+        viewH = Math.max(200, rect.height);
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getLookTarget() {
+        if (state.camMode === 'follow') {
+          const v = state.vessels.find(it => it.id === state.selectedVesselId && it.enabled);
+          if (v) return { x: v.x, y: v.y, z: v.z };
+        }
+        return { x: state.cam.panX, y: state.cam.panY, z: state.cam.panZ };
+      }
+
+      function project(wx, wy, wz) {
+        const tgt = getLookTarget();
+        const dx = wx - tgt.x, dy = wy - tgt.y, dz = wz - tgt.z;
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const x1 = dx * cy - dz * sy;
+        const z1 = dx * sy + dz * cy;
+        const y2 = dy * cp - z1 * sp;
+        const z2 = dy * sp + z1 * cp;
+        const camZ = z2 + state.cam.dist;
+        if (camZ <= 0.3) return null;
+        const sc = (Math.min(viewW, viewH) * 1.1) / camZ;
+        return { x: viewW * 0.5 + x1 * sc, y: viewH * 0.52 - y2 * sc, sc, depth: camZ };
+      }
+
+      function line3D(x1, y1, z1, x2, y2, z2, color, w, dash) {
+        const a = project(x1, y1, z1), b = project(x2, y2, z2);
+        if (!a || !b) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = w || 1;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+        const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 15, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.72);
+        grad.addColorStop(0, '#122238');
+        grad.addColorStop(1, '#060a12');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // 24m x 24m metre grid with compass marks
+        const floorY = -2.2;
+        for (let g = -12; g <= 12; g++) {
+          const major = g % 2 === 0;
+          const col = g === 0 ? 'rgba(56,189,248,0.32)' : major ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.10)';
+          line3D(g, floorY, -12, g, floorY, 12, col, g === 0 ? 1.2 : 0.8);
+          line3D(-12, floorY, g, 12, floorY, g, col, g === 0 ? 1.2 : 0.8);
+          if (g % 4 === 0) {
+            const sx = project(g, floorY + 0.02, -11.7); const sz = project(-11.7, floorY + 0.02, g);
+            ctx.fillStyle = 'rgba(240,234,214,0.72)'; ctx.font = '700 8px monospace';
+            if (sx) ctx.fillText(`${g}m`, sx.x + 2, sx.y);
+            if (sz) ctx.fillText(`${g}m`, sz.x + 2, sz.y);
+          }
+        }
+        const north = project(0, floorY + 0.08, -12); const east = project(12, floorY + 0.08, 0);
+        if (north) { ctx.fillStyle = '#fb7185'; ctx.font = '800 10px monospace'; ctx.fillText('N', north.x, north.y); }
+        if (east) { ctx.fillStyle = '#38bdf8'; ctx.font = '800 10px monospace'; ctx.fillText('E', east.x, east.y); }
+
+        // Movable variable items
+        for (let i = 0; i < state.variableItems.length; i++) {
+          const item = state.variableItems[i];
+          if (!item.enabled) continue;
+          const p = project(item.x, item.y, item.z);
+          if (!p) continue;
+          const isSelected = item.id === state.selectedItemId;
+          const colors = { core:'#38bdf8', wall:'#e5b567', vortex:'#34d399', harmonic:'#c084fc', deflector:'#f97316', sink:'#7dd3fc' };
+          ctx.save(); ctx.fillStyle = colors[item.type] || '#f0ead6'; ctx.strokeStyle = isSelected ? '#ffffff' : colors[item.type]; ctx.lineWidth = isSelected ? 2.2 : 1.2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, isSelected ? 9 : 7, 0, TWO_PI); ctx.fill(); ctx.stroke();
+          ctx.font = '700 8.5px monospace'; ctx.fillText(item.name, p.x + 11, p.y + 3); ctx.restore();
+        }
+
+        // Coandă wall visual when path == 'wall'
+        if (state.path === 'wall') {
+          const wallItem = state.variableItems.find(item => item.type === 'wall');
+          const wx = wallItem ? wallItem.x : state.radius * 0.9;
+          line3D(wx, floorY, -3.5, wx, 2.8, -3.5, 'rgba(56,189,248,0.55)', 1.6);
+          line3D(wx, 2.8, -3.5, wx, 2.8, 3.5, 'rgba(56,189,248,0.55)', 1.6);
+          line3D(wx, 2.8, 3.5, wx, floorY, 3.5, 'rgba(56,189,248,0.55)', 1.6);
+          line3D(wx, floorY, 3.5, wx, floorY, -3.5, 'rgba(56,189,248,0.55)', 1.6);
+        }
+
+        // Active spin axes
+        const activeAxes = state.axes.filter(a => a.enabled);
+        for (let i = 0; i < activeAxes.length; i++) {
+          const a = activeAxes[i];
+          const col = AXIS_COLORS[i % AXIS_COLORS.length];
+          const hLen = Math.max(2.0, state.radius * 0.85);
+          line3D(-a.ux * hLen, 0.2 - a.uy * hLen, -a.uz * hLen, a.ux * hLen, 0.2 + a.uy * hLen, a.uz * hLen, col, 2.1);
+          const tip = project(a.ux * hLen, 0.2 + a.uy * hLen, a.uz * hLen);
+          if (tip) {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(tip.x, tip.y, 4, 0, TWO_PI); ctx.fill();
+            ctx.font = '700 9.5px monospace';
+            ctx.fillText(`${a.id} ${a.omega.toFixed(1)}r/s`, tip.x + 6, tip.y - 3);
+          }
+        }
+
+        // Stage 3 ignition wave ring
+        if (state.ignition.waveAlpha > 0) {
+          const pts = [];
+          for (let s = 0; s <= 36; s++) {
+            const ang = (s / 36) * TWO_PI;
+            const p = project(Math.cos(ang) * state.ignition.waveR, 0.2, Math.sin(ang) * state.ignition.waveR);
+            if (p) pts.push(p);
+          }
+          if (pts.length > 2) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(229,181,103,${state.ignition.waveAlpha})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+            ctx.closePath(); ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Particles (Stage 1 strictly wind only; Stage 2/3 add fire/earth/media)
+        const projectedPts = [];
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const c = project(p.x, p.y, p.z);
+          if (!c) continue;
+          const pr = project(p.px, p.py, p.pz);
+          projectedPts.push({ p, c, pr });
+        }
+        projectedPts.sort((a, b) => b.c.depth - a.c.depth);
+
+        for (let i = 0; i < projectedPts.length; i++) {
+          const { p, c, pr } = projectedPts[i];
+          const alpha = Math.max(0.16, Math.min(0.9, 1.3 - c.depth / 20));
+          const rad = Math.max(1.0, Math.min(4.2, c.sc * 0.026));
+          if (p.kind === 'fire' && state.stage >= 2) {
+            ctx.fillStyle = `rgba(249,115,22,${alpha})`;
+            ctx.beginPath(); ctx.arc(c.x, c.y, rad * 1.15, 0, TWO_PI); ctx.fill();
+          } else if (p.kind === 'earth' && state.stage >= 2) {
+            ctx.fillStyle = `rgba(194,142,88,${alpha})`;
+            ctx.fillRect(c.x - rad * 0.8, c.y - rad * 0.8, rad * 1.6, rad * 1.6);
+          } else if (['glass','metal','saltwater'].includes(p.kind) && state.stage >= 3) {
+            ctx.fillStyle = p.kind === 'glass' ? `rgba(125,211,252,${alpha})` : p.kind === 'metal' ? `rgba(226,232,240,${alpha})` : `rgba(34,211,238,${alpha})`;
+            ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, TWO_PI); ctx.fill();
+          } else {
+            ctx.strokeStyle = `rgba(56,189,248,${alpha * 0.85})`;
+            ctx.lineWidth = Math.max(0.9, rad * 0.85);
+            if (pr) {
+              ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+            }
+          }
+        }
+
+        // Physical vessels
+        for (let i = 0; i < state.vessels.length; i++) {
+          const v = state.vessels[i];
+          if (!v.enabled) continue;
+          const top = project(v.x, v.y + 0.55, v.z);
+          const bot = project(v.x, v.y - 0.55, v.z);
+          const mid = project(v.x, v.y, v.z);
+          if (!mid) continue;
+
+          const isSel = v.id === state.selectedVesselId;
+          const rPx = Math.max(6, Math.min(24, mid.sc * 0.36));
+          ctx.save();
+          if (top && bot) {
+            ctx.strokeStyle = isSel ? '#e5b567' : '#94a3b8';
+            ctx.lineWidth = isSel ? 2.2 : 1.4;
+            ctx.beginPath(); ctx.moveTo(bot.x, bot.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+          }
+          ctx.fillStyle = v.id === 'spear' ? 'rgba(56,189,248,0.82)' : v.id === 'beaker' ? 'rgba(52,211,153,0.82)' : 'rgba(229,181,103,0.86)';
+          ctx.strokeStyle = isSel ? '#ffffff' : '#080d16';
+          ctx.lineWidth = isSel ? 2 : 1.2;
+          ctx.beginPath(); ctx.arc(mid.x, mid.y, rPx, 0, TWO_PI); ctx.fill(); ctx.stroke();
+
+          ctx.font = '700 9.5px monospace';
+          ctx.fillStyle = isSel ? '#f5d89e' : '#f0ead6';
+          ctx.fillText(v.name, mid.x + rPx + 5, mid.y + 3);
+          ctx.restore();
+        }
+
+        // Fingertip trail
+        if (state.fingerTrail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(125,211,252,0.85)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i < state.fingerTrail.length; i++) {
+            const pt = state.fingerTrail[i];
+            if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 360° orbit, plane pan, 2-finger pan, and movable items
+      const activePointers = new Map();
+      let dragItemId = null;
+      let lx = 0, ly = 0, dragging = false;
+
+      function nearestItemAt(x, y) {
+        let nearest = null, best = 28;
+        for (const item of state.variableItems) {
+          if (!item.enabled) continue;
+          const p = project(item.x, item.y, item.z);
+          if (!p) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < best) { best = d; nearest = item; }
+        }
+        return nearest;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        lx = e.clientX - rect.left; ly = e.clientY - rect.top;
+        activePointers.set(e.pointerId, { x: lx, y: ly });
+        dragging = true;
+        dragItemId = null;
+
+        if (activePointers.size === 1 && (state.moveItemsMode || e.altKey)) {
+          const item = nearestItemAt(lx, ly);
+          if (item) { dragItemId = item.id; state.selectedItemId = item.id; syncSelectedItemUI(); }
+        }
+        if (dragItemId) canvas.classList.add('grabbing');
+        else if (state.interactionMode === 'orbit') canvas.classList.add('grabbing');
+        else state.fingerTrail.push({ x: lx, y: ly, life: 0.4 });
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const dx = x - lx, dy = y - ly;
+        activePointers.set(e.pointerId, { x, y });
+
+        if (activePointers.size >= 2) {
+          const pts = [...activePointers.values()];
+          if (pts.length >= 2) {
+            const cx = (pts[0].x + pts[1].x) * 0.5;
+            const cy = (pts[0].y + pts[1].y) * 0.5;
+            const px = activePointers._cx ?? cx, py = activePointers._cy ?? cy;
+            state.cam.targetPanX = Math.max(-12, Math.min(12, state.cam.targetPanX - (cx - px) * 0.018));
+            state.cam.targetPanZ = Math.max(-12, Math.min(12, state.cam.targetPanZ - (cy - py) * 0.018));
+            activePointers._cx = cx; activePointers._cy = cy;
+          }
+          lx = x; ly = y;
+          return;
+        }
+
+        if (dragItemId) {
+          const item = state.variableItems.find(it => it.id === dragItemId);
+          if (item) {
+            item.x = Math.max(-12, Math.min(12, item.x + dx * 0.018));
+            item.z = Math.max(-12, Math.min(12, item.z + dy * 0.018));
+            if (e.altKey) item.y = Math.max(-2, Math.min(8, item.y - dy * 0.018));
+            syncSelectedItemUI();
+          }
+        } else if (e.buttons === 2 || e.shiftKey) {
+          state.cam.targetPanX = Math.max(-12, Math.min(12, state.cam.targetPanX - dx * 0.018));
+          state.cam.targetPanZ = Math.max(-12, Math.min(12, state.cam.targetPanZ - dy * 0.018));
+        } else if (state.interactionMode === 'orbit') {
+          state.cam.targetYaw += dx * 0.008;
+          state.cam.targetPitch = Math.max(-1.25, Math.min(1.55, state.cam.targetPitch + dy * 0.008));
+        } else {
+          state.fingerTrail.push({ x, y, life: 0.45 });
+          if (state.fingerTrail.length > 35) state.fingerTrail.shift();
+          const spd = Math.hypot(dx, dy);
+          if (spd > 1) {
+            const dir = (x - viewW * 0.5) * dy - (y - viewH * 0.52) * dx >= 0 ? 1 : -1;
+            const imp = Math.min(16, spd * 0.4) * dir;
+            state.axes.forEach((a, idx) => { if (a.enabled) a.impulse += imp * (idx === 0 ? 1 : 0.45); });
+            state.fingerEdies.push({ x: state.cam.panX + ((x - viewW * 0.5) / viewW) * state.radius * 2, y: -((y - viewH * 0.52) / viewH) * state.radius * 2 + 0.2, z: state.cam.panZ, vx: dx * 0.14, vy: -dy * 0.14, vz: 0, swirl: dir * 6, life: 0.5, maxLife: 0.5 });
+            if (state.fingerEdies.length > 12) state.fingerEdies.shift();
+          }
+        }
+        lx = x; ly = y;
+      });
+
+      function stopDrag(e) {
+        if (e) activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) { dragging = false; dragItemId = null; delete activePointers._cx; delete activePointers._cy; }
+        canvas.classList.remove('grabbing');
+      }
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.cam.targetDist = Math.max(5.5, Math.min(24, state.cam.targetDist + e.deltaY * 0.01));
+      }, { passive: false });
+
+      // Drawer UI builders
+      function renderAxesList() {
+        const box = document.getElementById('axesList');
+        box.innerHTML = '';
+        let activeCnt = 0;
+        state.axes.forEach((ax, idx) => {
+          if (ax.enabled) activeCnt++;
+          const row = document.createElement('div');
+          row.className = 'axis-mini';
+          row.innerHTML = `
+            <div class="axis-mini-top">
+              <span><span class="dot" style="background:${AXIS_COLORS[idx % AXIS_COLORS.length]}"></span>${ax.name}</span>
+              <button type="button" class="btn ${ax.enabled ? 'cyan' : ''}" data-tog-ax="${idx}">${ax.enabled ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="grid2">
+              <div class="ctrl">
+                <div class="ctrl-row"><span>τ</span><span class="ctrl-val">${ax.torque}</span></div>
+                <input type="range" min="-25" max="25" step="0.5" value="${ax.torque}" data-ax-tau="${idx}" />
+              </div>
+              <div class="ctrl">
+                <div class="ctrl-row"><span>Pitch</span><span class="ctrl-val">${ax.pitch}°</span></div>
+                <input type="range" min="-90" max="90" step="1" value="${ax.pitch}" data-ax-pitch="${idx}" />
+              </div>
+            </div>
+          `;
+          box.appendChild(row);
+        });
+        document.getElementById('axesActiveLbl').textContent = `Active: ${activeCnt} / 8`;
+
+        box.querySelectorAll('[data-tog-ax]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.togAx);
+            const activeCount = state.axes.filter(axis => axis.enabled).length;
+            if (!state.axes[idx].enabled && activeCount >= 3) {
+              showToast('Maximum 3 active axes');
+              return;
+            }
+            state.axes[idx].enabled = !state.axes[idx].enabled;
+            renderAxesList();
+          });
+        });
+        box.querySelectorAll('[data-ax-tau]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.axTau);
+            state.axes[idx].torque = Number(inp.value);
+            inp.previousElementSibling.lastElementChild.textContent = `${state.axes[idx].torque}`;
+          });
+        });
+        box.querySelectorAll('[data-ax-pitch]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.axPitch);
+            state.axes[idx].pitch = Number(inp.value);
+            inp.previousElementSibling.lastElementChild.textContent = `${state.axes[idx].pitch}°`;
+          });
+        });
+      }
+
+      function renderVesselsList() {
+        const box = document.getElementById('vesselsList');
+        box.innerHTML = '';
+        state.vessels.forEach(v => {
+          const div = document.createElement('div');
+          div.className = 'vessel-row' + (v.id === state.selectedVesselId ? ' selected' : '');
+          div.innerHTML = `
+            <span><b>${v.name}</b> · ${v.fill} · ${v.seal}</span>
+            <button type="button" class="btn ${v.enabled ? 'green' : ''}" data-v-on="${v.id}">${v.enabled ? 'ON' : 'OFF'}</button>
+          `;
+          div.addEventListener('click', (e) => {
+            if (e.target.dataset.vOn) return;
+            state.selectedVesselId = v.id;
+            syncSelectedVesselUI();
+            renderVesselsList();
+          });
+          box.appendChild(div);
+        });
+        box.querySelectorAll('[data-v-on]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const v = state.vessels.find(it => it.id === btn.dataset.vOn);
+            if (v) { v.enabled = !v.enabled; renderVesselsList(); }
+          });
+        });
+      }
+
+      function syncSelectedVesselUI() {
+        const v = state.vessels.find(it => it.id === state.selectedVesselId) || state.vessels[0];
+        document.getElementById('selVesselName').textContent = v.name;
+        document.getElementById('inLaunchV').value = v.launchV;
+        document.getElementById('valLaunchV').textContent = `${v.launchV.toFixed(1)} m/s`;
+        document.getElementById('inLaunchElev').value = v.launchElev;
+        document.getElementById('valLaunchElev').textContent = `${v.launchElev}°`;
+        document.querySelectorAll('[data-fill]').forEach(b => b.classList.toggle('active', b.dataset.fill === v.fill));
+        document.querySelectorAll('[data-seal]').forEach(b => b.classList.toggle('active', b.dataset.seal === v.seal));
+      }
+
+      function renderPresets() {
+        const box = document.getElementById('presetsBox');
+        box.innerHTML = '';
+        PRESETS.forEach(pr => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn' + (state.activePresetId === pr.id ? ' active' : '');
+          btn.textContent = pr.label;
+          btn.addEventListener('click', () => {
+            state.activePresetId = pr.id;
+            state.form = pr.form;
+            state.path = pr.path;
+            state.radius = pr.radius;
+            state.coupling = pr.coupling;
+            state.axes.forEach((a, idx) => {
+              a.enabled = pr.active.includes(idx);
+              const activePos = pr.active.indexOf(idx);
+              if (activePos >= 0 && pr.axes[activePos]) Object.assign(a, pr.axes[activePos]);
+            });
+            document.getElementById('selForm').value = pr.form;
+            document.getElementById('selPath').value = pr.path;
+            document.getElementById('inRadius').value = pr.radius;
+            document.getElementById('valRadius').textContent = `${pr.radius.toFixed(1)} m`;
+            document.getElementById('inCoupling').value = pr.coupling;
+            document.getElementById('valCoupling').textContent = pr.coupling.toFixed(2);
+            renderAxesList();
+            renderPresets();
+            logEvent(`Preset loaded: ${pr.label}`);
+            showToast(`Preset: ${pr.label}`);
+          });
+          box.appendChild(btn);
+        });
+      }
+
+      function setStage(stg) {
+        state.stage = stg;
+        document.getElementById('btnStg1').className = 'btn' + (stg === 1 ? ' cyan' : '');
+        document.getElementById('btnStg2').className = 'btn' + (stg === 2 ? ' active' : '');
+        document.getElementById('btnStg3').className = 'btn' + (stg === 3 ? ' green' : '');
+        document.getElementById('btnDelayedIgn').disabled = stg !== 3;
+
+        const badge = document.getElementById('stageBadge');
+        const tag = document.getElementById('stageRuleTag');
+        const note = document.getElementById('stageNote');
+        if (stg === 1) {
+          badge.textContent = 'STAGE 1 · WIND ONLY';
+          tag.textContent = 'No Fire/Sparks';
+          note.textContent = 'Stage 1 locks out fire, sparks, and elemental MP so pure wind-spin, axis orientation, and fingertip spin remain isolated.';
+        } else if (stg === 2) {
+          badge.textContent = 'STAGE 2 · +FIRE & EARTH';
+          tag.textContent = 'Thermal + Granular';
+          note.textContent = 'Stage 2 enables buoyant fire plumes and heavier earth granules inside the spin envelope.';
+        } else {
+          badge.textContent = 'STAGE 3 · +MEDIA & IGNITION';
+          tag.textContent = 'Additive Synergy';
+          note.textContent = 'Stage 3 adds physical media flecks and delayed ignition as additive synergy only.';
+        }
+        refreshParticleKinds();
+        logEvent(`Switched to Stage ${stg}`);
+      }
+
+      function syncSelectedItemUI() {
+        const item = state.variableItems.find(it => it.id === state.selectedItemId) || state.variableItems[0];
+        if (!item) return;
+        document.getElementById('selectedItemName').textContent = item.name;
+        document.getElementById('inItemX').value = item.x;
+        document.getElementById('inItemY').value = item.y;
+        document.getElementById('inItemZ').value = item.z;
+        document.getElementById('valItemX').textContent = `${item.x.toFixed(1)} m`;
+        document.getElementById('valItemY').textContent = `${item.y.toFixed(1)} m`;
+        document.getElementById('valItemZ').textContent = `${item.z.toFixed(1)} m`;
+        renderVariableItems();
+      }
+
+      function renderVariableItems() {
+        const box = document.getElementById('variableItemsList');
+        if (!box) return;
+        box.innerHTML = '';
+        state.variableItems.forEach(item => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'btn' + (item.id === state.selectedItemId ? ' active' : '');
+          row.textContent = `${item.name} · ${item.x.toFixed(1)}, ${item.y.toFixed(1)}, ${item.z.toFixed(1)} m`;
+          row.addEventListener('click', () => { state.selectedItemId = item.id; syncSelectedItemUI(); });
+          box.appendChild(row);
+        });
+      }
+
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+          });
+        });
+
+        // Viewport top bar
+        document.getElementById('hudCamOrbit').addEventListener('click', () => {
+          state.camMode = 'orbit';
+          state.interactionMode = 'orbit';
+          canvas.classList.remove('fingertip');
+          document.getElementById('hudCamOrbit').classList.add('cyan');
+          document.getElementById('hudCamFollow').classList.remove('cyan');
+          document.getElementById('hudSpinFinger').classList.remove('active');
+        });
+        document.getElementById('hudCamFollow').addEventListener('click', () => {
+          state.camMode = 'follow';
+          document.getElementById('hudCamFollow').classList.add('cyan');
+          document.getElementById('hudCamOrbit').classList.remove('cyan');
+        });
+        document.getElementById('hudSpinFinger').addEventListener('click', () => {
+          state.interactionMode = state.interactionMode === 'fingertip' ? 'orbit' : 'fingertip';
+          const on = state.interactionMode === 'fingertip';
+          canvas.classList.toggle('fingertip', on);
+          document.getElementById('hudSpinFinger').classList.toggle('active', on);
+          showToast(on ? 'Fingertip Spin active' : 'Orbit drag active');
+        });
+        document.getElementById('hudResetView').addEventListener('click', () => {
+          state.cam.targetYaw = 0.65; state.cam.targetPitch = 0.42; state.cam.targetDist = 12.5;
+          state.cam.targetPanX = 0; state.cam.targetPanZ = 0;
+        });
+        document.getElementById('hudMoveItems').addEventListener('click', () => {
+          state.moveItemsMode = !state.moveItemsMode;
+          document.getElementById('hudMoveItems').classList.toggle('active', state.moveItemsMode);
+          showToast(state.moveItemsMode ? 'Move Items (3D) active · Alt+Drag for Y' : 'Move Items mode off');
+        });
+
+        document.getElementById('hudPause').addEventListener('click', () => {
+          state.running = !state.running;
+          const b = document.getElementById('hudPause');
+          b.textContent = state.running ? '⏸ Run' : '▶ Paused';
+          b.className = 'h-btn ' + (state.running ? 'green' : 'active');
+        });
+        document.getElementById('hudReset').addEventListener('click', () => {
+          state.axes.forEach((a, idx) => { a.omega = 0; a.impulse = 0; a.phase = idx * 0.8; });
+          state.cam.targetPanX = 0; state.cam.targetPanZ = 0;
+          state.vessels.forEach((v, idx) => { v.x = (idx - 1) * 1.3; v.y = 0.6; v.z = 0; v.vx = 0; v.vy = 0; v.vz = 0; });
+          logEvent('Simulation states reset.');
+          showToast('Reset complete');
+        });
+        document.getElementById('hudSnap').addEventListener('click', () => {
+          const url = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pragmatist_3d_snap_${Math.round(state.time * 10)}.png`;
+          a.click();
+          showToast('Saved PNG snapshot');
+        });
+        document.getElementById('hudRec').addEventListener('click', () => {
+          const btn = document.getElementById('hudRec');
+          if (!state.recording && typeof MediaRecorder !== 'undefined' && canvas.captureStream) {
+            const stream = canvas.captureStream(30);
+            const rec = new MediaRecorder(stream);
+            state.recordedChunks = [];
+            rec.ondataavailable = (ev) => { if (ev.data.size > 0) state.recordedChunks.push(ev.data); };
+            rec.onstop = () => {
+              const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'pragmatist_3d_capture.webm';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 4000);
+            };
+            rec.start();
+            state.mediaRecorder = rec;
+            state.recording = true;
+            btn.textContent = '■ Stop';
+            btn.classList.add('rec');
+            showToast('Recording WebM...');
+          } else if (state.recording && state.mediaRecorder) {
+            state.mediaRecorder.stop();
+            state.recording = false;
+            btn.textContent = '● WebM';
+            btn.classList.remove('rec');
+          } else {
+            showToast('WebM capture unsupported in this browser');
+          }
+        });
+        document.getElementById('hudClean').addEventListener('click', () => {
+          document.body.classList.toggle('clean-hud');
+        });
+
+        // Spin & Grid sliders
+        document.getElementById('selForm').addEventListener('change', (e) => { state.form = e.target.value; });
+        document.getElementById('selPath').addEventListener('change', (e) => { state.path = e.target.value; });
+        document.getElementById('inRadius').addEventListener('input', (e) => {
+          state.radius = Number(e.target.value);
+          document.getElementById('valRadius').textContent = `${state.radius.toFixed(1)} m`;
+        });
+        document.getElementById('inCoupling').addEventListener('input', (e) => {
+          state.coupling = Number(e.target.value);
+          document.getElementById('valCoupling').textContent = state.coupling.toFixed(2);
+        });
+        document.getElementById('inTemp').addEventListener('input', (e) => {
+          state.ambientTempK = Number(e.target.value);
+          document.getElementById('valTemp').textContent = `${state.ambientTempK} K`;
+          document.getElementById('valStratum').textContent = state.ambientTempK < 275 ? 'L4 · Cryo' : state.ambientTempK > 450 ? 'L3 · Thermal' : 'L2 · Metro';
+        });
+        document.getElementById('inDensity').addEventListener('input', (e) => {
+          state.particleCount = Number(e.target.value);
+          document.getElementById('valDensity').textContent = `${state.particleCount} pts`;
+          syncParticles();
+        });
+
+        // Vessel controls
+        document.querySelectorAll('[data-fill]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = state.vessels.find(it => it.id === state.selectedVesselId);
+            if (!v) return;
+            v.fill = btn.dataset.fill;
+            syncSelectedVesselUI();
+            renderVesselsList();
+          });
+        });
+        document.querySelectorAll('[data-seal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = state.vessels.find(it => it.id === state.selectedVesselId);
+            if (!v) return;
+            v.seal = btn.dataset.seal;
+            syncSelectedVesselUI();
+            renderVesselsList();
+          });
+        });
+        document.getElementById('inLaunchV').addEventListener('input', (e) => {
+          const v = state.vessels.find(it => it.id === state.selectedVesselId);
+          if (!v) return;
+          v.launchV = Number(e.target.value);
+          document.getElementById('valLaunchV').textContent = `${v.launchV.toFixed(1)} m/s`;
+        });
+        document.getElementById('inLaunchElev').addEventListener('input', (e) => {
+          const v = state.vessels.find(it => it.id === state.selectedVesselId);
+          if (!v) return;
+          v.launchElev = Number(e.target.value);
+          document.getElementById('valLaunchElev').textContent = `${v.launchElev}°`;
+        });
+        document.getElementById('btnLaunchAll').addEventListener('click', () => {
+          state.vessels.forEach((v, idx) => {
+            if (!v.enabled) return;
+            const elev = v.launchElev * DEG2RAD;
+            const spd = v.launchV;
+            const ang = idx * 1.2;
+            v.vx = Math.cos(ang) * Math.cos(elev) * spd;
+            v.vy = Math.sin(elev) * spd;
+            v.vz = Math.sin(ang) * Math.cos(elev) * spd;
+          });
+          logEvent('Launched enabled vessels.');
+          showToast('Vessels launched');
+        });
+
+        // Variable item spawning and sliders
+        document.querySelectorAll('[data-item-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.dataset.itemAdd;
+            const names = { vortex:'Vortex Sub-Emitter', harmonic:'Harmonic Conduit', deflector:'Deflector Sphere', sink:'Cryo/Thermal Sink' };
+            const count = state.variableItems.filter(item => item.type === type).length;
+            const item = { id: `${type}-${count + 1}`, name: names[type], type, x: 1.5 + count, y: 0.2, z: -1.5 - count * 0.5, strength: type === 'sink' ? 0.9 : 0.75, enabled: true };
+            state.variableItems.push(item);
+            state.selectedItemId = item.id;
+            syncSelectedItemUI();
+            showToast(`Spawned ${item.name}`);
+          });
+        });
+        [['inItemX','valItemX','x'], ['inItemY','valItemY','y'], ['inItemZ','valItemZ','z']].forEach(([inputId, valId, axis]) => {
+          document.getElementById(inputId).addEventListener('input', e => {
+            const item = state.variableItems.find(it => it.id === state.selectedItemId);
+            if (!item) return;
+            item[axis] = Number(e.target.value);
+            document.getElementById(valId).textContent = `${item[axis].toFixed(1)} m`;
+            renderVariableItems();
+          });
+        });
+
+        // D-Pad and keyboard 3D-plane navigation
+        const panStep = 0.5;
+        document.querySelectorAll('[data-nav]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nav = btn.dataset.nav;
+            if (nav === 'reset') { state.cam.targetPanX = 0; state.cam.targetPanZ = 0; state.cam.targetYaw = 0.65; state.cam.targetPitch = 0.42; }
+            if (nav === 'forward') state.cam.targetPanZ -= panStep;
+            if (nav === 'back') state.cam.targetPanZ += panStep;
+            if (nav === 'left') state.cam.targetPanX -= panStep;
+            if (nav === 'right') state.cam.targetPanX += panStep;
+          });
+        });
+        window.addEventListener('keydown', e => {
+          if (e.target && /INPUT|SELECT/.test(e.target.tagName)) return;
+          const k = e.key.toLowerCase();
+          if (k === 'w' || e.key === 'ArrowUp') state.cam.targetPanZ -= panStep;
+          if (k === 's' || e.key === 'ArrowDown') state.cam.targetPanZ += panStep;
+          if (k === 'a' || e.key === 'ArrowLeft') state.cam.targetPanX -= panStep;
+          if (k === 'd' || e.key === 'ArrowRight') state.cam.targetPanX += panStep;
+          if (k === 'q') state.cam.targetYaw -= 0.12;
+          if (k === 'e') state.cam.targetYaw += 0.12;
+          if (k === 'r') state.cam.targetPitch = Math.max(-1.25, state.cam.targetPitch - 0.08);
+          if (k === 'f') state.cam.targetPitch = Math.min(1.55, state.cam.targetPitch + 0.08);
+          state.cam.targetPanX = Math.max(-12, Math.min(12, state.cam.targetPanX));
+          state.cam.targetPanZ = Math.max(-12, Math.min(12, state.cam.targetPanZ));
+        });
+
+        // Stages & Ignition
+        document.getElementById('btnStg1').addEventListener('click', () => setStage(1));
+        document.getElementById('btnStg2').addEventListener('click', () => setStage(2));
+        document.getElementById('btnStg3').addEventListener('click', () => setStage(3));
+        document.getElementById('drillWind').addEventListener('click', () => { setStage(1); state.axes.forEach((a, i) => { a.enabled = i === 0; }); renderAxesList(); showToast('Wind axis isolation drill'); });
+        document.getElementById('drillThermal').addEventListener('click', () => { setStage(2); state.axes.forEach((a, i) => { a.enabled = i < 2; }); renderAxesList(); showToast('Thermal/earth coupling drill'); });
+        document.getElementById('drillMedia').addEventListener('click', () => { setStage(3); state.axes.forEach((a, i) => { a.enabled = i < 3; }); renderAxesList(); showToast('Media + 1.15s ignition drill'); });
+        document.querySelectorAll('[data-plate]').forEach(btn => btn.addEventListener('click', () => {
+          const notes = {
+            I: 'I · Axial Basis: pitch, yaw, torque, inertia, friction, and phase define each of A1–A8.',
+            II: 'II · Shear/Orbit: enable two axes and compare sheet/orbit versus vortex/forward presets.',
+            III: 'III · Media Lockout: Stage 1 allows wind only; Stage 2 adds fire/earth; Stage 3 adds glass/metal/saltwater.',
+            IV: 'IV · Navigation: drag to orbit, right-drag/Shift-drag to pan, and use WASD, arrows, Q/E, R/F.'
+          };
+          document.getElementById('plateNote').textContent = notes[btn.dataset.plate];
+          showToast(`Reference Plate ${btn.dataset.plate}`);
+        }));
+        document.getElementById('btnDelayedIgn').addEventListener('click', () => {
+          if (state.stage !== 3 || state.ignition.charging) return;
+          state.ignition.charging = true;
+          state.ignition.timer = 0;
+          showToast('Delayed ignition primed (1.15s)...');
+        });
+
+        // Export & Log
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const payload = {
+            engine: 'Pragmatist 3D Unified Middle-Ground Lab',
+            unitScaleMeters: 1.0,
+            grid: { nx: NX, ny: NY, nz: NZ },
+            stage: state.stage,
+            form: state.form,
+            path: state.path,
+            columns: ['timeSec', 'netOmega', 'netTorque', 'rotationalEnergy', 'tempK', 'pressurePa', 'densityKgM3', 'form', 'path'],
+            samples: state.telemetryHistory
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'pragmatist_3d_trace.json';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          logEvent(`Exported ${state.telemetryHistory.length} telemetry samples.`);
+          showToast('Exported trace JSON');
+        });
+        document.getElementById('btnClearLog').addEventListener('click', () => {
+          state.logs = [];
+          document.getElementById('eventLog').innerHTML = '';
+        });
+      }
+
+      let lastTs = 0, hudTimer = 0;
+      function tick(now) {
+        if (!lastTs) lastTs = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+
+        state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * Math.min(1, dt * 12);
+        state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * Math.min(1, dt * 12);
+        state.cam.dist += (state.cam.targetDist - state.cam.dist) * Math.min(1, dt * 12);
+        state.cam.panX += (state.cam.targetPanX - state.cam.panX) * Math.min(1, dt * 12);
+        state.cam.panZ += (state.cam.targetPanZ - state.cam.panZ) * Math.min(1, dt * 12);
+
+        if (state.running) {
+          state.time += dt;
+          stepPhysics(dt);
+        }
+
+        render();
+
+        hudTimer += dt;
+        if (hudTimer >= 0.08) {
+          hudTimer = 0;
+          document.getElementById('telOmega').textContent = state.metrics.netOmega.toFixed(2);
+          document.getElementById('telTorque').textContent = state.metrics.netTorque.toFixed(2);
+          document.getElementById('telEnergy').textContent = state.metrics.energy.toFixed(1);
+          document.getElementById('telEmergent').textContent = `${state.form.toUpperCase()} · ${state.path.toUpperCase()}`;
+          document.getElementById('sampleCount').textContent = `${state.telemetryHistory.length} samples`;
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        syncParticles();
+        renderAxesList();
+        renderVesselsList();
+        syncSelectedVesselUI();
+        renderPresets();
+        syncSelectedItemUI();
+        bindEvents();
+        window.addEventListener('resize', resizeCanvas);
+        requestAnimationFrame(tick);
+      });
+    })();
+  </script>
+</body>
+</html>

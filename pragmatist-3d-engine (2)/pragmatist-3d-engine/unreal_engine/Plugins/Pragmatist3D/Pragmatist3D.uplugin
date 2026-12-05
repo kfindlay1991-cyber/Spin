@@ -1,0 +1,20 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.1.0",
+  "FriendlyName": "The Pragmatist 3D",
+  "Description": "SI-to-UE5 (1.0m = 100cm) DataTable structs, Spin Polarity Matrix, Voxel-Lite Fluid constants, and Blackbody Stoichiometric HLSL shader for The Pragmatist 3D.",
+  "Category": "Simulation",
+  "CreatedBy": "The Pragmatist 3D Repository",
+  "CanContainContent": true,
+  "IsBetaVersion": false,
+  "IsExperimentalVersion": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "Pragmatist3D",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

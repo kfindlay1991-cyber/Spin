@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE PRAGMATIST 3D — Grid Combat, Age Loadouts &amp; Summon Combos</title>
+  <!-- Tailwind CSS for responsive mobile (Pixel XL) & desktop tactical HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for 3D Battle Grid, Era-Accurate MC & Cinematic Summon Spells -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Tone.js for procedural combat & summon audio (zero external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       3D MEGAMAN-STYLE GRID ACTION + FINAL FANTASY SUMMON CINEMATIC HUD THEME
+       ========================================================================= */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #05070e;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    #gameCanvasHost {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    /* Tactical Glass Panels */
+    .hud-box {
+      background: rgba(9, 13, 24, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.72);
+    }
+
+    /* Tactile Arcade / GBA-Style Game Buttons */
+    .gbtn {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid #334155;
+      box-shadow: 0 3px 0 #020617, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.06s ease, border-color 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .gbtn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #020617;
+    }
+    .gbtn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .gbtn.on-amber {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.55) 0%, rgba(146, 64, 14, 0.8) 100%);
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4), 0 3px 0 #020617;
+    }
+    .gbtn.on-cyan {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.52) 0%, rgba(3, 105, 161, 0.78) 100%);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4), 0 3px 0 #020617;
+    }
+    .gbtn.on-emerald {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.52) 0%, rgba(4, 120, 87, 0.78) 100%);
+      border-color: #34d399;
+      color: #d1fae5;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.4), 0 3px 0 #020617;
+    }
+    .gbtn.on-rose {
+      background: linear-gradient(180deg, rgba(225, 29, 72, 0.55) 0%, rgba(136, 19, 55, 0.82) 100%);
+      border-color: #fb7185;
+      color: #ffe4e6;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.45), 0 3px 0 #020617;
+    }
+    .gbtn.on-purple {
+      background: linear-gradient(180deg, rgba(147, 51, 234, 0.55) 0%, rgba(88, 28, 135, 0.82) 100%);
+      border-color: #c084fc;
+      color: #f3e8ff;
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.45), 0 3px 0 #020617;
+    }
+
+    /* Final Fantasy Summon-Style Cinematic Letterbox Bars */
+    .cine-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #02040a;
+      z-index: 35;
+      transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .cine-bar.top { top: 0; border-bottom: 1px solid rgba(251, 191, 36, 0.45); }
+    .cine-bar.bottom { bottom: 0; border-top: 1px solid rgba(251, 191, 36, 0.45); }
+    .cine-active .cine-bar { height: 11vh; }
+
+    /* Summon Title Slash Animation */
+    @keyframes summonSlide {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(1.18) skewX(-8deg); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.0) skewX(-6deg); }
+      82% { opacity: 1; transform: translate(-50%, -50%) scale(1.0) skewX(-6deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.95) skewX(-6deg); }
+    }
+    .summon-banner-anim {
+      animation: summonSlide 1.35s ease-out forwards;
+    }
+
+    .no-sb::-webkit-scrollbar { display: none; }
+    .no-sb { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-sb::-webkit-scrollbar { width: 5px; }
+    .thin-sb::-webkit-scrollbar-thumb { background: #475569; border-radius: 999px; }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden">
+
+  <!-- Full-Screen 3D WebGL Battle Grid Host -->
+  <div id="gameCanvasHost"></div>
+
+  <!-- Final Fantasy Summon Cinematic Letterbox Bars -->
+  <div class="cine-bar top"></div>
+  <div class="cine-bar bottom"></div>
+
+  <!-- Cinematic Mini-Scene Overlay Banner (Prep Scene -> Summon Spell Scene) -->
+  <div id="cineOverlay" class="hidden fixed inset-0 z-40 pointer-events-none flex flex-col justify-between py-6 px-4">
+    <div class="text-center mt-2">
+      <div id="cinePhaseTag" class="inline-block px-3 py-0.5 rounded bg-amber-500/20 border border-amber-400 font-mono text-[10px] sm:text-xs font-extrabold tracking-[0.2em] text-amber-300 uppercase">
+        MINI SCENE 1/2 // CATALYST FUSION
+      </div>
+      <div id="cineRecipeLine" class="font-mono text-xs sm:text-sm font-bold text-sky-300 mt-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+        [BLUE-FLAME PREP] + [STEP-2 WIND] + [OIL BALLS]
+      </div>
+    </div>
+
+    <div id="cineCenterTitle" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center w-[92vw] max-w-2xl">
+      <div class="bg-gradient-to-r from-transparent via-slate-950/95 to-transparent border-y-2 border-amber-400 py-3 px-6">
+        <div id="cineTierSub" class="font-mono text-[11px] font-extrabold tracking-[0.25em] text-amber-400 uppercase">PROGRAM ADVANCE // TIER 4</div>
+        <div id="cineSpellName" class="text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-[0_0_18px_rgba(251,191,36,0.75)] uppercase">
+          THERMOBARIC VORTEX
+        </div>
+        <div id="cineSpellSub" class="font-mono text-xs text-sky-300 mt-0.5">DMG 9.5/10 — AEROSOL OVERPRESSURE DETONATION</div>
+      </div>
+    </div>
+
+    <div class="text-center mb-2 pointer-events-auto">
+      <button id="btnSkipCine" class="gbtn px-3 py-1 rounded-lg font-mono text-[10px] text-slate-300 opacity-80 hover:opacity-100">
+        SKIP SCENE &raquo;
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       TOP TACTICAL HUD: AGE/SETTING LOADOUT, NON-REGEN MANA + 1x REFILL, RECOMMENDED COMBO
+       ========================================================================= -->
+  <header id="mainTopHud" class="fixed top-2 left-2 right-2 z-20 pointer-events-none transition-opacity duration-200">
+    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
+
+      <!-- Row 1: Age/Setting Loadout Tabs & Difficulty / Codex / Audio -->
+      <div class="hud-box rounded-xl px-2 py-1.5 pointer-events-auto flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1 overflow-x-auto no-sb font-mono text-[10px]">
+          <span class="text-amber-400 font-extrabold px-1 hidden sm:inline">AGE / LOADOUT:</span>
+          <button data-era="0" class="era-btn gbtn px-2 py-1 rounded-lg font-bold whitespace-nowrap">M0–2 REFUGEE</button>
+          <button data-era="1" class="era-btn gbtn px-2 py-1 rounded-lg font-bold whitespace-nowrap">M2–6 VANGUARD</button>
+          <button data-era="2" class="era-btn gbtn px-2 py-1 rounded-lg font-bold whitespace-nowrap">M6–12 SURA/CULT</button>
+          <button data-era="3" class="era-btn gbtn on-amber px-2 py-1 rounded-lg font-bold whitespace-nowrap">M14–18 SQUAD</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 font-mono text-[10px] shrink-0">
+          <button id="btnHardMode" class="gbtn on-rose px-2 py-1 rounded-lg font-extrabold" title="Toggle Hard Fast Blitz vs Extreme Nightmare">
+            HARD: FAST
+          </button>
+          <button id="btnOpenMatrix" class="gbtn on-cyan px-2 py-1 rounded-lg font-extrabold">
+            COMBO MATRIX
+          </button>
+          <button id="btnSfx" class="gbtn px-2 py-1 rounded-lg text-slate-300 font-bold">SFX: ON</button>
+          <button id="btnRestart" class="gbtn px-2 py-1 rounded-lg text-amber-300 font-bold">RESET</button>
+        </div>
+      </div>
+
+      <!-- Row 2: Vitals (HP, STRICT NO-REGEN MP + 1x CAP REFILL) + Live Recommended Combination Bar -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5 pointer-events-auto">
+
+        <!-- Left 6 Cols: HP, Strict MP (No Degeneration / 1x Refill at Cap), Custom Gauge -->
+        <div class="lg:col-span-6 hud-box rounded-xl px-2.5 py-1.5 grid grid-cols-12 gap-2 items-center font-mono text-[10px]">
+          <!-- HP -->
+          <div class="col-span-4">
+            <div class="flex justify-between"><span class="text-slate-400">HP</span><span id="hudHp" class="text-emerald-300 font-extrabold">120/120</span></div>
+            <div class="w-full h-2 bg-slate-800 rounded-full mt-0.5 overflow-hidden"><div id="barHp" class="h-full bg-emerald-400" style="width:100%"></div></div>
+          </div>
+
+          <!-- Strict MP Pool (Never Degenerates, Zero Passive Regen, 1-Time Cap Refill!) -->
+          <div class="col-span-5">
+            <div class="flex justify-between">
+              <span class="text-sky-300 font-bold">MP (STATIC)</span>
+              <span id="hudMp" class="text-sky-200 font-extrabold">16.0 / 16</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full mt-0.5 overflow-hidden"><div id="barMp" class="h-full bg-sky-400" style="width:100%"></div></div>
+          </div>
+
+          <!-- 1-Time Full Cap Refill Button -->
+          <div class="col-span-3">
+            <button id="btnMpRefill" class="gbtn on-cyan w-full py-1 px-1 rounded-lg text-[9.5px] font-extrabold leading-tight" title="One-Time Full Mana Cap Restoration (No Passive Regen)">
+              1× CAP<br>REFILL
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 6 Cols: Recommended High-Tier Combination Card (Program Advance!) -->
+        <div class="lg:col-span-6 hud-box rounded-xl px-2.5 py-1.5 border-amber-400/70 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-300 font-mono text-[9px] font-extrabold uppercase">RECOMMENDED COMBO</span>
+              <span id="recComboCost" class="font-mono text-[9.5px] text-sky-300 font-bold">4 MP</span>
+            </div>
+            <div id="recComboName" class="text-xs font-extrabold text-white truncate">TIER 4: THERMOBARIC VORTEX (DMG 9.5/10)</div>
+            <div id="recComboParts" class="font-mono text-[9.5px] text-amber-200/90 truncate">Blue-Flame + Oil Balls + Step-2 Wind</div>
+          </div>
+          <button id="btnExecRec" class="gbtn on-amber shrink-0 px-3 py-1.5 rounded-lg font-mono text-[10.5px] font-extrabold whitespace-nowrap">
+            ⚡ SUMMON COMBO
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Row 3: Active Combo Queue / Counter-Hit Toast -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="hud-box rounded-lg px-2.5 py-1 pointer-events-auto flex items-center gap-2 font-mono text-[10px]">
+          <button id="btnQueueMode" class="gbtn px-2 py-0.5 rounded font-bold text-purple-300" title="Toggle Manual Chip Combination Queue (MegaMan Program Advance)">
+            QUEUE MODE: OFF
+          </button>
+          <span id="queueDisplay" class="text-slate-300 truncate max-w-[46vw]">Tap chips for Side-Grades, or Queue 2–3 to Fuse!</span>
+          <button id="btnFireQueue" class="hidden gbtn on-purple px-2 py-0.5 rounded font-extrabold">FUSE!</button>
+        </div>
+
+        <div id="battleToast" class="hidden hud-box rounded-lg px-3 py-1 border-amber-400 font-mono text-[11px] font-extrabold text-amber-300 shadow-lg">
+          COUNTER HIT 1.5×!
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       BOTTOM CONTROLS: MEGAMAN-STYLE SNAP D-PAD + ERA LOADOUT DECK + BASIC BUSTER/STAFF
+       ========================================================================= -->
+  <footer id="mainBottomHud" class="fixed bottom-2 left-2 right-2 z-20 pointer-events-none transition-opacity duration-200">
+    <div class="max-w-7xl mx-auto flex flex-col gap-1.5 pointer-events-auto">
+
+      <!-- Era-Specific 5-Slot Item / Magic / Side-Grade Deck -->
+      <div id="chipDeckRow" class="hud-box rounded-xl p-1.5 grid grid-cols-5 gap-1.5 font-mono">
+        <!-- Dynamically populated based on Age/Setting Loadout! -->
+      </div>
+
+      <!-- Snap-Grid Movement Pad + Basic Zero-MP Attack + Side-Grade Triage -->
+      <div class="hud-box rounded-xl p-1.5 flex items-center justify-between gap-2">
+        <!-- Instant Snap 3x3 Grid D-Pad -->
+        <div class="flex items-center gap-1 font-mono">
+          <button id="padLeft" class="gbtn w-11 h-11 rounded-xl font-black text-base text-sky-300">&larr;</button>
+          <div class="flex flex-col gap-1">
+            <button id="padUp" class="gbtn w-11 h-5 rounded-lg font-black text-xs leading-none text-sky-300">&uarr;</button>
+            <button id="padDown" class="gbtn w-11 h-5 rounded-lg font-black text-xs leading-none text-sky-300">&darr;</button>
+          </div>
+          <button id="padRight" class="gbtn w-11 h-11 rounded-xl font-black text-base text-sky-300">&rarr;</button>
+        </div>
+
+        <!-- Desktop Controls Legend -->
+        <div class="hidden md:block text-[10.5px] font-mono text-slate-400 text-center">
+          <span class="text-sky-300 font-bold">WASD / Arrows</span> Instant 3×3 Grid Hop &bull;
+          <span class="text-amber-300 font-bold">Space / J</span> 0-MP Basic Strike &bull;
+          <span class="text-emerald-300 font-bold">1–5</span> Era Items/Spells &bull;
+          <span class="text-purple-300 font-bold">Q</span> Queue Mode &bull;
+          <span class="text-rose-300 font-bold">E</span> Summon Recommended Combo &bull;
+          <span class="text-cyan-300 font-bold">R</span> 1× Cap Refill
+        </div>
+
+        <!-- Right Fast Combat Buttons -->
+        <div class="flex items-center gap-1.5 font-mono">
+          <button id="btnTriage" class="gbtn on-emerald px-2.5 h-11 rounded-xl text-[10px] font-extrabold leading-tight" title="Alchemical Triage Poultice / Salve (Healing Matrix Path)">
+            TRIAGE<br><span id="txtTriageAmt" class="text-[9px] opacity-90">2 LEFT</span>
+          </button>
+          <button id="btnBasicAtk" class="gbtn on-amber px-3.5 sm:px-5 h-11 rounded-xl text-xs font-extrabold leading-tight">
+            <span id="txtBasicName">STAFF STRIKE</span><br>
+            <span class="text-[9px] text-amber-200/90">0 MP [SPACE]</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       COMBO & AGE-LOADOUT MATRIX MODAL (ITEMS + MAGIC + SIDE-GRADES)
+       ========================================================================= -->
+  <div id="matrixModal" class="hidden fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border-2 border-amber-500/70 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-slate-800 bg-slate-950/85 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-widest text-amber-400">MegaMan-Style Program Advances &amp; Side-Grades</div>
+          <h2 class="text-base sm:text-xl font-extrabold text-white">Era Loadout &amp; High-Tier Spell Combination Matrix</h2>
+        </div>
+        <button id="btnCloseMatrix" class="gbtn on-amber px-3.5 py-1.5 rounded-lg font-mono text-xs font-extrabold">RESUME BATTLE</button>
+      </div>
+      <div id="matrixBody" class="flex-1 overflow-y-auto thin-sb p-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       VICTORY / DEFEAT MODAL (NON-BLOCKING, ZERO alert())
+       ========================================================================= -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-amber-500/70 rounded-2xl p-5 max-w-md w-full text-center space-y-3 shadow-2xl">
+      <div id="resKicker" class="text-xs font-mono uppercase tracking-widest text-amber-400">BATTLE COMPLETE</div>
+      <h2 id="resTitle" class="text-2xl font-black text-white">ENEMY SQUAD DELETED!</h2>
+      <p id="resDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div id="resStats" class="grid grid-cols-3 gap-2 font-mono text-xs bg-slate-950 rounded-xl p-3 border border-slate-800"></div>
+      <div class="flex justify-center gap-2 pt-1 font-mono text-xs">
+        <button id="btnResRetry" class="gbtn px-4 py-2 rounded-xl font-bold">REMATCH</button>
+        <button id="btnResNext" class="gbtn on-amber px-4 py-2 rounded-xl font-extrabold">NEXT AGE / ERA &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       3D MEGAMAN-STYLE GRID ENGINE + FF SUMMON CUTSCENES + AGE LOADOUTS
+       ========================================================================= -->
+  <script>
+    (function () {
+      // =======================================================================
+      // 1. AGE & SETTING LOADOUTS + PROGRAM ADVANCE COMBOS (FROM BLUEPRINTS)
+      // =======================================================================
+      // Grid Dimensions: 6 Columns (0..2 = MC Blue/Bronze Panels, 3..5 = Enemy Red Panels) x 3 Rows (0..2)
+      const COLS = 6;
+      const ROWS = 3;
+      const TILE_W = 3.2;
+      const TILE_D = 3.0;
+      const GRID_OX = -((COLS - 1) * TILE_W) / 2;
+      const GRID_OZ = -((ROWS - 1) * TILE_D) / 2;
+
+      const tileToWorld = (c, r) => ({ x: GRID_OX + c * TILE_W, z: GRID_OZ + r * TILE_D });
+
+      const ERAS = [
+        {
+          id: 0,
+          label: 'M0–2 REFUGEE & ZERO-TEACHER',
+          setting: 'Town Alleyway (0-Teacher Mundane Baseline)',
+          mpCap: 8.0, // Raw unstable C-grade cap (used only for 3 MP friction spark or 1x refill)
+          hpCap: 105,
+          outfit: { coat: 0x3b352e, trim: 0x64748b, weapon: 'mace', cloak: false },
+          basicName: 'IRON MACE',
+          basicRange: 2, // Reaches front enemy col if MC is on col 2, or throws glass shard!
+          triageName: 'Herbal Poultice (#2)',
+          triageHeal: 36,
+          triageCount: 2,
+          deck: [
+            { id: 'glass', name: 'Glass Shards', mp: 0, uses: 4, tag: 'ITEM', col: '#94a3b8', desc: 'Throws sharp glass shards across row (pierces 1 tile; cuts footing).' },
+            { id: 'sulfur', name: 'Sulfur Chunks', mp: 0, uses: 3, tag: 'ITEM', col: '#eab308', desc: 'Lobs raw yellow sulfur cloud onto target panel (Primes Deflagration).' },
+            { id: 'oilrag', name: 'Oil-Soaked Rag', mp: 0, uses: 3, tag: 'ITEM', col: '#f59e0b', desc: 'Coats target tile in fuel oil (slows + primes thermal blast).' },
+            { id: 'bcap', name: 'Blasting Cap #1', mp: 2.0, uses: 3, tag: 'SIDE-GRD', col: '#fb7185', desc: '3-MP Friction Spark + Cap: detonates Sulfur/Oil panels for massive damage.' },
+            { id: 'tamp', name: 'Tamping Plate #5', mp: 2.0, uses: 2, tag: 'MAGIC', col: '#38bdf8', desc: 'Cracks enemy panel & multiplies blast reflection forward!' }
+          ],
+          combos: [
+            {
+              id: 'pipe_deflag',
+              tier: 'TIER 2 // CONFINED DEFLAGRATION',
+              name: 'BLACK-POWDER PIPE BLAST',
+              sub: 'DMG 7.5/10 — 100% SHOCKWAVE REFLECTION FORWARD',
+              parts: ['sulfur', 'oilrag', 'bcap'],
+              partNames: 'Sulfur Chunks + Oil Rag + Blasting Cap',
+              mpCost: 3.0,
+              damage: 115,
+              style: 'deflag',
+              desc: 'Packs sulfur, oil, and a friction cap behind a rigid stone crevice—channeling 100% blast energy straight across the enemy row!'
+            },
+            {
+              id: 'tamp_shatter',
+              tier: 'TIER 2 // SIDE-GRADE COMBO',
+              name: 'TAMPING SHRAPNEL SNAP',
+              sub: 'DMG 6.5/10 — CRACKS ENEMY PANELS',
+              parts: ['glass', 'tamp'],
+              partNames: 'Glass Shards + Tamping Plate',
+              mpCost: 2.0,
+              damage: 85,
+              style: 'shrapnel',
+              desc: 'Compresses glass fragments against a rigid tamping plate for high-velocity horizontal shrapnel.'
+            }
+          ],
+          enemies: [
+            { archetype: 'battlemage', name: 'Alley Battle-Mage', col: 4, row: 1, hp: 230, maxHp: 230, spd: 1.0, shield: true },
+            { archetype: 'antimage', name: 'Chain Cutpurse', col: 5, row: 0, hp: 165, maxHp: 165, spd: 1.25 }
+          ]
+        },
+        {
+          id: 1,
+          label: 'M2–6 VANGUARD AMBUSH KIT',
+          setting: '4-Tier Sunken Basement & Stairwell',
+          mpCap: 10.0,
+          hpCap: 115,
+          outfit: { coat: 0x2a1d17, trim: 0x94a3b8, weapon: 'mace', cloak: false },
+          basicName: 'BLUNT MACE',
+          basicRange: 2,
+          triageName: 'Regenera Salve (#7)',
+          triageHeal: 45,
+          triageCount: 2,
+          deck: [
+            { id: 'vapor', name: '4oz Vapor Globe', mp: 0, uses: 4, tag: 'ITEM', col: '#10b981', desc: 'Heavy suffocating fumes pool on 3x1 column; primes 88 dB Helm Pop!' },
+            { id: 'tinder', name: 'Oil-Tinder Bundle', mp: 0, uses: 4, tag: 'ITEM', col: '#f59e0b', desc: 'Weighted ignition bundle; ignites vapor/oil for subsonic shock.' },
+            { id: 'mister', name: 'Squeeze Mister', mp: 1.5, uses: 3, tag: 'SIDE-GRD', col: '#38bdf8', desc: 'Sprays wide 2×3 aerosol mist front cone (blinds & lowers ignition threshold).' },
+            { id: 'ptube', name: '8-12oz Press Tube', mp: 2.0, uses: 2, tag: 'ITEM', col: '#fb7185', desc: 'High-pressure vessel firing a piercing concussive row blast.' },
+            { id: 'ampoule', name: 'Acid/Venom Vial', mp: 0, uses: 3, tag: 'ITEM', col: '#a855f7', desc: 'Corrodes Battle-Mage shields and applies ongoing armor melt.' }
+          ],
+          combos: [
+            {
+              id: 'shrapnel_gale',
+              tier: 'TIER 3 // DAMAGE CAPACITY 7.5/10',
+              name: 'SHRAPNEL GALE-TUBE',
+              sub: 'DMG 7.5/10 — CONCUSSIVE PRESSURE RELEASE + SHRAPNEL',
+              parts: ['ptube', 'mister', 'tinder'],
+              partNames: '8-12oz Press Tube + Squeeze Mister + Oil-Tinder',
+              mpCost: 3.5,
+              damage: 155,
+              style: 'shrapnel',
+              desc: 'Blasts compressed sparks and metallic shrapnel down a wind-drafted cone, shredding frontline Battle-Mage shields!'
+            },
+            {
+              id: 'corridor_mach',
+              tier: 'TIER 2 // BLAST PHYSICS MATRIX #10',
+              name: 'CORRIDOR MACH-STEM POP',
+              sub: 'DMG 8.0/10 — TWO-PHASE OVERPRESSURE + VACUUM IMPLOSION',
+              parts: ['vapor', 'tinder'],
+              partNames: '4oz Vapor Globe + Oil-Tinder Bundle',
+              mpCost: 2.0,
+              damage: 120,
+              style: 'deflag',
+              desc: 'Reflected shockwaves multiply into a Mach Stem, followed by an inward vacuum implosion while MC holds a safe pocket!'
+            }
+          ],
+          enemies: [
+            { archetype: 'vanguard', name: 'Armored Vanguard (2/10 Earth)', col: 4, row: 1, hp: 310, maxHp: 310, spd: 1.05, shield: true },
+            { archetype: 'antimage', name: 'Faction Anti-Mage', col: 5, row: 2, hp: 205, maxHp: 205, spd: 1.35 }
+          ]
+        },
+        {
+          id: 2,
+          label: 'M6–12 SURA WIND & CULT RAID',
+          setting: 'Cultist Library & Leyline Chamber',
+          mpCap: 12.0,
+          hpCap: 120,
+          outfit: { coat: 0x161d2b, trim: 0x38bdf8, weapon: 'mace', cloak: true },
+          basicName: 'WIND-STEP STRIKE',
+          basicRange: 3,
+          triageName: 'Esuna Tincture (#10)',
+          triageHeal: 48,
+          triageCount: 2,
+          deck: [
+            { id: 'wind2', name: 'Step-2 Wind-Spin', mp: 1.5, uses: 6, tag: 'MAGIC', col: '#38bdf8', desc: 'Aborts N-Step at Step 2 for pure spin/direction; pulls enemies forward!' },
+            { id: 'smoke', name: 'Blackout Smoke', mp: 0, uses: 3, tag: 'ITEM', col: '#94a3b8', desc: '4 oz friction-ignite cloud; blinds backline Mages & primes Vacuum Dome.' },
+            { id: 'quartz', name: 'Quartz + Copper', mp: 1.0, uses: 4, tag: 'CATALYST', col: '#fbbf24', desc: 'Conductive catalyst dust; links Step-2 Wind into an Aerosol Shock Net.' },
+            { id: 'fbreach', name: 'Flash-Breach Tube', mp: 2.0, uses: 2, tag: 'ITEM', col: '#fb7185', desc: 'Reinforced 8-12 oz breaching cylinder; shatters magical barriers.' },
+            { id: 'scroll', name: 'Stolen Rune Scroll', mp: 2.5, uses: 2, tag: 'MAGIC', col: '#c084fc', desc: 'Cultist destruction rune; dangerously amplifies Leyline resonance!' }
+          ],
+          combos: [
+            {
+              id: 'vacuum_implosion',
+              tier: 'TIER 3 // DAMAGE CAPACITY 8.5/10',
+              name: 'VACUUM IMPLOSION DOME',
+              sub: 'DMG 8.5/10 — INWARD-SPIRALING WIND DOME & AIR LOCK',
+              parts: ['wind2', 'smoke', 'fbreach'],
+              partNames: 'Step-2 Wind-Spin + Blackout Smoke + Flash-Breach',
+              mpCost: 4.0,
+              damage: 185,
+              style: 'vacuum',
+              desc: 'Wraps enemies in an inward-spiraling green wind dome that snuffs oxygen and crushes shields under vacuum lock!'
+            },
+            {
+              id: 'leyline_overload',
+              tier: 'TIER 5 // MONTH 12 LEYLINE RESONANCE (#20/#25)',
+              name: 'LEYLINE RESONANCE DETONATION',
+              sub: 'DMG 9.8/10 — INFINITE RIGID TAMP CATASTROPHE',
+              parts: ['quartz', 'fbreach', 'scroll'],
+              partNames: 'Quartz+Copper + Flash-Breach + Rune Scroll',
+              mpCost: 5.5,
+              damage: 240,
+              style: 'leyline',
+              desc: 'Triggers an unstable Leyline Node acting as an infinite rigid tamp—engulfing the entire enemy 3×3 grid in a golden-blue pillar!'
+            }
+          ],
+          enemies: [
+            { archetype: 'mage', name: 'Arch-Cult Mage (220 MP)', col: 5, row: 1, hp: 230, maxHp: 230, spd: 1.15 },
+            { archetype: 'antimage', name: 'Sanctum Anti-Mage', col: 4, row: 0, hp: 220, maxHp: 220, spd: 1.4 },
+            { archetype: 'battlemage', name: 'Ward Battle-Mage', col: 3, row: 2, hp: 250, maxHp: 250, spd: 1.0, shield: true }
+          ]
+        },
+        {
+          id: 3,
+          label: 'M14–18 8-MAN SQUAD & CHARGED STAFF',
+          setting: 'Ruin Courtyard — Overwatch & Lineage Clash',
+          mpCap: 16.0,
+          hpCap: 130,
+          outfit: { coat: 0x141923, trim: 0xf59e0b, weapon: 'staff', cloak: true },
+          basicName: 'CHARGED STAFF',
+          basicRange: 3,
+          triageName: 'Panacea Poultice (#15)',
+          triageHeal: 55,
+          triageCount: 2,
+          deck: [
+            { id: 'bfire', name: 'Blue-Flame Prep', mp: 2.0, uses: 4, tag: 'MAGIC', col: '#38bdf8', desc: 'Stoichiometric blue fire lance; superheats armor & melts barriers.' },
+            { id: 'oilballs', name: '10 Oil-Wgt Balls', mp: 0, uses: 5, tag: 'ITEM', col: '#f59e0b', desc: 'High-speed weighted oil spheres; saturates enemy grid with fuel.' },
+            { id: 'windspin', name: 'CCW+CW Wind-Spin', mp: 1.5, uses: 6, tag: 'MAGIC', col: '#34d399', desc: 'Counter-shear vortex; disrupts 30s Aerial Dragoons (Kármán Flutter).' },
+            { id: 'mistacid', name: 'Mist & Acid Flask', mp: 1.0, uses: 4, tag: 'SIDE-GRD', col: '#7dd3fc', desc: 'Endothermic saltpeter cold-fog; turns heated targets BRITTLE (2× DMG)!' },
+            { id: 'knives', name: '5 Throw Knives', mp: 0, uses: 5, tag: 'ITEM', col: '#e2e8f0', desc: 'Instant 1-beat Counter-Hit interrupt (zero step delay!).' }
+          ],
+          combos: [
+            {
+              id: 'thermobaric_vortex',
+              tier: 'TIER 4 // DAMAGE CAPACITY 9.5/10',
+              name: 'THERMOBARIC VORTEX',
+              sub: 'DMG 9.5/10 — SWIRLING WIND VORTEX + HYPERGOLIC IGNITION',
+              parts: ['bfire', 'oilballs', 'windspin'],
+              partNames: 'Blue-Flame Prep + Oil Balls + CCW+CW Wind-Spin',
+              mpCost: 4.5,
+              damage: 235,
+              style: 'thermobaric',
+              desc: 'Spins aerosolized oil fuel into a colossal swirling wind-fire vortex that shatters stonework across the entire enemy grid!'
+            },
+            {
+              id: 'dust_fire_lance',
+              tier: 'TIER 4 FINAL RESORT // DAMAGE 10/10 (MAX RECOIL)',
+              name: 'DUST-FIRE VENTURI LANCE',
+              sub: 'DMG 10/10 — BLINDING JET OF FIRE (15 HP RECOIL)',
+              parts: ['bfire', 'oilballs', 'mistacid'],
+              partNames: 'Blue-Flame + Oil Balls + Mist/Catalyst Venturi',
+              mpCost: 5.5,
+              damage: 310,
+              recoilHp: 15,
+              style: 'lance',
+              desc: 'Channels a blinding hyper-compressed dust-fire jet through a narrow Venturi tunnel—obliterating everything in front at severe recoil cost!'
+            }
+          ],
+          enemies: [
+            { archetype: 'dragoon', name: '30s Aerial Dragoon (BR)', col: 5, row: 1, hp: 280, maxHp: 280, spd: 1.35, airClock: 30.0 },
+            { archetype: 'battlemage', name: 'Royal Battle-Mage', col: 3, row: 0, hp: 290, maxHp: 290, spd: 1.15, shield: true },
+            { archetype: 'antimage', name: 'Elite Anti-Mage', col: 4, row: 2, hp: 250, maxHp: 250, spd: 1.5 }
+          ]
+        }
+      ];
+
+      // =======================================================================
+      // 2. PROCEDURAL SOUND ENGINE (TONE.JS)
+      // =======================================================================
+      let sfxOn = true;
+      let audioReady = false;
+      let sSnap, sHit, sBoom, sCharge, sCounter, sHeal;
+
+      function initAudio() {
+        if (audioReady || !sfxOn || typeof Tone === 'undefined') return;
+        try {
+          Tone.start();
+          sSnap = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2 }).toDestination();
+          sSnap.volume.value = -16;
+          sHit = new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 5 }).toDestination();
+          sHit.volume.value = -8;
+          sBoom = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.01, decay: 0.55, sustain: 0.08, release: 0.25 } }).toDestination();
+          sBoom.volume.value = -5;
+          sCharge = new Tone.FMSynth({ harmonicity: 2.2, modulationIndex: 10 }).toDestination();
+          sCharge.volume.value = -10;
+          sCounter = new Tone.MetalSynth({ frequency: 680, envelope: { attack: 0.001, decay: 0.14, release: 0.05 } }).toDestination();
+          sCounter.volume.value = -10;
+          sHeal = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+          sHeal.volume.value = -12;
+          audioReady = true;
+        } catch (e) {}
+      }
+
+      function sfx(k) {
+        if (!sfxOn) return;
+        if (!audioReady) initAudio();
+        if (!audioReady) return;
+        try {
+          const t = Tone.now();
+          if (k === 'hop') sSnap.triggerAttackRelease('C4', '32n', t);
+          else if (k === 'hit') sHit.triggerAttackRelease('C2', '16n', t);
+          else if (k === 'boom') sBoom.triggerAttackRelease('4n', t);
+          else if (k === 'charge') sCharge.triggerAttackRelease('E3', '4n', t);
+          else if (k === 'counter') { sCounter.triggerAttackRelease('16n', t); sHit.triggerAttackRelease('G2', '8n', t); }
+          else if (k === 'heal') { sHeal.triggerAttackRelease('C5', '16n', t); sHeal.triggerAttackRelease('G5', '8n', t + 0.08); }
+        } catch (e) {}
+      }
+
+      // =======================================================================
+      // 3. THREE.JS 3D BATTLE ARENA & MEGAMAN-STYLE 6×3 PANEL GRID
+      // =======================================================================
+      const host = document.getElementById('gameCanvasHost');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x05070e);
+      scene.fog = new THREE.FogExp2(0x060914, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 180);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      host.appendChild(renderer.domElement);
+
+      // Lighting
+      scene.add(new THREE.HemisphereLight(0x48abe2, 0x1e293b, 0.95));
+      const keyLight = new THREE.DirectionalLight(0xfef3c7, 1.25);
+      keyLight.position.set(10, 26, 16);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const summonLight = new THREE.PointLight(0xf59e0b, 0, 32);
+      summonLight.position.set(0, 6, 0);
+      scene.add(summonLight);
+
+      // Arena Backdrop Pillars (Atmospheric Cathedral / Alley / Ruin Framing)
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+      for (let i = -2; i <= 2; i++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 14, 1.6), pillarMat);
+        p.position.set(i * 6.5, 5, -9.5);
+        scene.add(p);
+      }
+
+      // Build 6x3 3D Tactical Grid Panels (Cols 0..2 = MC Cyan/Bronze, Cols 3..5 = Enemy Crimson)
+      const panels = []; // panels[col][row]
+      for (let c = 0; c < COLS; c++) {
+        panels[c] = [];
+        for (let r = 0; r < ROWS; r++) {
+          const isPlayerSide = c < 3;
+          const pos = tileToWorld(c, r);
+          const group = new THREE.Group();
+          group.position.set(pos.x, 0, pos.z);
+
+          const baseMat = new THREE.MeshStandardMaterial({
+            color: isPlayerSide ? 0x0f2538 : 0x2b121c,
+            emissive: isPlayerSide ? 0x071a2b : 0x1a080f,
+            emissiveIntensity: 0.55,
+            roughness: 0.35,
+            metalness: 0.45
+          });
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(TILE_W - 0.18, 0.42, TILE_D - 0.18), baseMat);
+          slab.position.y = -0.21;
+          slab.receiveShadow = true;
+          group.add(slab);
+
+          // Glowing Edge Frame (Flashes bright Yellow/Red on Enemy Telegraph!)
+          const borderMat = new THREE.MeshBasicMaterial({
+            color: isPlayerSide ? 0x38bdf8 : 0xf43f5e,
+            transparent: true,
+            opacity: 0.55
+          });
+          const frame = new THREE.Mesh(new THREE.RingGeometry(1.18, 1.32, 4), borderMat);
+          frame.rotation.x = -Math.PI / 2;
+          frame.rotation.z = Math.PI / 4;
+          frame.position.y = 0.02;
+          group.add(frame);
+
+          // Danger Telegraph Fill Plane
+          const warnMat = new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide
+          });
+          const warnPlane = new THREE.Mesh(new THREE.PlaneGeometry(TILE_W - 0.3, TILE_D - 0.3), warnMat);
+          warnPlane.rotation.x = -Math.PI / 2;
+          warnPlane.position.y = 0.04;
+          group.add(warnPlane);
+
+          scene.add(group);
+          panels[c][r] = {
+            c, r, isPlayerSide, group, slab, baseMat, borderMat, warnMat,
+            cracked: 0,   // >0 means broken/cracked temporarily
+            oiled: 0,     // >0 means fuel/vapor primed
+            warn: 0       // >0 means enemy attack telegraphed on this panel!
+          };
+        }
+      }
+
+      // =======================================================================
+      // 4. 3D PROTAGONIST RIG (ADAPTS OUTFIT & WEAPON PER AGE/ERA LOADOUT)
+      // =======================================================================
+      const mcGroup = new THREE.Group();
+      const mcCoatMat = new THREE.MeshStandardMaterial({ color: 0x141923, roughness: 0.8 });
+      const mcTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.65 });
+      const mcLeatherMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.7 });
+
+      // Legs
+      const legGeo = new THREE.CylinderGeometry(0.16, 0.14, 0.9, 8);
+      const lLeg = new THREE.Mesh(legGeo, mcCoatMat); lLeg.position.set(-0.22, 0.45, 0); mcGroup.add(lLeg);
+      const rLeg = new THREE.Mesh(legGeo, mcCoatMat); rLeg.position.set(0.22, 0.45, 0); mcGroup.add(rLeg);
+
+      // Torso + Crossed Chest Bandolier + Belt Reagent Pouches
+      const mcTorso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.02, 0.48), mcCoatMat);
+      mcTorso.position.y = 1.38; mcTorso.castShadow = true; mcGroup.add(mcTorso);
+
+      const mcCloak = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.25, 0.12), mcCoatMat);
+      mcCloak.position.set(-0.28, 1.08, 0); mcCloak.rotation.z = -0.18; mcGroup.add(mcCloak);
+
+      const bandolier = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.85), mcLeatherMat);
+      bandolier.position.set(0, 1.42, 0); bandolier.rotation.x = 0.62; mcGroup.add(bandolier);
+
+      // Hooded Head & Glowing Catalyst Visor
+      const mcHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      mcHead.position.y = 2.15; mcGroup.add(mcHead);
+      const mcHood = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.56, 10), mcCoatMat);
+      mcHood.position.set(-0.05, 2.32, 0); mcHood.rotation.z = 0.2; mcGroup.add(mcHood);
+      const mcEyes = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.28), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      mcEyes.position.set(0.24, 2.18, 0); mcGroup.add(mcEyes);
+
+      // Weapon Pivot (Right side facing +X toward enemy grid)
+      const mcWeaponPivot = new THREE.Group();
+      mcWeaponPivot.position.set(0.32, 1.32, 0.42);
+      const mcShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.3, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+      mcShaft.rotation.z = -Math.PI / 2; mcShaft.position.x = 0.65;
+      mcWeaponPivot.add(mcShaft);
+      const mcTip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.36, 8), mcTrimMat);
+      mcTip.rotation.z = -Math.PI / 2; mcTip.position.x = 1.72;
+      mcWeaponPivot.add(mcTip);
+      mcGroup.add(mcWeaponPivot);
+
+      // Cinematic Catalyst Fusion Ring (Appears during Mini Prep Scene!)
+      const fusionRing = new THREE.Group();
+      fusionRing.position.set(0.4, 1.5, 0);
+      const fRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.045, 8, 36), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+      const fRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      fusionRing.add(fRing1, fRing2);
+      fusionRing.visible = false;
+      mcGroup.add(fusionRing);
+
+      scene.add(mcGroup);
+
+      // =======================================================================
+      // 5. ENEMY 3D ARCHETYPE BUILDERS (BATTLE-MAGE, ANTI-MAGE, MAGE, VANGUARD, DRAGOON)
+      // =======================================================================
+      function createEnemyMesh(cfg) {
+        const g = new THREE.Group();
+        const colMap = {
+          battlemage: 0x38bdf8,
+          antimage: 0xa855f7,
+          mage: 0xfbbf24,
+          vanguard: 0xef4444,
+          dragoon: 0xf59e0b
+        };
+        const mainCol = colMap[cfg.archetype] || 0xef4444;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: mainCol, roughness: 0.35, metalness: 0.6 });
+
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.58, 1.55, 10), bodyMat);
+        body.position.y = 0.88; body.castShadow = true; g.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        head.position.y = 1.9; g.add(head);
+
+        // Archetype Distinct Visuals (Matching 2844.jpg & Aerial Plates!)
+        let shieldMesh = null;
+        if (cfg.archetype === 'battlemage' || cfg.archetype === 'vanguard') {
+          // Glowing Front Rune Tower Shield
+          shieldMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.18, 1.65, 1.15),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, transparent: true, opacity: 0.82 })
+          );
+          shieldMesh.position.set(-0.78, 1.1, 0);
+          g.add(shieldMesh);
+        } else if (cfg.archetype === 'antimage') {
+          // Orbiting Purple Binding Chains & Dual Blades
+          const chainRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.95, 0.045, 6, 20),
+            new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true })
+          );
+          chainRing.position.y = 1.2;
+          g.add(chainRing);
+          g.userData.decorRing = chainRing;
+        } else if (cfg.archetype === 'mage') {
+          // Floating Golden Geometric Spell Ring Behind Backline Mage
+          const magRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.9, 1.15, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+          );
+          magRing.rotation.y = Math.PI / 2;
+          magRing.position.set(0.35, 1.45, 0);
+          g.add(magRing);
+          g.userData.decorRing = magRing;
+        } else if (cfg.archetype === 'dragoon') {
+          // Aerial Hover Lift Ring + Breath BR Barrel
+          const airRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.65, 0.95, 24),
+            new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+          );
+          airRing.rotation.x = Math.PI / 2;
+          airRing.position.y = 0.1;
+          g.add(airRing);
+          g.userData.decorRing = airRing;
+        }
+
+        // Counter-Hit Telegraph Halo (Flashes bright gold right before firing — hit for 1.5x COUNTER!)
+        const counterHalo = new THREE.Mesh(
+          new THREE.RingGeometry(0.8, 1.15, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+        );
+        counterHalo.position.set(-0.6, 1.35, 0);
+        counterHalo.rotation.y = Math.PI / 2;
+        g.add(counterHalo);
+
+        // 3D Floating HP Bar
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.18), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+        hpBg.position.y = 2.6; g.add(hpBg);
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 0.12), new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide }));
+        hpFill.position.set(0, 2.6, 0.02); g.add(hpFill);
+
+        const pos = tileToWorld(cfg.col, cfg.row);
+        g.position.set(pos.x, cfg.archetype === 'dragoon' ? 2.4 : 0, pos.z);
+        scene.add(g);
+
+        return {
+          ...cfg,
+          group: g, bodyMat, shieldMesh, counterHalo, hpFill,
+          visX: pos.x, visZ: pos.z, visY: cfg.archetype === 'dragoon' ? 2.4 : 0,
+          moveCd: 0.9 + Math.random() * 0.6,
+          atkCd: 1.2 + Math.random() * 0.8,
+          teleTimer: 0,
+          pendingAttack: null,
+          heated: 0, brittle: 0, stunned: 0, shieldUp: !!cfg.shield
+        };
+      }
+
+      // =======================================================================
+      // 6. CORE GAME STATE (FAST/HARD, STRICT MANA, QUEUE, CINEMATIC SUMMONS)
+      // =======================================================================
+      const st = {
+        eraIdx: 3,            // Default to M14-18 Squad & Charged Staff
+        hardLevel: 1,         // 1 = HARD: FAST (1.35x), 2 = NIGHTMARE (1.75x)
+        paused: false,
+        over: false,
+        time: 0,
+        shake: 0,
+        counters: 0,
+        summonsCast: 0,
+        // MC Grid State
+        mc: {
+          col: 1, row: 1,
+          visX: 0, visZ: 0,
+          hp: 130, maxHp: 130,
+          mp: 16.0, maxMp: 16.0,
+          refillsLeft: 1,     // STRICT RULE: Zero passive regen, 1-time full refill at cap!
+          triageLeft: 2,
+          atkCd: 0, swingT: 0, invuln: 0
+        },
+        deckState: [],        // Cloned era deck with remaining uses
+        queueMode: false,
+        queuedIds: [],
+        // Entities
+        enemies: [],
+        projectiles: [],
+        vfxMeshes: [],
+        // Cinematic Summon State (Mini Prep Scene -> Mini Spell Scene!)
+        cine: {
+          active: false,
+          timer: 0,
+          phase: 0,           // 1 = Prep Scene (0..1.15s), 2 = Summon Spell Scene (1.15..2.75s)
+          combo: null,
+          damageApplied: false,
+          meshes: []
+        }
+      };
+
+      let toastT = null;
+      function showBattleToast(txt, cls = 'border-amber-400 text-amber-300') {
+        const el = document.getElementById('battleToast');
+        el.textContent = txt;
+        el.className = `hud-box rounded-lg px-3 py-1 font-mono text-[11px] font-extrabold shadow-lg ${cls}`;
+        el.classList.remove('hidden');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => el.classList.add('hidden'), 1800);
+      }
+
+      function clearDynamicEntities() {
+        st.enemies.forEach(e => scene.remove(e.group));
+        st.projectiles.forEach(p => scene.remove(p.mesh));
+        st.vfxMeshes.forEach(v => scene.remove(v.mesh));
+        st.cine.meshes.forEach(m => scene.remove(m));
+        st.enemies = [];
+        st.projectiles = [];
+        st.vfxMeshes = [];
+        st.cine.meshes = [];
+
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            panels[c][r].cracked = 0;
+            panels[c][r].oiled = 0;
+            panels[c][r].warn = 0;
+          }
+        }
+      }
+
+      function loadEra(idx) {
+        clearDynamicEntities();
+        st.eraIdx = idx;
+        const era = ERAS[idx];
+        st.over = false;
+        st.paused = false;
+        st.time = 0;
+        st.counters = 0;
+        st.summonsCast = 0;
+        st.cine.active = false;
+        document.body.classList.remove('cine-active');
+        document.getElementById('cineOverlay').classList.add('hidden');
+        document.getElementById('mainTopHud').style.opacity = '1';
+        document.getElementById('mainBottomHud').style.opacity = '1';
+
+        // Reset MC with Age/Setting Specific Outfit & Strict MP Cap (1x Refill Only)
+        const m = st.mc;
+        m.col = 1; m.row = 1;
+        const p = tileToWorld(m.col, m.row);
+        m.visX = p.x; m.visZ = p.z;
+        m.maxHp = era.hpCap;
+        m.hp = era.hpCap;
+        m.maxMp = era.mpCap;
+        m.mp = era.mpCap;
+        m.refillsLeft = 1; // 1-time cap refill!
+        m.triageLeft = era.triageCount;
+        m.atkCd = 0; m.swingT = 0; m.invuln = 0;
+
+        // Update 3D MC Visual Loadout (Refugee Coat vs Vanguard Leather vs Heist Cloak vs Staff)
+        mcCoatMat.color.setHex(era.outfit.coat);
+        mcTrimMat.color.setHex(era.outfit.trim);
+        mcCloak.visible = era.outfit.cloak;
+        mcShaft.scale.y = era.outfit.weapon === 'staff' ? 1.25 : 0.72;
+
+        // Clone Deck & Reset Queue
+        st.deckState = era.deck.map(d => ({ ...d, rem: d.uses }));
+        st.queueMode = false;
+        st.queuedIds = [];
+
+        // Spawn Enemies
+        st.enemies = era.enemies.map(e => createEnemyMesh(e));
+
+        // Update UI Tabs & Deck
+        document.querySelectorAll('.era-btn').forEach(b => {
+          b.classList.toggle('on-amber', Number(b.dataset.era) === idx);
+        });
+        document.getElementById('txtBasicName').textContent = era.basicName;
+        document.getElementById('resultModal').classList.add('hidden');
+        renderDeckUI();
+        updateRecommendedHUD();
+        updateHud();
+        showBattleToast(`ERA LOADED: ${era.setting.toUpperCase()}`);
+      }
+
+      // =======================================================================
+      // 7. RECOMMENDED COMBINATION ENGINE & DECK RENDERER
+      // =======================================================================
+      function getRecommendedCombo() {
+        const era = ERAS[st.eraIdx];
+        // Pick first combo player can afford MP-wise, else show primary era combo
+        for (const cb of era.combos) {
+          if (st.mc.mp >= cb.mpCost) return cb;
+        }
+        return era.combos[0];
+      }
+
+      function updateRecommendedHUD() {
+        const cb = getRecommendedCombo();
+        document.getElementById('recComboCost').textContent = `${cb.mpCost} MP`;
+        document.getElementById('recComboName').textContent = `${cb.name} (${cb.sub.split('—')[0].trim()})`;
+        document.getElementById('recComboParts').textContent = cb.partNames;
+        const btn = document.getElementById('btnExecRec');
+        btn.disabled = st.mc.mp < cb.mpCost || st.cine.active || st.over;
+      }
+
+      function renderDeckUI() {
+        const row = document.getElementById('chipDeckRow');
+        row.innerHTML = st.deckState.map((item, idx) => {
+          const isQueued = st.queuedIds.includes(item.id);
+          const depleted = item.rem <= 0 || st.mc.mp < item.mp;
+          return `
+            <button onclick="window._tapDeckSlot(${idx})" ${depleted && !isQueued ? 'disabled' : ''}
+              class="gbtn ${isQueued ? 'on-purple' : ''} rounded-lg p-1.5 text-left flex flex-col justify-between min-h-[54px]">
+              <div class="flex justify-between items-center text-[8.5px]">
+                <span class="font-extrabold" style="color:${item.col}">[${idx + 1}] ${item.tag}</span>
+                <span class="text-sky-300 font-bold">${item.mp > 0 ? item.mp + 'M' : '0M'}</span>
+              </div>
+              <div class="text-[10.5px] font-bold text-white leading-tight truncate mt-0.5">${item.name}</div>
+              <div class="flex justify-between text-[8.5px] text-slate-400">
+                <span>QTY: ${item.rem}</span>
+                <span class="${isQueued ? 'text-purple-300 font-bold' : ''}">${isQueued ? 'QUEUED' : 'USE'}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        // Queue Display Bar
+        const qBtn = document.getElementById('btnQueueMode');
+        qBtn.textContent = st.queueMode ? 'QUEUE MODE: ON' : 'QUEUE MODE: OFF';
+        qBtn.className = st.queueMode ? 'gbtn on-purple px-2 py-0.5 rounded font-bold' : 'gbtn px-2 py-0.5 rounded font-bold text-purple-300';
+
+        const fBtn = document.getElementById('btnFireQueue');
+        const qDisp = document.getElementById('queueDisplay');
+        if (st.queuedIds.length > 0) {
+          const names = st.queuedIds.map(id => st.deckState.find(d => d.id === id)?.name || id);
+          qDisp.textContent = `FUSION QUEUE (${st.queuedIds.length}): ` + names.join(' + ');
+          fBtn.classList.toggle('hidden', st.queuedIds.length < 2);
+        } else {
+          qDisp.textContent = st.queueMode
+            ? 'Select 2–3 Era Items/Spells below to synthesize a High-Tier Combo!'
+            : 'Tap slots for fast Side-Grades, or ⚡ SUMMON COMBO for cinematic blast!';
+          fBtn.classList.add('hidden');
+        }
+      }
+
+      // =======================================================================
+      // 8. INSTANT SNAP-GRID MOVEMENT, BASIC ATTACK, SIDE-GRADES & 1x MP REFILL
+      // =======================================================================
+      function hopMC(dc, dr) {
+        if (st.over || st.paused || st.cine.active) return;
+        const nc = Math.max(0, Math.min(2, st.mc.col + dc)); // Locked to MC's 3x3 panels (Cols 0..2)
+        const nr = Math.max(0, Math.min(2, st.mc.row + dr));
+        if (nc === st.mc.col && nr === st.mc.row) return;
+        if (panels[nc][nr].cracked > 0) {
+          showBattleToast('PANEL CRACKED! DODGE AROUND!', 'border-rose-400 text-rose-300');
+          return;
+        }
+        st.mc.col = nc;
+        st.mc.row = nr;
+        sfx('hop');
+      }
+
+      function spawnVfxBurst(x, y, z, colorHex, count = 12, spd = 7) {
+        const geo = new THREE.DodecahedronGeometry(0.18, 0);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          scene.add(m);
+          const a = Math.random() * Math.PI * 2;
+          st.vfxMeshes.push({
+            mesh: m,
+            vx: Math.cos(a) * spd * (0.4 + Math.random()),
+            vy: 2 + Math.random() * spd * 0.8,
+            vz: Math.sin(a) * spd * (0.4 + Math.random()),
+            life: 0.4 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function fireBasicAttack() {
+        if (st.over || st.paused || st.cine.active || st.mc.atkCd > 0) return;
+        initAudio();
+        st.mc.atkCd = 0.24; // Crisp fast MegaMan-style cadence!
+        st.mc.swingT = 0.18;
+        sfx('hit');
+
+        const p = tileToWorld(st.mc.col, st.mc.row);
+        // Fires a fast 0-MP linear kinetic shockwave down the MC's current row!
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.22, 0.45),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        mesh.position.set(p.x + 1.0, 1.25, p.z);
+        scene.add(mesh);
+        st.projectiles.push({
+          owner: 'mc', kind: 'basic', row: st.mc.row,
+          x: p.x + 1.0, y: 1.25, z: p.z,
+          vx: 30, dmg: 22, color: 0xfbbf24, mesh, life: 0.85
+        });
+      }
+
+      function useTriageHeal() {
+        if (st.over || st.paused || st.cine.active) return;
+        if (st.mc.triageLeft <= 0) {
+          showBattleToast('OUT OF TRIAGE SALVES!', 'border-rose-400 text-rose-300');
+          return;
+        }
+        const era = ERAS[st.eraIdx];
+        st.mc.triageLeft--;
+        st.mc.hp = Math.min(st.mc.maxHp, st.mc.hp + era.triageHeal);
+        sfx('heal');
+        spawnVfxBurst(st.mc.visX, 1.2, st.mc.visZ, 0x34d399, 18, 5);
+        showBattleToast(`${era.triageName}: +${era.triageHeal} HP!`, 'border-emerald-400 text-emerald-300');
+        updateHud();
+      }
+
+      // STRICT MANA RULE: Zero passive regeneration; 1-time full refill to cap per battle!
+      function useOneTimeMpRefill() {
+        if (st.over || st.paused || st.cine.active) return;
+        if (st.mc.refillsLeft <= 0) {
+          showBattleToast('1× CAP REFILL ALREADY EXPENDED!', 'border-rose-400 text-rose-300');
+          return;
+        }
+        if (st.mc.mp >= st.mc.maxMp - 0.1) {
+          showBattleToast('MP ALREADY AT FULL CAP!', 'border-sky-400 text-sky-300');
+          return;
+        }
+        st.mc.refillsLeft = 0;
+        st.mc.mp = st.mc.maxMp;
+        sfx('charge');
+        spawnVfxBurst(st.mc.visX, 1.4, st.mc.visZ, 0x38bdf8, 26, 7);
+        showBattleToast(`1× MANA CAP RESTORED (${st.mc.maxMp} MP)! NO FURTHER REGEN.`, 'border-sky-400 text-sky-300');
+        renderDeckUI();
+        updateRecommendedHUD();
+        updateHud();
+      }
+
+      // Tap Deck Slot: Either Queue for Combination OR Fire Immediately as a Fast Side-Grade
+      window._tapDeckSlot = function (idx) {
+        if (st.over || st.paused || st.cine.active) return;
+        initAudio();
+        const item = st.deckState[idx];
+        if (!item) return;
+
+        if (st.queueMode) {
+          const existing = st.queuedIds.indexOf(item.id);
+          if (existing >= 0) {
+            st.queuedIds.splice(existing, 1);
+          } else if (st.queuedIds.length < 3) {
+            st.queuedIds.push(item.id);
+          }
+          renderDeckUI();
+          return;
+        }
+
+        // Single-Slot Side-Grade Execution
+        if (item.rem <= 0 || st.mc.mp < item.mp) {
+          showBattleToast('INSUFFICIENT MP OR QTY!', 'border-rose-400 text-rose-300');
+          return;
+        }
+        item.rem--;
+        st.mc.mp = Math.max(0, Number((st.mc.mp - item.mp).toFixed(1)));
+        st.mc.atkCd = 0.25;
+        st.mc.swingT = 0.2;
+        sfx(item.mp > 0 ? 'charge' : 'hit');
+
+        const p = tileToWorld(st.mc.col, st.mc.row);
+        const colHex = parseInt(item.col.replace('#', ''), 16);
+
+        // Side-Grade Specific Grid Mechanics
+        if (item.id === 'oilrag' || item.id === 'vapor' || item.id === 'oilballs' || item.id === 'sulfur') {
+          // Prime all panels in MC's row on enemy side with oil/vapor!
+          for (let c = 3; c < COLS; c++) {
+            panels[c][st.mc.row].oiled = 9.0;
+          }
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), new THREE.MeshBasicMaterial({ color: colHex }));
+          m.position.set(p.x + 1, 1.5, p.z);
+          scene.add(m);
+          st.projectiles.push({ owner: 'mc', kind: 'prime', row: st.mc.row, x: p.x + 1, y: 1.5, z: p.z, vx: 26, dmg: 26, color: colHex, mesh: m, life: 0.9 });
+          showBattleToast(`${item.name}: ROW PRIMED FOR DETONATION!`);
+        } else if (item.id === 'mistacid' || item.id === 'ampoule') {
+          // Endothermic Chill / Acid Melt across row (shatters shields + applies Brittle!)
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), new THREE.MeshBasicMaterial({ color: colHex }));
+          m.position.set(p.x + 1, 1.3, p.z);
+          scene.add(m);
+          st.projectiles.push({ owner: 'mc', kind: 'acid_cold', row: st.mc.row, x: p.x + 1, y: 1.3, z: p.z, vx: 27, dmg: 34, color: colHex, mesh: m, life: 0.9 });
+          showBattleToast(`${item.name}: MELTS SHIELDS & CHILLS BRITTLE!`);
+        } else if (item.id === 'wind2' || item.id === 'windspin') {
+          // Step-2 Wind-Spin: pulls enemies forward & interrupts Aerial Dragoon!
+          const m = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 8, 16), new THREE.MeshBasicMaterial({ color: colHex }));
+          m.rotation.y = Math.PI / 2;
+          m.position.set(p.x + 1, 1.3, p.z);
+          scene.add(m);
+          st.projectiles.push({ owner: 'mc', kind: 'wind', row: st.mc.row, x: p.x + 1, y: 1.3, z: p.z, vx: 32, dmg: 24, color: colHex, mesh: m, life: 0.9 });
+        } else {
+          // High-speed Piercing / Thermal Side-Grade Shot
+          const m = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.1, 8), new THREE.MeshBasicMaterial({ color: colHex }));
+          m.rotation.z = -Math.PI / 2;
+          m.position.set(p.x + 1, 1.3, p.z);
+          scene.add(m);
+          st.projectiles.push({
+            owner: 'mc',
+            kind: (item.id === 'bfire' || item.id === 'bcap' || item.id === 'tinder') ? 'ignite' : 'pierce',
+            row: st.mc.row, x: p.x + 1, y: 1.3, z: p.z,
+            vx: 34, dmg: item.mp > 0 ? 48 : 34, color: colHex, mesh: m, life: 0.9
+          });
+        }
+
+        renderDeckUI();
+        updateRecommendedHUD();
+        updateHud();
+      };
+
+      // =======================================================================
+      // 9. TWO-PHASE FF-SUMMON STYLE CINEMATIC COMBO ENGINE
+      //    Phase 1 (0.0 -> 1.15s): Mini Prep Scene (Camera orbits MC fusing Items + Magic)
+      //    Phase 2 (1.15 -> 2.75s): Mini Spell Scene (3D Summon Manifestation over Enemy Grid!)
+      // =======================================================================
+      function launchSummonCombo(comboObj) {
+        if (st.over || st.cine.active) return;
+        if (st.mc.mp < comboObj.mpCost) {
+          showBattleToast(`NEED ${comboObj.mpCost} MP! USE 1× CAP REFILL OR SIDE-GRADES!`, 'border-rose-400 text-rose-300');
+          return;
+        }
+        initAudio();
+        st.mc.mp = Math.max(0, Number((st.mc.mp - comboObj.mpCost).toFixed(1)));
+        st.summonsCast++;
+
+        // Clear any queued chips
+        st.queuedIds = [];
+        st.queueMode = false;
+        renderDeckUI();
+        updateRecommendedHUD();
+        updateHud();
+
+        // Enter Cinematic Mode
+        st.cine.active = true;
+        st.cine.timer = 0;
+        st.cine.phase = 1;
+        st.cine.combo = comboObj;
+        st.cine.damageApplied = false;
+        st.cine.meshes.forEach(m => scene.remove(m));
+        st.cine.meshes = [];
+
+        document.body.classList.add('cine-active');
+        document.getElementById('mainTopHud').style.opacity = '0.12';
+        document.getElementById('mainBottomHud').style.opacity = '0.12';
+
+        const ov = document.getElementById('cineOverlay');
+        ov.classList.remove('hidden');
+        document.getElementById('cinePhaseTag').textContent = 'MINI SCENE 1/2 // ITEM + MAGIC SYNTHESIS';
+        document.getElementById('cineRecipeLine').textContent = comboObj.partNames.toUpperCase();
+        document.getElementById('cineCenterTitle').classList.add('hidden');
+
+        fusionRing.visible = true;
+        summonLight.intensity = 3.0;
+        summonLight.color.setHex(comboObj.style === 'vacuum' ? 0x34d399 : (comboObj.style === 'leyline' ? 0xc084fc : 0xf59e0b));
+        sfx('charge');
+      }
+
+      function spawnSummonSpellVisuals(cb) {
+        const enemyCenter = tileToWorld(4, 1);
+        const group = new THREE.Group();
+        group.position.set(enemyCenter.x, 0, enemyCenter.z);
+
+        if (cb.style === 'thermobaric' || cb.style === 'deflag') {
+          // Massive Swirling 3D Thermobaric Fire Tornado + Shockwave Rings!
+          for (let i = 0; i < 6; i++) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(1.2 + i * 0.72, 0.22, 10, 32),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf97316 : 0x38bdf8, transparent: true, opacity: 0.85 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.6 + i * 1.15;
+            group.add(ring);
+          }
+          const core = new THREE.Mesh(
+            new THREE.ConeGeometry(4.2, 8.5, 18, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.65 })
+          );
+          core.rotation.x = Math.PI;
+          core.position.y = 4.2;
+          group.add(core);
+        } else if (cb.style === 'vacuum') {
+          // Giant Inward-Spiraling Green Vacuum Implosion Dome!
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(5.2, 22, 16),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true, transparent: true, opacity: 0.78 })
+          );
+          dome.position.y = 2.0;
+          group.add(dome);
+          const inner = new THREE.Mesh(
+            new THREE.SphereGeometry(2.6, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0x059669, transparent: true, opacity: 0.45 })
+          );
+          inner.position.y = 2.0;
+          group.add(inner);
+        } else if (cb.style === 'lance') {
+          // Blinding Tier 4 Dust-Fire Venturi Lance Beam stretching from MC across Enemy Grid!
+          const mcPos = tileToWorld(st.mc.col, st.mc.row);
+          group.position.set(mcPos.x + 8.5, 1.5, mcPos.z);
+          const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 1.55, 17, 16, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+          );
+          beam.rotation.z = Math.PI / 2;
+          group.add(beam);
+          const coreBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.65, 17, 12),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+          );
+          coreBeam.rotation.z = Math.PI / 2;
+          group.add(coreBeam);
+        } else if (cb.style === 'leyline') {
+          // Month 12 Golden-Blue Leyline Resonance Pillar!
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.8, 4.6, 18, 20, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+          );
+          pillar.position.y = 9;
+          group.add(pillar);
+          const glyph = new THREE.Mesh(
+            new THREE.RingGeometry(4.2, 5.4, 8),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+          );
+          glyph.rotation.x = -Math.PI / 2;
+          glyph.position.y = 0.15;
+          group.add(glyph);
+        } else {
+          // Shrapnel Gale-Tube Spiral Blast!
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(4.5, 10, 16, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.8 })
+          );
+          cone.rotation.z = -Math.PI / 2;
+          cone.position.y = 1.6;
+          group.add(cone);
+        }
+
+        scene.add(group);
+        st.cine.meshes.push(group);
+        spawnVfxBurst(enemyCenter.x, 1.5, enemyCenter.z, 0xfbbf24, 40, 14);
+      }
+
+      function endCinematicScene() {
+        const cb = st.cine.combo;
+        if (!st.cine.damageApplied && cb) {
+          applySummonDamage(cb);
+        }
+        st.cine.active = false;
+        fusionRing.visible = false;
+        summonLight.intensity = 0;
+        st.cine.meshes.forEach(m => scene.remove(m));
+        st.cine.meshes = [];
+
+        document.body.classList.remove('cine-active');
+        document.getElementById('cineOverlay').classList.add('hidden');
+        document.getElementById('mainTopHud').style.opacity = '1';
+        document.getElementById('mainBottomHud').style.opacity = '1';
+        updateHud();
+        updateRecommendedHUD();
+      }
+
+      function applySummonDamage(cb) {
+        st.cine.damageApplied = true;
+        st.shake = 0.85;
+        sfx('boom');
+
+        if (cb.recoilHp) {
+          st.mc.hp = Math.max(1, st.mc.hp - cb.recoilHp);
+        }
+
+        for (const e of st.enemies) {
+          if (e.hp <= 0) continue;
+          // High-tier Program Advance combos pierce & shatter shields!
+          e.shieldUp = false;
+          if (e.shieldMesh) e.shieldMesh.visible = false;
+          e.stunned = 1.6;
+          const bonus = e.brittle > 0 ? 1.35 : 1.0;
+          const dmg = Math.round(cb.damage * bonus);
+          e.hp = Math.max(0, e.hp - dmg);
+          spawnVfxBurst(e.visX, e.visY + 1.4, e.visZ, 0xfbbf24, 24, 12);
+          if (e.hp <= 0) e.group.visible = false;
+        }
+
+        // Crack enemy panels for dramatic aftermath!
+        for (let c = 3; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            panels[c][r].oiled = 0;
+          }
+        }
+        showBattleToast(`${cb.name} HIT ALL ENEMIES (-${cb.damage} DMG)!`, 'border-amber-400 text-amber-300');
+      }
+
+      function stepCinematic(dt) {
+        st.cine.timer += dt;
+        const t = st.cine.timer;
+        const cb = st.cine.combo;
+
+        if (t < 1.15) {
+          // PHASE 1: MINI PREP SCENE — Dynamic Close-Up Orbit on MC Fusing Items + Magic!
+          const a = t * 2.2;
+          camera.position.set(st.mc.visX + Math.cos(a) * 5.2, 2.7 + t * 0.4, st.mc.visZ + Math.sin(a) * 5.2);
+          camera.lookAt(st.mc.visX + 0.3, 1.5, st.mc.visZ);
+          fusionRing.rotation.z += dt * 10;
+          fusionRing.rotation.y += dt * 7;
+          summonLight.position.set(st.mc.visX, 2.5, st.mc.visZ);
+        } else {
+          // PHASE 2: MINI SPELL / SUMMON SCENE (Final Fantasy Style!)
+          if (st.cine.phase === 1) {
+            st.cine.phase = 2;
+            fusionRing.visible = false;
+            document.getElementById('cinePhaseTag').textContent = 'MINI SCENE 2/2 // HIGH-TIER SPELL MANIFESTATION';
+            document.getElementById('cineTierSub').textContent = cb.tier;
+            document.getElementById('cineSpellName').textContent = cb.name;
+            document.getElementById('cineSpellSub').textContent = cb.sub;
+            const titleEl = document.getElementById('cineCenterTitle');
+            titleEl.classList.remove('hidden', 'summon-banner-anim');
+            void titleEl.offsetWidth;
+            titleEl.classList.add('summon-banner-anim');
+
+            spawnSummonSpellVisuals(cb);
+            applySummonDamage(cb);
+          }
+
+          // Dramatic Wide Sweeping Camera Over Enemy Grid Explosion
+          const p2 = t - 1.15;
+          const ec = tileToWorld(4, 1);
+          camera.position.set(ec.x - 9 + p2 * 3.5, 6.5 + Math.sin(p2 * 3) * 1.2, 11.5 - p2 * 2.0);
+          camera.lookAt(ec.x, 2.2, ec.z);
+          summonLight.position.set(ec.x, 4, ec.z);
+
+          st.cine.meshes.forEach(m => {
+            m.rotation.y += dt * 6.5;
+            if (cb.style === 'vacuum') {
+              const s = Math.max(0.25, 1.15 - p2 * 0.55);
+              m.scale.setScalar(s);
+            }
+          });
+
+          if (t >= 2.7) {
+            endCinematicScene();
+          }
+        }
+      }
+
+      // =======================================================================
+      // 10. FAST & HARD ENEMY GRID AI (MEGAMAN BATTLE NETWORK TELEGRAPH PACING)
+      // =======================================================================
+      function damageMC(dmg, tag) {
+        if (st.mc.invuln > 0 || st.over) return;
+        st.mc.hp = Math.max(0, st.mc.hp - dmg);
+        st.mc.invuln = 0.55;
+        st.shake = 0.45;
+        sfx('hit');
+        spawnVfxBurst(st.mc.visX, 1.3, st.mc.visZ, 0xf43f5e, 14, 8);
+        showBattleToast(`HIT! -${dmg} HP (${tag})`, 'border-rose-400 text-rose-300');
+        if (st.mc.hp <= 0) finishBattle(false);
+      }
+
+      function stepBattle(dt) {
+        if (st.over || st.paused) return;
+        if (st.cine.active) {
+          stepCinematic(dt);
+          stepVfxParticles(dt);
+          return;
+        }
+
+        st.time += dt;
+        const speedMult = st.hardLevel === 2 ? 1.55 : 1.18; // FAST & HARD!
+        const m = st.mc;
+        m.atkCd = Math.max(0, m.atkCd - dt);
+        m.swingT = Math.max(0, m.swingT - dt);
+        m.invuln = Math.max(0, m.invuln - dt);
+        st.shake = Math.max(0, st.shake - dt * 2.2);
+
+        // Smooth Fast Snap Lerp for MC Visual Position
+        const targetPos = tileToWorld(m.col, m.row);
+        m.visX += (targetPos.x - m.visX) * Math.min(1, dt * 28);
+        m.visZ += (targetPos.z - m.visZ) * Math.min(1, dt * 28);
+        mcGroup.position.set(m.visX, 0, m.visZ);
+        mcWeaponPivot.rotation.y = m.swingT > 0 ? Math.sin((m.swingT / 0.18) * Math.PI) * 1.1 : 0;
+
+        // Update Panel States (Cracked, Oiled, Telegraph Flashing)
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r < ROWS; r++) {
+            const p = panels[c][r];
+            p.cracked = Math.max(0, p.cracked - dt);
+            p.oiled = Math.max(0, p.oiled - dt);
+            p.warn = Math.max(0, p.warn - dt);
+
+            if (p.cracked > 0) {
+              p.slab.position.y = -0.45;
+              p.baseMat.color.setHex(0x1f2937);
+            } else {
+              p.slab.position.y = -0.21;
+              if (p.oiled > 0) p.baseMat.color.setHex(0x452c08);
+              else p.baseMat.color.setHex(p.isPlayerSide ? 0x0f2538 : 0x2b121c);
+            }
+
+            if (p.warn > 0) {
+              p.warnMat.opacity = 0.35 + Math.abs(Math.sin(st.time * 24)) * 0.45;
+              p.warnMat.color.setHex(p.warn < 0.25 ? 0xf43f5e : 0xfbbf24);
+            } else {
+              p.warnMat.opacity = 0;
+            }
+          }
+        }
+
+        // Update Fast Aggressive Enemies
+        let aliveCount = 0;
+        for (const e of st.enemies) {
+          if (e.hp <= 0) continue;
+          aliveCount++;
+          e.heated = Math.max(0, e.heated - dt);
+          e.brittle = Math.max(0, e.brittle - dt);
+          e.stunned = Math.max(0, e.stunned - dt);
+          e.hpFill.scale.x = Math.max(0.01, e.hp / e.maxHp);
+          e.hpFill.lookAt(camera.position);
+
+          if (e.group.userData.decorRing) e.group.userData.decorRing.rotation.z += dt * 3.5;
+
+          // Aerial Dragoon 30.0s Ceiling!
+          if (e.archetype === 'dragoon' && e.airClock !== undefined) {
+            e.airClock = Math.max(0, e.airClock - dt);
+            e.visY = e.airClock > 0 ? 2.2 + Math.sin(st.time * 4) * 0.3 : Math.max(0, e.visY - 12 * dt);
+          }
+
+          const ep = tileToWorld(e.col, e.row);
+          e.visX += (ep.x - e.visX) * Math.min(1, dt * 18);
+          e.visZ += (ep.z - e.visZ) * Math.min(1, dt * 18);
+          e.group.position.set(e.visX, e.visY, e.visZ);
+
+          if (e.stunned > 0) {
+            e.counterHalo.material.opacity = 0;
+            continue;
+          }
+
+          // Fast Grid Hopping on Enemy 3x3 Panels
+          e.moveCd -= dt * e.spd * speedMult;
+          if (e.moveCd <= 0 && e.teleTimer <= 0) {
+            e.moveCd = (1.1 + Math.random() * 0.7) / speedMult;
+            const nc = 3 + Math.floor(Math.random() * 3);
+            const nr = Math.floor(Math.random() * 3);
+            const occupied = st.enemies.some(o => o !== e && o.hp > 0 && o.col === nc && o.row === nr);
+            if (!occupied) { e.col = nc; e.row = nr; }
+          }
+
+          // Attack Telegraph & Execution (Counter-Hit Window during Flash!)
+          if (e.teleTimer > 0) {
+            e.teleTimer -= dt;
+            e.counterHalo.material.opacity = 0.85; // Counter-Hit Window!
+            if (e.teleTimer <= 0 && e.pendingAttack) {
+              e.counterHalo.material.opacity = 0;
+              executeEnemyPanelAttack(e, e.pendingAttack);
+              e.pendingAttack = null;
+            }
+          } else {
+            e.counterHalo.material.opacity = 0;
+            e.atkCd -= dt * e.spd * speedMult;
+            if (e.atkCd <= 0) {
+              e.atkCd = (1.65 + Math.random() * 0.85) / speedMult;
+              queueEnemyPanelAttack(e);
+            }
+          }
+        }
+
+        if (aliveCount === 0) finishBattle(true);
+
+        // Update Fast Projectiles
+        for (let i = st.projectiles.length - 1; i >= 0; i--) {
+          const pr = st.projectiles[i];
+          pr.life -= dt;
+          pr.x += pr.vx * dt;
+          pr.mesh.position.set(pr.x, pr.y, pr.z);
+
+          if (pr.owner === 'mc') {
+            for (const e of st.enemies) {
+              if (e.hp <= 0 || e.row !== pr.row) continue;
+              if (Math.abs(e.visX - pr.x) < 1.3) {
+                // Check Counter-Hit Window!
+                let dmg = pr.dmg;
+                if (e.teleTimer > 0) {
+                  dmg = Math.round(dmg * 1.5);
+                  e.stunned = 1.4;
+                  e.teleTimer = 0;
+                  e.pendingAttack = null;
+                  st.counters++;
+                  sfx('counter');
+                  showBattleToast(`COUNTER HIT! 1.5× (-${dmg} DMG + STUN!)`, 'border-amber-400 text-amber-200');
+                }
+
+                // Shield Check (Battle-Mage / Vanguard Front Shield blocks basic shots)
+                if (e.shieldUp && pr.kind === 'basic') {
+                  dmg = Math.round(dmg * 0.35);
+                  showBattleToast('SHIELD GUARDED! USE ACID/COMBO TO BREAK!', 'border-sky-400 text-sky-300');
+                }
+                if (pr.kind === 'acid_cold') {
+                  e.shieldUp = false;
+                  if (e.shieldMesh) e.shieldMesh.visible = false;
+                  e.brittle = 6.0;
+                }
+                if (pr.kind === 'ignite' && panels[e.col][e.row].oiled > 0) {
+                  dmg += 38;
+                  panels[e.col][e.row].oiled = 0;
+                  sfx('boom');
+                  spawnVfxBurst(e.visX, 1.3, e.visZ, 0xf97316, 20, 10);
+                  showBattleToast('PRIMED OIL IGNITED! +38 BLAST DMG!', 'border-amber-400 text-amber-300');
+                }
+                if (pr.kind === 'wind') {
+                  if (e.col > 3) e.col--; // Pulls enemy forward!
+                }
+
+                if (e.brittle > 0 && pr.kind === 'basic') {
+                  dmg = Math.round(dmg * 1.85);
+                  e.brittle = 0;
+                  showBattleToast(`BRITTLE SHATTER! -${dmg}!`, 'border-sky-300 text-sky-200');
+                }
+
+                e.hp = Math.max(0, e.hp - dmg);
+                spawnVfxBurst(e.visX, e.visY + 1.2, e.visZ, pr.color, 10, 7);
+                if (e.hp <= 0) e.group.visible = false;
+
+                scene.remove(pr.mesh);
+                st.projectiles.splice(i, 1);
+                break;
+              }
+            }
+          } else {
+            // Enemy Row Beam/Shot vs MC
+            if (pr.row === m.row && Math.abs(m.visX - pr.x) < 1.1) {
+              damageMC(pr.dmg, pr.tag || 'BEAM');
+              scene.remove(pr.mesh);
+              st.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (pr.life <= 0) {
+            scene.remove(pr.mesh);
+            st.projectiles.splice(i, 1);
+          }
+        }
+
+        stepVfxParticles(dt);
+
+        // Standard Crisp 3D Battle Camera (with subtle impact screen shake)
+        const sx = (Math.random() - 0.5) * st.shake;
+        const sy = (Math.random() - 0.5) * st.shake;
+        camera.position.set(0 + sx, 11.4 + sy, 13.8);
+        camera.lookAt(0, 0.7, 0.2);
+
+        updateHud();
+        updateRecommendedHUD();
+      }
+
+      // Queue Telegraphed Panel Patterns (Fast MMBN-Style Patterns!)
+      function queueEnemyPanelAttack(e) {
+        const warnTime = st.hardLevel === 2 ? 0.52 : 0.72;
+        const tiles = [];
+        let dmg = st.hardLevel === 2 ? 22 : 15;
+        let kind = 'strike';
+
+        if (e.archetype === 'battlemage' || e.archetype === 'vanguard') {
+          // Full Row Shockwave OR Earth-Crack on MC's current column!
+          for (let c = 0; c < 3; c++) tiles.push([c, e.row]);
+          kind = e.archetype === 'vanguard' ? 'crack' : 'wave';
+          dmg = st.hardLevel === 2 ? 24 : 17;
+        } else if (e.archetype === 'antimage') {
+          // Cross / Chain Slash targeting MC's exact panel + adjacent tile!
+          tiles.push([st.mc.col, st.mc.row]);
+          if (st.mc.col > 0) tiles.push([st.mc.col - 1, st.mc.row]);
+          if (st.mc.row < 2) tiles.push([st.mc.col, st.mc.row + 1]);
+          kind = 'chain';
+          dmg = st.hardLevel === 2 ? 22 : 16;
+        } else if (e.archetype === 'mage') {
+          // Multi-Tile Geometric Spell Ring (3 random/targeted panels!)
+          tiles.push([st.mc.col, st.mc.row]);
+          tiles.push([(st.mc.col + 1) % 3, (st.mc.row + 1) % 3]);
+          tiles.push([(st.mc.col + 2) % 3, st.mc.row]);
+          kind = 'meteor';
+          dmg = st.hardLevel === 2 ? 26 : 18;
+        } else if (e.archetype === 'dragoon') {
+          // 30s Aerial Plunging Breath-BR Column Barrage!
+          const targetCol = st.mc.col;
+          for (let r = 0; r < 3; r++) tiles.push([targetCol, r]);
+          kind = 'barrage';
+          dmg = st.hardLevel === 2 ? 24 : 16;
+        }
+
+        for (const [c, r] of tiles) {
+          panels[c][r].warn = Math.max(panels[c][r].warn, warnTime + 0.08);
+        }
+        e.teleTimer = warnTime;
+        e.pendingAttack = { tiles, dmg, kind, tag: e.archetype.toUpperCase() };
+      }
+
+      function executeEnemyPanelAttack(e, atk) {
+        sfx('hit');
+        for (const [c, r] of atk.tiles) {
+          const wp = tileToWorld(c, r);
+          const colHex = atk.kind === 'chain' ? 0xc084fc : (atk.kind === 'meteor' ? 0xfbbf24 : 0xf43f5e);
+          spawnVfxBurst(wp.x, 0.5, wp.z, colHex, 10, 6);
+          if (atk.kind === 'crack' && c === 2 && Math.random() < 0.65) {
+            panels[c][r].cracked = 4.5;
+          }
+          if (st.mc.col === c && st.mc.row === r) {
+            damageMC(atk.dmg, atk.tag);
+          }
+        }
+      }
+
+      function stepVfxParticles(dt) {
+        for (let i = st.vfxMeshes.length - 1; i >= 0; i--) {
+          const v = st.vfxMeshes[i];
+          v.vy -= 18 * dt;
+          v.mesh.position.x += v.vx * dt;
+          v.mesh.position.y = Math.max(0.05, v.mesh.position.y + v.vy * dt);
+          v.mesh.position.z += v.vz * dt;
+          v.life -= dt;
+          v.mesh.scale.setScalar(Math.max(0.01, v.life * 1.4));
+          if (v.life <= 0) {
+            scene.remove(v.mesh);
+            st.vfxMeshes.splice(i, 1);
+          }
+        }
+      }
+
+      function updateHud() {
+        const m = st.mc;
+        document.getElementById('hudHp').textContent = `${Math.ceil(m.hp)}/${m.maxHp}`;
+        document.getElementById('barHp').style.width = `${(m.hp / m.maxHp) * 100}%`;
+        document.getElementById('hudMp').textContent = `${m.mp.toFixed(1)} / ${m.maxMp}`;
+        document.getElementById('barMp').style.width = `${(m.mp / m.maxMp) * 100}%`;
+        document.getElementById('txtTriageAmt').textContent = `${m.triageLeft} LEFT`;
+
+        const refBtn = document.getElementById('btnMpRefill');
+        refBtn.disabled = m.refillsLeft <= 0 || st.cine.active;
+        refBtn.innerHTML = m.refillsLeft > 0 ? '1× CAP<br>REFILL' : '0× LEFT<br>USED';
+        refBtn.className = m.refillsLeft > 0
+          ? 'gbtn on-cyan w-full py-1 px-1 rounded-lg text-[9.5px] font-extrabold leading-tight'
+          : 'gbtn w-full py-1 px-1 rounded-lg text-[9.5px] font-bold leading-tight text-slate-500';
+      }
+
+      function finishBattle(won) {
+        st.over = true;
+        document.getElementById('resKicker').textContent = won ? 'VIRUS / SQUAD DELETED!' : 'PRAGMATIST OVERWHELMED';
+        document.getElementById('resTitle').textContent = won ? '3D GRID CLEARED!' : 'SYSTEM FAILURE';
+        document.getElementById('resDesc').textContent = won
+          ? `Conquered ${ERAS[st.eraIdx].label} with strict non-regenerating MP and summon combos!`
+          : 'Enemies attack fast! Watch flashing yellow tiles to hop out of danger, hit enemies during their golden halo for 1.5× COUNTER STUN, and save your 1× Cap Refill for a Summon Combo!';
+        document.getElementById('resStats').innerHTML = `
+          <div><div class="text-slate-400">TIME</div><div class="text-amber-300 font-bold">${st.time.toFixed(1)}s</div></div>
+          <div><div class="text-slate-400">COUNTERS</div><div class="text-sky-300 font-bold">${st.counters}</div></div>
+          <div><div class="text-slate-400">SUMMONS</div><div class="text-purple-300 font-bold">${st.summonsCast}</div></div>
+        `;
+        document.getElementById('resultModal').classList.remove('hidden');
+      }
+
+      // =======================================================================
+      // 11. COMBO MATRIX MODAL (ALL ERA LOADOUTS + PROGRAM ADVANCE RECIPES)
+      // =======================================================================
+      function renderMatrixModal() {
+        const body = document.getElementById('matrixBody');
+        body.innerHTML = ERAS.map((era, eIdx) => `
+          <div class="bg-slate-950 border ${eIdx === st.eraIdx ? 'border-amber-400' : 'border-slate-800'} rounded-xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+              <div>
+                <div class="font-mono text-xs font-extrabold text-amber-400">${era.label}</div>
+                <div class="text-xs text-slate-300">${era.setting} &bull; Static Cap: <strong class="text-sky-300">${era.mpCap} MP</strong> (1× Refill Only)</div>
+              </div>
+              <button onclick="window._switchEraFromModal(${eIdx})" class="gbtn ${eIdx === st.eraIdx ? 'on-emerald' : 'on-amber'} px-3 py-1 rounded-lg font-mono text-[10.5px] font-bold">
+                ${eIdx === st.eraIdx ? 'ACTIVE ERA' : 'EQUIP ERA'}
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              ${era.combos.map((cb, cIdx) => `
+                <div class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 flex flex-col justify-between gap-1.5">
+                  <div>
+                    <div class="font-mono text-[9.5px] text-purple-300 font-bold">${cb.tier} &bull; ${cb.mpCost} MP</div>
+                    <div class="text-sm font-extrabold text-white">${cb.name}</div>
+                    <div class="font-mono text-[10px] text-amber-300 mt-0.5">Recipe: ${cb.partNames}</div>
+                    <p class="text-[11px] text-slate-300 mt-1">${cb.desc}</p>
+                  </div>
+                  ${eIdx === st.eraIdx ? `<button onclick="window._castComboFromModal(${cIdx})" class="gbtn on-amber py-1 px-2.5 rounded font-mono text-[10px] font-extrabold self-start">⚡ CAST SUMMON SCENE</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window._switchEraFromModal = function (eIdx) {
+        document.getElementById('matrixModal').classList.add('hidden');
+        loadEra(eIdx);
+      };
+
+      window._castComboFromModal = function (cIdx) {
+        document.getElementById('matrixModal').classList.add('hidden');
+        st.paused = false;
+        launchSummonCombo(ERAS[st.eraIdx].combos[cIdx]);
+      };
+
+      // =======================================================================
+      // 12. CONTROLS WIRING (PIXEL XL TOUCH + KEYBOARD)
+      // =======================================================================
+      document.getElementById('padUp').addEventListener('click', () => hopMC(0, -1));
+      document.getElementById('padDown').addEventListener('click', () => hopMC(0, 1));
+      document.getElementById('padLeft').addEventListener('click', () => hopMC(-1, 0));
+      document.getElementById('padRight').addEventListener('click', () => hopMC(1, 0));
+
+      document.getElementById('btnBasicAtk').addEventListener('click', fireBasicAttack);
+      document.getElementById('btnTriage').addEventListener('click', useTriageHeal);
+      document.getElementById('btnMpRefill').addEventListener('click', useOneTimeMpRefill);
+      document.getElementById('btnExecRec').addEventListener('click', () => launchSummonCombo(getRecommendedCombo()));
+      document.getElementById('btnSkipCine').addEventListener('click', endCinematicScene);
+
+      document.getElementById('btnQueueMode').addEventListener('click', () => {
+        st.queueMode = !st.queueMode;
+        if (!st.queueMode) st.queuedIds = [];
+        renderDeckUI();
+      });
+
+      document.getElementById('btnFireQueue').addEventListener('click', () => {
+        const era = ERAS[st.eraIdx];
+        // Check if queued IDs match an exact Era Combo; otherwise synthesize an Improvised Catalyst Summon!
+        let matched = era.combos.find(cb => cb.parts.every(p => st.queuedIds.includes(p)));
+        if (!matched) {
+          matched = {
+            tier: 'IMPROVISED CATALYST FUSION',
+            name: 'PRAGMATIC OVERLOAD BLAST',
+            sub: 'DMG 7.0/10 — CUSTOM ITEM + MAGIC SYNTHESIS',
+            partNames: st.queuedIds.map(id => st.deckState.find(d => d.id === id)?.name || id).join(' + '),
+            mpCost: 3.0,
+            damage: 115,
+            style: 'deflag'
+          };
+        }
+        launchSummonCombo(matched);
+      });
+
+      document.querySelectorAll('.era-btn').forEach(b => {
+        b.addEventListener('click', () => loadEra(Number(b.dataset.era)));
+      });
+
+      document.getElementById('btnHardMode').addEventListener('click', (e) => {
+        st.hardLevel = st.hardLevel === 1 ? 2 : 1;
+        e.target.textContent = st.hardLevel === 2 ? 'NIGHTMARE: HYPER' : 'HARD: FAST';
+        showBattleToast(st.hardLevel === 2 ? 'NIGHTMARE SPEED ENGAGED!' : 'HARD FAST SPEED ENGAGED!', 'border-rose-400 text-rose-300');
+      });
+
+      document.getElementById('btnOpenMatrix').addEventListener('click', () => {
+        st.paused = true;
+        renderMatrixModal();
+        document.getElementById('matrixModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseMatrix').addEventListener('click', () => {
+        document.getElementById('matrixModal').classList.add('hidden');
+        st.paused = false;
+      });
+
+      document.getElementById('btnSfx').addEventListener('click', (e) => {
+        sfxOn = !sfxOn;
+        e.target.textContent = sfxOn ? 'SFX: ON' : 'SFX: OFF';
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => loadEra(st.eraIdx));
+      document.getElementById('btnResRetry').addEventListener('click', () => loadEra(st.eraIdx));
+      document.getElementById('btnResNext').addEventListener('click', () => loadEra((st.eraIdx + 1) % ERAS.length));
+
+      // Swipe Gesture Support on 3D Canvas for Effortless Pixel XL Grid Dodging!
+      let touchStartX = 0, touchStartY = 0;
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length === 1) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.hypot(dx, dy) > 26) {
+            if (Math.abs(dx) > Math.abs(dy)) hopMC(dx > 0 ? 1 : -1, 0);
+            else hopMC(0, dy > 0 ? 1 : -1);
+          } else {
+            fireBasicAttack();
+          }
+        }
+      }, { passive: true });
+
+      // Crisp Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') hopMC(0, -1);
+        else if (e.code === 'KeyS' || e.code === 'ArrowDown') hopMC(0, 1);
+        else if (e.code === 'KeyA' || e.code === 'ArrowLeft') hopMC(-1, 0);
+        else if (e.code === 'KeyD' || e.code === 'ArrowRight') hopMC(1, 0);
+        else if (e.code === 'Space' || e.code === 'KeyJ') { e.preventDefault(); fireBasicAttack(); }
+        else if (e.code === 'KeyE') launchSummonCombo(getRecommendedCombo());
+        else if (e.code === 'KeyR') useOneTimeMpRefill();
+        else if (e.code === 'KeyT') useTriageHeal();
+        else if (e.code === 'KeyQ') {
+          st.queueMode = !st.queueMode;
+          if (!st.queueMode) st.queuedIds = [];
+          renderDeckUI();
+        } else if (e.key >= '1' && e.key <= '5') {
+          window._tapDeckSlot(Number(e.key) - 1);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =======================================================================
+      // 13. MAIN 60FPS ANIMATION LOOP (STARTED ON WINDOW.ONLOAD)
+      // =======================================================================
+      let prevTime = null;
+      function animate(ts) {
+        if (!prevTime) prevTime = ts;
+        const dt = Math.min(0.05, (ts - prevTime) / 1000);
+        prevTime = ts;
+
+        stepBattle(dt);
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        loadEra(3); // Launch into M14-18 8-Man Squad & Charged Staff (Switchable to M0-2, M2-6, M6-12 anytime!)
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "acts": [
+    {
+      "id": "act_01",
+      "code": "ACT-01",
+      "months": "M0\u2013M6",
+      "title": "Alley Scavenger Grind & Sector 01 Courtyard",
+      "plate": "p06",
+      "mp": "10.0 MP (40\u201380% waste)",
+      "summary": "Solo 21-year-old athlete with B-Lab / F-Calc profile survives backyard thugs, clears Sector 01 Courtyard (+4.4m Balcony / 0m Courtyard / -3.6m Basement), and defeats the Phase 3 Vanguard patrol using blunt weapons, scavenged corrosives, and 0-MP lighters before joining the Guild."
+    },
+    {
+      "id": "act_02",
+      "code": "ACT-02",
+      "months": "M7\u2013M11",
+      "title": "Death Cult Stealth Heists & Spellbook Reverse-Engineering",
+      "plate": "p05",
+      "mp": "10.8 MP",
+      "summary": "Phase 4 silenced heist kit (acid dropper, sedative vapor, blackout smoke, Blight-Ash dampener). Raids cult vaults for ritual spellbooks, copper filings, and quartz dust to unlock 3 MP catalyst matrices."
+    },
+    {
+      "id": "act_03",
+      "code": "ACT-03",
+      "months": "M12",
+      "title": "Sovereign I Pre-Staged Ambush & 3-Tier Nested Leyline Misfire",
+      "plate": "p06",
+      "mp": "11.2\u201311.5 MP",
+      "summary": "Three nested layers (oil+flour wick, carbon-vs-silicon 5-node concussive shell, mercury/cyanide quenched core) hit an infinite rigid leyline tamp \u2192 jagged M4.0\u20134.5 seismic spike. Generates the High-Command M12 Forensic Dossier and draws Rudy to outer villages (Brush-By #1)."
+    },
+    {
+      "id": "act_04",
+      "code": "ACT-04",
+      "months": "M13\u2013M16",
+      "title": "3-Site Hit Ceiling (25\u201330%) & Second Instructor Blue Flame Unlock",
+      "plate": "p16",
+      "mp": "11.5\u201311.8 MP",
+      "summary": "M13\u201314: 3-Site Hit hits a 25\u201330% yield ceiling against black-violet blight debuff casters, proving MC needs true fire control. M14\u201315: Second Instructor teaches sternum rotation & shape progression (Fireball \u2192 Fire Whip \u2192 Flamethrower/Jet Lance). M16: 2-month courtyard grind unlocks high-heat Blue Flame with zero sternum burnout."
+    },
+    {
+      "id": "act_05",
+      "code": "ACT-05",
+      "months": "M17\u2013M18",
+      "title": "Sovereign II Catastrophe, Ocean Crash & 85% Suppression Lock",
+      "plate": "p07",
+      "mp": "3.0\u20135.0 MP eff (85% lock)",
+      "summary": "Forced spatial warp ends in an ocean crash, severe soma debt, and chronic 85% mana suppression (5\u20136% below the 90/91% cardiac arrest ceiling), managed on pain pills with no cure. Rudy Brush-By #2 occurs in the slums recovery orbit."
+    },
+    {
+      "id": "act_06",
+      "code": "ACT-06",
+      "months": "Post-M18 Wk 2",
+      "title": "Solo 10-Day Hunting Unit Pin & Primary Bard Pivot",
+      "plate": "p08",
+      "mp": "3.0\u20135.0 MP eff",
+      "summary": "Coalition 6-Man Anti-Antimage Hunting Unit executes a 3-stage filter (Lockdown \u2192 Culling \u2192 Sweeps) based on the M12 dossier. MC survives a 10-day solo pin using 0-MP botany, cologne/vapor decoys, and wall-bounce acoustics\u2014triggering the formal pivot to Instrument-Less Primary Bard (Boo/Cheer/Whistle)."
+    },
+    {
+      "id": "act_07",
+      "code": "ACT-07",
+      "months": "Post-M18 Wk 4\u20136",
+      "title": "Core 5 Squad Assembly & Gunner (~118 IQ) Inflection",
+      "plate": "p04",
+      "mp": "5.0\u20137.5 MP",
+      "summary": "Recruits Pre-23.5 Core 5 (Scout/Spatial first, Paladin Tank, Axe-Warrior, Gunner, Red Mage). Gunner enforces 0.35 s agent spacing and compresses 4\u20138 step manual chains into 1\u20132 beat prototype side-grades; 4-carrier split breaks the Hunting Unit's fire-counter dossier."
+    },
+    {
+      "id": "act_08",
+      "code": "ACT-08",
+      "months": "M20\u2013M23.5",
+      "title": "Rival Guild Ambush, Month 23.5 Cap Lift & Engineer R&D",
+      "plate": "p09",
+      "mp": "7.5\u20139.0 MP eff",
+      "summary": "Survives Rival Guild forced-separation ambush. Month 23.5 lifts the 5-cap to an 8-field limit (12 Active + 3 Part-Time). Part-Time Engineer (155 IQ) and Former Battle Mage join with 1\u20132 months off-screen calibration; Rudy Brush-By #3 occurs under grad-student library cover."
+    },
+    {
+      "id": "act_09",
+      "code": "ACT-09",
+      "months": "Book 4 (M26\u2013M38)",
+      "title": "Chemist Arrival, Full MP Recovery (M36) & Ozma/Eva Partial Breach",
+      "plate": "p09",
+      "mp": "13.6\u201314.5 MP (100%)",
+      "summary": "Chemist (160 IQ) optimizes carrier purity and elixir recovery; MC reaches 100% MP recovery by M36. Expanded 8-field squad clears the Wyvern milestone and contains the Ozma/Eva incomplete-summon partial breach."
+    },
+    {
+      "id": "act_10",
+      "code": "ACT-10",
+      "months": "M42+",
+      "title": "Rudy Confrontation: Live-Bait & Decoupled M5.5+ Bunker Blast",
+      "plate": "p03",
+      "mp": "14.5\u201315.5 MP",
+      "summary": "Against Rudy (>150s IQ, 6-spin + instant charge, 500\u20131,000+ MP combustion, town-level thunderbolts), MC acts as live bait using low-amplitude stealth trickle (M2\u2013M3) into physically decoupled Engineer/Chemist capacitors \u2192 instant M5.5+ bunker detonation."
+    },
+    {
+      "id": "act_11",
+      "code": "ACT-11",
+      "months": "M53+",
+      "title": "Three-Way Clash & Angel-Exclusive Gold-197 QGP Ambush",
+      "plate": "p10",
+      "mp": "15.5\u201316.5 MP",
+      "summary": "Three-way convergence introduces The Angel (386k-relic celestial apex with 5\u20137 day lesser-tether burnout). Team deploys the exclusive post-M53 Gold-197 Quark-Gluon Plasma containment shell (obeying the mandatory spherical Shell law)."
+    },
+    {
+      "id": "act_12",
+      "code": "ACT-12",
+      "months": "M60 Finale",
+      "title": "Sovereign IV Finale, Engineered Backdoor Anchor & 2-Month Recovery",
+      "plate": "p12",
+      "mp": "16.0\u201318.0 MP EOS",
+      "summary": "Against Sovereign IV's 4\u201340M permanent transmutation dominance, MC avoids solo QGP risk and triggers an engineered backdoor fail-safe anchor. Active Decay \u2192 Implosion & Flash \u2192 Aftermath Storm \u2192 2 Months Crater Lake Recovery."
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Pragmatist 3D — Physics Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#2a3b52;--text:#e8f0fb;--muted:#9aacc2;--cyan:#53d7e8;--orange:#ffb454;--red:#ff6b75;--green:#69d6a4}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2c);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 16px 10px;border-bottom:1px solid var(--line);background:#0d1726;position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 3px;letter-spacing:.2px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
+.panel{background:linear-gradient(180deg,var(--panel),#101a29);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.panel h2{font-size:14px;margin:0 0 10px;color:#d9e9fa}
+.sim-wrap{position:relative;overflow:hidden;border-radius:10px;background:#07101d;border:1px solid #31445c}
+canvas{display:block;width:100%;height: min(48vh,420px);min-height:250px;touch-action:pan-y}
+.hud{position:absolute;left:9px;top:8px;background:#081321cc;border:1px solid #31445c;border-radius:8px;padding:6px 8px;font-size:11px;color:#c6d8ec;pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button,.filelabel{border:1px solid #3a526e;background:#1b2b40;color:var(--text);border-radius:9px;padding:9px 12px;font:600 12px system-ui;cursor:pointer}
+button.primary{background:#14536a;border-color:#2c9eb6}button.warn{background:#573d24;border-color:#a8753b}button.danger{background:#542a34;border-color:#9e4b5a}button:disabled{opacity:.4;cursor:not-allowed}
+button:active,.filelabel:active{transform:translateY(1px)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+input[type=number],select{width:100%;background:#0c1726;border:1px solid #344a63;border-radius:8px;color:var(--text);padding:9px;font:13px system-ui}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+.control{min-width:0}
+.value{float:right;color:var(--cyan);font-variant-numeric:tabular-nums}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #26374b}
+.switchrow:last-child{border:0}.switchrow strong{font-size:13px}.switchrow small{display:block;color:var(--muted);font-size:11px}
+.switch{position:relative;width:46px;height:26px;flex:none}.switch input{opacity:0;width:0;height:0}
+.track{position:absolute;inset:0;border-radius:20px;background:#39495e;transition:.15s}
+.track:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.15s}
+.switch input:checked+.track{background:#16839a}.switch input:checked+.track:before{transform:translateX(20px)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.stat{background:#0b1726;border:1px solid #26394f;border-radius:9px;padding:8px}
+.stat b{display:block;font-size:15px;color:#f0f7ff;font-variant-numeric:tabular-nums}.stat span{font-size:10px;color:var(--muted)}
+.status{font-size:11px;color:var(--muted);padding-top:8px;min-height:24px}
+.log{height:130px;overflow:auto;background:#081321;border:1px solid #26394f;border-radius:9px;padding:8px;font:11px/1.5 ui-monospace,monospace;color:#b9cce1;white-space:pre-wrap}
+.note{font-size:11px;color:var(--muted);margin:8px 0 0}
+.pill{display:inline-block;padding:3px 7px;border-radius:20px;background:#173d42;color:#8de4d0;font-size:10px;margin-left:5px}
+footer{color:#8295ad;font-size:10px;text-align:center;padding:8px 12px 20px}
+@media(min-width:760px){main{grid-template-columns:1.4fr 1fr;align-items:start}.sim-panel{grid-column:1/-1}.settings{grid-column:1}.session{grid-column:2}.rightcol{display:grid;gap:12px}}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}button,.filelabel{padding:9px 10px}}
+</style>
+</head>
+<body>
+<header><h1>PRAGMATIST 3D <span class="pill">LOCAL SIMULATOR</span></h1><p>Vessel • motion • spin • impact • thermal visualization • offline session recording</p></header>
+<main>
+<section class="panel sim-panel">
+<h2>Simulation viewport</h2>
+<div class="sim-wrap"><canvas id="scene" aria-label="2D physics simulation viewport"></canvas><div class="hud" id="hud">PAUSED · READY</div></div>
+<div class="controls">
+<button class="primary" id="runBtn">▶ Run</button><button id="stepBtn">Step 1 frame</button><button id="resetBtn">↺ Reset</button><button id="dropBtn">＋ Apply impulse</button>
+</div>
+<div class="stats">
+<div class="stat"><b id="sTime">0.00 s</b><span>Simulation time</span></div>
+<div class="stat"><b id="sSpeed">0.00 m/s</b><span>Speed</span></div>
+<div class="stat"><b id="sEnergy">0.00 J</b><span>Kinetic energy</span></div>
+<div class="stat"><b id="sImpact">0</b><span>Impact events</span></div>
+</div>
+<div class="status" id="status">Ready. Run the simulation or apply an impulse.</div>
+</section>
+
+<section class="panel settings">
+<h2>Object & physics parameters</h2>
+<div class="grid">
+<div class="control"><label for="mass">Mass <span class="value" id="massV">1.00 kg</span></label><input id="mass" type="range" min=".1" max="10" step=".1" value="1"></div>
+<div class="control"><label for="radius">Radius <span class="value" id="radiusV">0.30 m</span></label><input id="radius" type="range" min=".12" max=".65" step=".01" value=".30"></div>
+<div class="control"><label for="gravity">Gravity <span class="value" id="gravityV">9.81 m/s²</span></label><input id="gravity" type="range" min="0" max="20" step=".01" value="9.81"></div>
+<div class="control"><label for="restitution">Bounciness <span class="value" id="restV">0.65</span></label><input id="restitution" type="range" min="0" max="1" step=".01" value=".65"></div>
+<div class="control"><label for="drag">Air drag <span class="value" id="dragV">0.08</span></label><input id="drag" type="range" min="0" max="1" step=".01" value=".08"></div>
+<div class="control"><label for="spin">Initial spin <span class="value" id="spinV">4.0 rad/s</span></label><input id="spin" type="range" min="-25" max="25" step=".1" value="4"></div>
+</div>
+<div class="switchrow"><div><strong>Indestructible mode</strong><small>Prevents damage, fracture, and break-state transitions. Motion and collisions still occur.</small></div><label class="switch"><input type="checkbox" id="indestructible"><span class="track"></span></label></div>
+<div class="switchrow"><div><strong>Show trajectory</strong><small>Displays recent path and velocity direction.</small></div><label class="switch"><input type="checkbox" id="trajectory" checked><span class="track"></span></label></div>
+<div class="switchrow"><div><strong>Enable thermal effect</strong><small>Visual-only heat tint; not a thermochemical simulation.</small></div><label class="switch"><input type="checkbox" id="thermal"><span class="track"></span></label></div>
+<div class="control" style="margin-top:10px"><label for="temperature">Visual temperature <span class="value" id="tempV">293 K</span></label><input id="temperature" type="range" min="100" max="12000" step="10" value="293"></div>
+<p class="note">Model scope: 2D rigid-body approximation with gravity, quadratic drag, angular spin display, and a horizontal collision plane. It is a working starter simulator, not a full CFD, fracture, or 3D solver.</p>
+</section>
+
+<div class="rightcol">
+<section class="panel session">
+<h2>Recording & offline session</h2>
+<div class="switchrow"><div><strong>Record simulation</strong><small>Captures timestamped position, velocity, spin, energy, and collision state.</small></div><label class="switch"><input type="checkbox" id="record"><span class="track"></span></label></div>
+<div class="controls">
+<button class="primary" id="saveBtn">⬇ Save session</button>
+<button id="saveLocalBtn">Save offline</button>
+<button id="loadLocalBtn">Load offline</button>
+<label class="filelabel" for="fileInput">Import file</label><input id="fileInput" type="file" accept=".json,application/json" hidden>
+</div>
+<div class="stats">
+<div class="stat"><b id="recordCount">0</b><span>Recorded samples</span></div>
+<div class="stat"><b id="sessionState">Empty</b><span>Local session</span></div>
+<div class="stat"><b id="recordDuration">0.0 s</b><span>Recorded duration</span></div>
+<div class="stat"><b id="saveState">Not saved</b><span>Offline save status</span></div>
+</div>
+<p class="note">Save offline stores the session in this browser on this device using localStorage. Save session downloads a portable JSON file. Import file restores a previously exported session.</p>
+</section>
+<section class="panel">
+<h2>Event log</h2>
+<div class="log" id="log" role="log" aria-live="polite">[SYSTEM] Simulator initialized.\n[INFO] Offline storage is available in this browser.</div>
+<div class="controls"><button id="exportLogBtn">Export event log</button><button class="danger" id="clearLogBtn">Clear log</button></div>
+</section>
+</div>
+</main>
+<footer>Pragmatist 3D • Runs locally in your browser • No network connection or external libraries required</footer>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+const STORE_KEY='pragmatist3d_offline_session_v1';
+let W=800,H=360,dpr=1,running=false,last=0,raf=0,simTime=0,impactCount=0;
+let samples=[],events=[],path=[],damage=0,broken=false;
+const state={x:1.1,y:2.8,vx:2.8,vy:0,angle:0,omega:4,mass:1,radius:.30};
+const params=()=>({mass:+$('mass').value,radius:+$('radius').value,g:+$('gravity').value,e:+$('restitution').value,drag:+$('drag').value,spin:+$('spin').value,temp:+$('temperature').value,indestructible:$('indestructible').checked,thermal:$('thermal').checked});
+const ground=()=>H-42,scale=()=>Math.min(W/10,H/4.2);
+function resize(){const rect=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=Math.max(320,rect.width);H=Math.max(250,rect.height);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+window.addEventListener('resize',resize);
+function log(msg){const stamp=simTime.toFixed(2).padStart(6,' ');events.push({time:simTime,message:msg});$('log').textContent+=`\n[${stamp}s] ${msg}`;$('log').scrollTop=$('log').scrollHeight}
+function setStatus(t){$('status').textContent=t}
+function worldToScreen(){const s=scale();return {s,ox:30,oy:ground()}}
+function values(){const p=params();$('massV').textContent=p.mass.toFixed(2)+' kg';$('radiusV').textContent=p.radius.toFixed(2)+' m';$('gravityV').textContent=p.g.toFixed(2)+' m/s²';$('restV').textContent=p.e.toFixed(2);$('dragV').textContent=p.drag.toFixed(2);$('spinV').textContent=p.spin.toFixed(1)+' rad/s';$('tempV').textContent=p.temp+' K'}
+['mass','radius','gravity','restitution','drag','spin','temperature'].forEach(id=>$(id).addEventListener('input',()=>{values();if(id==='mass')state.mass=params().mass;if(id==='radius')state.radius=params().radius;if(id==='spin'&&simTime===0)state.omega=params().spin;draw()}));
+function recordSample(){if(!$('record').checked)return;const p=params(),speed=Math.hypot(state.vx,state.vy);samples.push({t:+simTime.toFixed(4),x:+state.x.toFixed(5),y:+state.y.toFixed(5),vx:+state.vx.toFixed(5),vy:+state.vy.toFixed(5),speed:+speed.toFixed(5),omega:+state.omega.toFixed(5),kineticEnergy:+(.5*p.mass*speed*speed).toFixed(5),damage:+damage.toFixed(4),impacts:impactCount,broken});if(samples.length>60000)samples.shift();updateSessionStats()}
+function updateSessionStats(){$('recordCount').textContent=samples.length.toLocaleString();$('sessionState').textContent=samples.length?'Captured':'Empty';$('recordDuration').textContent=(samples.length? samples[samples.length-1].t-samples[0].t:0).toFixed(1)+' s'}
+function updateStats(){const p=params(),speed=Math.hypot(state.vx,state.vy);$('sTime').textContent=simTime.toFixed(2)+' s';$('sSpeed').textContent=speed.toFixed(2)+' m/s';$('sEnergy').textContent=(.5*p.mass*speed*speed).toFixed(2)+' J';$('sImpact').textContent=impactCount}
+function update(dt){const p=params();state.mass=p.mass;state.radius=p.radius;
+const speed=Math.hypot(state.vx,state.vy),dragAccel=p.drag*speed*speed/Math.max(.1,p.mass);
+if(speed>1e-5){state.vx-=state.vx/speed*dragAccel*dt;state.vy-=state.vy/speed*dragAccel*dt}
+state.vy+=p.g*dt;state.x+=state.vx*dt;state.y+=state.vy*dt;state.angle+=state.omega*dt;
+const floorY=(ground()-state.radius*scale())/scale();
+if(state.y>floorY){state.y=floorY;if(state.vy>0){const impactSpeed=state.vy;state.vy=-state.vy*p.e;state.vx*=.985;impactCount++;if(!p.indestructible){damage=Math.min(1,damage+impactSpeed*.018);if(damage>=1&&!broken){broken=true;log('FRACTURE: damage threshold reached. Object entered broken state.')}}log(`GROUND IMPACT · incoming vertical speed ${impactSpeed.toFixed(2)} m/s${p.indestructible?' · indestructible protection active':''}`);if(Math.abs(state.vy)<.12)state.vy=0}}
+const left=state.radius+0.02,right=(W-30)/scale();if(state.x<left){state.x=left;state.vx=Math.abs(state.vx)*p.e;impactCount++;log('LEFT BOUNDARY IMPACT')}
+if(state.x>right){state.x=right;state.vx=-Math.abs(state.vx)*p.e;impactCount++;log('RIGHT BOUNDARY IMPACT')}
+if(!$('indestructible').checked&&broken){state.vx*=.998;state.omega*=.998}
+path.push({x:state.x,y:state.y});if(path.length>240)path.shift();
+simTime+=dt;recordSample();updateStats()
+}
+function draw(){
+if(!ctx)return;ctx.clearRect(0,0,W,H);
+const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#0a1728');grad.addColorStop(1,'#101c2a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+const {s,ox,oy}=worldToScreen();
+ctx.strokeStyle='#1b3047';ctx.lineWidth=1;for(let x=0;x<W;x+=s){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,ground());ctx.stroke()}for(let y=ground()%s;y<ground();y+=s){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ctx.fillStyle='#25384d';ctx.fillRect(0,ground(),W,H-ground());ctx.strokeStyle='#5b7892';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ground());ctx.lineTo(W,ground());ctx.stroke();
+if($('trajectory').checked&&path.length>1){ctx.beginPath();path.forEach((pt,i)=>{const x=ox+pt.x*s,y=oy-pt.y*s;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#53d7e8';ctx.globalAlpha=.65;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
+const p=params(),r=state.radius*s,x=ox+state.x*s,y=oy-state.y*s;
+if(!$('indestructible').checked&&broken){ctx.save();ctx.translate(x,y);ctx.rotate(state.angle);ctx.fillStyle='#b75c65';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(i*1.256)*r,Math.sin(i*1.256)*r);ctx.lineTo(Math.cos((i+.7)*1.256)*r*.55,Math.sin((i+.7)*1.256)*r*.55);ctx.closePath();ctx.fill()}ctx.restore()}
+else{let fill='#53bcd0';if(p.thermal){const q=Math.max(0,Math.min(1,(p.temp-293)/11707));fill=`rgb( ${Math.round(70+185*q)}, ${Math.round(185-130*q)}, ${Math.round(220-190*q)} )`}
+ctx.save();ctx.translate(x,y);ctx.rotate(state.angle);ctx.shadowColor=fill;ctx.shadowBlur=p.thermal?22:10;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#d9f7ff';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*.86,0);ctx.strokeStyle='#102638';ctx.lineWidth=4;ctx.stroke();ctx.restore()}
+if(!$('indestructible').checked&&damage>0){ctx.strokeStyle='#ff6875';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+Math.PI*2*damage);ctx.stroke()}
+const speed=Math.hypot(state.vx,state.vy);ctx.strokeStyle='#ffbd67';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+state.vx*12,y-state.vy*12);ctx.stroke();
+$('hud').textContent=(running?'RUNNING':'PAUSED')+(p.indestructible?' · INDESTRUCTIBLE':'')+(broken?' · FRACTURED':'')+( $('record').checked?' · RECORDING':'');
+}
+function frame(now){if(!running)return;const dt=Math.min(.04,(now-last)/1000||.016);last=now;let remaining=dt;while(remaining>0){const h=Math.min(remaining,1/120);update(h);remaining-=h}draw();raf=requestAnimationFrame(frame)}
+function run(){running=!running;$('runBtn').textContent=running?'Ⅱ Pause':'▶ Run';if(running){last=performance.now();raf=requestAnimationFrame(frame);setStatus('Simulation running.')}else{cancelAnimationFrame(raf);setStatus('Simulation paused.');draw()}}
+function reset(){running=false;cancelAnimationFrame(raf);$('runBtn').textContent='▶ Run';const p=params();Object.assign(state,{x:1.1,y:2.8,vx:2.8,vy:0,angle:0,omega:p.spin,mass:p.mass,radius:p.radius});simTime=0;impactCount=0;damage=0;broken=false;path=[];samples=[];events=[];$('log').textContent='[SYSTEM] Simulation reset.';updateStats();updateSessionStats();draw();setStatus('Reset complete.')}
+function impulse(){const p=params();if(broken&&!p.indestructible){setStatus('Object is fractured. Reset or enable indestructible mode.');return}state.vx+=3.5;state.vy-=5.5;state.omega+=p.spin*.35;log('IMPULSE APPLIED · Δvx +3.50 m/s · Δvy −5.50 m/s');setStatus('Impulse applied.')}
+function sessionData(){return {format:'Pragmatist3D-session',version:1,created:new Date().toISOString(),parameters:params(),samples,events,finalState:{...state},simulationTime:simTime,impactCount,damage,broken}}
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function saveLocal(){try{localStorage.setItem(STORE_KEY,JSON.stringify(sessionData()));$('saveState').textContent='Saved';log('OFFLINE SAVE COMPLETE · stored in this browser');setStatus('Session saved locally on this device.')}catch(e){$('saveState').textContent='Failed';log('OFFLINE SAVE FAILED · '+e.message);setStatus('Local storage unavailable or full. Export a JSON file instead.')}}
+function loadData(data){if(!data||data.format!=='Pragmatist3D-session')throw new Error('Unrecognized session file.');samples=Array.isArray(data.samples)?data.samples:[];events=Array.isArray(data.events)?data.events:[];simTime=Number(data.simulationTime)||0;impactCount=Number(data.impactCount)||0;damage=Number(data.damage)||0;broken=!!data.broken;if(data.finalState)Object.assign(state,data.finalState);
+if(data.parameters){const map={mass:'mass',radius:'radius',g:'gravity',e:'restitution',drag:'drag',spin:'spin',temp:'temperature'};for(const [k,id] of Object.entries(map))if(data.parameters[k]!==undefined)$(id).value=data.parameters[k];$('indestructible').checked=!!data.parameters.indestructible;$('thermal').checked=!!data.parameters.thermal}
+values();updateStats();updateSessionStats();path=samples.slice(-240).map(a=>({x:a.x,y:a.y}));$('log').textContent='[SYSTEM] Session loaded.'+(events.length?'\n'+events.map(e=>`[${Number(e.time).toFixed(2)}s] ${e.message}`).join('\n'):'');draw();setStatus('Session restored. Press Run to continue from the saved final state.')}
+$('runBtn').addEventListener('click',run);$('resetBtn').addEventListener('click',reset);$('stepBtn').addEventListener('click',()=>{if(running)return;update(1/60);draw()});$('dropBtn').addEventListener('click',impulse);
+$('record').addEventListener('change',e=>{log(e.target.checked?'RECORDING STARTED':'RECORDING STOPPED');if(e.target.checked)recordSample();updateSessionStats();draw()});
+$('saveBtn').addEventListener('click',()=>{download('pragmatist3d-session-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify(sessionData(),null,2),'application/json');$('saveState').textContent='Exported';log('SESSION EXPORTED AS JSON');});
+$('saveLocalBtn').addEventListener('click',saveLocal);
+$('loadLocalBtn').addEventListener('click',()=>{try{const raw=localStorage.getItem(STORE_KEY);if(!raw){setStatus('No offline session found on this browser.');return}loadData(JSON.parse(raw));$('saveState').textContent='Loaded'}catch(e){setStatus('Could not load local session: '+e.message)}});
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{loadData(JSON.parse(await f.text()));$('saveState').textContent='Imported'}catch(err){setStatus('Import failed: '+err.message)}e.target.value=''});
+$('exportLogBtn').addEventListener('click',()=>download('pragmatist3d-event-log.txt',$('log').textContent,'text/plain'));
+$('clearLogBtn').addEventListener('click',()=>{$('log').textContent='[SYSTEM] Event log cleared.';events=[]});
+$('indestructible').addEventListener('change',e=>{if(e.target.checked){broken=false;damage=0;log('INDESTRUCTIBLE MODE ENABLED · damage and fracture disabled')}else log('INDESTRUCTIBLE MODE DISABLED · damage and fracture enabled');draw()});
+$('thermal').addEventListener('change',draw);$('trajectory').addEventListener('change',draw);
+values();resize();updateStats();updateSessionStats();log('READY · Gravity, drag, collision, spin, recording, and local save initialized.');
+})();
+</script>
+</body>
+</html>

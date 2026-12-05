@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist 3D — Quantitative Physics, Forces & Thermodynamics Level Sandbox</title>
+<style>
+  :root {
+    --bg: #080d17;
+    --panel: rgba(15, 23, 42, 0.88);
+    --border: rgba(56, 189, 248, 0.32);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --emerald: #34d399;
+    --violet: #c084fc;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; touch-action: none; }
+  canvas#gl { display: block; width: 100vw; height: 100vh; }
+
+  /* Persistent Top-Right Toggles (Always visible) */
+  #corner-toggles {
+    position: fixed; top: 8px; right: 8px; z-index: 35;
+    display: flex; gap: 4px; pointer-events: auto;
+  }
+  .btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(6px);
+  }
+  .btn:hover { border-color: #7dd3fc; }
+  .btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+  .btn.amber { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+  .btn.amber.active { background: #d97706; color: #fff; }
+  .btn.green { border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; }
+  .btn.warn { border-color: rgba(248, 113, 113, 0.5); color: #fca5a5; }
+
+  /* Top-Left Stage & Mode Strip */
+  #top-bar {
+    position: fixed; top: 8px; left: 8px; right: 175px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center; pointer-events: auto;
+  }
+
+  /* Quantitative Physics & Thermodynamics Readout Card */
+  #telemetry-card {
+    position: fixed; top: 44px; left: 8px; z-index: 15; pointer-events: none;
+    background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--cyan);
+    padding: 6px 9px; border-radius: 8px; font-size: 10.5px; max-width: 300px;
+    backdrop-filter: blur(6px);
+  }
+  #stage-title { font-weight: 800; color: #f8fafc; font-size: 11px; }
+  #stage-sub { color: var(--muted); font-size: 9.5px; margin-top: 1px; }
+  .tel-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 8px;
+    margin-top: 4px; font-family: ui-monospace, monospace; font-size: 10px;
+  }
+  .tel-grid span b { color: var(--cyan); }
+
+  /* Crosshair & Raycast Distance/Surface Telemetry */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; width: 10px; height: 10px;
+    border: 2px solid var(--cyan); border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  #ray-hud {
+    position: fixed; top: 53%; left: 50%; transform: translate(-50%, 8px); z-index: 15;
+    background: rgba(8, 13, 23, 0.86); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 10px; color: #7dd3fc;
+    pointer-events: none; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Bottom-Center Physics & Placement Dock */
+  #bottom-dock {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    max-width: 64vw; pointer-events: auto;
+  }
+  .dock-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+
+  /* Left Touch Joystick */
+  #joy-zone {
+    position: fixed; bottom: 14px; left: 12px; width: 86px; height: 86px; z-index: 18;
+    border-radius: 50%; background: rgba(255,255,255,0.07); border: 2px solid rgba(56, 189, 248, 0.28);
+  }
+  #joy-knob {
+    position: absolute; top: 28px; left: 28px; width: 28px; height: 28px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.85); pointer-events: none;
+  }
+
+  /* Right Action Pad (Stacked cleanly above Bottom-Right Mini-Schematic) */
+  #action-pad {
+    position: fixed; bottom: calc(27vh + 16px); right: 10px; z-index: 20;
+    display: grid; grid-template-columns: repeat(2, 66px); gap: 4px;
+  }
+  .act {
+    padding: 7px 3px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: #fff; font-size: 9.5px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .act:active { transform: scale(0.95); }
+
+  /* Bottom-Right Mini-Schematic (~10% of screen, toggleable) */
+  #mini-wrap {
+    position: fixed; bottom: 10px; right: 10px; z-index: 22;
+    width: 31vw; height: 27vh; max-width: 210px; max-height: 160px; min-width: 120px; min-height: 96px;
+    background: rgba(8, 13, 23, 0.9); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  #mini-wrap.hidden { display: none !important; }
+  #mini-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px; font-size: 9px; font-weight: 800; color: var(--cyan);
+    background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid var(--border);
+  }
+  #mini-2d { width: 100%; height: 100%; display: block; }
+
+  /* Optional Slide-Out Physics & Thermodynamics Lab Drawer */
+  #lab-drawer {
+    position: fixed; top: 44px; right: 10px; z-index: 28;
+    width: 275px; max-width: 90vw; max-height: 55vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; display: none; flex-direction: column; gap: 7px; backdrop-filter: blur(8px);
+  }
+  #lab-drawer.open { display: flex; }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+  .slider-row div { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; color: #e2e8f0; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; }
+
+  body.hud-off #top-bar, body.hud-off #telemetry-card, body.hud-off #bottom-dock,
+  body.hud-off #ray-hud, body.hud-off #action-pad, body.hud-off #joy-zone,
+  body.hud-off #lab-drawer { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="corner-toggles">
+  <button class="btn" onclick="toggleLabDrawer()">LAB</button>
+  <button class="btn" onclick="toggleMini()">MAP</button>
+  <button class="btn" onclick="toggleHUD()">HUD</button>
+  <button class="btn green" onclick="exportCleanHTML()">⬇ HTML</button>
+</div>
+
+<div id="top-bar">
+  <button class="btn active" id="st-1" onclick="loadStage(1)">1. Sector 01</button>
+  <button class="btn" id="st-2" onclick="loadStage(2)">2. FCO→Lazio</button>
+  <button class="btn" id="st-3" onclick="loadStage(3)">3. GA Canyon</button>
+  <button class="btn" id="st-4" onclick="loadStage(4)">4. Rome×Athens</button>
+  <button class="btn amber" id="btn-mode" onclick="toggleMode()">MODE: TEST PHYSICS</button>
+</div>
+
+<div id="telemetry-card">
+  <div id="stage-title">1. Sector 01 Courtyard (Cutaway Shell)</div>
+  <div id="stage-sub">g = 9.81 m/s² | ρ_air = 1.204 kg/m³ | MC: 75 kg (5.2/8.6 m/s)</div>
+  <div class="tel-grid">
+    <span>Spin: <b id="t-spin">CCW+CC</b></span>
+    <span>ΔP: <b id="t-dp">-580 Pa</b></span>
+    <span>Temp: <b id="t-temp">1,920 K</b></span>
+    <span>Gas ρ: <b id="t-rho">1.65 kg/m³</b></span>
+  </div>
+</div>
+
+<div id="crosshair"></div>
+<div id="ray-hud">RAY: 0.0m (0.0 SP) | SURFACE</div>
+
+<div id="joy-zone"><div id="joy-knob"></div></div>
+
+<div id="action-pad">
+  <div class="act" onclick="triggerPhysicsTest()">TEST FORCE</div>
+  <div class="act" onclick="toggleSpinPolarity()">SPIN MATRIX</div>
+  <div class="act" onclick="dropVaporVoxel()">SEED VAPOR</div>
+  <div class="act" onclick="placeMarkerAtRay()">+ MARKER</div>
+  <div class="act" onclick="toggleCrouch()">CROUCH [C]</div>
+  <div class="act" onclick="doJump()">JUMP [SPC]</div>
+</div>
+
+<!-- BOTTOM DOCK: TEST TOOL OR ENEMY MARKER PALETTE -->
+<div id="bottom-dock">
+  <div class="dock-row" id="phys-row">
+    <button class="btn active" id="pt-sphere" onclick="selectPhysTool('sphere')">Earth Sphere (v0=28 m/s)</button>
+    <button class="btn" id="pt-sling" onclick="selectPhysTool('sling')">35° Ballistic Arc</button>
+    <button class="btn" id="pt-coanda" onclick="selectPhysTool('coanda')">Coandă Wall-Hug (&lt;10°)</button>
+    <button class="btn" id="pt-buoy" onclick="selectPhysTool('buoy')">Buoyancy Plume (ρ=0.18)</button>
+    <button class="btn" id="pt-anvil" onclick="selectPhysTool('anvil')">Tamping Anvil (2x ΔP)</button>
+  </div>
+  <div class="dock-row" id="place-row" style="display:none;">
+    <button class="btn active" id="mk-BOSS" onclick="selectRole('BOSS')">Boss (8/10 + 4-6 SP)</button>
+    <button class="btn" id="mk-RUSHER" onclick="selectRole('RUSHER')">Dragoon / Rusher</button>
+    <button class="btn" id="mk-AERIAL" onclick="selectRole('AERIAL')">Aerial (+4.5m)</button>
+    <button class="btn" id="mk-SNIPER" onclick="selectRole('SNIPER')">Sniper (+4.4m)</button>
+    <button class="btn warn" onclick="clearStageMarkers()">Clear Markers</button>
+  </div>
+</div>
+
+<!-- OPTIONAL QUANTITATIVE PHYSICS & THERMODYNAMICS SLIDER DRAWER -->
+<div id="lab-drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--cyan);">
+    <span>THERMODYNAMICS &amp; SPIN LAB</span>
+    <span style="cursor:pointer;color:#fca5a5" onclick="toggleLabDrawer()">✕</span>
+  </div>
+  <div class="slider-row">
+    <div><span>Spin Polarity</span><b id="lbl-spin">CCW+CC (-580 Pa)</b></div>
+    <button class="btn" onclick="toggleSpinPolarity()">Cycle 6-Spin Polarity Matrix</button>
+  </div>
+  <div class="slider-row">
+    <div><span>Chamber / Plume Temp (K)</span><b id="lbl-temp">1,920 K</b></div>
+    <input type="range" id="sl-temp" min="268" max="11500" step="20" value="1920" oninput="setTemp(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Gas Density ρ (Air=1.204)</span><b id="lbl-rho">1.65 kg/m³ (Sinks)</b></div>
+    <input type="range" id="sl-rho" min="0.18" max="1.80" step="0.02" value="1.65" oninput="setRho(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Coandă Wall Coupling</span><b id="lbl-coanda">0.85</b></div>
+    <input type="range" id="sl-coanda" min="0" max="1" step="0.05" value="0.85" oninput="setCoanda(this.value)">
+  </div>
+  <button class="btn warn" onclick="clearPhysicsFX()">Clear Trajectories &amp; Vapors</button>
+</div>
+
+<!-- BOTTOM-RIGHT MINI SCHEMATIC (~10% OF SCREEN) -->
+<div id="mini-wrap">
+  <div id="mini-bar">
+    <span id="mini-lbl">SCHEMATIC (STAGE 1)</span>
+    <span style="cursor:pointer;color:#fca5a5" onclick="toggleMini()">✕</span>
+  </div>
+  <canvas id="mini-2d" width="210" height="150"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================================
+   1. QUANTITATIVE ENGINE CONSTANTS (FROM PRAGMATIST 3D PHYSICS SPEC)
+   1.0 unit = 1.0 meter | g = 9.81 m/s^2 | rho_air = 1.204 kg/m^3 | T_amb = 293 K
+   ============================================================================ */
+const ENGINE = {
+  g: 9.81,
+  rhoAir: 1.204,
+  tempAmbient: 293,
+  mcMass: 75,
+  mcWalk: 5.2,
+  mcSprint: 8.6,
+  mcJumpV0: 6.0,
+  mcFallG: 1.5
+};
+
+const SPIN_MATRIX = [
+  { id:'0-SPIN',  name:'0-Spin (Dead-Hang)', omega:0,   vTheta:10.0, dp:0,    color:0x94a3b8, hex:'#94a3b8' },
+  { id:'CC',      name:'CC (Inward Core)',   omega:-18, vTheta:14.5, dp:-126, color:0xf59e0b, hex:'#f59e0b' },
+  { id:'CCW',     name:'CCW (Outward Push)', omega:18,  vTheta:14.5, dp:126,  color:0x34d399, hex:'#34d399' },
+  { id:'CC+CC',   name:'CC+CC (Thermal)',    omega:32,  vTheta:26.0, dp:-407, color:0xfb923c, hex:'#fb923c' },
+  { id:'CCW+CC',  name:'CCW+CC (Blue Shear)',omega:28,  vTheta:31.0, dp:-580, color:0x38bdf8, hex:'#38bdf8' },
+  { id:'CC+CCW',  name:'CC+CCW (12Hz Shear)',omega:-26, vTheta:22.0, dp:-240, color:0xc084fc, hex:'#c084fc' }
+];
+
+const ROLES = {
+  BOSS:   { color:0xef4444, hex:'#ef4444', h:2.05, yOff:0,   ring:true  },
+  RUSHER: { color:0xf97316, hex:'#f97316', h:1.82, yOff:0,   ring:false },
+  AERIAL: { color:0xc084fc, hex:'#c084fc', h:1.76, yOff:4.5, ring:false },
+  SNIPER: { color:0xfacc15, hex:'#facc15', h:1.75, yOff:0,   ring:false }
+};
+
+/* ============================================================================
+   2. THREE.JS r128 LIGHTWEIGHT ARCHITECTURAL RENDERER (CRASH-SAFE ON PIXEL)
+   ============================================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080d17);
+scene.fog = new THREE.FogExp2(0x080d17, 0.007);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 280);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
+renderer.domElement.id = 'gl';
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.95));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+dirLight.position.set(30, 55, 25);
+scene.add(dirLight);
+
+const levelGroup = new THREE.Group();
+const physicsGroup = new THREE.Group();
+const markerGroup = new THREE.Group();
+scene.add(levelGroup, physicsGroup, markerGroup);
+
+// Primary raycast line
+const rayLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+);
+scene.add(rayLine);
+
+// MC 1.80m x 0.36m Capsule Proxy
+const player = new THREE.Group();
+const mcBody = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.44, 10), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+mcBody.position.y = 0.90; player.add(mcBody);
+const mcHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+mcHead.position.y = 1.72; player.add(mcHead);
+scene.add(player);
+
+let currentStage = 1;
+let interactMode = 'PHYSICS'; // 'PHYSICS' | 'PLACE'
+let physTool = 'sphere';      // 'sphere' | 'sling' | 'coanda' | 'buoy' | 'anvil'
+let selectedRole = 'BOSS';
+let spinIdx = 4;              // CCW+CC (-580 Pa)
+
+let colliders = [], floors = [], slides = [], raySurfaces = [], map2D = [];
+let vaporCells = [], movingBodies = [], placedMarkers = [];
+
+const state = {
+  yaw: 0, pitch: -0.18, vy: 0, onGround: true, crouch: false,
+  tempK: 1920, rho: 1.65, coanda: 0.85,
+  lastRay: { dist: 0, spaces: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(0,1,0), tag: 'FLOOR' }
+};
+
+/* --- ARCHITECTURAL WALL & CUTAWAY OUTLINE BUILDER --- */
+function addBlock(w, h, d, x, y, z, fillHex, edgeHex = 0x64748b, opts = {}) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+    color: fillHex, transparent: (opts.op ?? 1) < 1, opacity: opts.op ?? 1
+  }));
+  m.position.set(x, y, z);
+  m.userData = { tag: opts.tag || 'STRUCTURE', isWall: !opts.floor };
+  levelGroup.add(m);
+  raySurfaces.push(m);
+
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: edgeHex }));
+  edges.position.set(x, y, z);
+  levelGroup.add(edges);
+
+  if (opts.collide !== false) {
+    colliders.push({ minX: x-w/2, maxX: x+w/2, minY: y-h/2, maxY: y+h/2, minZ: z-d/2, maxZ: z+d/2, topY: y+h/2, isFloor: !!opts.floor });
+  }
+  if (opts.floor) {
+    floors.push({ minX: x-w/2, maxX: x+w/2, minZ: z-d/2, maxZ: z+d/2, topY: y+h/2 });
+  }
+  map2D.push({ x, z, w, d, color: opts.mapCol || (opts.floor ? '#1e293b' : '#475569'), floor: !!opts.floor });
+  return m;
+}
+
+function addRampOrSlide(w, y0, y1, x, z0, z1, fillHex, edgeHex, isSlide = false) {
+  const steps = 12;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const yy = THREE.MathUtils.lerp(y0, y1, t);
+    const zz = THREE.MathUtils.lerp(z0, z1, t);
+    const sd = Math.abs(z1 - z0) / steps + 0.25;
+    addBlock(w, 0.35, sd, x, yy - 0.175, zz, fillHex, edgeHex, { floor: true, collide: false, mapCol: isSlide ? '#f472b6' : '#64748b', tag: isSlide ? 'MARBLE SLIDE' : 'STAIRS' });
+  }
+  if (isSlide) {
+    slides.push({ minX: x-w/2, maxX: x+w/2, minZ: Math.min(z0,z1), maxZ: Math.max(z0,z1), y0, y1, z0, z1 });
+  }
+}
+
+/* ============================================================================
+   3. FOUR DEDICATED ARCHITECTURAL STAGES (WALLS, ELEVATIONS & OUTLINES ONLY)
+   ============================================================================ */
+function clearWorld() {
+  while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+  clearPhysicsFX();
+  colliders = []; floors = []; slides = []; raySurfaces = []; map2D = [];
+  placedMarkers.forEach(m => m.mesh.visible = (m.stage === currentStage));
+}
+
+function loadStage(id) {
+  currentStage = id;
+  [1,2,3,4].forEach(n => document.getElementById('st-' + n).classList.remove('active'));
+  document.getElementById('st-' + id).classList.add('active');
+  document.getElementById('mini-lbl').textContent = `SCHEMATIC (STAGE ${id})`;
+  clearWorld();
+
+  if (id === 1) buildStage1_Sector01();
+  if (id === 2) buildStage2_FCOLazio();
+  if (id === 3) buildStage3_GACanyon();
+  if (id === 4) buildStage4_RomeAthens();
+}
+
+/* STAGE 1: SECTOR 01 COURTYARD (+4.4m/+7m Balcony, 0m Courtyard, -3.6m/-4.2m Sump) */
+function buildStage1_Sector01() {
+  document.getElementById('stage-title').textContent = '1. Sector 01 Courtyard (4-Tier Cutaway)';
+  addBlock(28, 0.5, 10, 0, -0.25, -15, 0x1e293b, 0x64748b, { floor:true, tag:'COURTYARD N (0m)' });
+  addBlock(28, 0.5, 10, 0, -0.25,  15, 0x1e293b, 0x64748b, { floor:true, tag:'COURTYARD S (0m)' });
+  addBlock(8,  0.5, 20, -10, -0.25, 0, 0x1e293b, 0x64748b, { floor:true, tag:'COURTYARD W (0m)' });
+  addBlock(8,  0.5, 20,  10, -0.25, 0, 0x1e293b, 0x64748b, { floor:true, tag:'COURTYARD E (0m)' });
+
+  // Sunken Basement (-3.6m)
+  addBlock(12, 0.5, 20, 0, -3.85, 0, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'BASEMENT NODE (-3.6m)' });
+  addBlock(12, 3.6, 0.5, 0, -1.8, -10, 0x334155, 0x38bdf8, { tag:'SUMP WALL N' });
+  addBlock(12, 3.6, 0.5, 0, -1.8,  10, 0x334155, 0x38bdf8, { tag:'SUMP WALL S' });
+  addBlock(0.5, 3.6, 20, -6, -1.8, 0, 0x334155, 0x38bdf8, { tag:'SUMP WALL W' });
+  addBlock(0.5, 3.6, 20,  6, -1.8, 0, 0x334155, 0x38bdf8, { tag:'SUMP WALL E' });
+
+  // Balcony Perch (+4.4m)
+  addBlock(24, 0.5, 8, 0, 4.15, 14, 0x334155, 0xfacc15, { floor:true, mapCol:'#ca8a04', tag:'BALCONY PERCH (+4.4m)' });
+  addBlock(24, 1.0, 0.35, 0, 4.9, 10.2, 0x475569, 0xfacc15, { tag:'BALCONY PARAPET' });
+
+  addRampOrSlide(3.8, 0.0, 4.4, -8.0, -4, 10, 0x475569, 0xe2e8f0, false);
+  addRampOrSlide(3.2, -3.6, 4.4, 8.2, -4, 10, 0x334155, 0x38bdf8, false);
+
+  // Outer Perimeter Walls (Cutaway opacity)
+  addBlock(0.8, 9, 40, -14.4, 4.5, 0, 0x1e293b, 0x94a3b8, { op:0.65, tag:'WEST WALL (COANDĂ)' });
+  addBlock(0.8, 9, 40,  14.4, 4.5, 0, 0x1e293b, 0x94a3b8, { op:0.65, tag:'EAST WALL (COANDĂ)' });
+  addBlock(29.6, 9, 0.8, 0, 4.5, -20, 0x1e293b, 0x94a3b8, { tag:'NORTH WALL' });
+  addBlock(29.6, 9, 0.8, 0, 4.5,  20, 0x1e293b, 0x94a3b8, { tag:'SOUTH WALL' });
+
+  player.position.set(0, 4.4, 12.5);
+  state.yaw = 0; state.pitch = -0.32;
+}
+
+/* STAGE 2: FCO TO LAZIO (Full Horizontal Progression Shell) */
+function buildStage2_FCOLazio() {
+  document.getElementById('stage-title').textContent = '2. FCO → Lazio (Station, Alley, Cortile, Forest, Field)';
+  addBlock(28, 0.5, 48, 0, -0.25, -12, 0x1e293b, 0x64748b, { floor:true, tag:'FCO STATION' });
+  addBlock(0.8, 8, 48, -14, 4, -12, 0x334155, 0x94a3b8, { op:0.65, tag:'STATION WALL W' });
+  addBlock(0.8, 8, 48,  14, 4, -12, 0x334155, 0x94a3b8, { op:0.65, tag:'STATION WALL E' });
+  addBlock(28, 8, 0.8, 0, 4, 12, 0x334155, 0x94a3b8, { tag:'REAR CONCOURSE (+12Z)' });
+  for (let x = -5; x <= 7; x += 3) addBlock(1.6, 1.1, 1.0, x, 0.55, -20, 0x475569, 0x38bdf8, { tag:'TURNSTILE' });
+
+  addBlock(9, 0.5, 26, 0, -0.25, -49, 0x1e293b, 0x64748b, { floor:true, tag:'ROMAN VICOLO ALLEY' });
+  addBlock(1.2, 7, 26, -5.1, 3.5, -49, 0x334155, 0xf59e0b, { tag:'VICOLO WALL W (COANDĂ)' });
+  addBlock(1.2, 7, 26,  5.1, 3.5, -49, 0x334155, 0xf59e0b, { tag:'VICOLO WALL E (COANDĂ)' });
+
+  addBlock(26, 0.5, 30, 0, -0.25, -77, 0x1e293b, 0x64748b, { floor:true, tag:'CORTILE COURTYARD' });
+  addBlock(4.2, 1.1, 4.2, 0, 0.55, -77, 0x475569, 0x38bdf8, { tag:'CENTRAL FOUNTAIN' });
+
+  addBlock(42, 0.5, 50, 0, -0.25, -117, 0x1e293b, 0x34d399, { floor:true, tag:'PINE FOREST' });
+  [[-8,-98],[7,-100],[-11,-110],[10,-112],[-6,-122],[8,-126]].forEach(([tx, tz]) => addBlock(1.2, 8, 1.2, tx, 4, tz, 0x334155, 0x34d399, { tag:'PINE TRUNK' }));
+
+  addBlock(56, 0.5, 38, 0, -0.25, -161, 0x1e293b, 0x34d399, { floor:true, tag:'LAZIO OPEN FIELD' });
+
+  player.position.set(0, 0, -4);
+  state.yaw = 0; state.pitch = -0.08;
+}
+
+/* STAGE 3: GEORGIA MOUNTAIN CANYON (Providence Canyon Rim, Slope & Basin) */
+function buildStage3_GACanyon() {
+  document.getElementById('stage-title').textContent = '3. Georgia Mountain Canyon (Rim +12m → Basin 0m)';
+  addBlock(44, 0.8, 24, 0, 11.6, 16, 0x334155, 0xf97316, { floor:true, mapCol:'#c2410c', tag:'UPPER RIM (+12m)' });
+  addBlock(30, 12, 1.0, 5, 6, 4.0, 0x1e293b, 0xf97316, { tag:'CANYON CLIFF FACE' });
+  addRampOrSlide(9, 0.0, 12.0, -14.5, -18, 4, 0x475569, 0xe2e8f0, false);
+
+  addBlock(60, 0.5, 76, 0, -0.25, -34, 0x1e293b, 0x64748b, { floor:true, tag:'RIPLEY BASIN (0m)' });
+  addBlock(12, 0.54, 64, 0, -0.22, -34, 0x334155, 0x38bdf8, { floor:true, mapCol:'#334155', tag:'SANDY GULLY' });
+  [[-12,-16],[14,-22],[-15,-42],[12,-48]].forEach(([px, pz]) => addBlock(4.2, 15, 4.2, px, 7.5, pz, 0x334155, 0xe2e8f0, { tag:'KAOLIN PINNACLE' }));
+
+  player.position.set(0, 12.0, 13);
+  state.yaw = 0; state.pitch = -0.25;
+}
+
+/* STAGE 4: ROME × ATHENS 4-LEVEL ARENA (-4m Tunnel, 0m Trevi, +5m Agora/Church, +11m Rail + Marble Slides) */
+function buildStage4_RomeAthens() {
+  document.getElementById('stage-title').textContent = '4. Rome × Athens Arena (4 Levels & Marble Slides)';
+  // Lvl -1 (-4m): Aqua Virgo Tunnel + Crypt Slide
+  addBlock(56, 0.5, 48, 0, -4.25, 0, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'LVL -1: AQUA VIRGO TUNNEL (-4m)' });
+  addRampOrSlide(5.0, 0.0, -4.0, -18, -8, 6, 0x831843, 0xf472b6, true);
+
+  // Lvl 0 (0m): Trevi-Parthenon Basin + Vicolo & Plaka Wall-Run Alleys
+  addBlock(38, 0.5, 26, 0, -0.25, 0, 0x1e293b, 0x34d399, { floor:true, mapCol:'#059669', tag:'LVL 0: TREVI-PARTHENON BASIN (0m)' });
+  addBlock(6, 0.5, 22, -24, -0.25, 22, 0x1e293b, 0x34d399, { floor:true, tag:'ROMAN VICOLO ALLEY' });
+  addBlock(0.6, 7.5, 22, -27.2, 3.75, 22, 0x334155, 0x34d399, { tag:'VICOLO WALL-RUN PANEL' });
+  addBlock(6, 0.5, 22,  24, -0.25, 22, 0x1e293b, 0x34d399, { floor:true, tag:'ATHENS PLAKA LANE' });
+  addBlock(0.6, 7.5, 22,  27.2, 3.75, 22, 0x334155, 0x34d399, { tag:'PLAKA WALL-RUN PANEL' });
+
+  // Lvl +1 (+5m): Baroque Church Mezzanine & Agora Stoa + Travertine/Terracotta Slides
+  addBlock(20, 0.5, 28, -32, 4.75, -6, 0x334155, 0xfbbf24, { floor:true, mapCol:'#d97706', tag:'LVL +1: CHURCH MEZZANINE (+5m)' });
+  addBlock(20, 0.5, 28,  32, 4.75, -6, 0x334155, 0xfbbf24, { floor:true, mapCol:'#d97706', tag:'LVL +1: AGORA STOA (+5m)' });
+  addRampOrSlide(4.5, 5.0, 0.0, -19, -5, 5, 0x831843, 0xf472b6, true);
+  addRampOrSlide(4.5, 5.0, 0.0,  19, -5, 5, 0x831843, 0xf472b6, true);
+
+  // Lvl +2 (+11m): Elevated Railway Viaduct + Drop Chutes
+  addBlock(92, 0.5, 11, 0, 10.75, -31, 0x334155, 0xf87171, { floor:true, mapCol:'#dc2626', tag:'LVL +2: RAILWAY VIADUCT (+11m)' });
+  addRampOrSlide(3.8, 11.0, 5.0, -33, -26, -19, 0x831843, 0xf472b6, true);
+  addRampOrSlide(3.8, 11.0, 5.0,  33, -26, -19, 0x831843, 0xf472b6, true);
+
+  player.position.set(0, 0, 12);
+  state.yaw = 0; state.pitch = -0.14;
+}
+
+/* ============================================================================
+   4. QUANTITATIVE PHYSICS TESTS (DUAL-SPLINE ARCS, COANDĂ WALL-HUG, BUOYANCY)
+   ============================================================================ */
+function triggerPhysicsTest() {
+  const sp = SPIN_MATRIX[spinIdx];
+  const orig = player.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+  const target = state.lastRay.point.clone();
+
+  if (physTool === 'sphere' || physTool === 'sling') {
+    const v0 = physTool === 'sling' ? 28.0 : 30.0;
+    const dir = target.clone().sub(orig).normalize();
+    if (physTool === 'sling') dir.y = Math.max(dir.y, Math.sin(35 * Math.PI / 180));
+    dir.normalize();
+
+    // 1. Ideal undisturbed parabolic trajectory (dashed slate line)
+    const idealPts = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i * 0.08;
+      const p = orig.clone().addScaledVector(dir, v0 * t);
+      p.y -= 0.5 * ENGINE.g * t * t;
+      idealPts.push(p);
+    }
+    const idealLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(idealPts),
+      new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.5, gapSize: 0.35 })
+    );
+    idealLine.computeLineDistances();
+    physicsGroup.add(idealLine);
+
+    // 2. Deflected trajectory under Magnus Spin (sp.omega) + Air Drag + Drop-lines
+    const actualPts = [];
+    const magnusSide = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((sp.omega / 30) * 3.8);
+    for (let i = 0; i <= 24; i++) {
+      const t = i * 0.08;
+      const dragFactor = Math.exp(-0.14 * t);
+      const p = orig.clone().addScaledVector(dir, v0 * t * dragFactor);
+      p.y -= 0.5 * ENGINE.g * t * t;
+      p.addScaledVector(magnusSide, t * t);
+      actualPts.push(p);
+
+      // Vertical coordinate drop-line every 6th sample
+      if (i > 0 && i % 6 === 0) {
+        const dropGeo = new THREE.BufferGeometry().setFromPoints([p, new THREE.Vector3(p.x, Math.min(p.y, 0), p.z)]);
+        physicsGroup.add(new THREE.Line(dropGeo, new THREE.LineBasicMaterial({ color: sp.color, transparent: true, opacity: 0.45 })));
+      }
+    }
+    physicsGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(actualPts),
+      new THREE.LineBasicMaterial({ color: sp.color })
+    ));
+
+    // Animated physical sphere traveling along deflected spline
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), new THREE.MeshBasicMaterial({ color: sp.color }));
+    ball.position.copy(orig);
+    physicsGroup.add(ball);
+    movingBodies.push({ mesh: ball, pts: actualPts, idx: 0, timer: 0 });
+
+  } else if (physTool === 'coanda') {
+    // Grazing <10 deg wall-hug stream curving along hit surface normal
+    const pts = [orig.clone()];
+    const toHit = target.clone().sub(orig);
+    const tangent = toHit.clone().projectOnPlane(state.lastRay.normal).normalize();
+    if (tangent.lengthSq() < 0.01) tangent.set(1, 0, 0);
+    for (let i = 1; i <= 14; i++) {
+      const f = i / 14;
+      const p = orig.clone().lerp(target, Math.min(1, f * 1.4));
+      if (f > 0.5) p.addScaledVector(tangent, (f - 0.5) * 14 * state.coanda);
+      pts.push(p);
+    }
+    physicsGroup.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    ));
+
+  } else if (physTool === 'buoy') {
+    // Buoyancy Vise Plume (rho = 0.18 kg/m^3 -> rises at v_rise = 18.0 m/s to +40m)
+    dropVaporVoxel(target, 0.18, 3200);
+
+  } else if (physTool === 'anvil') {
+    // Tamping Ward Anvil (4.2m x 4.2m rigid plane doubling overpressure 2.0x ΔP)
+    const geo = new THREE.BoxGeometry(4.2, 4.2, 0.25);
+    const anvil = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc084fc, transparent: true, opacity: 0.55 }));
+    anvil.position.copy(target).add(new THREE.Vector3(0, 2.1, 0));
+    anvil.rotation.y = state.yaw;
+    physicsGroup.add(anvil);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xe9d5ff }));
+    edges.position.copy(anvil.position); edges.rotation.copy(anvil.rotation);
+    physicsGroup.add(edges);
+  }
+}
+
+function dropVaporVoxel(posOverride = null, rhoOverride = null, tempOverride = null) {
+  const pos = (posOverride || state.lastRay.point).clone().add(new THREE.Vector3(0, 0.9, 0));
+  const rho = rhoOverride ?? state.rho;
+  const temp = tempOverride ?? state.tempK;
+  // Blackbody & density shader color mapping from spec
+  const col = temp >= 8000 ? 0xc084fc : temp >= 1700 ? 0x38bdf8 : temp >= 900 ? 0xf97316 : rho > 1.25 ? 0x4ade80 : 0x7dd3fc;
+
+  // Depth-stepped semi-transparent planes (prevents muddy cloud look)
+  const grp = new THREE.Group();
+  [0.65, 1.0].forEach((s, idx) => {
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2 * s, 3.6 * s, 0.45, 16),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: idx === 0 ? 0.28 : 0.15 })
+    );
+    m.position.y = idx * 0.55;
+    grp.add(m);
+  });
+  grp.position.copy(pos);
+  physicsGroup.add(grp);
+
+  // Buoyancy acceleration: a_b = g * (rho_air - rho_plume) / rho_plume (clamped to +/- 18 m/s)
+  const vy = rho > 1.25 ? -1.8 : rho < 1.0 ? Math.min(18.0, ENGINE.g * (ENGINE.rhoAir - rho) / rho) : 0.0;
+  vaporCells.push({ mesh: grp, vy, ttl: 18.0 });
+}
+
+function clearPhysicsFX() {
+  while (physicsGroup.children.length) physicsGroup.remove(physicsGroup.children[0]);
+  vaporCells = [];
+  movingBodies = [];
+}
+
+/* ============================================================================
+   5. ENEMY PLACEMENT AT THE END (ONCE WALLS & PHYSICS ARE VERIFIED)
+   ============================================================================ */
+function placeMarkerAtRay() {
+  const meta = ROLES[selectedRole];
+  const pt = state.lastRay.point.clone();
+  const px = +pt.x.toFixed(1), py = +(pt.y + meta.yOff).toFixed(1), pz = +pt.z.toFixed(1);
+
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, meta.h, 10), new THREE.MeshLambertMaterial({ color: meta.color }));
+  body.position.y = meta.h / 2; g.add(body);
+  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(0.4, 0.4, meta.h, 10)), new THREE.LineBasicMaterial({ color: 0xffffff }));
+  wire.position.y = meta.h / 2; g.add(wire);
+
+  if (meta.ring) {
+    const r4 = new THREE.Mesh(new THREE.RingGeometry(4.95, 5.05, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+    r4.rotation.x = -Math.PI/2; r4.position.y = 0.05; g.add(r4);
+    const r6 = new THREE.Mesh(new THREE.RingGeometry(7.45, 7.55, 32), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+    r6.rotation.x = -Math.PI/2; r6.position.y = 0.05; g.add(r6);
+  }
+  g.position.set(px, py, pz);
+  markerGroup.add(g);
+  placedMarkers.push({ stage: currentStage, role: selectedRole, x: px, y: py, z: pz, mesh: g });
+}
+
+function clearStageMarkers() {
+  for (let i = placedMarkers.length - 1; i >= 0; i--) {
+    if (placedMarkers[i].stage === currentStage) {
+      markerGroup.remove(placedMarkers[i].mesh);
+      placedMarkers.splice(i, 1);
+    }
+  }
+}
+
+/* ============================================================================
+   6. MC KINEMATICS (5.2/8.6 m/s, 1.5x g FALL, SLIDE PHYSICS) & RAYCAST
+   ============================================================================ */
+const raycaster = new THREE.Raycaster();
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+
+function doJump() { if (state.onGround) { state.vy = ENGINE.mcJumpV0; state.onGround = false; } }
+function toggleCrouch() { state.crouch = !state.crouch; }
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); keys[k] = true;
+  if (k === 'c') toggleCrouch();
+  if (k === ' ') doJump();
+  if (k === 'f') triggerPhysicsTest();
+  if (k === 'enter') placeMarkerAtRay();
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let drag = false, moved = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('mousedown', e => { drag = true; moved = false; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - lx, e.clientY - ly) > 4) moved = true;
+  state.yaw -= (e.clientX - lx) * 0.0045;
+  state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - ly) * 0.004, -1.25, 1.15);
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => {
+  if (drag && !moved) {
+    if (interactMode === 'PLACE') placeMarkerAtRay();
+    else triggerPhysicsTest();
+  }
+  drag = false;
+});
+
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+let joyId = null, joyC = { x:0, y:0 }, lookId = null, lookP = { x:0, y:0 }, tMoved = false;
+joyZone.addEventListener('touchstart', e => { const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); joyC = { x: r.left+r.width/2, y: r.top+r.height/2 }; });
+window.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      let dx = t.clientX - joyC.x, dy = t.clientY - joyC.y; const d = Math.hypot(dx, dy), max = 28;
+      if (d > max) { dx *= max/d; dy *= max/d; }
+      joyKnob.style.left = (28+dx)+'px'; joyKnob.style.top = (28+dy)+'px'; joyVec = { x: dx/max, y: dy/max };
+    } else if (t.identifier === lookId) {
+      tMoved = true; state.yaw -= (t.clientX - lookP.x)*0.0055; state.pitch = THREE.MathUtils.clamp(state.pitch - (t.clientY - lookP.y)*0.0045, -1.2, 1.1);
+      lookP = { x: t.clientX, y: t.clientY };
+    }
+  }
+});
+renderer.domElement.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.clientX > window.innerWidth*0.28) { lookId = t.identifier; lookP = { x: t.clientX, y: t.clientY }; tMoved = false; }});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joyVec = { x:0, y:0 }; joyKnob.style.left = '28px'; joyKnob.style.top = '28px'; }
+    if (t.identifier === lookId) {
+      if (!tMoved) { if (interactMode === 'PLACE') placeMarkerAtRay(); else triggerPhysicsTest(); }
+      lookId = null;
+    }
+  }
+});
+
+function updateMinimap() {
+  const wrap = document.getElementById('mini-wrap');
+  if (wrap.classList.contains('hidden')) return;
+  const c = document.getElementById('mini-2d'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, sc = 2.6, cx = W/2, cy = H/2;
+  ctx.fillStyle = '#080d17'; ctx.fillRect(0, 0, W, H);
+
+  map2D.forEach(b => {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(cx + (b.x - player.position.x)*sc - (b.w*sc)/2, cy + (b.z - player.position.z)*sc - (b.d*sc)/2, Math.max(2, b.w*sc), Math.max(2, b.d*sc));
+  });
+  placedMarkers.forEach(m => {
+    if (m.stage !== currentStage) return;
+    ctx.fillStyle = ROLES[m.role].hex;
+    ctx.beginPath(); ctx.arc(cx + (m.x - player.position.x)*sc, cy + (m.z - player.position.z)*sc, 3.8, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - Math.sin(state.yaw)*18, cy - Math.cos(state.yaw)*18); ctx.stroke();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI*2); ctx.fill();
+}
+
+let lastT = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+
+  // MC Kinematics: 5.2 m/s walk, 8.6 m/s sprint, 1.5x g descent
+  const mx = (keys['d']?1:0)-(keys['a']?1:0)+joyVec.x;
+  const mz = (keys['s']?1:0)-(keys['w']?1:0)+joyVec.y;
+  const spd = state.crouch ? 3.2 : (keys['shift'] ? ENGINE.mcSprint : ENGINE.mcWalk);
+  const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+  const nx = player.position.x + (mx*cos + mz*sin)*spd*dt;
+  const nz = player.position.z + (-mx*sin + mz*cos)*spd*dt;
+  const hitWall = colliders.some(c => !c.isFloor && nx+0.36>c.minX && nx-0.36<c.maxX && nz+0.36>c.minZ && nz-0.36<c.maxZ && player.position.y+1.6>c.minY && player.position.y+0.35<c.maxY);
+  if (!hitWall) { player.position.x = nx; player.position.z = nz; }
+  mcBody.scale.y = state.crouch ? 0.65 : 1.0;
+
+  state.vy -= ENGINE.g * ENGINE.mcFallG * dt;
+  player.position.y += state.vy * dt;
+  let supY = -6.0;
+  floors.forEach(f => {
+    if (player.position.x>=f.minX && player.position.x<=f.maxX && player.position.z>=f.minZ && player.position.z<=f.maxZ && f.topY<=player.position.y+0.9 && f.topY>supY) supY = f.topY;
+  });
+  slides.forEach(s => {
+    if (player.position.x>=s.minX && player.position.x<=s.maxX && player.position.z>=s.minZ && player.position.z<=s.maxZ) {
+      const t = THREE.MathUtils.clamp((player.position.z - s.z0) / (s.z1 - s.z0), 0, 1);
+      const sy = THREE.MathUtils.lerp(s.y0, s.y1, t);
+      if (sy <= player.position.y + 1.0 && sy > supY) { supY = sy; player.position.z += Math.sign(s.z1 - s.z0) * 6.5 * dt; }
+    }
+  });
+  if (player.position.y <= supY) { player.position.y = supY; state.vy = 0; state.onGround = true; }
+
+  // Camera
+  const camH = state.crouch ? 1.25 : 1.75;
+  camera.position.lerp(new THREE.Vector3(
+    player.position.x + Math.sin(state.yaw)*4.2 + Math.cos(state.yaw)*0.45,
+    player.position.y + camH - Math.sin(state.pitch)*4.2,
+    player.position.z + Math.cos(state.yaw)*4.2 - Math.sin(state.yaw)*0.45
+  ), 0.28);
+  camera.lookAt(player.position.x - Math.sin(state.yaw)*14, player.position.y + camH + Math.sin(state.pitch)*14, player.position.z - Math.cos(state.yaw)*14);
+
+  // Raycast Telemetry
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(raySurfaces, false);
+  const orig = player.position.clone().add(new THREE.Vector3(0, camH - 0.3, 0));
+  if (hits.length > 0) {
+    const h = hits[0], d = orig.distanceTo(h.point);
+    state.lastRay = { dist: d, spaces: +(d/1.25).toFixed(1), point: h.point.clone(), normal: h.face ? h.face.normal.clone() : new THREE.Vector3(0,1,0), tag: h.object.userData.tag || 'SURFACE' };
+    document.getElementById('ray-hud').textContent = `RAY: ${d.toFixed(1)}m (${(d/1.25).toFixed(1)} SP) | ${state.lastRay.tag}`;
+    rayLine.geometry.setFromPoints([orig, h.point]);
+  } else {
+    const far = orig.clone().add(raycaster.ray.direction.clone().multiplyScalar(40));
+    state.lastRay = { dist: 40, spaces: 32, point: far, normal: new THREE.Vector3(0,1,0), tag: 'OPEN' };
+    document.getElementById('ray-hud').textContent = `RAY: >40m (32+ SP) | OPEN`;
+    rayLine.geometry.setFromPoints([orig, far]);
+  }
+
+  // Update Vapor Buoyancy & Moving Test Spheres
+  for (let i = vaporCells.length - 1; i >= 0; i--) {
+    const vc = vaporCells[i]; vc.ttl -= dt;
+    vc.mesh.position.y = Math.max(-3.8, Math.min(40.0, vc.mesh.position.y + vc.vy * dt));
+    if (vc.ttl <= 0) { physicsGroup.remove(vc.mesh); vaporCells.splice(i, 1); }
+  }
+  for (let i = movingBodies.length - 1; i >= 0; i--) {
+    const mb = movingBodies[i]; mb.timer += dt;
+    if (mb.timer >= 0.04) { mb.timer = 0; mb.idx++; }
+    if (mb.idx < mb.pts.length) mb.mesh.position.copy(mb.pts[mb.idx]);
+    else { physicsGroup.remove(mb.mesh); movingBodies.splice(i, 1); }
+  }
+
+  updateMinimap();
+  renderer.render(scene, camera);
+}
+
+/* ============================================================================
+   7. UI HANDLERS & CLEAN EXPORT
+   ============================================================================ */
+function toggleMode() {
+  interactMode = interactMode === 'PHYSICS' ? 'PLACE' : 'PHYSICS';
+  document.getElementById('btn-mode').textContent = interactMode === 'PHYSICS' ? 'MODE: TEST PHYSICS' : 'MODE: PLACE ENEMY';
+  document.getElementById('phys-row').style.display = interactMode === 'PHYSICS' ? 'flex' : 'none';
+  document.getElementById('place-row').style.display = interactMode === 'PLACE' ? 'flex' : 'none';
+}
+function selectPhysTool(t) {
+  physTool = t;
+  ['sphere','sling','coanda','buoy','anvil'].forEach(k => document.getElementById('pt-'+k).classList.toggle('active', k===t));
+}
+function selectRole(r) {
+  selectedRole = r;
+  Object.keys(ROLES).forEach(k => document.getElementById('mk-'+k).classList.toggle('active', k===r));
+}
+function toggleSpinPolarity() {
+  spinIdx = (spinIdx + 1) % SPIN_MATRIX.length;
+  const sp = SPIN_MATRIX[spinIdx];
+  document.getElementById('t-spin').textContent = sp.id;
+  document.getElementById('t-dp').textContent = `${sp.dp} Pa`;
+  document.getElementById('lbl-spin').textContent = `${sp.id} (${sp.dp} Pa)`;
+}
+function setTemp(v) {
+  state.tempK = +v;
+  document.getElementById('t-temp').textContent = `${Number(v).toLocaleString()} K`;
+  document.getElementById('lbl-temp').textContent = `${Number(v).toLocaleString()} K`;
+}
+function setRho(v) {
+  state.rho = +v;
+  const tag = v > 1.25 ? 'Sinks' : v < 1.0 ? 'Rises' : 'Neutral';
+  document.getElementById('t-rho').textContent = `${(+v).toFixed(2)} kg/m³`;
+  document.getElementById('lbl-rho').textContent = `${(+v).toFixed(2)} kg/m³ (${tag})`;
+}
+function setCoanda(v) {
+  state.coanda = +v;
+  document.getElementById('lbl-coanda').textContent = (+v).toFixed(2);
+}
+function toggleLabDrawer() { document.getElementById('lab-drawer').classList.toggle('open'); }
+function toggleHUD() { document.body.classList.toggle('hud-off'); }
+function toggleMini() { document.getElementById('mini-wrap').classList.toggle('hidden'); }
+
+function exportCleanHTML() {
+  const saved = JSON.stringify(placedMarkers.map(({ stage, role, x, y, z }) => ({ stage, role, x, y, z })));
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('canvas#gl').forEach(c => c.remove());
+  let out = '<!DOCTYPE html>\n' + clone.outerHTML;
+  out = out.replace('/*__MARKERS__*/[]', saved);
+  const blob = new Blob([out], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pragmatist_physics_levels.html'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+const SAVED_MARKERS = /*__MARKERS__*/[];
+loadStage(1);
+SAVED_MARKERS.forEach(m => {
+  currentStage = m.stage; selectedRole = m.role;
+  state.lastRay.point.set(m.x, m.y - ROLES[m.role].yOff, m.z);
+  placeMarkerAtRay();
+});
+loadStage(1);
+animate();
+</script>
+</body>
+</html>

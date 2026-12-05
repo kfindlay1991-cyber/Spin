@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 3D v4 — Three.js Force Sandbox &amp; Shoreline Summon</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #050a14;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  #webglWrap {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  #webglWrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Cinematic Letterbox Bars */
+  .letterbox {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 7vh;
+    background: #020409;
+    z-index: 4;
+    pointer-events: none;
+    transition: height 0.35s ease, opacity 0.35s ease;
+  }
+  #lbTop { top: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.28); }
+  #lbBot { bottom: 0; border-top: 1px solid rgba(56, 189, 248, 0.28); }
+  body.sandbox-mode .letterbox { height: 0; opacity: 0; }
+
+  /* Top Mode Bar */
+  #topBar {
+    position: fixed;
+    top: 10px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 9;
+    pointer-events: none;
+  }
+  .pill-group {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+    background: rgba(6, 12, 24, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    backdrop-filter: blur(8px);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .pill-btn {
+    background: transparent;
+    color: #94a3b8;
+    border: none;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+  }
+  .pill-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  }
+  #canonBadge {
+    pointer-events: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(6, 12, 24, 0.82);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+  }
+
+  /* Summon Banner */
+  #summonBanner {
+    position: fixed;
+    top: 9.2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 6;
+    width: 92%;
+    max-width: 680px;
+    transition: opacity 0.3s ease;
+  }
+  .summon-kicker {
+    font-size: 10px;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    margin-bottom: 3px;
+    font-weight: 700;
+  }
+  .summon-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(2, 6, 23, 0.95), 0 0 18px rgba(56, 189, 248, 0.75);
+  }
+  .summon-rule {
+    height: 1px;
+    width: 240px;
+    margin: 6px auto 0;
+    background: linear-gradient(90deg, transparent, #38bdf8, #c084fc, #38bdf8, transparent);
+  }
+
+  /* Telemetry HUD */
+  #hud {
+    position: fixed;
+    top: 17.5vh;
+    left: 14px;
+    right: 14px;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 5;
+    transition: opacity 0.25s ease;
+  }
+  body.sandbox-mode #hud { top: 56px; }
+  body.sandbox-mode #summonBanner { opacity: 0; }
+  .panel {
+    background: rgba(6, 12, 24, 0.76);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    backdrop-filter: blur(8px);
+    padding: 9px 12px;
+    border-radius: 9px;
+    max-width: 310px;
+  }
+  .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    margin-bottom: 3px;
+  }
+  .phase-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 3px;
+  }
+  .desc-text {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+  .telemetry {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .val { color: #38bdf8; font-weight: 700; }
+  .val-purple { color: #e879f9; font-weight: 700; }
+  .val-amber { color: #fbbf24; font-weight: 700; }
+
+  /* Sandbox Force Controls Drawer */
+  #sandboxPanel {
+    position: fixed;
+    left: 14px;
+    bottom: 84px;
+    width: 300px;
+    max-width: calc(100vw - 28px);
+    background: rgba(6, 12, 24, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    backdrop-filter: blur(10px);
+    padding: 12px 13px;
+    border-radius: 11px;
+    z-index: 8;
+    display: none;
+    flex-direction: column;
+    gap: 9px;
+  }
+  body.sandbox-mode #sandboxPanel { display: flex; }
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+  .ctrl-head span:last-child {
+    font-family: ui-monospace, monospace;
+    color: #38bdf8;
+    font-weight: 700;
+  }
+  select, input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  select {
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .preset-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 4px 7px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn:hover { background: #334155; border-color: #38bdf8; }
+
+  /* Bottom Playback & Recorder Controls */
+  #controls {
+    position: fixed;
+    bottom: 8.2vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    background: rgba(6, 12, 24, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    backdrop-filter: blur(8px);
+    padding: 8px 12px;
+    border-radius: 12px;
+    z-index: 8;
+    width: max-content;
+    max-width: 96vw;
+    transition: bottom 0.3s ease;
+  }
+  body.sandbox-mode #controls { bottom: 14px; }
+  button {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.record { background: #be123c; border-color: #fb7185; }
+  button.record.recording { background: #e11d48; animation: pulse 1s infinite; }
+  #timelineWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+  }
+  body.sandbox-mode #timelineWrap,
+  body.sandbox-mode #btnReplay,
+  body.sandbox-mode #btnPause {
+    display: none;
+  }
+  #timeLabel {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: #cbd5e1;
+    min-width: 78px;
+    text-align: right;
+  }
+  .hidden-hud { opacity: 0 !important; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="webglWrap"></div>
+
+<div id="lbTop" class="letterbox"></div>
+<div id="lbBot" class="letterbox"></div>
+
+<div id="topBar">
+  <div class="pill-group">
+    <button class="pill-btn active" id="modeCinematic">Cinematic 22s</button>
+    <button class="pill-btn" id="modeSandbox">Force Sandbox</button>
+  </div>
+  <div id="canonBadge">CANON: LOADING...</div>
+</div>
+
+<div id="summonBanner">
+  <div class="summon-kicker" id="summonKicker">SHORELINE TRIAL // BEAT I</div>
+  <div class="summon-title" id="summonTitle">LOWER HAND SPARK &amp; IGNITION</div>
+  <div class="summon-rule"></div>
+</div>
+
+<div id="hud">
+  <div class="panel">
+    <div class="label" id="stageLabel">Kinetic Stage (1 unit = 1 m)</div>
+    <div class="phase-text" id="phaseTitle">1. Lower Hand Light Spark</div>
+    <div class="desc-text" id="phaseDesc">Lower hand sparks a catalyst light, igniting a sharp pilot flame on the beach.</div>
+  </div>
+  <div class="panel telemetry">
+    <div>CAMERA AZIMUTH: <span class="val" id="camAzimuth">0°</span> (<span class="val" id="camSpeed">0.14 rad/s</span>)</div>
+    <div>POLARITY: <span class="val" id="spinPolarity">0-SPIN</span></div>
+    <div>SHEAR / ΔP: <span class="val" id="shearVal">0 rad/s | 0 Pa</span></div>
+    <div>CORE RADIUS / Φ: <span class="val-amber" id="radiusPhiVal">0.45 m | Φ 1.35</span></div>
+    <div>CORE TEMP: <span class="val" id="tempVal">1,173 K</span></div>
+    <div>PLASMA STATE: <span class="val-purple" id="stateVal">IGNITION PRIMER</span></div>
+  </div>
+</div>
+
+<div id="sandboxPanel">
+  <div class="label" style="color:#7dd3fc;">Live Force Solver (Canon-Driven)</div>
+  <div class="ctrl-row">
+    <div class="ctrl-head"><span>Spin Polarity</span><span id="lblPol">CCW+CC</span></div>
+    <select id="selPolarity">
+      <option value="0-SPIN">0-SPIN (Unconfined Thermal)</option>
+      <option value="CCW">CCW Single Vortex</option>
+      <option value="CW">CW Single Vortex</option>
+      <option value="CCW+CC" selected>CCW + CC (Counter-Shear)</option>
+      <option value="CCW+CW">CCW + CW (Full-Axis Orbit)</option>
+      <option value="RUDY-SSS">Rudy SSS (Direct Plasma, No Spin)</option>
+    </select>
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-head"><span>Counter-Shear Rate</span><span id="lblShear">28 rad/s</span></div>
+    <input type="range" id="rngShear" min="0" max="65" step="1" value="28" />
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-head"><span>Equivalence Ratio (Φ)</span><span id="lblPhi">1.00</span></div>
+    <input type="range" id="rngPhi" min="0.60" max="1.60" step="0.02" value="1.00" />
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-head"><span>Ionized Mist Molarity</span><span id="lblMist">0.0 M</span></div>
+    <input type="range" id="rngMist" min="0" max="3.0" step="0.1" value="0.0" />
+  </div>
+  <div class="preset-row">
+    <button class="preset-btn" data-preset="spark">Spark</button>
+    <button class="preset-btn" data-preset="fireball">Fireball</button>
+    <button class="preset-btn" data-preset="cobalt">Cobalt Core</button>
+    <button class="preset-btn" data-preset="violet">Violet Plasma</button>
+    <button class="preset-btn" data-preset="apex">80 kV Apex</button>
+    <button class="preset-btn" data-preset="rudy">Rudy SSS</button>
+  </div>
+</div>
+
+<div id="controls">
+  <button class="primary" id="btnReplay">Replay (22s)</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnHud">Clean Screen</button>
+  <button class="record" id="btnRecord">Record HUD Video</button>
+  <div id="timelineWrap">
+    <input type="range" id="scrubber" min="0" max="22" step="0.05" value="0" />
+    <div id="timeLabel">0.0s / 22.0s</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// =========================================================================
+// 1. LAYER 1 CANON LOADER (Fetches ../canon/force_physics.json with fallback)
+// =========================================================================
+const EMBEDDED_CANON = {
+  "schema_version": "1.0.0",
+  "spatial_scale": {
+    "unit_to_meters": 1.0,
+    "arena_radius_meters": 45.0,
+    "core_hover_height_meters": 3.2,
+    "max_aerial_maintenance_seconds": 30,
+    "aerial_classes": [
+      "arcane_mage",
+      "battle_mage",
+      "dragoon"
+    ]
+  },
+  "mp_caps_c_rank": {
+    "standard": [
+      15,
+      16
+    ],
+    "no_debt": 20,
+    "dedicated_mage": 25
+  },
+  "mc_efficiency_curve": {
+    "month_0_spell_cost_mp": [
+      4,
+      8
+    ],
+    "month_24_spell_cost_mp": 2,
+    "blue_flame_dual_cast_mp": "2+2"
+  },
+  "interaction_outcomes": [
+    "additive",
+    "synergy",
+    "dispersal",
+    "inert"
+  ],
+  "fire_system": {
+    "base_variations": [
+      20,
+      25
+    ],
+    "permutations": 250,
+    "plasma_requirement": "energy_density_confinement_via_spin_rotation_centrifugal_pressure",
+    "exceptions": {
+      "rudy_sss": "direct_fireball_to_plasma_no_spin_no_field"
+    }
+  },
+  "thermodynamics": {
+    "ignition_temp_k": 1173,
+    "fireball_temp_k": 1350,
+    "stoichiometric_blue_temp_k": 1920,
+    "plasma_onset_temp_k": 8500,
+    "apex_plasma_temp_k": 11500,
+    "dielectric_breakdown_kv": 80,
+    "breakdown_temp_k": 9800,
+    "stoichiometric_phi": 1.0,
+    "base_fireball_radius_m": 2.4,
+    "min_confined_radius_m": 0.45
+  },
+  "spin_polarities": {
+    "0-SPIN": {
+      "label": "0-SPIN (UNCONFINED)",
+      "confinement_gain": 0.0,
+      "pressure_coeff": 2.0,
+      "plasma_multiplier": 0.15,
+      "dual_axis": false
+    },
+    "CCW": {
+      "label": "CCW SINGLE VORTEX",
+      "confinement_gain": 0.35,
+      "pressure_coeff": -8.5,
+      "plasma_multiplier": 0.45,
+      "dual_axis": false
+    },
+    "CW": {
+      "label": "CW SINGLE VORTEX",
+      "confinement_gain": 0.35,
+      "pressure_coeff": -8.5,
+      "plasma_multiplier": 0.45,
+      "dual_axis": false
+    },
+    "CCW+CC": {
+      "label": "CCW + CC (COUNTER-SHEAR)",
+      "confinement_gain": 0.78,
+      "pressure_coeff": -20.7,
+      "plasma_multiplier": 0.85,
+      "dual_axis": false
+    },
+    "CCW+CW": {
+      "label": "CCW + CW FULL-AXIS ORBIT",
+      "confinement_gain": 1.0,
+      "pressure_coeff": -24.0,
+      "plasma_multiplier": 1.35,
+      "dual_axis": true
+    },
+    "RUDY-SSS": {
+      "label": "SSS DIRECT PLASMA (NO SPIN)",
+      "confinement_gain": 1.0,
+      "pressure_coeff": -30.0,
+      "plasma_multiplier": 2.2,
+      "dual_axis": true
+    }
+  },
+  "cinematic_timeline": {
+    "duration_seconds": 22.0,
+    "beats": [
+      {
+        "id": 1,
+        "start": 0.0,
+        "end": 2.2,
+        "kicker": "SHORELINE TRIAL // BEAT I",
+        "title": "LOWER HAND SPARK & IGNITION",
+        "phase_title": "1. Lower Hand Light Spark",
+        "phase_desc": "Lower hand sparks a catalyst light, igniting a sharp pilot flame on the beach.",
+        "polarity": "0-SPIN",
+        "shear_rad_s": 0,
+        "phi": 1.35,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 2,
+        "start": 2.2,
+        "end": 5.5,
+        "kicker": "SHORELINE TRIAL // BEAT II",
+        "title": "FLAME TRAIL TO EXPANDED FIREBALL",
+        "phase_title": "2. Flame Extension & Fireball",
+        "phase_desc": "Flame extends upward from the hand, trailing and swelling into a roaring fireball.",
+        "polarity": "0-SPIN",
+        "shear_rad_s": 6,
+        "phi": 1.28,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 3,
+        "start": 5.5,
+        "end": 11.0,
+        "kicker": "SHORELINE TRIAL // BEAT III",
+        "title": "CCW + CC SHEAR -> COBALT BLUE CORE",
+        "phase_title": "3. Gradual Counter-Shear Compression",
+        "phase_desc": "Opposing winds slice inward, slowly compressing the fireball into dense Cobalt Blue flame.",
+        "polarity": "CCW+CC",
+        "shear_rad_s": 28,
+        "phi": 1.0,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 4,
+        "start": 11.0,
+        "end": 16.5,
+        "kicker": "SHORELINE TRIAL // BEAT IV",
+        "title": "IONIZED MIST & FULL-AXIS ORBITAL BAKE",
+        "phase_title": "4. Mist Sprinkle & Wobbly Compression",
+        "phase_desc": "Hovering hand sprinkles 2.0 M mist; opposite-angle wobbly orbit compresses into violet plasma.",
+        "polarity": "CCW+CW",
+        "shear_rad_s": 30,
+        "phi": 1.0,
+        "mist_molarity": 2.0
+      },
+      {
+        "id": 5,
+        "start": 16.5,
+        "end": 22.0,
+        "kicker": "APEX SYNTHESIS // BEAT V",
+        "title": "DIELECTRIC LIGHTNING ERUPTION",
+        "phase_title": "5. Violent Energy & Lightning Storm",
+        "phase_desc": "Camera whips around the compressed core as 11,500 K plasma lightning arcs across the shore.",
+        "polarity": "CCW+CW",
+        "shear_rad_s": 62,
+        "phi": 1.0,
+        "mist_molarity": 2.4
+      }
+    ]
+  }
+};
+
+async function loadCanon() {
+  const candidates = [
+    '../canon/force_physics.json',
+    './canon/force_physics.json',
+    './force_physics.json'
+  ];
+  const badge = document.getElementById('canonBadge');
+  for (const path of candidates) {
+    try {
+      const res = await fetch(path, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        badge.textContent = `CANON: LIVE (${path})`;
+        badge.style.borderColor = 'rgba(52, 211, 153, 0.55)';
+        badge.style.color = '#6ee7b7';
+        return data;
+      }
+    } catch (_) {}
+  }
+  badge.textContent = 'CANON: EMBEDDED FALLBACK';
+  return EMBEDDED_CANON;
+}
+
+const CANON = await loadCanon();
+const TOTAL_DURATION = CANON.cinematic_timeline.duration_seconds || 22.0;
+document.getElementById('scrubber').max = TOTAL_DURATION;
+
+// =========================================================================
+// 2. MATH & DETERMINISTIC CAMERA INTEGRAL (Zero scrub drift)
+// =========================================================================
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// Analytical integral of smoothstep(e0, e1, u) from 0 to t
+function intSmoothstep(e0, e1, t) {
+  if (t <= e0) return 0;
+  const span = e1 - e0;
+  if (t >= e1) return 0.5 * span + (t - e1);
+  const s = (t - e0) / span;
+  return span * (s * s * s - 0.5 * s * s * s * s);
+}
+
+function computeDeterministicYaw(t) {
+  // Matches speed(t) = 0.14 + smoothstep(5.5, 16.5, t)*0.75 + smoothstep(16.5, 22.0, t)*1.45
+  return 0.14 * t + 0.75 * intSmoothstep(5.5, 16.5, t) + 1.45 * intSmoothstep(16.5, 22.0, t);
+}
+
+function computeOrbitSpeed(t) {
+  return 0.14 + smoothstep(5.5, 16.5, t) * 0.75 + smoothstep(16.5, 22.0, t) * 1.45;
+}
+
+// =========================================================================
+// 3. LIVE PHYSICS SOLVER (Computes Temp, ΔP, Radius, State from Canon)
+// =========================================================================
+function solveForcePhysics({ polarity, shearRadS, phi, mistMolarity, tBeat = null }) {
+  const pol = CANON.spin_polarities[polarity] || CANON.spin_polarities['0-SPIN'];
+  const th = CANON.thermodynamics;
+
+  // Stoichiometric efficiency peaks sharply at Phi = 1.0
+  const stoichMatch = Math.exp(-Math.pow((phi - th.stoichiometric_phi) / 0.28, 2));
+  const shearNorm = clamp(shearRadS / 62.0, 0, 1.15);
+  const mistNorm = clamp(mistMolarity / 2.4, 0, 1.25);
+
+  // Pressure differential ΔP (Pa): positive thermal expansion vs negative vortex confinement
+  let deltaP = pol.pressure_coeff * shearRadS;
+  if (polarity === '0-SPIN') {
+    deltaP = Math.round(shearRadS * 14.0);
+  } else {
+    deltaP = Math.round(deltaP - mistMolarity * 55 * pol.confinement_gain);
+  }
+
+  // Confinement radius in meters (1 unit = 1 meter)
+  const confineFactor = clamp(pol.confinement_gain * (0.35 + 0.65 * shearNorm) + mistNorm * 0.18 * pol.confinement_gain, 0, 1);
+  let radiusM = lerp(th.base_fireball_radius_m, th.min_confined_radius_m, confineFactor);
+  if (polarity === '0-SPIN' && shearRadS < 2) {
+    radiusM = 0.42; // pilot spark
+  }
+  if (polarity === 'RUDY-SSS') {
+    radiusM = 0.58;
+  }
+
+  // Temperature calculation (K)
+  let tempK = th.ignition_temp_k;
+  if (polarity === 'RUDY-SSS') {
+    tempK = 10800 + mistMolarity * 450;
+  } else {
+    const thermalBase = lerp(th.ignition_temp_k, th.fireball_temp_k, clamp(shearRadS / 6 + (phi > 1.05 ? 0.5 : 0.2), 0, 1));
+    const cobaltBoost = (th.stoichiometric_blue_temp_k - th.fireball_temp_k) * stoichMatch * clamp(pol.confinement_gain * 1.15 * (shearRadS / 22), 0, 1);
+    const plasmaLift = (th.apex_plasma_temp_k - th.stoichiometric_blue_temp_k)
+      * pol.plasma_multiplier
+      * Math.pow(clamp(shearNorm * 0.55 + mistNorm * 0.55, 0, 1), 1.45)
+      * (0.45 + 0.55 * stoichMatch);
+    tempK = thermalBase + cobaltBoost + plasmaLift;
+  }
+  tempK = clamp(Math.round(tempK), 1150, 12800);
+
+  // Color progression weights
+  const blueWeight = clamp((tempK - 1400) / 550, 0, 1);
+  const violetWeight = clamp((tempK - 4200) / 4800, 0, 1);
+  const apexWeight = clamp((tempK - th.breakdown_temp_k) / 1700, 0, 1);
+
+  // State label
+  let stateLabel = 'IGNITION PRIMER';
+  let arcKv = 0;
+  if (polarity === 'RUDY-SSS') {
+    stateLabel = 'SSS DIRECT PLASMA (NO SPIN)';
+    arcKv = Math.round(68 + mistMolarity * 8);
+  } else if (tempK >= th.breakdown_temp_k) {
+    stateLabel = 'SKY-TO-GROUND LIGHTNING';
+    arcKv = Math.round(55 + apexWeight * 28);
+  } else if (tempK >= 4800) {
+    stateLabel = 'IONIZING VIOLET PLASMA';
+    arcKv = Math.round(18 + violetWeight * 34);
+  } else if (tempK >= 1750 && stoichMatch > 0.7) {
+    stateLabel = 'STOICHIOMETRIC BLUE (Φ ≈ 1.0)';
+  } else if (radiusM > 1.2) {
+    stateLabel = phi > 1.1 ? 'FUEL-RICH FIREBALL (Φ > 1.1)' : 'LEAN THERMAL FIREBALL';
+  }
+
+  return {
+    polarity,
+    polarityLabel: pol.label,
+    shearRadS,
+    deltaP,
+    phi,
+    mistMolarity,
+    radiusM,
+    tempK,
+    tempC: tempK - 273,
+    blueWeight,
+    violetWeight,
+    apexWeight,
+    arcKv,
+    stateLabel,
+    dualAxis: pol.dual_axis,
+    confinementGain: pol.confinement_gain
+  };
+}
+
+// =========================================================================
+// 4. THREE.JS 3D SCENE, RENDERER, BLOOM COMPOSER (1 UNIT = 1 METER)
+// =========================================================================
+const wrap = document.getElementById('webglWrap');
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobile,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true // Required for reliable HUD-composited video capture
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x111c30, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 260);
+camera.position.set(0, 4.2, 13.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0, 3.0, 0);
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.minDistance = 4.0;
+controls.maxDistance = 38.0;
+controls.enabled = false; // Enabled in Sandbox mode
+
+// Post-processing with UnrealBloomPass
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.85,
+  0.48,
+  0.28
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// =========================================================================
+// 5. 3D COASTAL BEACH ARENA, OCEAN, SKY DOME & 7 HORIZON LANDMARKS
+// =========================================================================
+// Sky Dome Shader
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uTopColor: { value: new THREE.Color('#071326') },
+    uMidColor: { value: new THREE.Color('#19365c') },
+    uHorColor: { value: new THREE.Color('#c87148') },
+    uCharge: { value: 0.0 }
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uTopColor;
+    uniform vec3 uMidColor;
+    uniform vec3 uHorColor;
+    uniform float uCharge;
+    varying vec3 vWorldPos;
+    void main() {
+      float h = normalize(vWorldPos).y;
+      vec3 topC = mix(uTopColor, vec3(0.06, 0.03, 0.16), uCharge);
+      vec3 midC = mix(uMidColor, vec3(0.16, 0.09, 0.32), uCharge);
+      vec3 horC = mix(uHorColor, vec3(0.45, 0.34, 0.68), uCharge);
+      vec3 col = mix(horC, midC, smoothstep(0.0, 0.25, max(0.0, h)));
+      col = mix(col, topC, smoothstep(0.22, 0.72, max(0.0, h)));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), skyMat));
+
+// Ambient + Moon/Dusk Directional + Core Dynamic PointLight
+const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x3b2f24, 0.55);
+scene.add(hemiLight);
+
+const duskSun = new THREE.DirectionalLight(0xfdba74, 0.85);
+duskSun.position.set(45, 18, -60);
+scene.add(duskSun);
+
+const coreLight = new THREE.PointLight(0xf97316, 22, 48, 1.6);
+coreLight.position.set(0, 3.0, 0);
+scene.add(coreLight);
+
+// Beach Sand Ground (radius 24m) surrounded by Ocean Ring (radius 170m)
+const sandGeo = new THREE.CircleGeometry(24, 64);
+sandGeo.rotateX(-Math.PI / 2);
+const sandMat = new THREE.MeshStandardMaterial({
+  color: 0x8f775d,
+  roughness: 0.92,
+  metalness: 0.05
+});
+const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+sandMesh.position.y = 0.02;
+scene.add(sandMesh);
+
+// Wet Shoreline Ring
+const wetRingGeo = new THREE.RingGeometry(21.5, 25.5, 64);
+wetRingGeo.rotateX(-Math.PI / 2);
+const wetRingMat = new THREE.MeshStandardMaterial({
+  color: 0x57483b,
+  roughness: 0.28,
+  metalness: 0.18
+});
+const wetRing = new THREE.Mesh(wetRingGeo, wetRingMat);
+wetRing.position.y = 0.035;
+scene.add(wetRing);
+
+// Ocean Plane with Animated Vertices
+const oceanGeo = new THREE.PlaneGeometry(320, 320, 48, 48);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+for (let i = 0; i < oceanBaseY.length; i++) {
+  oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
+}
+const oceanMat = new THREE.MeshStandardMaterial({
+  color: 0x0b4369,
+  roughness: 0.22,
+  metalness: 0.35
+});
+const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+oceanMesh.position.y = -0.15;
+scene.add(oceanMesh);
+
+// 3D Grounded Beach Rocks & Driftwood (SI meter scale)
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a3728, roughness: 0.95 });
+for (let i = 0; i < 36; i++) {
+  const ang = (i / 36) * Math.PI * 2;
+  const rad = 7.5 + (i % 5) * 3.1;
+  const isWood = i % 3 === 0;
+  const mesh = new THREE.Mesh(
+    isWood ? new THREE.CylinderGeometry(0.14, 0.18, 1.4 + (i % 3) * 0.4, 7) : new THREE.DodecahedronGeometry(0.28 + (i % 4) * 0.14, 0),
+    isWood ? woodMat : rockMat
+  );
+  mesh.position.set(Math.cos(ang) * rad, isWood ? 0.14 : 0.18, Math.sin(ang) * rad);
+  if (isWood) {
+    mesh.rotation.z = Math.PI / 2;
+    mesh.rotation.y = ang + 0.5;
+  } else {
+    mesh.scale.set(1.2, 0.65, 1.0);
+  }
+  scene.add(mesh);
+}
+
+// 7 Distinct 360-Degree Horizon Landmarks (at 58m radius)
+const landmarkMat = new THREE.MeshStandardMaterial({ color: 0x132036, roughness: 0.88 });
+const beaconMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+let beaconMesh = null;
+
+function buildLandmarks() {
+  const R = 58;
+  const specs = [
+    { angle: 0.0, type: 'arch' },
+    { angle: 0.85, type: 'lighthouse' },
+    { angle: 1.75, type: 'shipwreck' },
+    { angle: 2.65, type: 'monolith' },
+    { angle: 3.55, type: 'stacks' },
+    { angle: 4.45, type: 'torii' },
+    { angle: 5.35, type: 'cove' }
+  ];
+  specs.forEach(s => {
+    const g = new THREE.Group();
+    g.position.set(Math.cos(s.angle) * R, 0, Math.sin(s.angle) * R);
+    g.lookAt(0, 0, 0);
+
+    if (s.type === 'arch') {
+      const left = new THREE.Mesh(new THREE.BoxGeometry(5, 16, 4), landmarkMat);
+      left.position.set(-5, 8, 0);
+      const right = new THREE.Mesh(new THREE.BoxGeometry(5, 14, 4), landmarkMat);
+      right.position.set(5, 7, 0);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(15, 4, 4.5), landmarkMat);
+      bridge.position.set(0, 15, 0);
+      g.add(left, right, bridge);
+    } else if (s.type === 'lighthouse') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.5, 4, 8), landmarkMat);
+      base.position.y = 2;
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.0, 17, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
+      tower.position.y = 12;
+      beaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 12), beaconMat);
+      beaconMesh.position.y = 21.2;
+      g.add(base, tower, beaconMesh);
+    } else if (s.type === 'shipwreck') {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(14, 3.6, 4.5), landmarkMat);
+      hull.position.set(0, 1.5, 0);
+      hull.rotation.z = 0.16;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 12, 6), landmarkMat);
+      mast.position.set(-1, 7, 0);
+      mast.rotation.z = -0.22;
+      g.add(hull, mast);
+    } else if (s.type === 'torii') {
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 12, 8), landmarkMat);
+      p1.position.set(-4.2, 6, 0);
+      const p2 = p1.clone();
+      p2.position.set(4.2, 6, 0);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(12.5, 1.1, 1.1), landmarkMat);
+      topBar.position.set(0, 12, 0);
+      const subBar = new THREE.Mesh(new THREE.BoxGeometry(10, 0.7, 0.8), landmarkMat);
+      subBar.position.set(0, 9.6, 0);
+      g.add(p1, p2, topBar, subBar);
+    } else {
+      const s1 = new THREE.Mesh(new THREE.ConeGeometry(4.5, 16, 6), landmarkMat);
+      s1.position.set(-3, 8, 0);
+      const s2 = new THREE.Mesh(new THREE.ConeGeometry(3.5, 12, 6), landmarkMat);
+      s2.position.set(3.5, 6, 1.5);
+      g.add(s1, s2);
+    }
+    scene.add(g);
+  });
+}
+buildLandmarks();
+
+// =========================================================================
+// 6. VOLUMETRIC PLASMA CORE, PARTICLES, WIND RIBBONS, MIST, HANDS & BOLTS
+// =========================================================================
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(32, 32, 1, 32, 32, 32);
+  rad.addColorStop(0, 'rgba(255,255,255,1)');
+  rad.addColorStop(0.35, 'rgba(255,255,255,0.65)');
+  rad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex = makeGlowTexture();
+
+const coreGroup = new THREE.Group();
+coreGroup.position.set(0, 2.4, 0);
+scene.add(coreGroup);
+
+// Inner bright core + outer translucent plasma shell
+const coreInnerMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+const coreInner = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 3), coreInnerMat);
+coreGroup.add(coreInner);
+
+const coreShellMat = new THREE.MeshBasicMaterial({
+  color: 0xf97316,
+  transparent: true,
+  opacity: 0.42,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const coreShell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 3), coreShellMat);
+coreGroup.add(coreShell);
+
+// 600 Swirling 3D Flame/Plasma Particles
+const FLAME_COUNT = isMobile ? 380 : 620;
+const flameGeo = new THREE.BufferGeometry();
+const flamePos = new Float32Array(FLAME_COUNT * 3);
+const flameCol = new Float32Array(FLAME_COUNT * 3);
+const flameMeta = [];
+for (let i = 0; i < FLAME_COUNT; i++) {
+  flameMeta.push({
+    theta: Math.random() * Math.PI * 2,
+    phi: Math.acos(2 * Math.random() - 1),
+    rNorm: 0.35 + Math.random() * 0.85,
+    speed: 0.8 + Math.random() * 1.4,
+    layer: i % 2 === 0 ? 1 : -1,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+flameGeo.setAttribute('position', new THREE.BufferAttribute(flamePos, 3));
+flameGeo.setAttribute('color', new THREE.BufferAttribute(flameCol, 3));
+const flameMat = new THREE.PointsMaterial({
+  size: 0.52,
+  map: glowTex,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.88,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const flamePoints = new THREE.Points(flameGeo, flameMat);
+coreGroup.add(flamePoints);
+
+// 44 3D Counter-Shear Wind Ribbons
+const windGroup = new THREE.Group();
+coreGroup.add(windGroup);
+const windRibbons = [];
+const RIBBON_SEGS = 14;
+for (let i = 0; i < 44; i++) {
+  const dir = i % 2 === 0 ? 1 : -1;
+  const pts = new Float32Array((RIBBON_SEGS + 1) * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  const mat = new THREE.LineBasicMaterial({
+    color: dir > 0 ? 0x7dd3fc : 0xe0f2fe,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const line = new THREE.Line(geo, mat);
+  windGroup.add(line);
+  windRibbons.push({
+    line, geo, mat, dir,
+    angle: (i / 44) * Math.PI * 2,
+    yOff: (Math.random() - 0.5) * 3.6,
+    baseR: 3.4 + Math.random() * 2.2,
+    speed: 2.2 + Math.random() * 1.6,
+    arcLen: 0.5 + Math.random() * 0.45
+  });
+}
+
+// 260 3D Full-Axis Precessing Ionized Mist Particles
+const MIST_COUNT = isMobile ? 160 : 260;
+const mistGeo = new THREE.BufferGeometry();
+const mistPos = new Float32Array(MIST_COUNT * 3);
+const mistMeta = [];
+for (let i = 0; i < MIST_COUNT; i++) {
+  mistMeta.push({
+    angle: Math.random() * Math.PI * 2,
+    inc: (Math.random() - 0.5) * 2.2,
+    orbitR: 2.6 + Math.random() * 2.1,
+    wobbleFreq: 1.5 + Math.random() * 1.8,
+    wobblePhase: Math.random() * Math.PI * 2,
+    delay: (i / MIST_COUNT) * 2.8
+  });
+}
+mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+const mistMat = new THREE.PointsMaterial({
+  size: 0.72,
+  map: glowTex,
+  color: 0x7dd3fc,
+  transparent: true,
+  opacity: 0.0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const mistPoints = new THREE.Points(mistGeo, mistMat);
+coreGroup.add(mistPoints);
+
+// 3D Lower Spark Hand + Flame Catalyst
+const lowerHandGroup = new THREE.Group();
+const gauntletMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
+const palmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.52), gauntletMat);
+lowerHandGroup.add(palmMesh);
+const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.8, 10), gauntletMat);
+forearm.position.set(-0.65, -0.72, 0.35);
+forearm.rotation.z = -0.68;
+forearm.rotation.x = 0.35;
+lowerHandGroup.add(forearm);
+for (let f = 0; f < 4; f++) {
+  const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 6), gauntletMat);
+  finger.position.set(-0.2 + f * 0.13, 0.22, -0.18);
+  finger.rotation.x = 0.45;
+  lowerHandGroup.add(finger);
+}
+const sparkOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.22, 12, 12),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a })
+);
+sparkOrb.position.set(0, 0.48, 0);
+lowerHandGroup.add(sparkOrb);
+lowerHandGroup.position.set(-0.35, 1.35, 0.5);
+scene.add(lowerHandGroup);
+
+// 3D Upper Hovering Mist Hand + Rune Halo
+const upperHandGroup = new THREE.Group();
+const etherealMat = new THREE.MeshBasicMaterial({
+  color: 0xbae6fd,
+  transparent: true,
+  opacity: 0.0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const upPalm = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.5), etherealMat);
+upperHandGroup.add(upPalm);
+for (let f = 0; f < 4; f++) {
+  const uf = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.48, 6), etherealMat);
+  uf.position.set(-0.22 + f * 0.15, -0.32, 0);
+  upperHandGroup.add(uf);
+}
+const haloRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.15, 0.035, 8, 40),
+  etherealMat
+);
+haloRing.rotation.x = Math.PI / 2;
+haloRing.position.y = 0.2;
+upperHandGroup.add(haloRing);
+upperHandGroup.position.set(0, 6.2, 0);
+scene.add(upperHandGroup);
+
+// Dynamic 3D Lightning Bolts Pool
+const boltGroup = new THREE.Group();
+scene.add(boltGroup);
+const activeBolts = [];
+
+function spawn3DBolt(originY, radiusM, colorHex, groundStrike) {
+  const segs = 12;
+  const pts = [];
+  const startTheta = Math.random() * Math.PI * 2;
+  const startPhi = (Math.random() - 0.5) * Math.PI * 0.8;
+  const sx = Math.cos(startTheta) * Math.cos(startPhi) * radiusM * 0.7;
+  const sy = originY + Math.sin(startPhi) * radiusM * 0.7;
+  const sz = Math.sin(startTheta) * Math.cos(startPhi) * radiusM * 0.7;
+
+  let ex, ey, ez;
+  if (groundStrike) {
+    const gAng = Math.random() * Math.PI * 2;
+    const gRad = 2.5 + Math.random() * 7.5;
+    ex = Math.cos(gAng) * gRad;
+    ey = 0.05;
+    ez = Math.sin(gAng) * gRad;
+  } else {
+    const out = radiusM * (3.2 + Math.random() * 3.5);
+    ex = sx * 4.5 + (Math.random() - 0.5) * out;
+    ey = sy + (Math.random() - 0.35) * out;
+    ez = sz * 4.5 + (Math.random() - 0.5) * out;
+  }
+
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const jit = Math.sin(f * Math.PI) * (groundStrike ? 0.95 : 0.65);
+    pts.push(new THREE.Vector3(
+      lerp(sx, ex, f) + (Math.random() - 0.5) * jit,
+      lerp(sy, ey, f) + (Math.random() - 0.5) * jit,
+      lerp(sz, ez, f) + (Math.random() - 0.5) * jit
+    ));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 1.0,
+    blending: THREE.AdditiveBlending
+  });
+  const line = new THREE.Line(geo, mat);
+  boltGroup.add(line);
+  activeBolts.push({ line, geo, mat, life: 0.18, maxLife: 0.18 });
+}
+
+// =========================================================================
+// 7. STATE, MODE SWITCHING & HUD SYNC
+// =========================================================================
+let mode = 'cinematic'; // 'cinematic' | 'sandbox'
+let simTime = 0;
+let paused = false;
+let hudHidden = false;
+let screenFlash = 0;
+
+const sandboxState = {
+  polarity: 'CCW+CC',
+  shearRadS: 28,
+  phi: 1.0,
+  mistMolarity: 0.0
+};
+
+const cOrange = new THREE.Color('#f97316');
+const cSpark = new THREE.Color('#fef08a');
+const cBlue = new THREE.Color('#38bdf8');
+const cBlueCore = new THREE.Color('#e0f2fe');
+const cPurple = new THREE.Color('#c084fc');
+const cWhite = new THREE.Color('#ffffff');
+const cMist = new THREE.Color('#7dd3fc');
+const tmpColA = new THREE.Color();
+const tmpColB = new THREE.Color();
+
+let currentHudSnapshot = {
+  kicker: '', title: '', phaseTitle: '', phaseDesc: '',
+  azDeg: 0, camSpeed: '0.14 rad/s',
+  polarity: '', shearText: '', radiusPhiText: '', tempText: '', stateText: ''
+};
+
+function getCinematicPhysics(t) {
+  const beats = CANON.cinematic_timeline.beats;
+  let activeBeat = beats[beats.length - 1];
+  for (const b of beats) {
+    if (t >= b.start && t < b.end) {
+      activeBeat = b;
+      break;
+    }
+  }
+
+  // Smoothly interpolate continuous physical inputs across the 5 beats
+  let polarity = activeBeat.polarity;
+  let shearRadS = 0;
+  let phi = 1.35;
+  let mistMolarity = 0;
+
+  if (t < 2.2) {
+    shearRadS = smoothstep(0.5, 2.2, t) * 2.0;
+    phi = 1.35;
+  } else if (t < 5.5) {
+    shearRadS = lerp(2.0, 6.0, smoothstep(2.2, 5.5, t));
+    phi = lerp(1.35, 1.25, smoothstep(2.2, 5.5, t));
+  } else if (t < 11.0) {
+    shearRadS = lerp(6.0, 28.0, smoothstep(5.5, 10.5, t));
+    phi = lerp(1.25, 1.0, smoothstep(5.5, 9.5, t));
+  } else if (t < 16.5) {
+    shearRadS = lerp(28.0, 34.0, smoothstep(11.0, 16.5, t));
+    phi = 1.0;
+    mistMolarity = lerp(0.0, 2.0, smoothstep(11.2, 15.5, t));
+  } else {
+    shearRadS = lerp(34.0, 62.0, smoothstep(16.5, 21.0, t));
+    phi = 1.0;
+    mistMolarity = lerp(2.0, 2.4, smoothstep(16.5, 20.5, t));
+  }
+
+  const phys = solveForcePhysics({ polarity, shearRadS, phi, mistMolarity });
+  return { beat: activeBeat, phys };
+}
+
+function syncHUD(phys, beat, yawRad, camSpeed) {
+  const azDeg = Math.round(((yawRad * 180 / Math.PI) % 360 + 360) % 360);
+  const kicker = mode === 'cinematic' ? beat.kicker : 'INTERACTIVE FORCE SANDBOX // LIVE SOLVER';
+  const title = mode === 'cinematic' ? beat.title : phys.stateLabel;
+  const phaseTitle = mode === 'cinematic' ? beat.phase_title : `Mode: ${phys.polarityLabel}`;
+  const phaseDesc = mode === 'cinematic'
+    ? beat.phase_desc
+    : `Drag to orbit 3D arena. Adjust spin polarity, shear, Φ, and ionized mist to test plasma confinement thresholds.`;
+
+  const shearText = phys.arcKv > 0
+    ? `${Math.round(phys.shearRadS)} rad/s | ${phys.deltaP} Pa | ${phys.arcKv} kV`
+    : `${Math.round(phys.shearRadS)} rad/s | ${phys.deltaP} Pa`;
+  const radiusPhiText = `${phys.radiusM.toFixed(2)} m | Φ ${phys.phi.toFixed(2)} | ${phys.mistMolarity.toFixed(1)} M`;
+  const tempText = `${phys.tempK.toLocaleString()} K (${phys.tempC.toLocaleString()}°C)`;
+
+  document.getElementById('summonKicker').textContent = kicker;
+  document.getElementById('summonTitle').textContent = title;
+  document.getElementById('phaseTitle').textContent = phaseTitle;
+  document.getElementById('phaseDesc').textContent = phaseDesc;
+  document.getElementById('camAzimuth').textContent = `${azDeg}°`;
+  document.getElementById('camSpeed').textContent = mode === 'cinematic' ? `${camSpeed.toFixed(2)} rad/s` : 'FREE ORBIT';
+  document.getElementById('spinPolarity').textContent = phys.polarityLabel;
+  document.getElementById('shearVal').textContent = shearText;
+  document.getElementById('radiusPhiVal').textContent = radiusPhiText;
+  document.getElementById('tempVal').textContent = tempText;
+  document.getElementById('stateVal').textContent = phys.stateLabel;
+
+  currentHudSnapshot = {
+    kicker, title, phaseTitle, phaseDesc,
+    azDeg,
+    camSpeed: mode === 'cinematic' ? `${camSpeed.toFixed(2)} rad/s` : 'FREE ORBIT',
+    polarity: phys.polarityLabel,
+    shearText, radiusPhiText, tempText,
+    stateText: phys.stateLabel
+  };
+}
+
+// =========================================================================
+// 8. COMPOSITED HUD VIDEO RECORDER (Includes WebGL + Letterbox + Banner + HUD)
+// =========================================================================
+let mediaRecorder = null;
+let recordedChunks = [];
+let captureCanvas = null;
+let captureCtx = null;
+let chosenExt = 'webm';
+const btnRecord = document.getElementById('btnRecord');
+
+function selectRecorderMime() {
+  const candidates = [
+    { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+    { mime: 'video/webm', ext: 'webm' }
+  ];
+  for (const c of candidates) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) {
+      return c;
+    }
+  }
+  return { mime: '', ext: 'webm' };
+}
+
+function drawWrappedText(ctx, text, x, y, maxW, lineH) {
+  const words = text.split(' ');
+  let line = '';
+  let cy = y;
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, x, cy);
+      line = w;
+      cy += lineH;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, x, cy);
+}
+
+function drawCompositedFrame() {
+  if (!captureCanvas || !captureCtx) return;
+  const cw = captureCanvas.width;
+  const ch = captureCanvas.height;
+  captureCtx.drawImage(renderer.domElement, 0, 0, cw, ch);
+
+  if (screenFlash > 0.02) {
+    captureCtx.fillStyle = `rgba(224, 242, 254, ${screenFlash})`;
+    captureCtx.fillRect(0, 0, cw, ch);
+  }
+
+  // Letterbox bars in Cinematic mode
+  if (mode === 'cinematic') {
+    const lbH = Math.round(ch * 0.07);
+    captureCtx.fillStyle = '#020409';
+    captureCtx.fillRect(0, 0, cw, lbH);
+    captureCtx.fillRect(0, ch - lbH, cw, lbH);
+    captureCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    captureCtx.lineWidth = 1;
+    captureCtx.beginPath();
+    captureCtx.moveTo(0, lbH); captureCtx.lineTo(cw, lbH);
+    captureCtx.moveTo(0, ch - lbH); captureCtx.lineTo(cw, ch - lbH);
+    captureCtx.stroke();
+  }
+
+  if (hudHidden) return;
+
+  const s = cw / Math.max(window.innerWidth, 1);
+
+  // Summon Banner (Cinematic mode)
+  if (mode === 'cinematic') {
+    captureCtx.save();
+    captureCtx.textAlign = 'center';
+    captureCtx.font = `700 ${Math.round(10 * s)}px system-ui, sans-serif`;
+    captureCtx.fillStyle = '#7dd3fc';
+    captureCtx.fillText(currentHudSnapshot.kicker, cw * 0.5, ch * 0.11);
+    captureCtx.font = `800 ${Math.round(19 * s)}px system-ui, sans-serif`;
+    captureCtx.fillStyle = '#ffffff';
+    captureCtx.fillText(currentHudSnapshot.title, cw * 0.5, ch * 0.145);
+    const ruleW = 240 * s;
+    const grad = captureCtx.createLinearGradient(cw * 0.5 - ruleW / 2, 0, cw * 0.5 + ruleW / 2, 0);
+    grad.addColorStop(0, 'rgba(56,189,248,0)');
+    grad.addColorStop(0.5, '#c084fc');
+    grad.addColorStop(1, 'rgba(56,189,248,0)');
+    captureCtx.fillStyle = grad;
+    captureCtx.fillRect(cw * 0.5 - ruleW / 2, ch * 0.155, ruleW, Math.max(1, 1.5 * s));
+    captureCtx.restore();
+  }
+
+  // Left & Right Telemetry Panels
+  const pad = 14 * s;
+  const topY = mode === 'cinematic' ? ch * 0.18 : 54 * s;
+  const boxW = Math.min(300 * s, cw * 0.42);
+  const boxH = 104 * s;
+
+  // Left panel
+  captureCtx.fillStyle = 'rgba(6, 12, 24, 0.78)';
+  captureCtx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+  captureCtx.lineWidth = Math.max(1, 1 * s);
+  captureCtx.fillRect(pad, topY, boxW, boxH);
+  captureCtx.strokeRect(pad, topY, boxW, boxH);
+
+  captureCtx.textAlign = 'left';
+  captureCtx.font = `700 ${Math.round(10 * s)}px system-ui, sans-serif`;
+  captureCtx.fillStyle = '#94a3b8';
+  captureCtx.fillText('KINETIC STAGE (1 UNIT = 1 M)', pad + 10 * s, topY + 18 * s);
+  captureCtx.font = `700 ${Math.round(13 * s)}px system-ui, sans-serif`;
+  captureCtx.fillStyle = '#f8fafc';
+  captureCtx.fillText(currentHudSnapshot.phaseTitle, pad + 10 * s, topY + 37 * s);
+  captureCtx.font = `400 ${Math.round(11 * s)}px system-ui, sans-serif`;
+  captureCtx.fillStyle = '#cbd5e1';
+  drawWrappedText(captureCtx, currentHudSnapshot.phaseDesc, pad + 10 * s, topY + 55 * s, boxW - 20 * s, 15 * s);
+
+  // Right telemetry panel
+  const rBoxW = Math.min(315 * s, cw * 0.45);
+  const rBoxH = 114 * s;
+  const rx = cw - pad - rBoxW;
+  captureCtx.fillStyle = 'rgba(6, 12, 24, 0.78)';
+  captureCtx.fillRect(rx, topY, rBoxW, rBoxH);
+  captureCtx.strokeRect(rx, topY, rBoxW, rBoxH);
+
+  captureCtx.font = `600 ${Math.round(10.5 * s)}px ui-monospace, monospace`;
+  const lines = [
+    [`CAM: ${currentHudSnapshot.azDeg}° (${currentHudSnapshot.camSpeed})`, '#38bdf8'],
+    [`POL: ${currentHudSnapshot.polarity}`, '#38bdf8'],
+    [`SHEAR: ${currentHudSnapshot.shearText}`, '#38bdf8'],
+    [`RAD/Φ: ${currentHudSnapshot.radiusPhiText}`, '#fbbf24'],
+    [`TEMP: ${currentHudSnapshot.tempText}`, '#38bdf8'],
+    [`STATE: ${currentHudSnapshot.stateText}`, '#e879f9']
+  ];
+  lines.forEach(([txt, col], idx) => {
+    captureCtx.fillStyle = col;
+    captureCtx.fillText(txt, rx + 10 * s, topY + (19 + idx * 17) * s);
+  });
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+  }
+  btnRecord.textContent = 'Record HUD Video';
+  btnRecord.classList.remove('recording');
+}
+
+btnRecord.addEventListener('click', () => {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+    return;
+  }
+  if (typeof MediaRecorder === 'undefined') {
+    alert('MediaRecorder is not supported in this browser.');
+    return;
+  }
+
+  captureCanvas = document.createElement('canvas');
+  captureCanvas.width = renderer.domElement.width;
+  captureCanvas.height = renderer.domElement.height;
+  captureCtx = captureCanvas.getContext('2d');
+
+  const fps = isMobile ? 30 : 60;
+  const bitrate = isMobile ? 3500000 : 8000000;
+  const { mime, ext } = selectRecorderMime();
+  chosenExt = ext;
+
+  const stream = captureCanvas.captureStream(fps);
+  recordedChunks = [];
+  const opts = mime ? { mimeType: mime, videoBitsPerSecond: bitrate } : { videoBitsPerSecond: bitrate };
+  mediaRecorder = new MediaRecorder(stream, opts);
+  mediaRecorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+  };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: mime || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Pragmatist3D_v4_${mode}.${chosenExt}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (mode === 'cinematic') {
+    simTime = 0;
+    paused = false;
+    document.getElementById('btnPause').textContent = 'Pause';
+  }
+  mediaRecorder.start(250);
+  btnRecord.textContent = `Stop & Save (.${chosenExt})`;
+  btnRecord.classList.add('recording');
+});
+
+// =========================================================================
+// 9. UI EVENTS & SANDBOX PRESETS
+// =========================================================================
+function setMode(nextMode) {
+  mode = nextMode;
+  document.body.classList.toggle('sandbox-mode', mode === 'sandbox');
+  document.getElementById('modeCinematic').classList.toggle('active', mode === 'cinematic');
+  document.getElementById('modeSandbox').classList.toggle('active', mode === 'sandbox');
+  controls.enabled = mode === 'sandbox';
+  if (mode === 'sandbox') {
+    camera.position.set(0, 4.4, 11.5);
+    controls.target.set(0, 2.8, 0);
+    controls.update();
+  }
+}
+
+document.getElementById('modeCinematic').addEventListener('click', () => setMode('cinematic'));
+document.getElementById('modeSandbox').addEventListener('click', () => setMode('sandbox'));
+
+document.getElementById('btnReplay').addEventListener('click', () => {
+  simTime = 0;
+  paused = false;
+  document.getElementById('btnPause').textContent = 'Pause';
+});
+
+document.getElementById('btnPause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Play' : 'Pause';
+});
+
+document.getElementById('btnHud').addEventListener('click', (e) => {
+  hudHidden = !hudHidden;
+  document.getElementById('hud').classList.toggle('hidden-hud', hudHidden);
+  document.getElementById('summonBanner').classList.toggle('hidden-hud', hudHidden);
+  e.target.textContent = hudHidden ? 'Show HUD' : 'Clean Screen';
+});
+
+document.getElementById('scrubber').addEventListener('input', (e) => {
+  simTime = parseFloat(e.target.value);
+  paused = true;
+  document.getElementById('btnPause').textContent = 'Play';
+});
+
+// Sandbox Sliders
+const selPol = document.getElementById('selPolarity');
+const rngShear = document.getElementById('rngShear');
+const rngPhi = document.getElementById('rngPhi');
+const rngMist = document.getElementById('rngMist');
+
+function syncSandboxInputs() {
+  sandboxState.polarity = selPol.value;
+  sandboxState.shearRadS = parseFloat(rngShear.value);
+  sandboxState.phi = parseFloat(rngPhi.value);
+  sandboxState.mistMolarity = parseFloat(rngMist.value);
+  document.getElementById('lblPol').textContent = sandboxState.polarity;
+  document.getElementById('lblShear').textContent = `${sandboxState.shearRadS} rad/s`;
+  document.getElementById('lblPhi').textContent = sandboxState.phi.toFixed(2);
+  document.getElementById('lblMist').textContent = `${sandboxState.mistMolarity.toFixed(1)} M`;
+}
+
+[selPol, rngShear, rngPhi, rngMist].forEach(el => el.addEventListener('input', syncSandboxInputs));
+
+const PRESETS = {
+  spark: { polarity: '0-SPIN', shear: 0, phi: 1.35, mist: 0.0 },
+  fireball: { polarity: '0-SPIN', shear: 6, phi: 1.28, mist: 0.0 },
+  cobalt: { polarity: 'CCW+CC', shear: 28, phi: 1.00, mist: 0.0 },
+  violet: { polarity: 'CCW+CW', shear: 34, phi: 1.00, mist: 2.0 },
+  apex: { polarity: 'CCW+CW', shear: 62, phi: 1.00, mist: 2.4 },
+  rudy: { polarity: 'RUDY-SSS', shear: 0, phi: 1.00, mist: 0.5 }
+};
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = PRESETS[btn.dataset.preset];
+    selPol.value = p.polarity;
+    rngShear.value = p.shear;
+    rngPhi.value = p.phi;
+    rngMist.value = p.mist;
+    syncSandboxInputs();
+  });
+});
+
+// =========================================================================
+// 10. MAIN 3D ANIMATION & PHYSICS RENDER LOOP
+// =========================================================================
+let lastTs = 0;
+let clockElapsed = 0;
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  clockElapsed += dt;
+
+  if (mode === 'cinematic' && !paused) {
+    simTime += dt;
+    if (simTime >= TOTAL_DURATION) {
+      simTime = TOTAL_DURATION;
+      paused = true;
+      document.getElementById('btnPause').textContent = 'Play';
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+      }
+    }
+  }
+
+  const t = mode === 'cinematic' ? simTime : clockElapsed;
+  document.getElementById('scrubber').value = simTime.toFixed(2);
+  document.getElementById('timeLabel').textContent = `${simTime.toFixed(1)}s / ${TOTAL_DURATION.toFixed(1)}s`;
+
+  // Compute physical state
+  let phys, beat = null;
+  if (mode === 'cinematic') {
+    const res = getCinematicPhysics(simTime);
+    phys = res.phys;
+    beat = res.beat;
+  } else {
+    phys = solveForcePhysics(sandboxState);
+  }
+
+  // Animate Ocean Waves & Lighthouse Beacon
+  const posAttr = oceanGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i);
+    const z = posAttr.getZ(i);
+    const wave = Math.sin(x * 0.08 + clockElapsed * 1.9) * 0.22 + Math.cos(z * 0.09 + clockElapsed * 1.4) * 0.18;
+    posAttr.setY(i, oceanBaseY[i] + wave);
+  }
+  posAttr.needsUpdate = true;
+  if (beaconMesh) {
+    const bp = 0.7 + 0.3 * Math.sin(clockElapsed * 4.2);
+    beaconMesh.scale.setScalar(bp);
+  }
+
+  // Sky Ionization Charge
+  skyMat.uniforms.uCharge.value = lerp(skyMat.uniforms.uCharge.value, phys.violetWeight * 0.75 + phys.apexWeight * 0.25, 0.08);
+
+  // Core Position, Scale, Color & Lighting
+  const targetCoreY = mode === 'cinematic' ? lerp(1.9, 3.2, smoothstep(1.2, 4.5, simTime)) : 3.0;
+  coreGroup.position.y = targetCoreY;
+
+  const pulseAmp = phys.apexWeight > 0.1 ? Math.sin(clockElapsed * 38) * 0.12 * phys.apexWeight : Math.sin(clockElapsed * 5) * 0.03;
+  const activeR = Math.max(0.28, phys.radiusM + pulseAmp);
+  coreInner.scale.setScalar(activeR * 0.55);
+  coreShell.scale.setScalar(activeR);
+
+  // Compute Core & Glow Colors
+  tmpColA.copy(cOrange).lerp(cBlue, phys.blueWeight).lerp(cPurple, phys.violetWeight);
+  tmpColB.copy(cSpark).lerp(cBlueCore, phys.blueWeight).lerp(cWhite, phys.violetWeight);
+  coreShellMat.color.copy(tmpColA);
+  coreInnerMat.color.copy(tmpColB);
+  coreLight.color.copy(tmpColA);
+  coreLight.position.set(0, targetCoreY, 0);
+  coreLight.intensity = 14 + activeR * 8 + phys.apexWeight * 36 + screenFlash * 45;
+  bloomPass.strength = 0.75 + phys.blueWeight * 0.25 + phys.violetWeight * 0.4 + phys.apexWeight * 0.55;
+
+  // Update 3D Swirling Flame Particles
+  const swirlMult = 1.2 + (phys.shearRadS / 12.0) * (0.4 + phys.confinementGain);
+  const fPos = flameGeo.attributes.position.array;
+  const fCol = flameGeo.attributes.color.array;
+  for (let i = 0; i < FLAME_COUNT; i++) {
+    const m = flameMeta[i];
+    if (!paused || mode === 'sandbox') {
+      m.theta += m.layer * m.speed * swirlMult * dt;
+      m.phi += Math.sin(clockElapsed * 2.4 + m.phase) * 0.45 * dt;
+    }
+    const r = activeR * m.rNorm;
+    const stretchY = (mode === 'cinematic' && simTime < 4.2) ? 1.45 : 1.0;
+    fPos[i * 3] = Math.cos(m.theta) * Math.sin(m.phi) * r;
+    fPos[i * 3 + 1] = Math.cos(m.phi) * r * stretchY;
+    fPos[i * 3 + 2] = Math.sin(m.theta) * Math.sin(m.phi) * r;
+
+    const cPick = m.rNorm < 0.62 ? tmpColB : tmpColA;
+    fCol[i * 3] = cPick.r;
+    fCol[i * 3 + 1] = cPick.g;
+    fCol[i * 3 + 2] = cPick.b;
+  }
+  flameGeo.attributes.position.needsUpdate = true;
+  flameGeo.attributes.color.needsUpdate = true;
+
+  // Update 3D Counter-Shear Wind Ribbons
+  const windOpacity = phys.polarity === '0-SPIN' || phys.polarity === 'RUDY-SSS'
+    ? 0.0
+    : clamp(phys.shearRadS / 18.0, 0, 1) * 0.65;
+  const compressPull = clamp(phys.shearRadS / 48.0, 0, 1);
+  windRibbons.forEach(w => {
+    w.mat.opacity = windOpacity;
+    if (windOpacity <= 0.01) return;
+    if (!paused || mode === 'sandbox') {
+      w.angle += w.dir * w.speed * (1.2 + compressPull * 2.8) * dt;
+    }
+    const rNow = lerp(w.baseR, activeR * 1.45, compressPull * 0.72);
+    const yNow = w.yOff * (1 - compressPull * 0.55);
+    const arr = w.geo.attributes.position.array;
+    for (let s = 0; s <= RIBBON_SEGS; s++) {
+      const a = w.angle - w.dir * (s / RIBBON_SEGS) * w.arcLen;
+      arr[s * 3] = Math.cos(a) * rNow;
+      arr[s * 3 + 1] = yNow + Math.sin(a * 3 + clockElapsed * 4) * 0.18;
+      arr[s * 3 + 2] = Math.sin(a) * rNow;
+    }
+    w.geo.attributes.position.needsUpdate = true;
+  });
+
+  // Update 3D Full-Axis Ionized Mist
+  const mistVis = clamp(phys.mistMolarity / 1.2, 0, 1);
+  mistMat.opacity = mistVis * 0.68;
+  mistMat.color.copy(cMist).lerp(cPurple, phys.violetWeight);
+  if (mistVis > 0.01) {
+    const orbitCompress = clamp(phys.violetWeight * 0.7 + phys.apexWeight * 0.3, 0, 0.92);
+    const axisX = clockElapsed * (phys.dualAxis ? 1.35 : 0.35);
+    const axisZ = clockElapsed * (phys.dualAxis ? 0.95 : 0.15);
+    const mArr = mistGeo.attributes.position.array;
+    for (let i = 0; i < MIST_COUNT; i++) {
+      const m = mistMeta[i];
+      const ang = -m.angle - clockElapsed * (1.5 + orbitCompress * 3.2);
+      const wobble = Math.sin(clockElapsed * m.wobbleFreq + m.wobblePhase) * (0.45 * (1 - orbitCompress * 0.6));
+      const r = lerp(m.orbitR, activeR * 1.35, orbitCompress) + wobble;
+
+      let mx = Math.cos(ang) * r;
+      let my = Math.sin(m.inc + clockElapsed) * r * 0.75;
+      let mz = Math.sin(ang) * r;
+
+      const y1 = my * Math.cos(axisX) - mz * Math.sin(axisX);
+      const z1 = my * Math.sin(axisX) + mz * Math.cos(axisX);
+      const x2 = mx * Math.cos(axisZ) - y1 * Math.sin(axisZ);
+      const y2 = mx * Math.sin(axisZ) + y1 * Math.cos(axisZ);
+
+      mArr[i * 3] = x2;
+      mArr[i * 3 + 1] = y2;
+      mArr[i * 3 + 2] = z1;
+    }
+    mistGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Lower & Upper Hands Visibility
+  const showLower = mode === 'cinematic' ? simTime < 5.8 : (phys.polarity === '0-SPIN' && phys.shearRadS < 10);
+  lowerHandGroup.visible = showLower;
+  if (showLower) {
+    const sp = 1 + 0.25 * Math.sin(clockElapsed * 24);
+    sparkOrb.scale.setScalar(sp);
+  }
+
+  const upperAlpha = mode === 'cinematic'
+    ? smoothstep(10.8, 11.5, simTime) * (1 - smoothstep(14.0, 14.8, simTime))
+    : clamp(phys.mistMolarity / 1.5, 0, 0.85);
+  etherealMat.opacity = upperAlpha * 0.75;
+  upperHandGroup.visible = upperAlpha > 0.02;
+  if (upperHandGroup.visible) {
+    upperHandGroup.position.y = targetCoreY + 3.2 + Math.sin(clockElapsed * 3.0) * 0.16;
+    haloRing.rotation.z = clockElapsed * 1.4;
+  }
+
+  // Dielectric Lightning Discharge
+  if ((!paused || mode === 'sandbox') && phys.arcKv > 20) {
+    const spawnChance = phys.apexWeight > 0.2 ? 0.55 : 0.18;
+    if (Math.random() < spawnChance) {
+      const strikeGround = phys.apexWeight > 0.25 && Math.random() < 0.45;
+      spawn3DBolt(targetCoreY, activeR, phys.apexWeight > 0.2 ? 0xe0f2fe : 0xc084fc, strikeGround);
+      if (strikeGround) screenFlash = 0.28;
+    }
+  }
+  for (let i = activeBolts.length - 1; i >= 0; i--) {
+    const b = activeBolts[i];
+    b.life -= dt;
+    if (b.life <= 0) {
+      boltGroup.remove(b.line);
+      b.geo.dispose();
+      b.mat.dispose();
+      activeBolts.splice(i, 1);
+    } else {
+      b.mat.opacity = b.life / b.maxLife;
+    }
+  }
+  if (screenFlash > 0.005) screenFlash *= 0.82;
+
+  // Camera Control (Deterministic Cinematic Orbit vs Sandbox OrbitControls)
+  let yaw = 0;
+  let camSpeed = 0;
+  if (mode === 'cinematic') {
+    yaw = computeDeterministicYaw(simTime);
+    camSpeed = computeOrbitSpeed(simTime);
+    const pitch = 0.18 + Math.sin(simTime * 0.65) * 0.07 + smoothstep(11.0, 21.0, simTime) * 0.11;
+    const dist = 14.5 - smoothstep(2.0, 5.5, simTime) * 1.8 + smoothstep(5.5, 11.0, simTime) * 1.4 - smoothstep(15.0, 21.5, simTime) * 4.2;
+
+    const shakeMag = (smoothstep(6.0, 16.5, simTime) * 0.05 + smoothstep(16.5, 22.0, simTime) * 0.22) * (paused ? 0 : 1);
+    const sx = (Math.random() - 0.5) * shakeMag;
+    const sy = (Math.random() - 0.5) * shakeMag;
+
+    camera.position.set(
+      Math.sin(yaw) * Math.cos(pitch) * dist + sx,
+      targetCoreY + Math.sin(pitch) * dist + sy,
+      Math.cos(yaw) * Math.cos(pitch) * dist
+    );
+    camera.lookAt(0, targetCoreY, 0);
+  } else {
+    controls.update();
+    yaw = Math.atan2(camera.position.x, camera.position.z);
+  }
+
+  syncHUD(phys, beat, yaw, camSpeed);
+  composer.render();
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    drawCompositedFrame();
+  }
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+syncSandboxInputs();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

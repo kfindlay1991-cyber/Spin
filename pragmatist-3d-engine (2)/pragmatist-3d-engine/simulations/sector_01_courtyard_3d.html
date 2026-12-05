@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sector 01: Courtyard 3D Topology &amp; Spin Physics</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #f59e0b;
+      --high: #c084fc;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.03em; }
+    .clock { font-family: monospace; font-size: 0.85rem; color: var(--accent); background: var(--panel); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab { flex: 1; padding: 9px 6px; background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
+    .tab.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .view { display: none; }
+    .view.active { display: block; }
+    canvas { width: 100%; height: 320px; background: radial-gradient(circle at 50% 35%, #162033 0%, #090d16 100%); border: 1px solid var(--border); border-radius: 10px; display: block; touch-action: none; margin-bottom: 10px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
+    .row { margin: 8px 0; font-size: 0.85rem; }
+    select, input[type=range] { width: 100%; margin-top: 4px; }
+    select { padding: 7px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    button.action { padding: 10px; border: none; border-radius: 8px; font-weight: 700; background: var(--accent); color: #0b1120; cursor: pointer; }
+    button.action.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.action:disabled { opacity: 0.45; cursor: not-allowed; }
+    .log { font-family: monospace; font-size: 0.78rem; color: var(--ok); background: #090d16; border: 1px solid var(--border); border-radius: 8px; padding: 8px; height: 92px; overflow-y: auto; }
+    .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .badge-blocked { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .badge-open { background: rgba(52, 211, 153, 0.2); color: var(--ok); }
+    .progress-bar { height: 8px; background: #090d16; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: var(--warn); width: 0%; transition: width 0.08s linear; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>SECTOR 01: COURTYARD 3D TOPOLOGY (SI METERS)</h1>
+      <span id="simClock" class="clock">T+0.0s</span>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('sim', this)">1. 3D Physics</button>
+      <button class="tab" onclick="switchTab('exits', this)">2. Exits &amp; States</button>
+      <button class="tab" onclick="switchTab('codex', this)">3. Zone Codex</button>
+    </div>
+
+    <div id="sim" class="view active">
+      <canvas id="canvas3d"></canvas>
+      <div class="hint">Drag to orbit 3D camera &middot; Scroll or pinch to zoom &middot; Elevations synced to SI engine (+4.4m / 0.0m / -3.6m)</div>
+      <div class="card">
+        <div class="row">
+          <label>Launch Zone: <strong id="zoneLabel">Balcony (+4.4 m | Wood Deck)</strong></label>
+          <select id="launchZone" onchange="updateLaunchZone()">
+            <option value="balcony">Balcony (+4.4 m | Wood Deck | &mu;=0.35, e=0.65)</option>
+            <option value="courtyard">Open Courtyard (0.0 m | Cobblestone | &mu;=0.55, e=0.75)</option>
+            <option value="basement">Basement (-3.6 m | Damp Concrete | &mu;=0.80, e=0.40)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Spin / Torque Rate (&omega;): <strong id="spinVal">18</strong> rad/s</label>
+          <input type="range" id="spinInput" min="-40" max="40" value="18" oninput="document.getElementById('spinVal').textContent=this.value" />
+        </div>
+        <div class="row">
+          <label>Launch Impulse: <strong id="forceVal">65</strong> N&middot;s</label>
+          <input type="range" id="forceInput" min="20" max="110" value="65" oninput="document.getElementById('forceVal').textContent=this.value" />
+        </div>
+        <div class="controls">
+          <button class="action" onclick="launchProjectile()">Launch 3D Projectile</button>
+          <button class="action secondary" onclick="resetBall()">Reset</button>
+        </div>
+      </div>
+      <div id="simLog" class="log">[SYSTEM] 3D Sector 01 ready. Elevations: Balcony +4.4m, Courtyard 0.0m, Basement -3.6m.</div>
+    </div>
+
+    <div id="exits" class="view">
+      <div class="card">
+        <strong>Left Alleyway Exit (Narrow, 1.8m)</strong>
+        <span id="leftStatus" class="badge badge-blocked">BLOCKED BY TRASH</span>
+        <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;">Requires 8.0s continuous effort to clear debris. Exposed to Courtyard &amp; Balcony line-of-sight.</p>
+        <button class="action" id="btnLeft" onclick="startClearing('left')">Clear Left Trash (8s)</button>
+        <div class="progress-bar"><div id="progLeft" class="progress-fill"></div></div>
+      </div>
+      <div class="card">
+        <strong>Right Alleyway Exit (Narrow, 1.8m)</strong>
+        <span id="rightStatus" class="badge badge-blocked">BLOCKED BY TRASH</span>
+        <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;">Compacted waste. Requires 12.0s to open passage. Exposed to Courtyard &amp; Balcony line-of-sight.</p>
+        <button class="action" id="btnRight" onclick="startClearing('right')">Clear Right Trash (12s)</button>
+        <div class="progress-bar"><div id="progRight" class="progress-fill"></div></div>
+      </div>
+      <div class="card">
+        <strong>Central Stairwell Connector</strong>
+        <span class="badge badge-open">OPEN TRANSITION</span>
+        <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;">Links Basement (-3.6m) &harr; Courtyard (0.0m) &harr; Balcony (+4.4m). Narrow stone steps (&mu;=0.70, e=0.30, 118 dB cap).</p>
+      </div>
+    </div>
+
+    <div id="codex" class="view">
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>Zone</th><th>Elevation</th><th>Terrain</th><th>&mu; / e</th><th>Acoustic Cap</th></tr>
+          </thead>
+          <tbody id="codexBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORLD_DATA = {
+      zones: [
+        { id: "balcony", name: "Balcony", y: 4.4, xMin: -8.0, xMax: -1.5, zMin: -4.0, zMax: 4.0, terrain: "Wood Deck", friction: 0.35, bounce: 0.65, capDb: 135, color: "#c084fc" },
+        { id: "courtyard", name: "Open Courtyard", y: 0.0, xMin: -6.0, xMax: 6.0, zMin: -6.0, zMax: 6.0, terrain: "Cobblestone", friction: 0.55, bounce: 0.75, capDb: 135, color: "#34d399" },
+        { id: "basement", name: "Basement", y: -3.6, xMin: 0.5, xMax: 8.5, zMin: -4.5, zMax: 4.5, terrain: "Damp Concrete", friction: 0.80, bounce: 0.40, capDb: 108, color: "#38bdf8" },
+        { id: "stairwell", name: "Stairwell", y: 0.0, xMin: -8.5, xMax: -5.5, zMin: -2.0, zMax: 2.0, terrain: "Narrow Steps", friction: 0.70, bounce: 0.30, capDb: 118, color: "#94a3b8" }
+      ],
+      exits: {
+        left: { clearTime: 8.0, progress: 0, open: false, clearing: false, x: -6.0, z: 0.0 },
+        right: { clearTime: 12.0, progress: 0, open: false, clearing: false, x: 6.0, z: 0.0 }
+      }
+    };
+
+    document.getElementById("codexBody").innerHTML = WORLD_DATA.zones.map(z => `
+      <tr>
+        <td><strong>${z.name}</strong></td>
+        <td>${z.id === "stairwell" ? "-3.6m to +4.4m" : (z.y > 0 ? "+" : "") + z.y.toFixed(1) + " m"}</td>
+        <td>${z.terrain}</td>
+        <td>${z.friction.toFixed(2)} / ${z.bounce.toFixed(2)}</td>
+        <td>${z.capDb} dB</td>
+      </tr>
+    `).join("");
+
+    const canvas = document.getElementById("canvas3d");
+    const ctx = canvas.getContext("2d");
+    let simTime = 0;
+    let yaw = 0.55, pitch = 0.42, camDist = 24;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    const ball = { x: -6.5, y: 4.75, z: 0.0, vx: 0, vy: 0, vz: 0, spin: 0, angle: 0, r: 0.35, active: false, trail: [] };
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      yaw += (e.clientX - lastX) * 0.008;
+      pitch = Math.max(-0.2, Math.min(1.25, pitch + (e.clientY - lastY) * 0.008));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      camDist = Math.max(12, Math.min(42, camDist + e.deltaY * 0.02));
+    }, { passive: false });
+
+    function project(x, y, z) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const rx = x * cy - z * sy;
+      const rz = x * sy + z * cy;
+      const ry = y * cp - rz * sp;
+      const dz = y * sp + rz * cp + camDist;
+      const scale = (Math.min(canvas.clientWidth, canvas.clientHeight) * 1.15) / Math.max(2.0, dz);
+      return { sx: canvas.clientWidth * 0.5 + rx * scale, sy: canvas.clientHeight * 0.55 - ry * scale, scale, dz };
+    }
+
+    function drawBox(x0, x1, y0, y1, z0, z1, fill, stroke) {
+      const pts = [
+        [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
+        [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]
+      ].map(p => project(p[0], p[1], p[2]));
+      const faces = [[0,1,2,3], [4,5,6,7], [0,1,5,4], [1,2,6,5], [2,3,7,6], [3,0,4,7]];
+      faces.forEach((f, idx) => {
+        ctx.beginPath();
+        f.forEach((pi, i) => i === 0 ? ctx.moveTo(pts[pi].sx, pts[pi].sy) : ctx.lineTo(pts[pi].sx, pts[pi].sy));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.globalAlpha = idx === 0 ? 0.36 : 0.16;
+        ctx.fill();
+        ctx.globalAlpha = 0.85;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1.0;
+    }
+
+    function logMsg(msg) {
+      const log = document.getElementById("simLog");
+      log.innerHTML += `<div>[T+${simTime.toFixed(1)}s] ${msg}</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function updateLaunchZone() {
+      const z = WORLD_DATA.zones.find(item => item.id === document.getElementById("launchZone").value);
+      document.getElementById("zoneLabel").textContent = `${z.name} (${z.y > 0 ? "+" : ""}${z.y.toFixed(1)} m | ${z.terrain})`;
+      resetBall();
+    }
+
+    function resetBall() {
+      const z = WORLD_DATA.zones.find(item => item.id === document.getElementById("launchZone").value);
+      ball.x = z.xMin + 1.2;
+      ball.y = z.y + ball.r;
+      ball.z = 0.0;
+      ball.vx = 0; ball.vy = 0; ball.vz = 0;
+      ball.spin = 0; ball.angle = 0; ball.active = false; ball.trail = [];
+    }
+
+    function launchProjectile() {
+      resetBall();
+      const force = parseFloat(document.getElementById("forceInput").value);
+      const spin = parseFloat(document.getElementById("spinInput").value);
+      ball.vx = force * 0.14;
+      ball.vy = force * 0.085;
+      ball.vz = (spin * 0.02);
+      ball.spin = spin;
+      ball.active = true;
+      logMsg(`Launched from ${document.getElementById("launchZone").value.toUpperCase()} | Impulse=${force} N*s | Spin=${spin} rad/s`);
+    }
+
+    function startClearing(side) {
+      const ex = WORLD_DATA.exits[side];
+      if (ex.open || ex.clearing) return;
+      ex.clearing = true;
+      document.getElementById(side === "left" ? "btnLeft" : "btnRight").disabled = true;
+      logMsg(`Clearing ${side.toUpperCase()} alleyway trash (${ex.clearTime.toFixed(0)}s)...`);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(id).classList.add("active");
+      if (id === "sim") resize();
+    }
+
+    function step() {
+      const dt = 0.016;
+      simTime += dt;
+      document.getElementById("simClock").textContent = `T+${simTime.toFixed(1)}s`;
+
+      ["left", "right"].forEach(side => {
+        const ex = WORLD_DATA.exits[side];
+        if (ex.clearing && !ex.open) {
+          ex.progress += dt;
+          const pct = Math.min(100, (ex.progress / ex.clearTime) * 100);
+          document.getElementById(side === "left" ? "progLeft" : "progRight").style.width = pct + "%";
+          if (ex.progress >= ex.clearTime) {
+            ex.open = true;
+            ex.clearing = false;
+            const badge = document.getElementById(side === "left" ? "leftStatus" : "rightStatus");
+            badge.textContent = "OPEN EXIT";
+            badge.className = "badge badge-open";
+            logMsg(`${side.toUpperCase()} alleyway cleared — exit is now OPEN.`);
+          }
+        }
+      });
+
+      if (ball.active) {
+        const magnusAy = ball.spin * ball.vx * 0.012;
+        ball.vy += (-9.81 + magnusAy) * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.z += ball.vz * dt;
+        ball.angle += ball.spin * dt;
+        ball.trail.push([ball.x, ball.y, ball.z]);
+        if (ball.trail.length > 60) ball.trail.shift();
+
+        WORLD_DATA.zones.forEach(z => {
+          if (z.id === "stairwell") return;
+          if (ball.x >= z.xMin && ball.x <= z.xMax && ball.z >= z.zMin && ball.z <= z.zMax) {
+            if (ball.y - ball.r <= z.y && ball.y + ball.r > z.y - 0.8 && ball.vy < 0) {
+              ball.y = z.y + ball.r;
+              ball.vy = -ball.vy * z.bounce;
+              ball.vx = ball.vx * (1 - z.friction * 0.3) + (ball.spin * z.friction * 0.08);
+              ball.spin *= (1 - z.friction * 0.45);
+              if (Math.abs(ball.vy) > 0.7) {
+                logMsg(`Impact ${z.name} (${z.terrain}) | Spin=${ball.spin.toFixed(1)} rad/s`);
+              }
+            }
+          }
+        });
+
+        if (ball.y < -6.0) {
+          ball.active = false;
+          logMsg("Projectile fell below sector bounds.");
+        }
+      }
+
+      draw();
+      requestAnimationFrame(step);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      // Stairwell vertical shaft
+      drawBox(-8.5, -5.5, -3.6, 4.4, -2.0, 2.0, "#334155", "#64748b");
+      // Basement (-3.6m), Courtyard (0.0m), Balcony (+4.4m)
+      WORLD_DATA.zones.filter(z => z.id !== "stairwell").forEach(z => {
+        drawBox(z.xMin, z.xMax, z.y - 0.35, z.y, z.zMin, z.zMax, z.color, z.color);
+        const lbl = project((z.xMin + z.xMax) * 0.5, z.y + 0.3, z.zMin);
+        ctx.fillStyle = z.color;
+        ctx.font = "bold 11px sans-serif";
+        ctx.fillText(`${z.name} (${z.y > 0 ? "+" : ""}${z.y.toFixed(1)}m)`, lbl.sx - 45, lbl.sy);
+      });
+
+      // Trash blockers on Left & Right Courtyard Exits
+      ["left", "right"].forEach(side => {
+        const ex = WORLD_DATA.exits[side];
+        const col = ex.open ? "#34d399" : "#f59e0b";
+        drawBox(ex.x - 0.45, ex.x + 0.45, 0.0, ex.open ? 0.2 : 1.4, -0.9, 0.9, col, col);
+      });
+
+      // Trajectory trail
+      if (ball.trail.length > 1) {
+        ctx.beginPath();
+        ball.trail.forEach((pt, idx) => {
+          const p = project(pt[0], pt[1], pt[2]);
+          idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Spinning 3D projectile
+      const bp = project(ball.x, ball.y, ball.z);
+      const pr = Math.max(5, ball.r * bp.scale);
+      ctx.save();
+      ctx.translate(bp.sx, bp.sy);
+      ctx.rotate(ball.angle);
+      ctx.beginPath();
+      ctx.arc(0, 0, pr, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fill();
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-pr, 0);
+      ctx.lineTo(pr, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    resetBall();
+    step();
+  </script>
+</body>
+</html>

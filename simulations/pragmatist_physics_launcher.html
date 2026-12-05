@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist Physics Launcher</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: #070b14; color: #e2e8f0; font-family: ui-monospace, monospace; touch-action: none; }
+  canvas#gl { display: block; width: 100vw; height: 100vh; }
+
+  /* Minimalist HUD: only essential toggles & launch trigger */
+  #hud-top {
+    position: fixed; top: 8px; left: 8px; right: 8px; z-index: 30;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; pointer-events: auto; align-items: center; }
+  .b {
+    background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #e2e8f0; padding: 5px 8px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .b.on { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+  .b.amber.on { background: #b45309; color: #fef08a; border-color: #fbbf24; }
+  .b.hide { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }
+
+  #readout {
+    position: fixed; top: 40px; left: 8px; z-index: 15; pointer-events: none;
+    background: rgba(7, 11, 20, 0.72); border-left: 2px solid #38bdf8;
+    padding: 4px 7px; font-size: 9.5px; color: #93c5fd; line-height: 1.35;
+  }
+
+  #reticle {
+    position: fixed; top: 50%; left: 50%; width: 10px; height: 10px;
+    border: 1.5px solid #38bdf8; border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+
+  /* Compact Item & Stack Selector Bar (Bottom Center, No Names) */
+  #item-bar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 25;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 68vw; pointer-events: auto;
+  }
+
+  /* Left Move Stick */
+  #stick {
+    position: fixed; bottom: 12px; left: 10px; width: 78px; height: 78px; z-index: 20;
+    border-radius: 50%; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(148,163,184,0.28);
+  }
+  #knob {
+    position: absolute; top: 25px; left: 25px; width: 24px; height: 24px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.8); pointer-events: none;
+  }
+
+  /* Right Launch & Tune Pad */
+  #launch-pad {
+    position: fixed; bottom: 12px; right: 10px; z-index: 25;
+    display: grid; grid-template-columns: repeat(2, 64px); gap: 4px;
+  }
+  .fire {
+    padding: 8px 4px; border-radius: 6px; border: 1px solid #38bdf8;
+    background: rgba(2, 132, 199, 0.35); color: #fff; font-size: 10px; font-weight: 800; cursor: pointer;
+  }
+  .fire:active { background: #0284c7; }
+
+  /* Slim Parameter Drawer */
+  #drawer {
+    position: fixed; top: 40px; right: 8px; z-index: 35; width: 230px;
+    background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56,189,248,0.35);
+    border-radius: 7px; padding: 8px; display: none; flex-direction: column; gap: 6px; font-size: 9.5px;
+  }
+  #drawer.open { display: flex; }
+  #drawer label { display: flex; justify-content: space-between; color: #cbd5e1; margin-bottom: 1px; }
+  #drawer input[type="range"] { width: 100%; accent-color: #38bdf8; }
+
+  /* Cleared HUD hides everything except the HUD restore button */
+  body.hud-off #hud-top > :not(.row-keep),
+  body.hud-off #readout,
+  body.hud-off #item-bar,
+  body.hud-off #stick,
+  body.hud-off #launch-pad,
+  body.hud-off #drawer { display: none !important; }
+  #btn-hud-restore { display: none; pointer-events: auto; }
+  body.hud-off #btn-hud-restore { display: inline-block; }
+</style>
+</head>
+<body>
+
+<div id="hud-top">
+  <div class="row">
+    <button class="b on" id="m-it" onclick="setEnv('it')">IT 4x</button>
+    <button class="b" id="m-nk" onclick="setEnv('nk')">NK 3T</button>
+    <button class="b" onclick="warp()">WARP</button>
+    <button class="b" id="b-fly" onclick="toggleFly()">FLY:OFF</button>
+  </div>
+  <div class="row row-keep">
+    <button class="b amber" onclick="toggleDrawer()">PARAMS</button>
+    <button class="b hide" onclick="toggleHUD()">HUD:OFF</button>
+    <button class="b on" id="btn-hud-restore" onclick="toggleHUD()">HUD:ON</button>
+  </div>
+</div>
+
+<div id="readout">
+  <div id="r-vec">STK:2 CCW→CC | ΔP:-580Pa | T:1920K | ρ:1.65</div>
+  <div id="r-ray">0.0m (0.0SP) | Y:0.0m</div>
+</div>
+
+<div id="reticle"></div>
+<div id="stick"><div id="knob"></div></div>
+
+<div id="item-bar">
+  <button class="b on" id="i-0" onclick="pickItem(0)">ITEM 1</button>
+  <button class="b" id="i-1" onclick="pickItem(1)">ITEM 2</button>
+  <button class="b" id="i-2" onclick="pickItem(2)">ITEM 3</button>
+  <button class="b" id="i-3" onclick="pickItem(3)">ITEM 4</button>
+  <button class="b" id="i-4" onclick="pickItem(4)">ITEM 5</button>
+  <button class="b" id="i-5" onclick="pickItem(5)">ITEM 6</button>
+</div>
+
+<div id="launch-pad">
+  <button class="fire" style="grid-column:span 2" onclick="launchItem()">LAUNCH [SPACE]</button>
+  <button class="b" onclick="cycleStack()">STK:1/2/3</button>
+  <button class="b" onclick="cyclePerm()">CC/CCW</button>
+  <button class="b" onclick="clearFX()">CLR FX</button>
+  <button class="b" onclick="resetCam()">RST</button>
+</div>
+
+<div id="drawer">
+  <div>
+    <label><span>v0 (m/s)</span><b id="v-v0">28</b></label>
+    <input type="range" id="s-v0" min="8" max="55" step="1" value="28" oninput="p.v0=+this.value;sync()">
+  </div>
+  <div>
+    <label><span>SPIN (rad/s)</span><b id="v-sp">28</b></label>
+    <input type="range" id="s-sp" min="-65" max="65" step="1" value="28" oninput="p.spin=+this.value;sync()">
+  </div>
+  <div>
+    <label><span>COANDĂ</span><b id="v-co">0.85</b></label>
+    <input type="range" id="s-co" min="0" max="1" step="0.05" value="0.85" oninput="p.coanda=+this.value;sync()">
+  </div>
+  <div>
+    <label><span>TEMP (K)</span><b id="v-tp">1920</b></label>
+    <input type="range" id="s-tp" min="268" max="11500" step="50" value="1920" oninput="p.temp=+this.value;sync()">
+  </div>
+  <div>
+    <label><span>GAS ρ</span><b id="v-rh">1.65</b></label>
+    <input type="range" id="s-rh" min="0.18" max="1.85" step="0.02" value="1.65" oninput="p.rho=+this.value;sync()">
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Pure Physics Launcher & Blockout Shell (Zero room styling, zero move names) */
+const G = 9.81, RHO_AIR = 1.204;
+const PERMS = [
+  ['CCW','CC', -580], ['CC','CCW', -240], ['CC','CC', -407], ['CCW','CCW', 347],
+  ['CCW','CC','CCW', -690], ['CC','CCW','CC', -520]
+];
+
+// 6 unnamed launchable items:
+// 0: heavy sphere | 1: high-arc sphere | 2: wall-hug stream | 3: buoyant vapor | 4: sinking vapor | 5: anchor plane
+const ITEMS = [
+  { kind:'ball',   r:0.28, g:9.81,  drag:0.12, lift:0.0,  col:0x38bdf8 },
+  { kind:'arc',    r:0.24, g:9.81,  drag:0.08, lift:0.45, col:0xf59e0b },
+  { kind:'coanda', r:0.20, g:4.0,   drag:0.05, lift:0.0,  col:0x34d399 },
+  { kind:'rise',   r:2.6,  g:-14.0, drag:0.25, lift:0.0,  col:0xc084fc },
+  { kind:'sink',   r:2.8,  g:3.5,   drag:0.25, lift:0.0,  col:0x4ade80 },
+  { kind:'plane',  r:3.6,  g:0,     drag:0,    lift:0,    col:0xf472b6 }
+];
+
+const p = {
+  env:'it', warpIdx:0, fly:false, itemIdx:0, stack:2, permIdx:0,
+  v0:28, spin:28, coanda:0.85, temp:1920, rho:1.65,
+  pos:new THREE.Vector3(0, 5, 20), yaw:0, pitch:-0.15,
+  ray:{ dist:0, sp:0, pt:new THREE.Vector3(), n:new THREE.Vector3(0,1,0) }
+};
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b14);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 400);
+const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:'low-power' });
+renderer.domElement.id = 'gl';
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.9));
+const geoGroup = new THREE.Group(), fxGroup = new THREE.Group();
+scene.add(geoGroup, fxGroup);
+
+const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color:0x38bdf8, transparent:true, opacity:0.65 }));
+scene.add(rayLine);
+
+const uBox = new THREE.BoxGeometry(1,1,1), uEdge = new THREE.EdgesGeometry(uBox);
+const mCache = {}, eCache = {};
+const fMat = (c, o=1) => mCache[c+'_'+o] || (mCache[c+'_'+o] = new THREE.MeshLambertMaterial({ color:c, transparent:o<1, opacity:o }));
+const lMat = c => eCache[c] || (eCache[c] = new THREE.LineBasicMaterial({ color:c }));
+
+let targets = [], bodies = [];
+
+function blk(w, h, d, x, y, z, col=0x1e293b, ec=0x475569, op=1) {
+  const m = new THREE.Mesh(uBox, fMat(col, op));
+  m.scale.set(w, h, d); m.position.set(x, y, z);
+  geoGroup.add(m); targets.push(m);
+  const e = new THREE.LineSegments(uEdge, lMat(ec));
+  e.scale.set(w, h, d); e.position.set(x, y, z);
+  geoGroup.add(e);
+}
+
+function buildGeo() {
+  while (geoGroup.children.length) geoGroup.remove(geoGroup.children[0]);
+  clearFX(); targets = [];
+
+  if (p.env === 'it') {
+    // 4x Italy blockout: walls, dividers, balconies, -4.2m sub-levels
+    blk(112, 0.4, 720, 0, -0.2, -350, 0x0f172a, 0x334155);
+    blk(1.2, 9, 720, -56, 4.5, -350, 0x1e293b, 0x475569, 0.7);
+    blk(1.2, 9, 720,  56, 4.5, -350, 0x1e293b, 0x475569, 0.7);
+    [-35, -120, -280, -468, -600].forEach(z => {
+      blk(44, 8, 1.5, -34, 4, z, 0x1e293b, 0x64748b);
+      blk(44, 8, 1.5,  34, 4, z, 0x1e293b, 0x64748b);
+    });
+    for (let z = -20; z >= -700; z -= 24) {
+      blk(3.5, 1.4, 2.0, -14, 0.7, z, 0x1e293b, 0x38bdf8);
+      blk(3.5, 1.4, 2.0,  14, 0.7, z, 0x1e293b, 0x38bdf8);
+    }
+    // Sub-level (-4.2m)
+    blk(56, 0.4, 680, 0, -4.4, -350, 0x090e1a, 0x0284c7);
+  } else {
+    // Nairobi x Kigali 3-tier blockout + ramps
+    blk(180, 0.4, 240, 0, -0.2, 20, 0x0f172a, 0x0284c7);
+    blk(80,  0.4, 70,  -75, 7.8, -75, 0x1e293b, 0x059669);
+    blk(80,  0.4, 70,   75, 7.8, -75, 0x1e293b, 0x059669);
+    blk(120, 0.4, 20,   0, 15.8, -135, 0x1e293b, 0xea580c);
+    for (let i = 0; i < 10; i++) {
+      const t = i/9;
+      blk(4.5, 0.35, 8, -28, t*8 - 0.175, 35 - t*80, 0x1e293b, 0xf472b6);
+      blk(4.5, 0.35, 8,  28, t*8 - 0.175, 35 - t*80, 0x1e293b, 0xf472b6);
+    }
+  }
+}
+
+function launchItem() {
+  const it = ITEMS[p.itemIdx];
+  const orig = p.pos.clone().add(new THREE.Vector3(0, -0.4, 0));
+  const dir = p.ray.pt.clone().sub(orig).normalize();
+  if (it.kind === 'arc') dir.y = Math.max(dir.y, Math.sin(35*Math.PI/180)).normalize?.() || dir.y;
+  dir.normalize();
+
+  if (it.kind === 'plane') {
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(it.r, it.r, 0.2), fMat(it.col, 0.45));
+    pl.position.copy(p.ray.pt).add(new THREE.Vector3(0, it.r*0.5, 0));
+    pl.rotation.y = p.yaw;
+    fxGroup.add(pl);
+    bodies.push({ m:pl, v:new THREE.Vector3(), g:0, drag:0, ttl:15, isPlane:true });
+    return;
+  }
+
+  const stackScale = 1 + (p.stack - 1) * 0.25;
+  const isVapor = it.kind === 'rise' || it.kind === 'sink';
+  const m = new THREE.Mesh(
+    isVapor ? new THREE.CylinderGeometry(it.r*0.7, it.r, 0.6, 14) : new THREE.SphereGeometry(it.r, 10, 10),
+    fMat(it.col, isVapor ? 0.35 : 1.0)
+  );
+  m.position.copy(orig);
+  fxGroup.add(m);
+
+  const vel = dir.multiplyScalar(p.v0);
+  if (it.kind === 'coanda') {
+    const tang = p.ray.pt.clone().sub(orig).projectOnPlane(p.ray.n).normalize();
+    vel.addScaledVector(tang, p.coanda * 12);
+  }
+  const magnus = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((p.spin / 25) * 6.5 * stackScale);
+  const gEff = it.kind === 'rise' ? -Math.min(18, G*(RHO_AIR - p.rho)/Math.max(0.18,p.rho)) : it.kind === 'sink' ? 4.5 : it.g;
+
+  bodies.push({ m, v:vel, magnus, g:gEff, drag:it.drag, ttl:10, isPlane:false });
+}
+
+function clearFX() {
+  while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
+  bodies = [];
+}
+
+function setEnv(e) {
+  p.env = e; p.warpIdx = 0;
+  document.getElementById('m-it').classList.toggle('on', e==='it');
+  document.getElementById('m-nk').classList.toggle('on', e==='nk');
+  buildGeo(); resetCam();
+}
+function warp() {
+  const z = p.env==='it' ? [20,-120,-280,-460,-620] : [120,0,-110];
+  p.warpIdx = (p.warpIdx + 1) % z.length;
+  p.pos.set(0, 5, z[p.warpIdx]);
+}
+function resetCam() { p.pos.set(0, 5, p.env==='it'?20:120); p.yaw=0; p.pitch=-0.15; }
+function toggleFly() { p.fly=!p.fly; document.getElementById('b-fly').textContent = p.fly?'FLY:ON':'FLY:OFF'; document.getElementById('b-fly').classList.toggle('on',p.fly); }
+function toggleDrawer() { document.getElementById('drawer').classList.toggle('open'); }
+function toggleHUD() { document.body.classList.toggle('hud-off'); }
+function pickItem(i) { p.itemIdx=i; for(let k=0;k<6;k++) document.getElementById('i-'+k).classList.toggle('on',k===i); }
+function cycleStack() { p.stack = (p.stack % 3) + 1; sync(); }
+function cyclePerm() { p.permIdx = (p.permIdx + 1) % PERMS.length; sync(); }
+
+function sync() {
+  const pm = PERMS[p.permIdx];
+  const seq = Array.from({length:p.stack}, (_,i)=>pm[i%pm.length]);
+  const dp = Math.round(pm[pm.length-1] * (1 + (p.stack-2)*0.25));
+  document.getElementById('r-vec').textContent = `STK:${p.stack} ${seq.join('→')} | ΔP:${dp}Pa | T:${p.temp}K | ρ:${p.rho.toFixed(2)}`;
+  document.getElementById('v-v0').textContent = p.v0;
+  document.getElementById('v-sp').textContent = p.spin;
+  document.getElementById('v-co').textContent = p.coanda.toFixed(2);
+  document.getElementById('v-tp').textContent = p.temp;
+  document.getElementById('v-rh').textContent = p.rho.toFixed(2);
+}
+
+const raycaster = new THREE.Raycaster(), keys = {};
+let joy = {x:0,y:0};
+addEventListener('keydown', e => { const k=e.key.toLowerCase(); keys[k]=true; if(k===' ') launchItem(); if(k==='h') toggleHUD(); });
+addEventListener('keyup', e => keys[e.key.toLowerCase()]=false);
+
+let drag=false, moved=false, lx=0, ly=0;
+renderer.domElement.addEventListener('mousedown', e => { drag=true; moved=false; lx=e.clientX; ly=e.clientY; });
+addEventListener('mousemove', e => { if(!drag)return; if(Math.hypot(e.clientX-lx,e.clientY-ly)>4)moved=true; p.yaw-=(e.clientX-lx)*0.0045; p.pitch=THREE.MathUtils.clamp(p.pitch-(e.clientY-ly)*0.004,-1.25,1.15); lx=e.clientX; ly=e.clientY; });
+addEventListener('mouseup', () => { if(drag && !moved) launchItem(); drag=false; });
+
+const stick=document.getElementById('stick'), knob=document.getElementById('knob');
+let jId=null, jC={x:0,y:0}, lId=null, lP={x:0,y:0}, tMov=false;
+stick.addEventListener('touchstart', e => { const t=e.changedTouches[0]; jId=t.identifier; const r=stick.getBoundingClientRect(); jC={x:r.left+r.width/2,y:r.top+r.height/2}; });
+addEventListener('touchmove', e => {
+  for(const t of e.changedTouches){
+    if(t.identifier===jId){ let dx=t.clientX-jC.x, dy=t.clientY-jC.y, d=Math.hypot(dx,dy), m=26; if(d>m){dx*=m/d;dy*=m/d;} knob.style.left=(25+dx)+'px'; knob.style.top=(25+dy)+'px'; joy={x:dx/m,y:dy/m}; }
+    else if(t.identifier===lId){ tMov=true; p.yaw-=(t.clientX-lP.x)*0.0055; p.pitch=THREE.MathUtils.clamp(p.pitch-(t.clientY-lP.y)*0.0045,-1.2,1.1); lP={x:t.clientX,y:t.clientY}; }
+  }
+});
+renderer.domElement.addEventListener('touchstart', e => { const t=e.changedTouches[0]; if(t.clientX>innerWidth*0.25){ lId=t.identifier; lP={x:t.clientX,y:t.clientY}; tMov=false; }});
+addEventListener('touchend', e => {
+  for(const t of e.changedTouches){
+    if(t.identifier===jId){ jId=null; joy={x:0,y:0}; knob.style.left='25px'; knob.style.top='25px'; }
+    if(t.identifier===lId){ if(!tMov) launchItem(); lId=null; }
+  }
+});
+
+let prev = performance.now();
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now(), dt = Math.min(0.05, (now-prev)/1000); prev = now;
+
+  const mx=(keys['d']?1:0)-(keys['a']?1:0)+joy.x, mz=(keys['s']?1:0)-(keys['w']?1:0)+joy.y;
+  const spd=keys['shift']?PHYS.sprintSpeed:PHYS.walkSpeed, s=Math.sin(p.yaw), c=Math.cos(p.yaw);
+  p.pos.x += (mx*c + mz*s)*spd*dt;
+  p.pos.z += (-mx*s + mz*c)*spd*dt;
+  if(p.fly){ if(keys['e'])p.pos.y+=8*dt; if(keys['q'])p.pos.y-=8*dt; }
+
+  camera.position.copy(p.pos);
+  camera.lookAt(p.pos.x - s*15, p.pos.y + Math.sin(p.pitch)*15, p.pos.z - c*15);
+
+  raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
+  const hits = raycaster.intersectObjects(targets, false);
+  const orig = p.pos.clone().add(new THREE.Vector3(0,-0.4,0));
+  if(hits.length){
+    const h=hits[0], d=orig.distanceTo(h.point);
+    p.ray={ dist:d, sp:+(d/1.25).toFixed(1), pt:h.point.clone(), n:h.face?h.face.normal.clone():new THREE.Vector3(0,1,0) };
+    rayLine.geometry.setFromPoints([orig, h.point]);
+    document.getElementById('r-ray').textContent = `${d.toFixed(1)}m (${p.ray.sp}SP) | Y:${p.pos.y.toFixed(1)}m`;
+  } else {
+    const far = orig.clone().add(raycaster.ray.direction.clone().multiplyScalar(50));
+    p.ray={ dist:50, sp:40, pt:far, n:new THREE.Vector3(0,1,0) };
+    rayLine.geometry.setFromPoints([orig, far]);
+    document.getElementById('r-ray').textContent = `>50m | Y:${p.pos.y.toFixed(1)}m`;
+  }
+
+  for(let i=bodies.length-1; i>=0; i--){
+    const b=bodies[i]; b.ttl-=dt;
+    if(!b.isPlane){
+      b.v.y -= b.g*dt;
+      if(b.magnus) b.v.addScaledVector(b.magnus, dt);
+      b.v.multiplyScalar(Math.max(0, 1 - b.drag*dt));
+      b.m.position.addScaledVector(b.v, dt);
+      if(b.m.position.y < -4.2) b.m.position.y = -4.2;
+    }
+    if(b.ttl<=0){ fxGroup.remove(b.m); bodies.splice(i,1); }
+  }
+  renderer.render(scene, camera);
+}
+
+addEventListener('resize', () => { camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+buildGeo(); sync(); loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE PRAGMATIST 3D · MIDDLE GROUND 1.4 (5 OBJECTS + EKMAN & GFD)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131f30;
+      --panel2: #19283b;
+      --line: #30445d;
+      --ink: #e9f0f8;
+      --muted: #9eb0c5;
+      --gold: #e9bb72;
+      --gold-soft: #f2d5a4;
+      --cyan: #54c7df;
+      --green: #55d6a1;
+      --red: #ff8c75;
+      --violet: #b78cff;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(3, 8, 18, 0.45);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background-color: var(--bg);
+      background-image: radial-gradient(circle at 14% 0%, rgba(84, 199, 223, 0.08), transparent 42%),
+                        radial-gradient(circle at 86% 6%, rgba(233, 187, 114, 0.07), transparent 40%);
+      color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; overflow-x: hidden; min-height: 100vh;
+    }
+
+    body.hud-minimal .topbar .subtitle, body.hud-minimal .metrics-grid, body.hud-minimal .callout, body.hud-minimal .presets-header, body.hud-minimal .presets-grid, body.hud-minimal .lab-footer { display: none !important; }
+    body.hud-immersive .topbar, body.hud-immersive aside.col-stack, body.hud-immersive .metrics-grid, body.hud-immersive .actions-row, body.hud-immersive .callout, body.hud-immersive .presets-header, body.hud-immersive .presets-grid, body.hud-immersive .panel-head, body.hud-immersive .lab-footer { display: none !important; }
+    body.hud-immersive .shell { max-width: 100%; padding: 0; grid-template-columns: minmax(0, 1fr); }
+    body.hud-immersive .panel { border: none; border-radius: 0; padding: 0; background: transparent; }
+    body.hud-immersive .stage-wrap { height: 100dvh; aspect-ratio: auto; border-radius: 0; border: none; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(11, 18, 32, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 12px 18px; }
+    .topbar-inner { max-width: 1520px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+    .brand h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(1rem, 2.2vw, 1.32rem); font-weight: 700; letter-spacing: 0.06em; color: var(--gold-soft); text-transform: uppercase; }
+    .brand .subtitle { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.71rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+    .pill.gold { color: var(--gold-soft); border-color: rgba(233, 187, 114, 0.45); background: rgba(233, 187, 114, 0.1); }
+    .pill.cyan { color: var(--cyan); border-color: rgba(84, 199, 223, 0.45); background: rgba(84, 199, 223, 0.1); }
+    .pill.running { color: var(--green); border-color: rgba(85, 214, 161, 0.45); background: rgba(85, 214, 161, 0.1); }
+    .pill.paused { color: var(--red); border-color: rgba(255, 140, 117, 0.5); background: rgba(255, 140, 117, 0.12); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+    .shell { max-width: 1520px; margin: 0 auto; padding: 16px 18px 28px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .shell { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 24px; } }
+    .col-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(48, 68, 93, 0.65); }
+    .panel-title { margin: 0; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-soft); }
+    .panel-subpills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .stage-wrap { position: relative; width: 100%; aspect-ratio: 1.48 / 1; min-height: 330px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #122036 0%, #090f1b 82%); touch-action: none; user-select: none; }
+    #view { display: block; width: 100%; height: 100%; cursor: grab; }
+    #view.grabbing { cursor: grabbing; }
+    #view.move-mode { cursor: move; }
+    #view.fingertip-mode { cursor: crosshair; }
+
+    .canvas-hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .hud-group { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .hud-chip { background: rgba(11, 18, 32, 0.84); backdrop-filter: blur(6px); border: 1px solid rgba(48, 68, 93, 0.9); color: var(--ink); font-size: 0.72rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .hud-chip.active-cyan { background: rgba(84, 199, 223, 0.22); border-color: var(--cyan); color: var(--cyan); }
+    .hud-chip.active-gold { background: rgba(233, 187, 114, 0.22); border-color: var(--gold); color: var(--gold-soft); }
+    .hud-chip.active-green { background: rgba(85, 214, 161, 0.22); border-color: var(--green); color: var(--green); }
+
+    .canvas-hud-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: none; }
+    .cam-hint { background: rgba(11, 18, 32, 0.82); border: 1px solid rgba(48, 68, 93, 0.75); border-radius: 8px; padding: 5px 9px; font-size: 0.7rem; color: var(--muted); }
+    .nav-pad { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 26px); gap: 3px; background: rgba(11, 18, 32, 0.82); border: 1px solid rgba(48, 68, 93, 0.8); border-radius: 8px; padding: 4px; }
+    .nav-key { background: #19283b; border: 1px solid #30445d; color: var(--ink); border-radius: 4px; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+
+    .metrics-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .metric-card { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+    .metric-label { font-size: 0.69rem; color: var(--muted); }
+    .metric-value { font-family: var(--font-mono); font-size: 1.0rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-value.cyan { color: var(--cyan); }
+    .metric-value.gold { color: var(--gold); }
+    .metric-value.green { color: var(--green); }
+
+    .actions-row { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    button.btn { font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: linear-gradient(180deg, #21344d 0%, #172639 100%); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 35px; }
+    button.btn.primary { background: linear-gradient(180deg, rgba(84, 199, 223, 0.25) 0%, rgba(40, 126, 152, 0.25) 100%); border-color: rgba(84, 199, 223, 0.65); color: #dff8ff; }
+    button.btn.gold { background: linear-gradient(180deg, rgba(233, 187, 114, 0.25) 0%, rgba(168, 120, 48, 0.25) 100%); border-color: rgba(233, 187, 114, 0.65); color: var(--gold-soft); }
+    button.btn.green { background: linear-gradient(180deg, rgba(85, 214, 161, 0.24) 0%, rgba(36, 128, 92, 0.24) 100%); border-color: rgba(85, 214, 161, 0.65); color: #dbfff0; }
+    button.btn.danger { background: linear-gradient(180deg, rgba(255, 140, 117, 0.24) 0%, rgba(158, 63, 47, 0.24) 100%); border-color: rgba(255, 140, 117, 0.65); color: #ffe2dc; }
+
+    .callout { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(25, 40, 59, 0.65); border-left: 3px solid var(--gold); border-top: 1px solid rgba(48, 68, 93, 0.55); border-right: 1px solid rgba(48, 68, 93, 0.55); border-bottom: 1px solid rgba(48, 68, 93, 0.55); font-size: 0.78rem; color: var(--muted); line-height: 1.48; }
+    .callout strong { color: var(--gold-soft); }
+
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+    .obj-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; cursor: pointer;
+    }
+    .obj-row.selected { border-color: var(--gold); background: rgba(233, 187, 114, 0.12); }
+    .axis-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    .ctrl { display: flex; flex-direction: column; gap: 3px; }
+    .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.73rem; color: var(--muted); }
+    .ctrl-val { font-family: var(--font-mono); font-size: 0.73rem; color: var(--ink); font-weight: 600; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: #0d1626; border: 1px solid rgba(48, 68, 93, 0.85); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); border: 2px solid #0b1220; cursor: pointer; }
+    select.lab-select { width: 100%; background: #0e1829; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 9px; font-family: var(--font-sans); font-size: 0.78rem; outline: none; cursor: pointer; }
+
+    .axis-card { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .axis-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(48, 68, 93, 0.6); }
+
+    .presets-header { margin-top: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .presets-header h3 { margin: 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold-soft); }
+    .presets-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 540px) { .presets-grid { grid-template-columns: minmax(0, 1fr); } }
+    .preset-btn { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; gap: 3px; }
+    .preset-btn.active { border-color: var(--gold); background: rgba(233, 187, 114, 0.12); }
+    .preset-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+    .preset-tag { font-family: var(--font-mono); font-size: 0.66rem; padding: 2px 6px; border-radius: 999px; background: rgba(11, 18, 32, 0.7); border: 1px solid var(--line); color: var(--cyan); }
+    .preset-desc { font-size: 0.71rem; color: var(--muted); }
+
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 120; background: rgba(19, 31, 48, 0.96); border: 1px solid var(--gold); color: var(--gold-soft); padding: 9px 16px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.22s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer.lab-footer { max-width: 1520px; margin: 4px auto 24px; padding: 14px 18px; border-top: 1px solid rgba(48, 68, 93, 0.65); font-size: 0.74rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>THE PRAGMATIST 3D · MIDDLE GROUND 1.4</h1>
+        <p class="subtitle">5 Indestructible Objects · Exact Axial Gradient Art Rendition · Ekman Spiral, Ekman Pumping/Suction, Geostrophic, Sverdrup &amp; Thermal Wind GFD Engine</p>
+      </div>
+      <div class="header-pills">
+        <span class="pill gold">VERSION 1.4 · 5 OBJECTS + GFD</span>
+        <span id="hemispherePill" class="pill cyan">NORTHERN HEMISPHERE (+f)</span>
+        <span id="simStatusPill" class="pill running"><span class="status-dot"></span><span id="simStatusText">RUNNING</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- LEFT MAIN COLUMN: 3D VIEWPORT WITH AXIAL GRADIENT ART RENDITION & 5 OBJECTS -->
+    <div class="col-stack">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Live 3D Axial Gradient Field &amp; 5 Indestructible Objects</h2>
+          <div class="panel-subpills">
+            <span id="activeStagePill" class="pill cyan">Stage 1 · Wind &amp; Ekman Layer</span>
+            <span id="selectedObjPill" class="pill gold">Selected: 4. Alchemist Sphere</span>
+          </div>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="view" aria-label="Interactive 3D Ekman transport and axial gradient visualization"></canvas>
+
+          <div class="canvas-hud-top">
+            <div class="hud-group">
+              <button type="button" id="hudOrbitBtn" class="hud-chip active-cyan">◎ 360° Camera</button>
+              <button type="button" id="hudMoveBtn" class="hud-chip">✥ Move 5 Objects / Objectives</button>
+              <button type="button" id="hudFingerBtn" class="hud-chip">✦ Fingertip Wind</button>
+              <button type="button" id="hudEkmanSpiralBtn" class="hud-chip active-gold">🌀 Ekman Spiral Hodograph</button>
+              <button type="button" id="hudCycleHudBtn" class="hud-chip">◫ HUD: Full</button>
+              <button type="button" id="hudResetCamBtn" class="hud-chip">↺ Cam</button>
+            </div>
+          </div>
+
+          <div class="canvas-hud-bottom">
+            <div class="cam-hint" id="camHint">
+              Gradient color/hue driven by 3D Axial Alignment &amp; Depth · Net Ekman Transport 90° R/L of Wind · Drag objects in Move Mode
+            </div>
+            <div class="nav-pad">
+              <button type="button" class="nav-key" data-nav="up">▲</button>
+              <button type="button" class="nav-key" data-nav="elevUp">Y+</button>
+              <button type="button" class="nav-key" data-nav="center">◎</button>
+              <button type="button" class="nav-key" data-nav="left">◀</button>
+              <button type="button" class="nav-key" data-nav="down">▼</button>
+              <button type="button" class="nav-key" data-nav="right">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live GFD & Axial Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Surface Ekman Deflection</span>
+            <span class="metric-value cyan" id="mEkmanAngle">+45° R (Net +90°)</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Ekman Pumping w_E · m/s</span>
+            <span class="metric-value gold" id="mEkmanPump">+0.00 mm/s</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Geostrophic / Thermal Wind</span>
+            <span class="metric-value green" id="mGeoWind">0.00 m/s</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Axial Gradient Regime</span>
+            <span class="metric-value" id="mEmergent">Ekman Spiral</span>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn primary" id="btnPause">⏸ Pause</button>
+          <button type="button" class="btn" id="btnReset">↺ Reset 5 Objects</button>
+          <button type="button" class="btn green" id="btnAddAxis">+ Add Axis</button>
+          <button type="button" class="btn danger" id="btnRemoveAxis">− Remove Axis</button>
+          <button type="button" class="btn gold" id="btnModeToggle">◎ Mode: 360° Camera</button>
+          <button type="button" class="btn primary" id="btnCycleHud">◫ Change HUD</button>
+        </div>
+
+        <div class="callout">
+          <strong>Middle Ground 1.4 Physics &amp; Art Rendition:</strong> Preserves the exact <strong>axial-vector directional gradient rendition</strong> (where particle/ribbon hue and luminosity shift continuously with 3D axis projection, depth, and rotational shear) while simulating all <strong>5 Indestructible Objects</strong> inside a coupled Geophysical Fluid Dynamics layer: <strong>Surface &amp; Bottom Ekman Spirals</strong> (deflecting 90° right in Northern Hemisphere / 90° left in Southern Hemisphere across Ekman depth $D_E$), <strong>Ekman Pumping &amp; Suction</strong> (upwelling/downwelling from wind-stress curl), <strong>Geostrophic Flow &amp; Atmospheric Planetary Boundary Layer</strong>, <strong>Sverdrup Gyre Balance ($\beta$-effect)</strong>, and <strong>Thermal Wind Vertical Shear</strong>.
+        </div>
+
+        <div class="presets-header">
+          <h3>GFD &amp; Spin Polarity Presets Matrix</h3>
+          <span class="pill">All 5 objects indestructible &amp; movable</span>
+        </div>
+        <div class="presets-grid" id="presetsGrid"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT SIDEBAR COLUMN -->
+    <aside class="col-stack">
+
+      <!-- PANEL 1: 5 INCLUDED INDESTRUCTIBLE OBJECTS & MOVABLE OBJECTIVES -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">5 Included Indestructible Objects &amp; Objectives</h2>
+          <span class="pill green">🛡 All 5 Indestructible</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;" id="fiveObjectsList"></div>
+
+        <!-- Selected Object Motion & 3D Coordinates -->
+        <div style="background:var(--panel2); border:1px solid var(--gold); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div class="axis-card-head">
+            <strong id="selObjTitle" style="font-size:0.8rem; color:var(--gold-soft);">4. Alchemist Sphere (Catalytic Orb)</strong>
+            <span id="selObjCoords" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--cyan);">(0.0, 1.2, 0.0) m</span>
+          </div>
+
+          <div class="grid2">
+            <div class="ctrl">
+              <label class="ctrl-row" for="selObjMotion"><span>Movement Behavior</span></label>
+              <select id="selObjMotion" class="lab-select">
+                <option value="ekman_drift">Dynamic · Ekman Spiral Drift (90° Net)</option>
+                <option value="geostrophic_gyre">Dynamic · Geostrophic / Sverdrup Gyre</option>
+                <option value="orbit">Dynamic · Orbital Loop</option>
+                <option value="patrol">Dynamic · Linear Sweep</option>
+                <option value="static">Static · Anchored at (X, Y, Z)</option>
+              </select>
+            </div>
+            <div class="ctrl" style="justify-content:flex-end;">
+              <button type="button" class="btn green" id="btnObjIndestructible" style="width:100%;">
+                🛡 Indestructible: ON (0% Stress)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid3">
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Pos X (m)</span><span class="ctrl-val" id="valObjX">0.0 m</span></div>
+              <input type="range" id="inObjX" min="-10" max="10" step="0.1" value="0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Depth/Height Y</span><span class="ctrl-val" id="valObjY">1.2 m</span></div>
+              <input type="range" id="inObjY" min="-3.0" max="4.0" step="0.1" value="1.2" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Pos Z (m)</span><span class="ctrl-val" id="valObjZ">0.0 m</span></div>
+              <input type="range" id="inObjZ" min="-10" max="10" step="0.1" value="0" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: GEOPHYSICAL FLUID DYNAMICS (EKMAN, GEOSTROPHIC, SVERDRUP & THERMAL WIND) -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Ekman Transport &amp; Geophysical Fluid Dynamics</h2>
+          <span class="pill cyan">Coriolis + Friction + Baroclinic</span>
+        </div>
+
+        <div class="grid2">
+          <div class="ctrl">
+            <label class="ctrl-row" for="selHemisphere"><span>Coriolis Hemisphere ($f$)</span></label>
+            <select id="selHemisphere" class="lab-select">
+              <option value="1">Northern Hemisphere (+f · 90° Right)</option>
+              <option value="-1">Southern Hemisphere (−f · 90° Left)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label class="ctrl-row" for="selBoundaryRegime"><span>Boundary Layer Regime</span></label>
+            <select id="selBoundaryRegime" class="lab-select">
+              <option value="surface_ekman">Surface Ocean Ekman Spiral (0 to −D_E)</option>
+              <option value="bottom_ekman">Bottom Seafloor Ekman Layer (Cross-Isobath)</option>
+              <option value="planetary_bl">Atmospheric Planetary Boundary Layer</option>
+              <option value="sverdrup_gyre">Sverdrup Balance &amp; Ocean Gyre (β-Effect)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:10px;">
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Surface Wind Stress Azimuth</span><span class="ctrl-val" id="valWindAz">0° (North)</span></div>
+            <input type="range" id="inWindAz" min="0" max="360" step="5" value="0" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Ekman Layer Depth ($D_E$)</span><span class="ctrl-val" id="valEkmanDepth">60 m (3.0u)</span></div>
+            <input type="range" id="inEkmanDepth" min="20" max="120" step="5" value="60" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Wind-Stress Curl (Ekman Pump/Suck)</span><span class="ctrl-val" id="valCurl">+0.45</span></div>
+            <input type="range" id="inCurl" min="-1.0" max="1.0" step="0.05" value="0.45" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Horizontal ∇T (Thermal Wind Shear)</span><span class="ctrl-val" id="valThermalGrad">+0.40</span></div>
+            <input type="range" id="inThermalGrad" min="-1.0" max="1.0" step="0.05" value="0.40" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Geostrophic SSH Pressure Slope</span><span class="ctrl-val" id="valGeoSlope">0.35</span></div>
+            <input type="range" id="inGeoSlope" min="-1.0" max="1.0" step="0.05" value="0.35" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Planetary β-Effect (Gyre Westward)</span><span class="ctrl-val" id="valBeta">0.50</span></div>
+            <input type="range" id="inBeta" min="0" max="1.0" step="0.05" value="0.50" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: INDEPENDENT SPIN AXES (DRIVES AXIAL GRADIENT ART RENDITION) -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Independent Spin Axes · Axial Gradient Art</h2>
+          <span class="pill cyan" id="activeAxesPill">Active axes: 2 / 3</span>
+        </div>
+        <div class="grid2" id="axesContainer"></div>
+        <div class="grid2" style="margin-top:10px;">
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Global Axial Tilt</span><span class="ctrl-val" id="valGlobalAngle">0°</span></div>
+            <input type="range" id="inGlobalAngle" min="-90" max="90" step="1" value="0" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Spin Envelope Radius</span><span class="ctrl-val" id="valRadius">3.6 m</span></div>
+            <input type="range" id="inRadius" min="1.0" max="8.0" step="0.1" value="3.6" />
+          </div>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <footer class="lab-footer">
+    Middle Ground 1.4 · Standalone test featuring all 5 indestructible objects, movable objectives, customizable HUD layouts, preserved axial-gradient color art rendition, and full Ekman transport / pumping / geostrophic / Sverdrup / thermal wind geophysical fluid dynamics.
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AXIS_COLORS = ['#54c7df', '#e9bb72', '#55d6a1'];
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+
+      const PRESETS = [
+        {
+          id: 'nh_ekman_spiral', name: 'N. Hemisphere Ekman Spiral', tag: '+f · 90° Right',
+          desc: 'Surface wind drags top layer 45° right; deeper layers spiral slower to 90° net transport.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 0, ekmanDepth: 65, curl: 0.45, thermalGrad: 0.35, geoSlope: 0.3, beta: 0.45,
+          axes: [
+            { pitch: 86, yaw: 0, torque: 16, inertia: 2.0, friction: 0.42, omega: 7.5, phase: 0.2 },
+            { pitch: 18, yaw: 90, torque: 11, inertia: 2.5, friction: 0.45, omega: 4.8, phase: 1.8 }
+          ]
+        },
+        {
+          id: 'sh_ekman_spiral', name: 'S. Hemisphere Ekman Spiral', tag: '−f · 90° Left',
+          desc: 'Coriolis deflects surface spiral & integrated net transport 90° to the left of wind.',
+          hemisphere: -1, regime: 'surface_ekman', windAz: 0, ekmanDepth: 65, curl: -0.45, thermalGrad: -0.35, geoSlope: -0.3, beta: 0.45,
+          axes: [
+            { pitch: 86, yaw: 180, torque: -16, inertia: 2.0, friction: 0.42, omega: -7.5, phase: 0.5 },
+            { pitch: 18, yaw: -90, torque: -11, inertia: 2.5, friction: 0.45, omega: -4.8, phase: 2.3 }
+          ]
+        },
+        {
+          id: 'ekman_upwelling', name: 'Ekman Suction (Upwelling)', tag: 'Divergence · +w_E',
+          desc: 'Cyclonic wind-stress curl diverges surface Ekman transport, pulling deep water upward.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 45, ekmanDepth: 75, curl: 0.95, thermalGrad: 0.5, geoSlope: 0.4, beta: 0.3,
+          axes: [
+            { pitch: 88, yaw: 0, torque: 20, inertia: 1.9, friction: 0.38, omega: 9.2, phase: 0.1 },
+            { pitch: 24, yaw: 45, torque: 14, inertia: 2.2, friction: 0.40, omega: 6.4, phase: 2.0 }
+          ]
+        },
+        {
+          id: 'ekman_downwelling', name: 'Ekman Pumping (Downwelling)', tag: 'Convergence · −w_E',
+          desc: 'Anticyclonic wind-stress curl converges surface water downward into the pycnocline.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 225, ekmanDepth: 80, curl: -0.95, thermalGrad: -0.4, geoSlope: -0.35, beta: 0.4,
+          axes: [
+            { pitch: -86, yaw: 0, torque: -19, inertia: 2.1, friction: 0.39, omega: -8.8, phase: 0.4 },
+            { pitch: -20, yaw: 120, torque: -13, inertia: 2.4, friction: 0.42, omega: -5.6, phase: 2.6 }
+          ]
+        },
+        {
+          id: 'bottom_ekman', name: 'Bottom Seafloor Ekman Layer', tag: 'Cross-Isobath',
+          desc: 'Seafloor friction slows geostrophic flow, turning bottom currents across depth contours toward low P.',
+          hemisphere: 1, regime: 'bottom_ekman', windAz: 90, ekmanDepth: 55, curl: 0.25, thermalGrad: 0.2, geoSlope: 0.85, beta: 0.25,
+          axes: [
+            { pitch: 72, yaw: 90, torque: 15, inertia: 2.3, friction: 0.48, omega: 6.8, phase: 0.7 },
+            { pitch: 8, yaw: 0, torque: -12, inertia: 2.6, friction: 0.50, omega: -4.6, phase: 3.1 }
+          ]
+        },
+        {
+          id: 'atmospheric_pbl', name: 'Atmospheric Planetary BL', tag: 'Inward Low-P',
+          desc: 'Surface drag weakens Coriolis relative to pressure gradient, turning wind inward toward low pressure.',
+          hemisphere: 1, regime: 'planetary_bl', windAz: 135, ekmanDepth: 90, curl: 0.65, thermalGrad: 0.6, geoSlope: 0.75, beta: 0.2,
+          axes: [
+            { pitch: 80, yaw: 45, torque: 18, inertia: 1.8, friction: 0.44, omega: 8.4, phase: 0.3 },
+            { pitch: 35, yaw: 135, torque: 15, inertia: 2.2, friction: 0.44, omega: 6.8, phase: 1.9 }
+          ]
+        },
+        {
+          id: 'sverdrup_gyre', name: 'Sverdrup Balance & Ocean Gyre', tag: 'β-Effect Gyre',
+          desc: 'Wind-stress curl couples with planetary vorticity gradient (β) to drive basin-scale gyre circulation.',
+          hemisphere: 1, regime: 'sverdrup_gyre', windAz: 270, ekmanDepth: 70, curl: -0.65, thermalGrad: 0.3, geoSlope: 0.6, beta: 0.95,
+          axes: [
+            { pitch: 88, yaw: 0, torque: 17, inertia: 2.2, friction: 0.36, omega: 7.9, phase: 0.2 },
+            { pitch: 12, yaw: 180, torque: -14, inertia: 2.8, friction: 0.38, omega: -5.4, phase: 2.5 },
+            { pitch: -16, yaw: 90, torque: 13, inertia: 2.5, friction: 0.38, omega: 5.0, phase: 4.1 }
+          ]
+        },
+        {
+          id: 'thermal_wind_shear', name: 'Baroclinic Thermal Wind Shear', tag: 'Vertical ∂u_g/∂z',
+          desc: 'Strong horizontal temperature/density gradient generates vertical shear in geostrophic flow.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 90, ekmanDepth: 85, curl: 0.3, thermalGrad: 1.0, geoSlope: 0.8, beta: 0.5,
+          axes: [
+            { pitch: 64, yaw: 90, torque: 21, inertia: 1.9, friction: 0.36, omega: 9.6, phase: 0.4 },
+            { pitch: -28, yaw: -90, torque: -16, inertia: 2.3, friction: 0.38, omega: -7.1, phase: 2.8 }
+          ]
+        }
+      ];
+
+      const state = {
+        running: true,
+        time: 0,
+        activePresetId: 'nh_ekman_spiral',
+        interactionMode: 'orbit',
+        hudMode: 'full',
+        showHodograph: true,
+
+        // Geophysical Fluid Dynamics Parameters
+        hemisphere: 1,              // +1 Northern (90° right), -1 Southern (90° left)
+        regime: 'surface_ekman',
+        windAz: 0,                  // degrees
+        ekmanDepth: 65,             // meters (mapped to 3D vertical layer)
+        curl: 0.45,                 // -1..+1 (Ekman pumping/suction)
+        thermalGrad: 0.35,          // -1..+1 (Thermal wind vertical shear)
+        geoSlope: 0.30,             // -1..+1 (Geostrophic pressure gradient)
+        beta: 0.45,                 // 0..1 (Planetary vorticity beta effect)
+
+        globalAngle: 0,
+        radius: 3.6,
+
+        // 5 Included Indestructible Objects + Movable Objective Target
+        selectedId: 'obj_4',
+        objects: [
+          { id: 'obj_1', num: 1, name: '1. Hollow Quartz Spear', color: '#54c7df', x: -2.6, y: 1.4, z: -1.4, ax: -2.6, ay: 1.4, az: -1.4, motion: 'ekman_drift', indestructible: true, r: 0.42 },
+          { id: 'obj_2', num: 2, name: '2. Dense Matter Spear', color: '#e9bb72', x: 2.4, y: -0.6, z: 1.6, ax: 2.4, ay: -0.6, az: 1.6, motion: 'geostrophic_gyre', indestructible: true, r: 0.42 },
+          { id: 'obj_3', num: 3, name: '3. Pipette-Beaker Vessel', color: '#55d6a1', x: 1.8, y: 0.5, z: -2.2, ax: 1.8, ay: 0.5, az: -2.2, motion: 'ekman_drift', indestructible: true, r: 0.40 },
+          { id: 'obj_4', num: 4, name: '4. Alchemist Sphere (Core)', color: '#c084fc', x: 0.0, y: 1.2, z: 0.0, ax: 0.0, ay: 1.2, az: 0.0, motion: 'orbit', indestructible: true, r: 0.48 },
+          { id: 'obj_5', num: 5, name: '5. Ionized Energy Field', color: '#ff8c75', x: -1.6, y: 0.2, z: 2.2, ax: -1.6, ay: 0.2, az: 2.2, motion: 'geostrophic_gyre', indestructible: true, r: 0.65 },
+          { id: 'obj_target', num: 6, name: 'Movable Objective Ring', color: '#fde047', x: 2.8, y: 1.0, z: -0.4, ax: 2.8, ay: 1.0, az: -0.4, motion: 'patrol', indestructible: true, r: 1.35 }
+        ],
+
+        axes: [],
+        metrics: { netOmega: 0, ekmanPumpMm: 0, geoSpeed: 0, emergent: 'Ekman Spiral' },
+        cam: { yaw: 0.62, pitch: 0.42, dist: 14.5, targetYaw: 0.62, targetPitch: 0.42, targetDist: 14.5, lookX: 0, lookY: 0.2, lookZ: 0, targetLookX: 0, targetLookY: 0.2, targetLookZ: 0 },
+        keysDown: {},
+        fingerTrail: []
+      };
+
+      function computeAxisUnitVector(pitchDeg, yawDeg, globalAngleDeg) {
+        const p = pitchDeg * DEG2RAD, y = yawDeg * DEG2RAD;
+        let x = Math.cos(p) * Math.sin(y), yy = Math.sin(p), z = Math.cos(p) * Math.cos(y);
+        const ga = globalAngleDeg * DEG2RAD, cg = Math.cos(ga), sg = Math.sin(ga);
+        const rx = x * cg - yy * sg, ry = x * sg + yy * cg;
+        const len = Math.hypot(rx, ry, z) || 1;
+        return { x: rx / len, y: ry / len, z: z / len };
+      }
+      function cross(ax, ay, az, bx, by, bz) { return { x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx }; }
+      function dot(ax, ay, az, bx, by, bz) { return ax * bx + ay * by + az * bz; }
+      function buildBasis(ux, uy, uz) {
+        let rx = 0, ry = 1, rz = 0;
+        if (Math.abs(uy) > 0.92) { rx = 1; ry = 0; rz = 0; }
+        const t1 = cross(ux, uy, uz, rx, ry, rz);
+        const l1 = Math.hypot(t1.x, t1.y, t1.z) || 1;
+        const bx = t1.x / l1, by = t1.y / l1, bz = t1.z / l1;
+        const t2 = cross(ux, uy, uz, bx, by, bz);
+        return { b1: { x: bx, y: by, z: bz }, b2: { x: t2.x, y: t2.y, z: t2.z } };
+      }
+
+      let canvasW = 800, canvasH = 540;
+      function project3D(wx, wy, wz) {
+        const px = wx - state.cam.lookX, py = wy - state.cam.lookY, pz = wz - state.cam.lookZ;
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const x1 = px * cy - pz * sy, z1 = px * sy + pz * cy;
+        const y2 = py * cp - z1 * sp, z2 = py * sp + z1 * cp;
+        const camZ = z2 + state.cam.dist;
+        if (camZ <= 0.35) return null;
+        const scale = (Math.min(canvasW, canvasH) * 1.12) / camZ;
+        return { x: canvasW * 0.5 + x1 * scale, y: canvasH * 0.52 - y2 * scale, scale, depth: camZ };
+      }
+
+      function screenToHorizontalPlane(sx, sy, planeY) {
+        const focal = Math.min(canvasW, canvasH) * 1.12;
+        const nx = (sx - canvasW * 0.5) / focal, ny = -(sy - canvasH * 0.52) / focal;
+        const cy = Math.cos(state.cam.yaw), syaw = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const fwdX = -syaw * cp, fwdY = -sp, fwdZ = cy * cp;
+        const rightX = cy, rightZ = syaw;
+        const upX = -syaw * sp, upY = cp, upZ = cy * sp;
+        const eyeX = state.cam.lookX - fwdX * state.cam.dist;
+        const eyeY = state.cam.lookY - fwdY * state.cam.dist;
+        const eyeZ = state.cam.lookZ - fwdZ * state.cam.dist;
+        let dirX = fwdX + nx * rightX + ny * upX, dirY = fwdY + ny * upY, dirZ = fwdZ + nx * rightZ + ny * upZ;
+        const len = Math.hypot(dirX, dirY, dirZ) || 1;
+        dirX /= len; dirY /= len; dirZ /= len;
+        if (Math.abs(dirY) > 0.08) {
+          const t = (planeY - eyeY) / dirY;
+          if (t > 0.5 && t < 65) return { x: eyeX + dirX * t, y: planeY, z: eyeZ + dirZ * t };
+        }
+        return { x: eyeX + dirX * state.cam.dist, y: planeY, z: eyeZ + dirZ * state.cam.dist };
+      }
+
+      /* =========================================================================
+         GEOPHYSICAL FLUID DYNAMICS VELOCITY FIELD:
+         - Surface Ekman Spiral (u(z) = V0 e^(z/D_E) cos(pi/4 + z/D_E))
+         - Bottom Seafloor Ekman Layer (cross-isobath friction veering)
+         - Atmospheric Planetary Boundary Layer (inward toward low pressure)
+         - Ekman Pumping & Suction (w_E from wind-stress curl)
+         - Geostrophic Flow, Sverdrup Gyre Balance (beta-effect) & Thermal Wind Shear
+         ========================================================================= */
+      function sampleGFDAndSpinVelocity(x, y, z, t) {
+        const hemi = state.hemisphere; // +1 Northern (deflect right), -1 Southern (deflect left)
+        const windRad = state.windAz * DEG2RAD;
+        const wxDir = Math.sin(windRad); // Eastward component
+        const wzDir = Math.cos(windRad); // Northward component
+
+        // Vertical normalized coordinate: surface at y = +2.2m, seafloor at y = -2.2m
+        const ySurf = 2.2, yBot = -2.2;
+        const depthFromSurf = Math.max(0, ySurf - y);
+        const heightFromBot = Math.max(0, y - yBot);
+        const D_E = (state.ekmanDepth / 60) * 1.45; // Scaled Ekman e-folding thickness in 3D units
+
+        let vx = 0, vy = 0, vz = 0;
+
+        // 1) Geostrophic Interior Flow (parallel to sea-surface height / pressure contours) + Thermal Wind Shear
+        const thermalShear = state.thermalGrad * ((y - yBot) / 4.4) * 2.4;
+        const geoMag = (state.geoSlope * 2.6 + thermalShear) * hemi;
+        // Geostrophic current flows perpendicular to pressure gradient
+        const uGeo = -wzDir * geoMag;
+        const wGeo = wxDir * geoMag;
+        vx += uGeo;
+        vz += wGeo;
+
+        // 2) Ekman Spiral / Planetary Boundary Layer Veering
+        if (state.regime === 'surface_ekman' || state.regime === 'sverdrup_gyre') {
+          const zNorm = depthFromSurf / Math.max(0.4, D_E);
+          const decay = Math.exp(-zNorm);
+          // Surface starts at 45° right (+1) or left (-1) of wind, spiraling deeper with depth
+          const spiralAngle = windRad + hemi * (Math.PI * 0.25 + zNorm);
+          const ekmanSpd = 3.2 * decay;
+          vx += Math.sin(spiralAngle) * ekmanSpd;
+          vz += Math.cos(spiralAngle) * ekmanSpd;
+        } else if (state.regime === 'bottom_ekman') {
+          // Bottom Ekman layer: friction slows geostrophic current and turns flow across isobaths toward low pressure
+          const bNorm = heightFromBot / Math.max(0.35, D_E * 0.85);
+          const bDecay = Math.exp(-bNorm);
+          const crossAngle = windRad + hemi * (Math.PI * 0.25) * (1 - bDecay);
+          vx = vx * (1 - 0.65 * bDecay) + Math.sin(crossAngle) * 2.4 * bDecay;
+          vz = vz * (1 - 0.65 * bDecay) + Math.cos(crossAngle) * 2.4 * bDecay;
+        } else if (state.regime === 'planetary_bl') {
+          // Atmospheric Planetary Boundary Layer: surface drag weakens Coriolis, turning wind inward toward low pressure
+          const hNorm = heightFromBot / Math.max(0.4, D_E);
+          const pblDecay = Math.exp(-hNorm);
+          const pblAngle = windRad - hemi * (Math.PI * 0.24) * pblDecay;
+          vx += Math.sin(pblAngle) * 3.0 * pblDecay;
+          vz += Math.cos(pblAngle) * 3.0 * pblDecay;
+        }
+
+        // 3) Ekman Pumping (downwelling) & Ekman Suction (upwelling) from wind-stress curl
+        const rCenter = Math.hypot(x, z);
+        const curlEnvelope = Math.exp(-(rCenter * rCenter) / 18.0);
+        // Upwelling (+vy) for cyclonic curl, Downwelling (-vy) for anticyclonic curl
+        vy += state.curl * hemi * 2.1 * curlEnvelope;
+
+        // 4) Sverdrup Balance & Ocean Gyre Circulation (Beta-Effect Western Intensification)
+        if (state.beta > 0.02) {
+          const gyreDir = (state.curl >= 0 ? 1 : -1) * hemi;
+          // Western boundary intensification boost on negative X side
+          const westBoost = 1.0 + state.beta * Math.max(0, -x / 6.0) * 1.6;
+          vx += (-z / (rCenter + 1.2)) * gyreDir * state.beta * 2.2;
+          vz += (x / (rCenter + 1.2)) * gyreDir * state.beta * 2.2 * westBoost;
+        }
+
+        // 5) Composite Independent Spin Axes (Preserving the Axial Gradient Art Rendition)
+        let axialProjSum = 0;
+        for (let j = 0; j < state.axes.length; j++) {
+          const a = state.axes[j];
+          const proj = dot(x, y, z, a.ux, a.uy, a.uz);
+          const px = x - proj * a.ux, py = y - proj * a.uy, pz = z - proj * a.uz;
+          const rPerp = Math.hypot(px, py, pz) + 0.1;
+          const falloff = Math.exp(-rPerp / Math.max(1.2, state.radius));
+          const swirl = cross(a.ux, a.uy, a.uz, px, py, pz);
+          const sp = a.omega * 0.24 * falloff;
+          vx += swirl.x * sp; vy += swirl.y * sp; vz += swirl.z * sp;
+          axialProjSum += (proj / Math.max(1.0, state.radius)) * Math.sign(a.omega || 1);
+        }
+
+        return { vx, vy, vz, axialProj: axialProjSum };
+      }
+
+      /* Particle Pool with Axial Gradient Art Rendition */
+      const particles = [];
+      const PARTICLE_COUNT = 680;
+      function resetParticle(p, spread) {
+        const R = state.radius * 1.45;
+        p.x = (Math.random() - 0.5) * R * 2.2;
+        p.y = -2.1 + Math.random() * 4.3;
+        p.z = (Math.random() - 0.5) * R * 2.2;
+        p.px = p.x; p.py = p.y; p.pz = p.z;
+        p.life = spread ? Math.random() * 4.0 : 2.5 + Math.random() * 2.5;
+        p.axialProj = 0;
+      }
+      for (let i = 0; i < PARTICLE_COUNT; i++) { const p = {}; resetParticle(p, true); particles.push(p); }
+
+      function stepPhysics(dt) {
+        state.axes.forEach(a => {
+          const u = computeAxisUnitVector(a.pitch, a.yaw, state.globalAngle);
+          a.ux = u.x; a.uy = u.y; a.uz = u.z;
+          const alpha = (a.torque - a.friction * a.omega) / Math.max(0.5, a.inertia);
+          a.omega = Math.max(-42, Math.min(42, a.omega + alpha * dt));
+          a.phase = (a.phase + a.omega * dt) % (Math.PI * 2);
+        });
+
+        let wSum = 0;
+        state.axes.forEach(a => { wSum += Math.abs(a.omega); });
+        state.metrics.netOmega = wSum;
+        state.metrics.ekmanPumpMm = state.curl * state.hemisphere * 1.85;
+        state.metrics.geoSpeed = Math.abs(state.geoSlope * 2.6) + Math.abs(state.thermalGrad * 1.2);
+
+        // Move all 5 Indestructible Objects + Movable Objective according to their selected motion mode
+        state.objects.forEach((obj, idx) => {
+          if (obj.indestructible) obj.stress = 0;
+          const ang = state.time * 0.75 + idx * 1.1;
+          if (obj.motion === 'static') return;
+          if (obj.motion === 'orbit') {
+            obj.x = obj.ax + Math.cos(ang) * 2.1;
+            obj.z = obj.az + Math.sin(ang) * 2.1;
+          } else if (obj.motion === 'patrol') {
+            obj.x = obj.ax + Math.sin(ang) * 2.4;
+          } else if (obj.motion === 'ekman_drift') {
+            const f = sampleGFDAndSpinVelocity(obj.x, obj.y, obj.z, state.time);
+            obj.x += f.vx * dt * 0.35;
+            obj.y = Math.max(-2.0, Math.min(2.4, obj.y + f.vy * dt * 0.28));
+            obj.z += f.vz * dt * 0.35;
+            if (Math.hypot(obj.x, obj.z) > 7.5) { obj.x = obj.ax; obj.y = obj.ay; obj.z = obj.az; }
+          } else if (obj.motion === 'geostrophic_gyre') {
+            const gyreDir = (state.curl >= 0 ? 1 : -1) * state.hemisphere;
+            const r = Math.max(1.5, Math.hypot(obj.ax, obj.az));
+            const th = Math.atan2(obj.az, obj.ax) + ang * 0.7 * gyreDir;
+            obj.x = Math.cos(th) * r;
+            obj.z = Math.sin(th) * r;
+          }
+        });
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.px = p.x; p.py = p.y; p.pz = p.z;
+          const f = sampleGFDAndSpinVelocity(p.x, p.y, p.z, state.time);
+          p.x += f.vx * dt; p.y += f.vy * dt; p.z += f.vz * dt;
+          p.axialProj = f.axialProj;
+          if (p.y < -2.2) p.y = 2.1;
+          if (p.y > 2.3) p.y = -2.1;
+          p.life -= dt;
+          if (p.life <= 0 || Math.abs(p.x) > 9.5 || Math.abs(p.z) > 9.5) resetParticle(p, false);
+        }
+      }
+
+      /* Axial Gradient Color Mapper (Preserving First Version's Art Rendition Due to Axis) */
+      function getAxialGradientColor(axialProj, depthNorm, alpha) {
+        // Interpolates smoothly across Cyan (#54c7df) -> Gold (#e9bb72) -> Emerald (#55d6a1) -> Violet (#b78cff) based on 3D axis projection & Ekman depth
+        const t = Math.max(0, Math.min(1, 0.5 + axialProj * 0.42 - depthNorm * 0.22));
+        let r, g, b;
+        if (t < 0.33) {
+          const u = t / 0.33;
+          r = Math.round(84 + (233 - 84) * u);
+          g = Math.round(199 + (187 - 199) * u);
+          b = Math.round(223 + (114 - 223) * u);
+        } else if (t < 0.66) {
+          const u = (t - 0.33) / 0.33;
+          r = Math.round(233 + (85 - 233) * u);
+          g = Math.round(187 + (214 - 187) * u);
+          b = Math.round(114 + (161 - 114) * u);
+        } else {
+          const u = (t - 0.66) / 0.34;
+          r = Math.round(85 + (183 - 85) * u);
+          g = Math.round(214 + (140 - 214) * u);
+          b = Math.round(161 + (255 - 161) * u);
+        }
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+      }
+
+      /* 3D Renderer */
+      const canvas = document.getElementById('view');
+      const ctx = canvas.getContext('2d');
+      function resizeMainCanvas() {
+        const rect = document.getElementById('stageWrap').getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(280, rect.width); canvasH = Math.max(220, rect.height);
+        canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawLine3D(x1, y1, z1, x2, y2, z2, color, width, dash) {
+        const p1 = project3D(x1, y1, z1), p2 = project3D(x2, y2, z2);
+        if (!p1 || !p2) return;
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width || 1;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+      }
+      function drawCircle3D(cx, cy, cz, u, radius, color, lineWidth, dash) {
+        const basis = buildBasis(u.x, u.y, u.z);
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth || 1.2;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= 44; i++) {
+          const ang = (i / 44) * Math.PI * 2;
+          const ca = Math.cos(ang) * radius, sa = Math.sin(ang) * radius;
+          const pt = project3D(cx + basis.b1.x * ca + basis.b2.x * sa, cy + basis.b1.y * ca + basis.b2.y * sa, cz + basis.b1.z * ca + basis.b2.z * sa);
+          if (!pt) { started = false; continue; }
+          if (!started) { ctx.moveTo(pt.x, pt.y); started = true; } else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+
+      function render3DScene() {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        const bgGrad = ctx.createRadialGradient(canvasW * 0.5, canvasH * 0.45, 20, canvasW * 0.5, canvasH * 0.5, Math.max(canvasW, canvasH) * 0.72);
+        bgGrad.addColorStop(0, '#132238'); bgGrad.addColorStop(0.65, '#0c1525'); bgGrad.addColorStop(1, '#070d18');
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Seafloor (-2.2m) & Sea Surface (+2.2m) Ekman Layer Planes
+        for (let i = -10; i <= 10; i += 2) {
+          drawLine3D(i, -2.2, -10, i, -2.2, 10, 'rgba(48, 68, 93, 0.35)', 0.9);
+          drawLine3D(-10, -2.2, i, 10, -2.2, i, 'rgba(48, 68, 93, 0.35)', 0.9);
+          drawLine3D(i, 2.2, -10, i, 2.2, 10, 'rgba(84, 199, 223, 0.14)', 0.8, [3, 4]);
+          drawLine3D(-10, 2.2, i, 10, 2.2, i, 'rgba(84, 199, 223, 0.14)', 0.8, [3, 4]);
+        }
+
+        // 3D Ekman Spiral Hodograph Tower at Origin (Shows decreasing speed & turning angle with depth!)
+        if (state.showHodograph) {
+          const levels = 14;
+          let prevTip = null;
+          for (let k = 0; k <= levels; k++) {
+            const frac = k / levels;
+            const yLvl = 2.2 - frac * 4.4;
+            const f = sampleGFDAndSpinVelocity(0.01, yLvl, 0.01, state.time);
+            const tipX = f.vx * 0.75, tipZ = f.vz * 0.75;
+            const col = getAxialGradientColor(1 - frac * 2, frac, 0.85);
+            drawLine3D(0, yLvl, 0, tipX, yLvl, tipZ, col, 2.0);
+            if (prevTip) drawLine3D(prevTip.x, prevTip.y, prevTip.z, tipX, yLvl, tipZ, '#f2d5a4', 1.5);
+            prevTip = { x: tipX, y: yLvl, z: tipZ };
+          }
+          // Integrated Net Ekman Transport Vector (90° Right in NH / 90° Left in SH)
+          const netAng = (state.windAz + state.hemisphere * 90) * DEG2RAD;
+          drawLine3D(0, 2.25, 0, Math.sin(netAng) * 3.4, 2.25, Math.cos(netAng) * 3.4, '#55d6a1', 3.0);
+          const netPt = project3D(Math.sin(netAng) * 3.5, 2.35, Math.cos(netAng) * 3.5);
+          if (netPt) {
+            ctx.fillStyle = '#55d6a1'; ctx.font = '700 10px monospace';
+            ctx.fillText(`NET EKMAN TRANSPORT (90° ${state.hemisphere > 0 ? 'RIGHT' : 'LEFT'})`, netPt.x + 6, netPt.y);
+          }
+        }
+
+        // Independent Spin Axes (Driving the Axial Gradient Rendition)
+        const rodHalf = Math.max(2.4, state.radius * 0.95);
+        state.axes.forEach((a, i) => {
+          const col = AXIS_COLORS[i % 3];
+          drawLine3D(-a.ux * rodHalf, -a.uy * rodHalf, -a.uz * rodHalf, a.ux * rodHalf, a.uy * rodHalf, a.uz * rodHalf, col, 2.2);
+          drawCircle3D(0, 0, 0, { x: a.ux, y: a.uy, z: a.uz }, state.radius * 0.65, col, 1.2, [4, 4]);
+        });
+
+        // Axial-Gradient Colored Fluid & Ekman Streamlines
+        ctx.lineCap = 'round';
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const curr = project3D(p.x, p.y, p.z), prev = project3D(p.px, p.py, p.pz);
+          if (!curr || !prev) continue;
+          const depthNorm = Math.max(0, Math.min(1, (2.2 - p.y) / 4.4));
+          const alpha = Math.max(0.22, Math.min(0.92, 1.3 - curr.depth / 26));
+          ctx.strokeStyle = getAxialGradientColor(p.axialProj, depthNorm, alpha);
+          ctx.lineWidth = Math.max(1.1, Math.min(3.2, curr.scale * 0.032));
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(curr.x, curr.y); ctx.stroke();
+        }
+
+        // Render All 5 Indestructible Objects + Movable Objective Ring
+        state.objects.forEach(obj => {
+          const isSel = state.selectedId === obj.id;
+          drawLine3D(obj.x, -2.2, obj.z, obj.x, obj.y, obj.z, 'rgba(158, 176, 197, 0.32)', 1.0, [2, 3]);
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 1, z: 0 }, obj.r, isSel ? '#ffffff' : obj.color, isSel ? 2.5 : 1.7);
+          if (obj.id !== 'obj_target') {
+            drawCircle3D(obj.x, obj.y, obj.z, { x: 1, y: 0, z: 0 }, obj.r, obj.color, 1.2);
+            // Emerald Indestructible Shield Halo
+            drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 0, z: 1 }, obj.r * 1.22, 'rgba(85, 214, 161, 0.42)', 1.0, [3, 3]);
+          }
+          const pt = project3D(obj.x, obj.y, obj.z);
+          if (pt) {
+            ctx.fillStyle = isSel ? '#ffffff' : obj.color;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '700 10px monospace';
+            ctx.fillText(`${obj.name} [🛡]`, pt.x + 10, pt.y - 4);
+          }
+        });
+      }
+
+      /* UI & Interaction */
+      function rebuildObjectsList() {
+        const list = document.getElementById('fiveObjectsList');
+        list.innerHTML = '';
+        state.objects.forEach(obj => {
+          const row = document.createElement('div');
+          row.className = 'obj-row' + (state.selectedId === obj.id ? ' selected' : '');
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="axis-dot" style="background:${obj.color};"></span>
+              <strong style="font-size:0.78rem;">${obj.name}</strong>
+            </div>
+            <span style="font-family:var(--font-mono); font-size:0.68rem; color:var(--green);">🛡 INDESTRUCTIBLE · ${obj.motion.toUpperCase()}</span>
+          `;
+          row.addEventListener('click', () => { state.selectedId = obj.id; rebuildObjectsList(); syncObjInspector(); });
+          list.appendChild(row);
+        });
+      }
+
+      function syncObjInspector() {
+        const obj = state.objects.find(o => o.id === state.selectedId) || state.objects[3];
+        document.getElementById('selectedObjPill').textContent = `Selected: ${obj.name}`;
+        document.getElementById('selObjTitle').textContent = obj.name;
+        document.getElementById('selObjCoords').textContent = `(${obj.x.toFixed(1)}, ${obj.y.toFixed(1)}, ${obj.z.toFixed(1)}) m`;
+        document.getElementById('selObjMotion').value = obj.motion;
+        document.getElementById('inObjX').value = obj.x; document.getElementById('valObjX').textContent = `${obj.x.toFixed(1)} m`;
+        document.getElementById('inObjY').value = obj.y; document.getElementById('valObjY').textContent = `${obj.y.toFixed(1)} m`;
+        document.getElementById('inObjZ').value = obj.z; document.getElementById('valObjZ').textContent = `${obj.z.toFixed(1)} m`;
+      }
+
+      function rebuildAxisCards() {
+        const box = document.getElementById('axesContainer');
+        box.innerHTML = '';
+        state.axes.forEach((a, i) => {
+          const card = document.createElement('div');
+          card.className = 'axis-card';
+          card.innerHTML = `
+            <div class="axis-card-head"><strong>Axis ${i + 1}</strong><span style="font-family:monospace; font-size:0.7rem; color:${AXIS_COLORS[i % 3]};">ω ${a.omega.toFixed(1)} r/s</span></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Pitch</span><span class="ctrl-val">${a.pitch}°</span></div><input type="range" min="-90" max="90" step="1" value="${a.pitch}" data-i="${i}" data-k="pitch" /></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Yaw</span><span class="ctrl-val">${a.yaw}°</span></div><input type="range" min="-180" max="180" step="1" value="${a.yaw}" data-i="${i}" data-k="yaw" /></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Torque</span><span class="ctrl-val">${a.torque}</span></div><input type="range" min="-30" max="30" step="0.5" value="${a.torque}" data-i="${i}" data-k="torque" /></div>
+          `;
+          box.appendChild(card);
+        });
+        box.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', e => {
+            const idx = Number(e.target.dataset.i), k = e.target.dataset.k;
+            state.axes[idx][k] = Number(e.target.value);
+            rebuildAxisCards();
+          });
+        });
+        document.getElementById('activeAxesPill').textContent = `Active axes: ${state.axes.length} / 3`;
+      }
+
+      function applyPreset(id) {
+        const pr = PRESETS.find(p => p.id === id) || PRESETS[0];
+        state.activePresetId = pr.id; state.hemisphere = pr.hemisphere; state.regime = pr.regime;
+        state.windAz = pr.windAz; state.ekmanDepth = pr.ekmanDepth; state.curl = pr.curl;
+        state.thermalGrad = pr.thermalGrad; state.geoSlope = pr.geoSlope; state.beta = pr.beta;
+        state.axes = pr.axes.map(a => ({ ...a, ux: 0, uy: 1, uz: 0 }));
+
+        document.getElementById('selHemisphere').value = String(state.hemisphere);
+        document.getElementById('hemispherePill').textContent = state.hemisphere > 0 ? 'NORTHERN HEMISPHERE (+f)' : 'SOUTHERN HEMISPHERE (−f)';
+        document.getElementById('selBoundaryRegime').value = state.regime;
+        document.getElementById('inWindAz').value = state.windAz; document.getElementById('valWindAz').textContent = `${state.windAz}°`;
+        document.getElementById('inEkmanDepth').value = state.ekmanDepth; document.getElementById('valEkmanDepth').textContent = `${state.ekmanDepth} m`;
+        document.getElementById('inCurl').value = state.curl; document.getElementById('valCurl').textContent = `${state.curl >= 0 ? '+' : ''}${state.curl.toFixed(2)}`;
+        document.getElementById('inThermalGrad').value = state.thermalGrad; document.getElementById('valThermalGrad').textContent = `${state.thermalGrad >= 0 ? '+' : ''}${state.thermalGrad.toFixed(2)}`;
+        document.getElementById('inGeoSlope').value = state.geoSlope; document.getElementById('valGeoSlope').textContent = state.geoSlope.toFixed(2);
+        document.getElementById('inBeta').value = state.beta; document.getElementById('valBeta').textContent = state.beta.toFixed(2);
+
+        rebuildAxisCards();
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.id === pr.id));
+      }
+
+      let isDragging = false, dragAction = 'orbit', dragObj = null, lastX = 0, lastY = 0;
+      canvas.addEventListener('pointerdown', e => {
+        isDragging = true; canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
+        if (state.interactionMode === 'move') {
+          let best = null, bd = 38;
+          state.objects.forEach(o => {
+            const pt = project3D(o.x, o.y, o.z);
+            if (pt) { const d = Math.hypot(pt.x - lastX, pt.y - lastY); if (d < bd) { bd = d; best = o; } }
+          });
+          if (best) { dragObj = best; state.selectedId = best.id; rebuildObjectsList(); syncObjInspector(); dragAction = 'move'; return; }
+        }
+        dragAction = 'orbit';
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const dx = sx - lastX, dy = sy - lastY;
+        lastX = sx; lastY = sy;
+        if (dragAction === 'move' && dragObj) {
+          if (e.altKey) { dragObj.y = Math.max(-3, Math.min(4, dragObj.y - dy * 0.025)); dragObj.ay = dragObj.y; }
+          else { const wp = screenToHorizontalPlane(sx, sy, dragObj.y); dragObj.x = wp.x; dragObj.z = wp.z; dragObj.ax = wp.x; dragObj.az = wp.z; }
+          syncObjInspector();
+        } else {
+          state.cam.targetYaw -= dx * 0.008;
+          state.cam.targetPitch = Math.max(-1.45, Math.min(1.48, state.cam.targetPitch + dy * 0.008));
+        }
+      });
+      canvas.addEventListener('pointerup', () => { isDragging = false; dragObj = null; });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); state.cam.targetDist = Math.max(5, Math.min(28, state.cam.targetDist + e.deltaY * 0.012)); }, { passive: false });
+
+      function bindEvents() {
+        const pGrid = document.getElementById('presetsGrid');
+        PRESETS.forEach(pr => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'preset-btn'; b.dataset.id = pr.id;
+          b.innerHTML = `<div class="preset-top"><span>${pr.name}</span><span class="preset-tag">${pr.tag}</span></div><div class="preset-desc">${pr.desc}</div>`;
+          b.addEventListener('click', () => applyPreset(pr.id));
+          pGrid.appendChild(b);
+        });
+
+        document.getElementById('btnPause').addEventListener('click', () => {
+          state.running = !state.running;
+          document.getElementById('simStatusPill').className = state.running ? 'pill running' : 'pill paused';
+          document.getElementById('simStatusText').textContent = state.running ? 'RUNNING' : 'PAUSED';
+          document.getElementById('btnPause').textContent = state.running ? '⏸ Pause' : '▶ Resume';
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+          state.objects.forEach(o => { o.x = o.ax; o.y = o.ay; o.z = o.az; });
+          particles.forEach(p => resetParticle(p, true));
+          syncObjInspector();
+        });
+
+        document.getElementById('hudOrbitBtn').addEventListener('click', () => { state.interactionMode = 'orbit'; document.getElementById('hudOrbitBtn').classList.add('active-cyan'); document.getElementById('hudMoveBtn').classList.remove('active-green'); });
+        document.getElementById('hudMoveBtn').addEventListener('click', () => { state.interactionMode = 'move'; document.getElementById('hudMoveBtn').classList.add('active-green'); document.getElementById('hudOrbitBtn').classList.remove('active-cyan'); });
+        document.getElementById('btnModeToggle').addEventListener('click', () => {
+          state.interactionMode = state.interactionMode === 'orbit' ? 'move' : 'orbit';
+          document.getElementById('btnModeToggle').textContent = state.interactionMode === 'orbit' ? '◎ Mode: 360° Camera' : '✥ Mode: Move 5 Objects';
+        });
+
+        document.getElementById('hudEkmanSpiralBtn').addEventListener('click', e => { state.showHodograph = !state.showHodograph; e.target.classList.toggle('active-gold', state.showHodograph); });
+        document.getElementById('hudResetCamBtn').addEventListener('click', () => { state.cam.targetYaw = 0.62; state.cam.targetPitch = 0.42; state.cam.targetDist = 14.5; state.cam.targetLookX = 0; state.cam.targetLookY = 0.2; state.cam.targetLookZ = 0; });
+
+        const hudModes = ['full', 'minimal', 'immersive'];
+        function cycleHud() {
+          state.hudMode = hudModes[(hudModes.indexOf(state.hudMode) + 1) % hudModes.length];
+          document.body.classList.remove('hud-minimal', 'hud-immersive');
+          if (state.hudMode !== 'full') document.body.classList.add(`hud-${state.hudMode}`);
+          resizeMainCanvas();
+        }
+        document.getElementById('hudCycleHudBtn').addEventListener('click', cycleHud);
+        document.getElementById('btnCycleHud').addEventListener('click', cycleHud);
+
+        document.getElementById('selObjMotion').addEventListener('change', e => {
+          const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+          o.motion = e.target.value; o.ax = o.x; o.ay = o.y; o.az = o.z;
+          rebuildObjectsList();
+        });
+        ['X', 'Y', 'Z'].forEach(ax => {
+          const k = ax.toLowerCase();
+          document.getElementById(`inObj${ax}`).addEventListener('input', e => {
+            const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+            o[k] = Number(e.target.value); o[`a${k}`] = o[k]; syncObjInspector();
+          });
+        });
+
+        document.getElementById('selHemisphere').addEventListener('change', e => {
+          state.hemisphere = Number(e.target.value);
+          document.getElementById('hemispherePill').textContent = state.hemisphere > 0 ? 'NORTHERN HEMISPHERE (+f)' : 'SOUTHERN HEMISPHERE (−f)';
+        });
+        document.getElementById('selBoundaryRegime').addEventListener('change', e => { state.regime = e.target.value; });
+        document.getElementById('inWindAz').addEventListener('input', e => { state.windAz = Number(e.target.value); document.getElementById('valWindAz').textContent = `${state.windAz}°`; });
+        document.getElementById('inEkmanDepth').addEventListener('input', e => { state.ekmanDepth = Number(e.target.value); document.getElementById('valEkmanDepth').textContent = `${state.ekmanDepth} m`; });
+        document.getElementById('inCurl').addEventListener('input', e => { state.curl = Number(e.target.value); document.getElementById('valCurl').textContent = `${state.curl >= 0 ? '+' : ''}${state.curl.toFixed(2)}`; });
+        document.getElementById('inThermalGrad').addEventListener('input', e => { state.thermalGrad = Number(e.target.value); document.getElementById('valThermalGrad').textContent = `${state.thermalGrad >= 0 ? '+' : ''}${state.thermalGrad.toFixed(2)}`; });
+        document.getElementById('inGeoSlope').addEventListener('input', e => { state.geoSlope = Number(e.target.value); document.getElementById('valGeoSlope').textContent = state.geoSlope.toFixed(2); });
+        document.getElementById('inBeta').addEventListener('input', e => { state.beta = Number(e.target.value); document.getElementById('valBeta').textContent = state.beta.toFixed(2); });
+        document.getElementById('inGlobalAngle').addEventListener('input', e => { state.globalAngle = Number(e.target.value); document.getElementById('valGlobalAngle').textContent = `${state.globalAngle}°`; });
+        document.getElementById('inRadius').addEventListener('input', e => { state.radius = Number(e.target.value); document.getElementById('valRadius').textContent = `${state.radius.toFixed(1)} m`; });
+
+        document.querySelectorAll('.nav-key').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.nav, cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+            if (act === 'up') { state.cam.targetLookX -= 1.4 * sy; state.cam.targetLookZ += 1.4 * cy; }
+            if (act === 'down') { state.cam.targetLookX += 1.4 * sy; state.cam.targetLookZ -= 1.4 * cy; }
+            if (act === 'left') { state.cam.targetLookX -= 1.4 * cy; state.cam.targetLookZ -= 1.4 * sy; }
+            if (act === 'right') { state.cam.targetLookX += 1.4 * cy; state.cam.targetLookZ += 1.4 * sy; }
+            if (act === 'elevUp') state.cam.targetLookY = state.cam.targetLookY > 2 ? 0.2 : state.cam.targetLookY + 1.0;
+            if (act === 'center') { const o = state.objects.find(x => x.id === state.selectedId); if (o) { state.cam.targetLookX = o.x; state.cam.targetLookY = o.y; state.cam.targetLookZ = o.z; } }
+          });
+        });
+      }
+
+      let lastT = 0, hudAcc = 0;
+      function animate(now) {
+        if (!lastT) lastT = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+        lastT = now;
+        const damp = Math.min(1, dt * 12);
+        state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * damp;
+        state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * damp;
+        state.cam.dist += (state.cam.targetDist - state.cam.dist) * damp;
+        state.cam.lookX += (state.cam.targetLookX - state.cam.lookX) * damp;
+        state.cam.lookY += (state.cam.targetLookY - state.cam.lookY) * damp;
+        state.cam.lookZ += (state.cam.targetLookZ - state.cam.lookZ) * damp;
+
+        if (state.running) { state.time += dt; stepPhysics(dt); }
+        render3DScene();
+
+        hudAcc += dt;
+        if (hudAcc >= 0.08) {
+          hudAcc = 0;
+          document.getElementById('mEkmanAngle').textContent = state.hemisphere > 0 ? '+45° R (Net +90°)' : '−45° L (Net −90°)';
+          document.getElementById('mEkmanPump').textContent = `${state.metrics.ekmanPumpMm >= 0 ? '+' : ''}${state.metrics.ekmanPumpMm.toFixed(2)} mm/s`;
+          document.getElementById('mGeoWind').textContent = `${state.metrics.geoSpeed.toFixed(2)} m/s`;
+          document.getElementById('mEmergent').textContent = state.regime.replace('_', ' ').toUpperCase();
+          syncObjInspector();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        bindEvents();
+        applyPreset('nh_ekman_spiral');
+        rebuildObjectsList();
+        syncObjInspector();
+        resizeMainCanvas();
+        window.addEventListener('resize', resizeMainCanvas);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

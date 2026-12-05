@@ -1,0 +1,2404 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOOKS 1–3 INTERDISCIPLINARY CODEX // TECHNICAL BLUEPRINT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#060b14',
+              900: '#0d1626',
+              850: '#111d32',
+              800: '#16253f',
+              700: '#1e3254',
+            },
+            blueprint: {
+              cyan: '#22d3ee',
+              amber: '#f59e0b',
+              gold: '#eab308',
+              crimson: '#ef4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-void: #060b14;
+      --bg-panel: #0d1626;
+      --grid-line: rgba(34, 211, 238, 0.06);
+      --grid-line-major: rgba(34, 211, 238, 0.13);
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line-major) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      background-position: -1px -1px;
+    }
+
+    /* Industrial Blueprint Crosshair Corners */
+    .bp-frame {
+      position: relative;
+      background: rgba(13, 22, 38, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), inset 0 0 24px rgba(6, 11, 20, 0.75);
+    }
+
+    .bp-frame::before,
+    .bp-frame::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+    }
+
+    .bp-frame::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #22d3ee;
+      border-left: 2px solid #22d3ee;
+    }
+
+    .bp-frame::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #22d3ee;
+      border-right: 2px solid #22d3ee;
+    }
+
+    .bp-frame-amber {
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .bp-frame-amber::before { border-color: #f59e0b; }
+    .bp-frame-amber::after { border-color: #f59e0b; }
+
+    .bp-frame-crimson {
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .bp-frame-crimson::before { border-color: #ef4444; }
+    .bp-frame-crimson::after { border-color: #ef4444; }
+
+    .bp-frame-gold {
+      border-color: rgba(234, 179, 8, 0.35);
+    }
+    .bp-frame-gold::before { border-color: #eab308; }
+    .bp-frame-gold::after { border-color: #eab308; }
+
+    /* Scanline / Schematic texture */
+    .scanline-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(34, 211, 238, 0.08),
+        rgba(34, 211, 238, 0.08) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+    }
+
+    .scanline-crimson {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.14),
+        rgba(239, 68, 68, 0.14) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+    }
+
+    /* SVG Blueprint Animations */
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .svg-spin-cw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCW 5s linear infinite;
+    }
+    .svg-spin-cw-fast {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCW 2.2s linear infinite;
+    }
+    .svg-spin-ccw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCCW 5s linear infinite;
+    }
+    .svg-spin-ccw-fast {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCCW 2.2s linear infinite;
+    }
+    .svg-flow {
+      animation: dashFlow 1.4s linear infinite;
+    }
+    .svg-flow-slow {
+      animation: dashFlow 2.8s linear infinite;
+    }
+    .svg-pulse {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3254;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #22d3ee;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-200 antialiased selection:bg-cyan-500/30 selection:text-cyan-200 pb-12">
+
+  <!-- TOP COMMAND HEADER & GLOBAL STATE CONTROLS -->
+  <header class="sticky top-0 z-40 bg-[#060b14]/95 backdrop-blur-md border-b border-cyan-500/30 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <!-- Top Row: Title + Scope Seal -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pb-3 border-b border-slate-800/90">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold tracking-widest uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 rounded">
+              SYS.BLUEPRINT // REV-B3.PRE23.5
+            </span>
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold tracking-widest uppercase bg-amber-500/15 text-amber-300 border border-amber-500/40 rounded">
+              SCOPE LOCK: YEAR 1 → BOOK 3 (PRE-23.5)
+            </span>
+            <span id="header-alert-badge" class="hidden px-2 py-0.5 text-[10px] font-mono font-bold tracking-widest uppercase bg-red-500/20 text-red-300 border border-red-500/50 rounded animate-pulse">
+              85% SUPPRESSION // 3–5 MP WINDOW
+            </span>
+          </div>
+          <h1 class="mt-1.5 font-mono text-base sm:text-xl md:text-2xl font-extrabold tracking-tight text-white">
+            BOOKS 1–3 INTERDISCIPLINARY CODEX: <span class="text-cyan-400">SKILL TREES</span>, <span class="text-amber-400">FLUIDS</span>, <span class="text-yellow-400">PAYLOADS</span> & <span class="text-red-400">STEP-COMPRESSION</span>
+          </h1>
+        </div>
+
+        <!-- Global State Toggles -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <!-- Toggle 1: Calibration State -->
+          <div class="bg-[#0d1626] border border-slate-700/80 rounded-md p-1.5 flex flex-col">
+            <span class="text-[9px] font-mono uppercase tracking-wider text-slate-400 px-1 mb-1">
+              01 // RATIO & STEP CALIBRATION
+            </span>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="btn-cal-pre" onclick="setGlobalState('calibration', 'pre')"
+                class="px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer">
+                PRE-GUNNER (RAW)
+              </button>
+              <button id="btn-cal-post" onclick="setGlobalState('calibration', 'post')"
+                class="px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer">
+                POST-GUNNER (~118 IQ)
+              </button>
+            </div>
+          </div>
+
+          <!-- Toggle 2: Mana / Suppression State -->
+          <div class="bg-[#0d1626] border border-slate-700/80 rounded-md p-1.5 flex flex-col">
+            <span class="text-[9px] font-mono uppercase tracking-wider text-slate-400 px-1 mb-1">
+              02 // MANA & SOMA STATE
+            </span>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="btn-mana-nominal" onclick="setGlobalState('suppression', 'nominal')"
+                class="px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer">
+                BASELINE NOMINAL
+              </button>
+              <button id="btn-mana-suppressed" onclick="setGlobalState('suppression', 'suppressed')"
+                class="px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer">
+                POST-M18 (85% LOCK)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Status Bar -->
+      <div id="global-telemetry-bar" class="pt-2.5 grid grid-cols-2 md:grid-cols-5 gap-2 text-[11px] font-mono">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Primary Navigation Tabs -->
+      <nav class="mt-3 flex overflow-x-auto gap-1.5 pb-1 no-scrollbar" aria-label="Primary Codex Modules">
+        <button onclick="switchTab('trees')" id="tab-trees"
+          class="tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer">
+          01 // SKILL TREES & LEARNING
+        </button>
+        <button onclick="switchTab('fluids')" id="tab-fluids"
+          class="tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer">
+          02 // FLUIDS, CARRIERS & PAYLOADS
+        </button>
+        <button onclick="switchTab('encounters')" id="tab-encounters"
+          class="tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer">
+          03 // RANGE, SUPPRESSION & LEDGER
+        </button>
+        <button onclick="switchTab('crosslinks')" id="tab-crosslinks"
+          class="tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer">
+          04 // INTERDISCIPLINARY CROSS-LINKS
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
+
+    <!-- =====================================================================
+         TAB 01: INTERDISCIPLINARY LEARNING & SKILL TREES
+    ====================================================================== -->
+    <section id="view-trees" class="space-y-6">
+      <!-- Intro Schematic Banner + Interactive Node-Link Dependency Graph -->
+      <div class="bp-frame rounded-lg p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3 mb-4">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-cyan-400">MODULE 01A // NON-SILOED SKILL ARCHITECTURE & GRAPH</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">INTERDISCIPLINARY SKILL TREES & SYNERGY NETWORK</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterSkillTree('ALL')" data-tree-filter="ALL" class="tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">ALL TRACKS (4)</button>
+            <button onclick="filterSkillTree('WIND')" data-tree-filter="WIND" class="tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">WIND & VORTEX</button>
+            <button onclick="filterSkillTree('PROJECTILE')" data-tree-filter="PROJECTILE" class="tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">PROJECTILE & INFUSION</button>
+            <button onclick="filterSkillTree('BOTANY')" data-tree-filter="BOTANY" class="tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">BOTANY & FIELDCRAFT</button>
+            <button onclick="filterSkillTree('COGNITION')" data-tree-filter="COGNITION" class="tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">HYBRID LEARNING</button>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Node-Link Dependency & Synergy Graph -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3 sm:p-4 mb-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+            <span>FIG 1.1 // INTERACTIVE NODE-LINK DEPENDENCY & SYNERGY GRAPH (BOOKS 1–3)</span>
+            <span class="text-cyan-400">CLICK ANY GRAPH NODE TO HIGHLIGHT UPSTREAM / DOWNSTREAM COUPLING</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-8 bg-[#09111e] border border-slate-800/90 rounded p-2 overflow-hidden">
+              <svg id="skill-node-graph-svg" viewBox="0 0 760 330" class="w-full h-auto block select-none" role="img" aria-label="Interdisciplinary Skill Node Graph">
+                <!-- Populated dynamically by JS -->
+              </svg>
+            </div>
+            <div id="graph-node-inspector" class="lg:col-span-4 bg-[#0d1626] border border-cyan-500/30 rounded p-3.5 text-xs space-y-2.5">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Vortex & Spin-Vector Visualizer + Learning Radar -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+          <!-- FIG 1.2: Vortex & Spin-Vector Kinematics Visualizer -->
+          <div class="lg:col-span-7 bg-[#060b14] border border-slate-800 rounded-md p-3.5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 mb-2.5">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">
+                  FIG 1.2 // VORTEX & SPIN-VECTOR KINEMATICS SIMULATOR
+                </span>
+                <div class="flex flex-wrap gap-1">
+                  <button onclick="setVortexMode('cw_ccw')" data-vortex-btn="cw_ccw" class="vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer">CW+CCW FLAME</button>
+                  <button onclick="setVortexMode('same_dir')" data-vortex-btn="same_dir" class="vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer">SAME-DIR CARRIER</button>
+                  <button onclick="setVortexMode('snatch')" data-vortex-btn="snatch" class="vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer">SNATCH HIJACK</button>
+                  <button onclick="setVortexMode('touch_1m')" data-vortex-btn="touch_1m" class="vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer">~1M TOUCH SPIN</button>
+                </div>
+              </div>
+              <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+                <svg id="vortex-visualizer-svg" viewBox="0 0 540 250" class="w-full h-auto block" role="img" aria-label="Vortex and Spin Kinematics Schematic">
+                  <!-- Populated dynamically by JS -->
+                </svg>
+              </div>
+            </div>
+            <div id="vortex-visualizer-caption" class="mt-2.5 p-2.5 rounded bg-[#0d1626] border border-slate-800 text-xs text-slate-300">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- FIG 1.3: B in Lab vs F in Calculus Radar & Permutation Curve -->
+          <div class="lg:col-span-5 bg-[#060b14] border border-slate-800 rounded-md p-3.5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2 mb-2.5">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">
+                  FIG 1.3 // HYBRID COGNITION & STEP-COMPRESSION RADAR
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">LAB "B" vs. CALC "F"</span>
+              </div>
+              <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+                <svg id="cognition-radar-svg" viewBox="0 0 380 250" class="w-full h-auto block" role="img" aria-label="Hybrid Cognition Radar Chart">
+                  <!-- Populated dynamically by JS -->
+                </svg>
+              </div>
+            </div>
+            <div id="cognition-radar-caption" class="mt-2.5 p-2.5 rounded bg-[#0d1626] border border-slate-800 text-xs text-slate-300">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Skill Tree Cards Grid -->
+        <div id="skill-trees-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 02: FLUID DYNAMICS, CARRIERS & PAYLOAD COUPLING
+    ====================================================================== -->
+    <section id="view-fluids" class="hidden space-y-6">
+      <!-- Part A: Interactive 8-Mode Fluid & Medium Physics Chamber -->
+      <div class="bp-frame rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400">MODULE 02A // CONTINUUM & AERODYNAMIC PHYSICS CHAMBER</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">FLUID & MEDIUM BEHAVIOR MATRIX (8 INTERACTIVE SCHEMATICS)</h2>
+          </div>
+          <span class="text-[11px] font-mono text-cyan-400">CLICK ANY PARAMETER CARD TO SIMULATE IN CHAMBER</span>
+        </div>
+
+        <!-- Live SVG Fluid Chamber -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4 bg-[#060b14] border border-slate-800 rounded-md p-3.5">
+          <div class="lg:col-span-7 bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="fluid-chamber-svg" viewBox="0 0 560 240" class="w-full h-auto block" role="img" aria-label="Fluid Dynamics Physics Chamber">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+          <div id="fluid-chamber-telemetry" class="lg:col-span-5 bg-[#0d1626] border border-amber-500/30 rounded p-3.5 flex flex-col justify-between space-y-2.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <div id="fluid-dynamics-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Part B: Tavern Worker / Escort Informal Carrier Ratios + Visual Plume Comparator -->
+      <div class="bp-frame bp-frame-amber rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400">MODULE 02B // PRE-#5 HUNTING UNIT COUNTER-DOSSIER</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">TAVERN WORKER / ESCORT INFORMAL CARRIER RATIOS</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/40">
+            PURPOSE: BREAK ENEMY FIRE-COUNTER DOSSIER
+          </span>
+        </div>
+
+        <!-- FIG 2.2: Visual Plume Dispersion & Multi-Axis Carrier Comparator -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3.5 mb-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] font-mono text-slate-400 mb-2">
+            <span>FIG 2.2 // CARRIER PLUME DISPERSION PROFILE & FIRE-COUNTER BYPASS MATRIX</span>
+            <span class="text-amber-400">COMPARING VISCOSITY, HANG-TIME, THERMAL SIGNATURE & DOSSIER EVASION</span>
+          </div>
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="carrier-comparator-svg" viewBox="0 0 840 215" class="w-full h-auto block" role="img" aria-label="Carrier Plume and Multi-Axis Comparator">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <div id="carrier-ratios-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Part C: Interactive Payload & Initiation Coupling Simulator + Step-Compression Pipeline SVG -->
+      <div class="bp-frame bp-frame-gold rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-yellow-400">MODULE 02C // INTERACTIVE COUPLING & STEP-COMPRESSION PIPELINE</span>
+          <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">PAYLOAD, INITIATION & 4–8 STEP → 1–2 BEAT COMPRESSION BENCH</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Test carrier + field payload + spin/delivery pairings. Visualizes live execution pipeline compression, containment integrity, and Gunner (~118 IQ) anti-stacking pushback.
+          </p>
+        </div>
+
+        <!-- FIG 2.3: Live Visual Step-Compression Pipeline SVG -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3 mb-4">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1.5">
+            <span>FIG 2.3 // EXECUTION PIPELINE: RAW INTUITIVE CHAIN vs. CALIBRATED PROTOTYPE SIDE-GRADE</span>
+            <span class="text-yellow-400">REACTS TO GLOBAL CALIBRATION & SIMULATOR INPUTS</span>
+          </div>
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="pipeline-compression-svg" viewBox="0 0 840 145" class="w-full h-auto block" role="img" aria-label="Step Compression Pipeline Diagram">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Left Controls -->
+          <div class="lg:col-span-5 space-y-3 bg-[#060b14] p-3.5 rounded border border-slate-800">
+            <div>
+              <label class="block text-[11px] font-mono font-bold text-amber-400 uppercase mb-1">1. SELECT CARRIER MEDIUM</label>
+              <select id="sim-carrier" onchange="updateCouplingSimulator()" class="w-full bg-[#0d1626] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white focus:border-cyan-400 focus:outline-none">
+                <option value="oil">OIL (Viscous // Fire Required // High Adhesion)</option>
+                <option value="mist">MIST (Droplet Suspension // Fire Optional // Area Veil)</option>
+                <option value="vapor">VAPOR (Gaseous // Silent Diffusion or Flash Ignition)</option>
+                <option value="cologne">COLOGNE / SCENT (Alcohol Base // Cold Stealth &amp; Marker)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-mono font-bold text-cyan-400 uppercase mb-1">2. SELECT FIELD PAYLOAD</label>
+              <select id="sim-payload" onchange="updateCouplingSimulator()" class="w-full bg-[#0d1626] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white focus:border-cyan-400 focus:outline-none">
+                <option value="abrasive">0.05–0.1mm Abrasive Grit ("Smother &amp; Slip" Blind)</option>
+                <option value="botanical">Botanical/Chemical Irritant &amp; Triage Reagent (0-MP)</option>
+                <option value="fuel">Volatile Powder / Thermal Fuel Charge</option>
+                <option value="stone_dart">Touch-Infused Stone / Small Spin-Dart (~1m Influence)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-mono font-bold text-yellow-400 uppercase mb-1">3. SELECT SPIN / DELIVERY MODE</label>
+              <select id="sim-delivery" onchange="updateCouplingSimulator()" class="w-full bg-[#0d1626] border border-slate-700 rounded px-3 py-2 text-xs font-mono text-white focus:border-cyan-400 focus:outline-none">
+                <option value="same_spin">Same-Direction Wind Spin (Unified Vortex / Carrier Drive)</option>
+                <option value="opp_spin">CW + CCW Opposite Spin (0m Compression / Blue Flame)</option>
+                <option value="touch_prop">Touch-Initiated Spin &amp; Propulsion (Escape Counter)</option>
+                <option value="wall_bounce">Zero-MP Throw / Boundary Wall-Bounce Ricochet</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right Telemetry Readout -->
+          <div id="sim-output" class="lg:col-span-7 bg-[#060b14] p-4 rounded border border-slate-800 flex flex-col justify-between space-y-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 03: RANGE, SUPPRESSION & BOOKS 1–3 ENCOUNTER / SQUAD LEDGER
+    ====================================================================== -->
+    <section id="view-encounters" class="hidden space-y-6">
+      <!-- Part A: Range & Suppression Concentric Radar Map -->
+      <div class="bp-frame rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-cyan-400">MODULE 03A // TACTICAL ENGAGEMENT RADAR & MANA CEILING</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">CONCENTRIC RANGE ENVELOPE & 85% SUPPRESSION TELEMETRY</h2>
+          </div>
+          <span id="range-mode-pill" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold border">
+            <!-- Populated by JS -->
+          </span>
+        </div>
+
+        <!-- FIG 3.1: Concentric Range Radar + Suppression Gauges -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4 bg-[#060b14] border border-slate-800 rounded-md p-3.5">
+          <div class="lg:col-span-6 bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="range-radar-svg" viewBox="0 0 460 270" class="w-full h-auto block" role="img" aria-label="Tactical Range Envelope Radar">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+          <div id="range-telemetry-panel" class="lg:col-span-6 flex flex-col justify-between space-y-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Part B: Pre-23.5 5-Party Cap Squad & #5 Hunting Unit 6v5 Tactical Matchup Diagram -->
+      <div class="bp-frame bp-frame-gold rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-yellow-400">MODULE 03B // ACTIVE ROSTER CAP: 5 OPERATIVES MAX</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">PRE-23.5 FIVE-CAP SQUAD & #5 HUNTING UNIT (6v5) MATCHUP SCHEMATIC</h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">STRICT BOOKS 1–3 ACTIVE ROSTER</span>
+        </div>
+
+        <!-- FIG 3.2: 5-Cap Squad Synergy Web vs 6-Man Hunting Unit Dossier Counter -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3.5 mb-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] font-mono text-slate-400 mb-2">
+            <span>FIG 3.2 // 5-CAP SQUAD SYNERGY TOPOLOGY vs. #5 HUNTING UNIT 6-MAN DOSSIER FORMATION</span>
+            <span class="text-yellow-400">BOOK 3 FIRST HALF // 2–3 WEEK PIN</span>
+          </div>
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="squad-matchup-svg" viewBox="0 0 840 235" class="w-full h-auto block" role="img" aria-label="5-Cap Squad vs Hunting Unit 6-Man Schematic">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <div id="squad-roster-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Part C: Chronological Books 1–3 Encounter Timeline & Ledger -->
+      <div class="bp-frame bp-frame-crimson rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-red-400">MODULE 03C // CHRONOLOGICAL THREAT & ADAPTATION TIMELINE</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">BOOKS 1–3 ENCOUNTER TIMELINE & LOG (#1 → #6)</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterEncounters('ALL')" data-enc-filter="ALL" class="enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">ALL (6)</button>
+            <button onclick="filterEncounters('BOOK1')" data-enc-filter="BOOK1" class="enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">YR 1 / BOOK 1</button>
+            <button onclick="filterEncounters('BOOK2')" data-enc-filter="BOOK2" class="enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">BOOK 2 / M17–18</button>
+            <button onclick="filterEncounters('BOOK3')" data-enc-filter="BOOK3" class="enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">BOOK 3 (PRE-23.5)</button>
+          </div>
+        </div>
+
+        <!-- FIG 3.3: Interactive Chronological Timeline SVG -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3 mb-4">
+          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1.5">
+            <span>FIG 3.3 // YEAR 1 → BOOK 3 (PRE-23.5) ESCALATION & SUPPRESSION TIMELINE</span>
+            <span class="text-red-400">CLICK ANY TIMELINE NODE TO FOCUS ENCOUNTER</span>
+          </div>
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="encounter-timeline-svg" viewBox="0 0 840 165" class="w-full h-auto block" role="img" aria-label="Books 1-3 Chronological Encounter Timeline">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <div id="encounters-ledger-list" class="space-y-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 04: INTERDISCIPLINARY CROSS-LINKS & TACTICAL SOLVER
+    ====================================================================== -->
+    <section id="view-crosslinks" class="hidden space-y-6">
+      <div class="bp-frame rounded-lg p-4 sm:p-5">
+        <div class="border-b border-slate-800 pb-3 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-cyan-400">MODULE 04 // MULTI-DISCIPLINE SYNTHESIS ENGINE</span>
+            <h2 class="text-lg sm:text-xl font-mono font-bold text-white mt-0.5">INTERDISCIPLINARY CROSS-LINKS & FLOWCHART SOLVER</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              Visual cause-and-effect schematics showing how <span class="text-amber-300">Fluid/Carrier choices</span>, <span class="text-cyan-300">Skill Trees</span>, <span class="text-yellow-300">B-Lab blind spots / permutation grinding</span>, and <span class="text-red-300">Gunner pushback</span> converge on specific Books 1–3 crises.
+            </p>
+          </div>
+
+          <!-- Discipline Filter -->
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterCrossLinks('ALL')" data-xl-filter="ALL" class="xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">ALL INTERSECTIONS</button>
+            <button onclick="filterCrossLinks('DOSSIER')" data-xl-filter="DOSSIER" class="xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">FIRE-DOSSIER BYPASS</button>
+            <button onclick="filterCrossLinks('RANGED')" data-xl-filter="RANGED" class="xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">RANGED ESCAPE</button>
+            <button onclick="filterCrossLinks('SUPPRESSED')" data-xl-filter="SUPPRESSED" class="xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">3–5 MP LOCK</button>
+            <button onclick="filterCrossLinks('COMPRESSION')" data-xl-filter="COMPRESSION" class="xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer">STEP-COMPRESSION</button>
+          </div>
+        </div>
+
+        <!-- FIG 4.1: Multi-Discipline Convergence Matrix SVG -->
+        <div class="bg-[#060b14] border border-slate-800 rounded-md p-3.5 mb-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] font-mono text-slate-400 mb-2">
+            <span>FIG 4.1 // CROSS-DOMAIN CONVERGENCE MATRIX (INPUTS → CONSTRAINTS → CALIBRATED FIELD OUTPUTS)</span>
+            <span class="text-cyan-400">REACTS TO PRE/POST-GUNNER & SUPPRESSION TOGGLES</span>
+          </div>
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg id="convergence-matrix-svg" viewBox="0 0 840 190" class="w-full h-auto block" role="img" aria-label="Interdisciplinary Convergence Matrix">
+              <!-- Populated dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- Cross-Link Scenario Cards with SVG Flowcharts -->
+        <div id="crosslinks-container" class="space-y-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER SCOPE VERIFICATION -->
+  <footer class="max-w-7xl mx-auto px-3 sm:px-6 mt-10 pt-4 border-t border-slate-800/80 text-[11px] font-mono text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div>CODEX INTEGRITY: STRICT BOOKS 1–3 TIMELINE ENFORCED // ZERO POST-23.5 HARDWARE OR LATE-GAME ARTIFACTS</div>
+    <div class="text-cyan-500/70">VISUAL BLUEPRINT ENGINE // READY</div>
+  </footer>
+
+  <!-- =======================================================================
+       APPLICATION DATA & INTERACTIVE LOGIC
+  ======================================================================== -->
+  <script>
+    // Global Application State
+    const appState = {
+      activeTab: 'trees',
+      calibration: 'pre', // 'pre' | 'post'
+      suppression: 'nominal', // 'nominal' | 'suppressed'
+      treeFilter: 'ALL',
+      encFilter: 'ALL',
+      xlFilter: 'ALL',
+      selectedGraphNode: 'n_same_spin',
+      vortexMode: 'cw_ccw', // 'cw_ccw' | 'same_dir' | 'snatch' | 'touch_1m'
+      activeFluidIndex: 0,
+      focusedEncounter: null,
+      expandedCards: {}
+    };
+
+    // =========================================================================
+    // DATA: INTERACTIVE NODE-LINK GRAPH (TAB 01 FIG 1.1)
+    // =========================================================================
+    const graphNodes = [
+      { id: 'n_cw_ccw', x: 110, y: 55, track: 'WIND', color: '#22d3ee', label: 'CW+CCW Spin', sub: '0m Blue Flame', mp: '3–4 MP',
+        desc: 'Trainer 1 opposite-direction wind spin compresses mana at strictly 0m for Blue Flame. Severe backlash risk; hard-countered by #5 Hunting Unit Blast Closer.' },
+      { id: 'n_same_spin', x: 110, y: 135, track: 'WIND', color: '#22d3ee', label: 'Same-Dir Vortex', sub: 'Carrier Drive', mp: '1–2 MP',
+        desc: 'Co-rotating wind spin forms a coherent slipstream that propels Mist, Vapor, or Cologne across close/medium range without thermal signatures.' },
+      { id: 'n_snatch', x: 110, y: 215, track: 'WIND', color: '#22d3ee', label: 'Snatch Hijack', sub: 'Red Mage Parallel', mp: '2 MP',
+        desc: 'Hijacks convective wind-spin around active enemy flame. Red Mage holds a formal lecture-codified parallel to this vector geometry.' },
+      { id: 'n_dart_path', x: 310, y: 55, track: 'PROJECTILE', color: '#f59e0b', label: 'Dart Spin+Path', sub: 'Pre-Gunner Base', mp: '3–5 MP',
+        desc: 'Pre-Gunner spin-rotation + trajectory pathing for small darts (MP spent on aerodynamics/mass/density). Viable at medium range; insecure at long range.' },
+      { id: 'n_touch_1m', x: 310, y: 155, track: 'PROJECTILE', color: '#f59e0b', label: '~1m Touch Spin', sub: '10-Mo Escape Counter', mp: '2–3 MP',
+        desc: 'Developed over ~10 months (Book 2 through post-Month 18 recovery). Touch-initiated spin/propulsion on a stone/dart expands to ~1m influence as a rare ranged-fighter defense/escape counter.' },
+      { id: 'n_botany', x: 310, y: 265, track: 'BOTANY', color: '#eab308', label: '0-MP Botany/Chem', sub: '0.05–0.1mm & Bounce', mp: '0 MP',
+        desc: 'Zero-MP botanical/chemical triage, 0.05–0.1mm "Smother & Slip" abrasive blinds, and wall-bounce shockwave ricochets without bow draw or launcher recoil.' },
+      { id: 'n_carriers', x: 525, y: 115, track: 'FLUIDS', color: '#f59e0b', label: 'Carrier Ratios', sub: 'Oil/Mist/Vapor/Cologne', mp: '0–1 MP',
+        desc: 'Tavern Worker / Escort informal carrier ratios breaking #5 Hunting Unit\'s fire-counter dossier via viscosity, droplet suspension, and cold stealth markers.' },
+      { id: 'n_blab', x: 525, y: 235, track: 'COGNITION', color: '#ef4444', label: 'B-Lab / Calc-F', sub: 'Permutation Grind', mp: 'COGNITIVE',
+        desc: 'Excels in hands-on lab/field trials ("B in lab") vs. lecture/theory blind spots ("F in Calculus"). Hates multi-step chains yet grinds permutations under survival pressure.' },
+      { id: 'n_gunner', x: 685, y: 175, track: 'CALIBRATION', color: '#22d3ee', label: 'Gunner Audit', sub: '~118 IQ Compression', mp: '1–2 BEATS',
+        desc: 'Gunner (~118 IQ) enforces anti-stacking pushback, calibrates saturation/containment ratios, and compresses 4–8 raw steps into 1–2 beat prototype side-grades.' }
+    ];
+
+    const graphEdges = [
+      { from: 'n_same_spin', to: 'n_carriers', label: 'Propels Plume' },
+      { from: 'n_dart_path', to: 'n_touch_1m', label: '~10-Mo Evolution' },
+      { from: 'n_same_spin', to: 'n_touch_1m', label: 'Spin Vector Link' },
+      { from: 'n_botany', to: 'n_carriers', label: '0.05–0.1mm Payload' },
+      { from: 'n_carriers', to: 'n_gunner', label: 'Ratio Calibration' },
+      { from: 'n_blab', to: 'n_gunner', label: '4–8 → 1–2 Beats' },
+      { from: 'n_touch_1m', to: 'n_gunner', label: 'Anti-Stacking Cap' },
+      { from: 'n_cw_ccw', to: 'n_snatch', label: 'Thermal Inversion' },
+      { from: 'n_botany', to: 'n_blab', label: 'Field Trial Grind' }
+    ];
+
+    // =========================================================================
+    // DATA: SYNTHESIS BRIDGES & SKILL TREES (TAB 01)
+    // =========================================================================
+    const skillTreesData = [
+      {
+        id: 'tree-wind',
+        category: 'WIND',
+        code: 'TREE-01 // AERODYNAMIC & VORTEX',
+        title: 'Wind & Vortex Tree (Trainer 1 Lineage)',
+        accent: 'cyan',
+        summary: 'Foundational spin-vector manipulation governing both 0m thermal compression and medium-range carrier transport.',
+        mechanics: [
+          {
+            name: 'CW + CCW Opposite-Direction Spin (Compression / Blue Flame)',
+            desc: 'Counter-rotating air/mana vortices compress outward emission at strictly 0m range to ignite high-intensity Blue Flame. Devastating point-blank output, but carries severe thermal backlash risk and fails instantly against dedicated fire-counter dossiers (#5 Hunting Unit Blast Closer).'
+          },
+          {
+            name: 'Same-Direction Wind Spin (Unified Vortex / Carrier Drive)',
+            desc: 'Co-rotating spin generates a coherent directional slipstream. Instead of compressing heat at 0m, it projects Mist droplets, Vapor plumes, or Cologne markers across close/medium range with minimal MP expenditure.'
+          },
+          {
+            name: 'Snatch Wind-Spin Hijacking & Red Mage Formal Parallel',
+            desc: 'Active enemy flame can be destabilized or redirected by hijacking its convective wind-spin boundary ("Snatch"). Red Mage possesses a formal, lecture-codified arcane parallel to this vector control—highlighting the contrast between Red Mage\'s formal geometry and MC\'s intuitive lab-forged execution.'
+          }
+        ],
+        pros: ['0m Blue Flame spike when uncountered', 'Low-MP carrier propulsion via same-dir spin', 'Disrupts active flame via Snatch wind-spin hijack'],
+        cons: ['Strict 0m outward emission limit', 'Severe backlash risk on CW+CCW over-compression', 'Hard-countered by #5 Hunting Unit fire-tank loadout'],
+        preNote: 'Tends to over-torque CW+CCW compression under stress, risking self-scorch.',
+        postNote: 'Cleanly decouples 0m thermal compression from same-direction carrier transport.'
+      },
+      {
+        id: 'tree-projectile',
+        category: 'PROJECTILE',
+        code: 'TREE-02 // BALLISTIC & INFUSION',
+        title: 'Projectile & Object-Infusion Tree (~10-Mo Evolution)',
+        accent: 'amber',
+        summary: 'Pre-Gunner dart spin/path fundamentals combined with a ~10-month Book 2–3 touch-propulsion escape counter.',
+        mechanics: [
+          {
+            name: 'Pre-Gunner Spin-Rotation + Path Dart Fundamentals',
+            desc: 'Early instructor training pairs axial spin-rotation with trajectory pathing for small darts, spending MP directly on aerodynamics, mass, and density. Viable at medium range, but becomes increasingly insecure and MP-inefficient at long range.'
+          },
+          {
+            name: 'Touch-Initiated Object Spin & Propulsion (~1m Influence)',
+            desc: 'Developed across a ~10-month window spanning Book 2 through post-Month 18 recovery in Book 3. Direct touch initiates spin and linear propulsion on a rock or dart, expanding to ~1m of active mana infusion/enhancement influence.'
+          },
+          {
+            name: 'Strict Tactical Role: Rare Ranged-Fighter Defense / Escape Counter',
+            desc: 'Explicitly NOT a primary attack spam tool. Used sparingly as an emergency counter to break ranged-fighter pins (e.g., Sniper/Dragoon lines) or create a 1-beat disengagement window.'
+          }
+        ],
+        pros: ['Breaks line-of-sight ranged pins without bow draw', 'Uses improvised stones or small darts', 'No heavy launcher recoil frame required'],
+        cons: ['Heavy recoil & acute body/wrist strain', 'Overcharge face blowout or catastrophic MP drain', 'Accidental early powder/chemical ignition from spin friction', 'High friction/pathing/containment fragility & hand/conduit tax'],
+        preNote: 'DANGEROUS: Over-infusing mass/density invites face blowout, conduit lock, or premature powder ignition.',
+        postNote: 'CALIBRATED: Capped strictly as a ~1m emergency escape counter with stripped-down non-reactive mass.'
+      },
+      {
+        id: 'tree-botany',
+        category: 'BOTANY',
+        code: 'TREE-03 // ZERO-MP FIELDCRAFT',
+        title: 'Botany, Chemistry & Fieldcraft Tree',
+        accent: 'gold',
+        summary: 'Zero-MP biochemical triage, 0.05–0.1mm abrasive blinds, and wall-bounce shockwave geometry.',
+        mechanics: [
+          {
+            name: 'Zero-MP Botany & Chemistry Triage',
+            desc: 'Field extraction and compounding of botanical irritants, coagulants, and solvent bases requiring 0 MP. Remains 100% operational even under 85% Sovereign suppression or soma debt.'
+          },
+          {
+            name: '0.05–0.1mm Abrasive Blinds ("Smother & Slip")',
+            desc: 'Precision-graded 0.05–0.1mm mineral/botanical grit deployed via carrier mist or flick-throw. Fine enough to suspend briefly and foul eyes/respirators ("Smother"), coarse enough to ruin boot traction on stone/wood ("Slip").'
+          },
+          {
+            name: 'Wall-Bounce Shockwave Ricochets & Recoil-Free Tech',
+            desc: 'Uses corridor walls, floors, and low ceilings as deterministic bounce planes to angle concussive pops or irritant clouds around shields—achieving suppression without heavy launcher recoil or bow-draw exposure.'
+          }
+        ],
+        pros: ['Zero MP cost (immune to 85% suppression)', 'Bypasses anti-magic dampeners & fire resistance', 'Zero heavy launcher recoil or bow draw time'],
+        cons: ['Sensitive to ambient crosswinds if uncontained', 'Requires pre-staged pouches/vials', '0.05–0.1mm grit can foul own gear if seals leak'],
+        preNote: 'Rough pouch sealing causes occasional grit cross-contamination with volatile powders.',
+        postNote: 'Standardized 0.05–0.1mm packet tolerances and deterministic wall-bounce angles.'
+      },
+      {
+        id: 'tree-cognition',
+        category: 'COGNITION',
+        code: 'TREE-04 // HYBRID EPISTEMOLOGY',
+        title: 'Formal vs. Intuitive Hybrid Learning ("B in Lab, F in Calculus")',
+        accent: 'crimson',
+        summary: 'Asymmetric cognitive profile: high-velocity hands-on lab/field synthesis paired with theoretical blind spots.',
+        mechanics: [
+          {
+            name: '"B in Lab, Not Lecture or Theory" (Calculus F Profile)',
+            desc: 'Absorbs both formal instruction and intuitive field heuristics, but retention happens at the workbench and in live skirmishes ("B in lab"). Abstract lecture formulas and pure math theory (Calculus F) create recurring conceptual blind spots.'
+          },
+          {
+            name: 'Premature Crisis Initiative & Mid-Fight Detail Confusion',
+            desc: 'High combat tempo forces MC to take initiative before achieving full theoretical comprehension. Consequently, edge-case variables (thermal flashpoints, fluid shear limits, conduit cooldowns) get overlooked or conflated mid-crisis.'
+          },
+          {
+            name: 'Multi-Step Aversion vs. Necessity Permutation Grinding',
+            desc: 'Instinctively hates long, fragile multi-step chains—yet when cornered by a lethal threat (e.g., #5 Hunting Unit dossier), MC will relentlessly grind physical permutations until a workable sequence emerges.'
+          }
+        ],
+        pros: ['Rapid physical adaptation in live lab/field trials', 'Unorthodox cross-domain combos formal mages miss', 'Relentless permutation grinding under survival pressure'],
+        cons: ['Calculus F / theory blind spots cause mid-crisis formula errors', 'Acts before full understanding under pressure', 'Builds bloated 4–8 step intuitive chains before external audit'],
+        preNote: 'BLIND SPOT ACTIVE: 4–8 step chains frequently fail on overlooked fluid/ignition edge cases.',
+        postNote: 'AUDITED: Gunner (~118 IQ) translates MC\'s lab permutations into clean 1–2 beat rules without lecture bloat.'
+      }
+    ];
+
+    // =========================================================================
+    // DATA: FLUID DYNAMICS & CARRIER RATIOS (TAB 02)
+    // =========================================================================
+    const fluidDynamicsData = [
+      {
+        id: 'air_currents',
+        name: '01 // AIR CURRENTS',
+        metric: 'AMBIENT VECTOR',
+        desc: 'Baseline room draft, canyon wind, or corridor ventilation dictating passive drift before any mana spin is applied.',
+        coupling: 'Determines whether Vapor/Mist holds on target or blows back onto squad.',
+        preVal: 'Ignored until mid-cast; causes blowback',
+        postVal: 'Read via Cologne/Mist test puff in Beat 1'
+      },
+      {
+        id: 'vortex_shear',
+        name: '02 // VORTEX SHEAR',
+        metric: 'ROTATIONAL GRADIENT',
+        desc: 'Velocity differential between inner core and outer rim of Trainer 1 wind-spin. High shear tears droplets apart.',
+        coupling: 'CW+CCW maximizes shear/compression; Same-Dir minimizes shear for carrier transport.',
+        preVal: 'Over-torqued RPM atomizes oil into useless haze',
+        postVal: 'Matched RPM preserves coherent carrier core'
+      },
+      {
+        id: 'wall_bounce',
+        name: '03 // BOUNDARY / WALL BOUNCE',
+        metric: 'REFLECTION GEOMETRY',
+        desc: 'Coanda attachment and elastic deflection along stone walls, floors, and shield faces to wrap payloads around cover.',
+        coupling: 'Core mechanic for "Smother & Slip" ricochets without direct line-of-sight exposure.',
+        preVal: 'Eyeballed angles; inconsistent dispersion',
+        postVal: 'Deterministic 30°–45° bank shots around shields'
+      },
+      {
+        id: 'viscosity',
+        name: '04 // VISCOSITY',
+        metric: 'INTERNAL RESISTANCE',
+        desc: 'High in Tavern/Escort Oil; low in Cologne/Alcohol. Governs surface cling time vs. rapid atomization.',
+        coupling: 'High viscosity resists wind scatter; low viscosity enables instant cold evaporation.',
+        preVal: 'Undiluted oil clogs atomizer & fouls grip',
+        postVal: 'Thinned emulsion clings to boots/visors cleanly'
+      },
+      {
+        id: 'droplet_suspension',
+        name: '05 // DROPLET SUSPENSION',
+        metric: 'AEROSOL HANG-TIME',
+        desc: 'Balance between gravity settling and upward air-spin lift for Mist and 0.05–0.1mm abrasive particles.',
+        coupling: 'Requires calibrated medium RPM so droplets hang in eye/lung level rather than raining out.',
+        preVal: 'Heavy droplets rain out within 1.5m',
+        postVal: 'Sustained 4–6 sec eye-level suspension cloud'
+      },
+      {
+        id: 'vapor_diffusion',
+        name: '06 // VAPOR DIFFUSION',
+        metric: 'CONCENTRATION GRADIENT',
+        desc: 'Passive molecular spread of gaseous payloads in enclosed or semi-enclosed spaces with near-zero acoustic signature.',
+        coupling: 'Enables silent stealth saturation or delayed volumetric flash ignition.',
+        preVal: 'Over-pressurized leaks betray position',
+        postVal: 'Metered cold diffusion bypasses full-helm seals'
+      },
+      {
+        id: 'drag_friction',
+        name: '07 // DRAG / FRICTION',
+        metric: 'PARASITIC LOSS & HEAT',
+        desc: 'Air resistance on spin-darts and boundary friction inside launch tubes/hands. Generates unwanted heat on powders.',
+        coupling: 'Primary culprit behind accidental early powder/chemical ignition during high-RPM spins.',
+        preVal: 'High spin friction ignites volatile powder early',
+        postVal: 'Strict separation of spin-stones and reactive powders'
+      },
+      {
+        id: 'spin_stability',
+        name: '08 // SPIN STABILITY',
+        metric: 'GYROSCOPIC COHERENCE',
+        desc: 'Axial stability of infused stones/darts (~1m influence) and air vortices. Fails rapidly if mass distribution is uneven.',
+        coupling: 'Insecure at long range pre-Gunner; stabilizes short escape counters when mass is uniform.',
+        preVal: 'Wobbles past medium range; wrist/conduit strain',
+        postVal: 'Locked ~1m touch-infusion escape deflection'
+      }
+    ];
+
+    const carrierRatiosData = [
+      {
+        id: 'oil',
+        name: 'OIL CARRIER',
+        origin: 'Tavern Kitchen / Lamp Stock',
+        viscosity: 'HIGH VISCOSITY',
+        ignition: 'FIRE REQUIRED',
+        color: 'crimson',
+        ratioPre: 'Raw heavy pour (over-saturated; drips/fouls grip)',
+        ratioPost: 'Calibrated thin-film emulsion (clings to armor/floor without hand slip)',
+        role: 'Persistent area denial, shield/visor fouling, and sustained thermal burn once sparked. Slowest dispersion; highest surface adhesion.'
+      },
+      {
+        id: 'mist',
+        name: 'MIST CARRIER',
+        origin: 'Escort Flask / Atomizer Bulb',
+        viscosity: 'MEDIUM (DROPLET SUSPENSION)',
+        ignition: 'FIRE OPTIONAL',
+        color: 'cyan',
+        ratioPre: 'Coarse sputter (uneven droplet size; rapid fallout)',
+        ratioPost: 'Calibrated aerosol suspension (holds 0.05–0.1mm grit or botanicals)',
+        role: 'Versatile medium-range veil. Works cold with irritants/abrasives to break #5 Hunting Unit fire-counters, or flashes if sparked.'
+      },
+      {
+        id: 'vapor',
+        name: 'VAPOR CARRIER',
+        origin: 'Heated Reagent / Volatile Vial',
+        viscosity: 'ULTRA-LOW (GASEOUS)',
+        ignition: 'SILENT DIFFUSION OR FLASH',
+        color: 'amber',
+        ratioPre: 'Over-pressurized boil (leaks early; unpredictable flash radius)',
+        ratioPost: 'Metered phase-change dose (controlled silent drift or clean flash)',
+        role: 'Penetrates visor gaps and full-helm seals via passive diffusion. Completely bypasses physical shield walls; zero acoustic tell when deployed cold.'
+      },
+      {
+        id: 'cologne',
+        name: 'COLOGNE / SCENT',
+        origin: 'Tavern / Escort Alcohol Tincture',
+        viscosity: 'LOW (ALCOHOL BASE)',
+        ignition: 'COLD STEALTH / MARKER',
+        color: 'gold',
+        ratioPre: 'Splash-heavy dilution (stings eyes/nose; gives away user)',
+        ratioPost: 'Micro-mist alcohol carrier (rapid cold evaporation; persistent scent tag)',
+        role: 'Cold stealth tracking marker for Scout/Spatial lock-on and olfactory masking. Evaporates cleanly without thermal signature or mana trace.'
+      }
+    ];
+
+    // =========================================================================
+    // DATA: RANGE, SQUAD & ENCOUNTERS (TAB 03)
+    // =========================================================================
+    const squadRosterData = [
+      {
+        slot: 'SLOT 01 // LEAD / HYBRID',
+        role: 'MC (Improvised Field / Vortex)',
+        range: '0m Emission / Close-Med Flex',
+        specialty: 'CW+CCW Blue Flame, Same-Dir Carrier Drive, 0-MP Botany/Chem, ~1m Escape Spin',
+        synergy: 'Feeds off Scout scent/spatial marks and Gunner 1–2 beat ratio calibrations.'
+      },
+      {
+        slot: 'SLOT 02 // RECON / VECTOR',
+        role: 'Scout / Spatial',
+        range: 'Medium-Long Recon / Reloc',
+        specialty: 'Spatial awareness, flank detection, tracking Cologne/Scent markers',
+        synergy: 'Turns MC\'s cold Cologne/Mist markers into persistent target locks through smoke/blinds.'
+      },
+      {
+        slot: 'SLOT 03 // ANCHOR / FRONT',
+        role: 'Tank / Melee',
+        range: 'Close / Point-Blank Anchor',
+        specialty: 'Holds frontline choke points, absorbs melee rushers, creates wall-bounce geometry',
+        synergy: 'Buys the 1–2 beats needed for MC\'s medium-range support payloads and prevents 0m flank collapse.'
+      },
+      {
+        slot: 'SLOT 04 // CALIBRATOR',
+        role: 'Gunner (~118 IQ)',
+        range: 'Medium-Long Ballistic',
+        specialty: 'Ballistic precision, ratio calibration, containment safety, anti-stacking pushback',
+        synergy: 'Compresses MC\'s chaotic 4–8 step lab chains into safe 1–2 beat prototypes; stabilizes dart physics.'
+      },
+      {
+        slot: 'SLOT 05 // FORMAL ARCANE',
+        role: 'Red Mage',
+        range: 'Medium Formal Caster',
+        specialty: 'Formal arcane parallel to wind-spin & thermal vector control; structured spellcraft',
+        synergy: 'Provides formal theoretical mirror to MC\'s intuitive B-lab wind/flame dynamics without Calculus-F blind spots.'
+      }
+    ];
+
+    const encountersData = [
+      {
+        id: 'enc-1',
+        num: '#01',
+        era: 'BOOK1',
+        timeline: 'YEAR 1 // EARLY ARC',
+        title: 'Vanguard Skirmish (Poison & Chemical Prep)',
+        threatLevel: 'MODERATE // FIELD TRIAL',
+        summary: 'Early operational deployment of poison and chemical preparation alongside baseline 0m emission and rudimentary fieldcraft.',
+        mechanics: [
+          'Reliance on pre-battle chemical/botanical coating and zero-MP field prep.',
+          'Establishes baseline pattern of using non-standard reagents to offset 0m outward mana emission limits.',
+          'Early B-lab trial-and-error mindset: effective local results, unrefined containment.'
+        ],
+        crossLink: 'Botany/Chem Tree + B-Lab Hybrid Learning'
+      },
+      {
+        id: 'enc-2',
+        num: '#02',
+        era: 'BOOK1',
+        timeline: 'MONTH 12 // LEYLINE INCIDENT',
+        title: 'Sovereign I (Leyline Misfire / Failed Dirty Bomb)',
+        threatLevel: 'CRITICAL // CATASTROPHIC MISFIRE',
+        summary: 'Month 12 clash resulting in a leyline misfire and a failed dirty bomb sequence—creating the combat data later compiled into enemy dossiers.',
+        mechanics: [
+          'Demonstrates severe consequences of over-saturated mixtures and mid-crisis theory blind spots under extreme pressure.',
+          'Thermal/fire signature from Month 12 is recorded by hostile intelligence and later weaponized by the #5 Hunting Unit.',
+          'Reinforces why multi-step intuitive chains fail when ambient leyline variables spike.'
+        ],
+        crossLink: 'Fluid Over-Saturation + Calculus-F Blind Spot + Dossier Leak'
+      },
+      {
+        id: 'enc-3',
+        num: '#03',
+        era: 'BOOK2',
+        timeline: 'BOOK 1 RAIDS → EARLY BOOK 2',
+        title: 'Cult Operations (Raids → Summon Hunts)',
+        threatLevel: 'ELEVATED // ASYMMETRIC',
+        summary: 'Escalation from Book 1 cult raids into early Book 2 summon hunts; tactical footprint remains low enough to stay potentially unnoticed by major factions.',
+        mechanics: [
+          'Rapid permutation grinding on mist/vapor dispersion and close-medium team support roles.',
+          'Begins early iterations of the ~10-month touch-initiated object spin/propulsion recovery track.',
+          'Stealth-friendly fieldcraft (Cologne/Scent, silent Vapor, 0.05–0.1mm blinds) avoids overt caster signatures.'
+        ],
+        crossLink: 'Tavern/Escort Carriers + Stealth Fieldcraft'
+      },
+      {
+        id: 'enc-4',
+        num: '#04',
+        era: 'BOOK2',
+        timeline: 'MONTHS 17–18 // CATASTROPHE',
+        title: 'Sovereign II (Forced Warp / Ocean Crash / Soma Debt)',
+        threatLevel: 'EXTREME // 85% SUPPRESSION LOCK',
+        summary: 'Forced spatial warp ending in an ocean crash, severe soma debt, and an 85% mana suppression lock—collapsing active MP budget to a razor-thin 3–5 MP effective window.',
+        mechanics: [
+          '85% Suppression: Outward mana emission crippled; active spellcraft restricted to a 3–5 MP emergency window.',
+          'Zero-MP Botany/Chemistry triage, wall-bounce ricochets, and physical carrier ratios become primary survival engines.',
+          'Post-Month 18 recovery shapes the ~1m touch-initiated spin/propulsion counter as a last-resort escape tool.'
+        ],
+        crossLink: '85% Suppression (3–5 MP) + 0-MP Botany Triage + ~1m Escape Spin'
+      },
+      {
+        id: 'enc-5',
+        num: '#05',
+        era: 'BOOK3',
+        timeline: 'BOOK 3 FIRST HALF // 2–3 WEEK PIN',
+        title: 'Hunting Unit (6 vs. 5 Dossier Ambush & 1st Kariya/Pierrot Blitz)',
+        threatLevel: 'LETHAL // COUNTER-DOSSIER SPEC',
+        summary: 'Outnumbered 6 vs. 5 pin lasting 2–3 weeks against a specialized squad armed with a Month 12 + recent fight dossier. Features Sniper, Dragoon, Green Mage, Alchemist, Dampener, and a Blast Closer built to tank Blue Flame—punctuated by the 1st Kariya/Pierrot blitz spike.',
+        mechanics: [
+          'Enemy Roster (6): Sniper (long-range pin), Dragoon (vertical dive), Green Mage (control), Alchemist (counter-reagents), Dampener (mana choke), Blast Closer (tanks 0m CW+CCW Blue Flame).',
+          'Dossier Break: Tavern Worker / Escort informal carrier ratios (Oil, Mist, Vapor, Cologne) + 0.05–0.1mm "Smother & Slip" blinds invalidate their fire-counter preparation.',
+          'Ranged Pin Counter: Rare ~1m touch-initiated object spin/propulsion used strictly to break Sniper/Dragoon lines and survive the 1st Kariya/Pierrot blitz spike.'
+        ],
+        crossLink: 'Carriers Breaking Fire-Dossier + ~1m Ranged Escape + 5-Cap Squad Synergy'
+      },
+      {
+        id: 'enc-6',
+        num: '#06',
+        era: 'BOOK3',
+        timeline: 'BOOK 3 MID-LATE (PRE-23.5)',
+        title: 'Rival Guild (Resource Ambush & Forced Separation)',
+        threatLevel: 'HIGH // ATTRITION & ISOLATION',
+        summary: 'Mid-late Book 3 resource ambush forcing squad separation—testing individual self-sufficiency with calibrated 1–2 beat prototypes under depleted stock.',
+        mechanics: [
+          'Forced separation strips 5-cap squad cover, demanding autonomous close/medium survival.',
+          'Post-Gunner (~118 IQ) 1–2 beat prototype side-grades prevent mid-isolation overcharge or hand/conduit lock.',
+          'Relies on improvised local materials, wall-bounce geometry, and strict anti-stacking discipline.'
+        ],
+        crossLink: 'Post-Gunner 1–2 Beat Prototypes + Anti-Stacking Discipline'
+      }
+    ];
+
+    // =========================================================================
+    // DATA: INTERDISCIPLINARY CROSS-LINKS (TAB 04)
+    // =========================================================================
+    const crossLinksData = [
+      {
+        id: 'xl-1',
+        tag: 'DOSSIER',
+        title: 'Breaking #5 Hunting Unit\'s Fire-Counter Dossier',
+        crisis: 'Hunting Unit Blast Closer tanks 0m CW+CCW Blue Flame using Month 12 dossier intel, while Dampener chokes ambient MP.',
+        disciplines: ['Wind/Vortex Tree', 'Fluid Carriers (Mist/Vapor/Cologne)', 'Botany/Chem (0.05–0.1mm)', 'B-Lab Permutation Grind'],
+        flowNodes: [
+          { label: 'THREAT INPUT', text: 'Blast Closer tanks 0m Blue Flame', color: '#ef4444' },
+          { label: 'VECTOR SHIFT', text: 'Same-Dir Spin (No 0m Heat)', color: '#22d3ee' },
+          { label: 'CARRIER + GRIT', text: 'Mist/Vapor + 0.05–0.1mm Blind', color: '#f59e0b' },
+          { label: 'OUTCOME', text: 'Fire Dossier Invalidated', color: '#eab308' }
+        ],
+        chain: [
+          '1. ABANDON CW+CCW COMPRESSION: Stop feeding the Blast Closer\'s thermal resistance at 0m.',
+          '2. PIVOT TO SAME-DIR WIND SPIN: Use low-MP co-rotating wind spin purely as a mechanical carrier driver.',
+          '3. DEPLOY COLD TAVERN/ESCORT RATIOS: Pair Mist or Vapor with 0.05–0.1mm "Smother & Slip" grit and cold Cologne markers (Fire Optional / Cold Stealth).',
+          '4. WALL-BOUNCE DELIVERY: Ricochet irritant clouds around shield walls so Alchemist/Green Mage lines lose visual lock.'
+        ],
+        gunnerPushback: 'Gunner (~118 IQ) blocks MC from mixing flammable powder into the Mist/grit packet—preventing accidental static ignition while keeping the fire-counter dossier completely useless.'
+      },
+      {
+        id: 'xl-2',
+        tag: 'RANGED',
+        title: 'Escaping Sniper / Dragoon Ranged Suppression Without Heavy Recoil',
+        crisis: 'Pinned in cover for 2–3 weeks by Sniper sightlines and Dragoon dive angles; bow draw or heavy launcher recoil is too slow or physically punishing.',
+        disciplines: ['Projectile & Object-Infusion (~1m)', 'Botany/Wall-Bounce', '5-Cap Squad (Tank + Scout)', 'Post-M18 Recovery Mechanics'],
+        flowNodes: [
+          { label: 'THREAT INPUT', text: 'Sniper Pin / Dragoon Dive', color: '#ef4444' },
+          { label: 'SQUAD ANCHOR', text: 'Tank Angle + Scout Cadence', color: '#eab308' },
+          { label: '~1M ESCAPE SPIN', text: 'Touch-Infused Stone Deflect', color: '#f59e0b' },
+          { label: 'FOLLOW-UP', text: 'Wall-Bounce Smother & Slip', color: '#22d3ee' }
+        ],
+        chain: [
+          '1. SCOUT / TANK ANCHOR: Tank holds melee angle while Scout pings Sniper/Dragoon firing cadence.',
+          '2. ~1M TOUCH-INITIATED SPIN COUNTER: Apply touch-initiated spin & propulsion on a uniform stone/dart (~1m influence) strictly as a 1-beat deflection/escape counter—NOT an offensive sniping duel.',
+          '3. FOLLOW-UP SMOTHER & SLIP: Immediately bounce a 0.05–0.1mm abrasive pouch off adjacent stone cover to obscure re-acquisition.'
+        ],
+        gunnerPushback: 'Gunner enforces strict range discipline: reminds MC that pre-Gunner long-range spin-darts are insecure and overcharging spin mass risks face blowout or hand/conduit lock.'
+      },
+      {
+        id: 'xl-3',
+        tag: 'SUPPRESSED',
+        title: 'Operating Under 85% Suppression & Soma Debt (3–5 MP Window)',
+        crisis: 'Post-Month 17–18 forced warp and ocean crash leaves 85% mana lock, soma debt, and only 3–5 MP of safe active headroom.',
+        disciplines: ['Zero-MP Botany/Chem Triage', 'Fluid Diffusion (Vapor/Cologne)', 'Same-Dir Micro-Spin', 'B-Lab Trial-and-Error'],
+        flowNodes: [
+          { label: 'CONSTRAINT', text: '85% Lock / 3–5 MP Cap', color: '#ef4444' },
+          { label: '0-MP BASELINE', text: 'Botany/Chem + Cold Diffusion', color: '#eab308' },
+          { label: '1-BEAT RESERVE', text: '1–2 MP Micro-Spin / Escape', color: '#22d3ee' },
+          { label: 'OUTCOME', text: 'Zero Soma-Debt Collapse', color: '#f59e0b' }
+        ],
+        chain: [
+          '1. ZERO-MP BASELINE: Shift 90% of combat output to physical/chemical reactions (Oil slicks, 0.05–0.1mm grit, passive Vapor diffusion, Cologne markers).',
+          '2. RESERVE 3–5 MP FOR SINGLE INFLECTION BEAT: Spend 1–2 MP on a single same-direction wind pulse or ~1m touch-spin deflection only when escape or lethal interception requires it.',
+          '3. ELIMINATE DART MASS/DENSITY SPEND: Zero MP wasted on aerodynamic dart reinforcement.'
+        ],
+        gunnerPushback: 'Gunner strips multi-step mana infusions down to single-trigger mechanical releases so MC never accidentally crosses the 5 MP ceiling into soma-debt collapse.'
+      },
+      {
+        id: 'xl-4',
+        tag: 'COMPRESSION',
+        title: 'Compressing 4–8 Raw Intuitive Steps into 1–2 Beat Prototypes',
+        crisis: 'MC\'s "B in lab / F in Calculus" profile produces effective but bloated 4–8 step intuitive sequences that break down under Rival Guild ambush pressure.',
+        disciplines: ['Hybrid Learning (B-Lab)', 'Gunner (~118 IQ) Audit', 'Red Mage Formal Parallel', 'Containment & Ratio Calibration'],
+        flowNodes: [
+          { label: 'RAW LAB GRIND', text: '4–8 Fragile Manual Steps', color: '#ef4444' },
+          { label: 'RED MAGE CHECK', text: 'Fixes Calc-F Vector Blind Spot', color: '#eab308' },
+          { label: 'GUNNER AUDIT', text: '~118 IQ Anti-Stacking Veto', color: '#22d3ee' },
+          { label: 'PROTOTYPE', text: 'Safe 1–2 Beat Side-Grade', color: '#f59e0b' }
+        ],
+        chain: [
+          '1. RAW LAB GRIND (4–8 STEPS): MC grinds physical permutations (grind grit → coat dart → prime oil → spin wind → spark → throw), creating high friction and premature ignition hazards.',
+          '2. RED MAGE FORMAL CHECK: Red Mage identifies vector/thermal theory errors that MC\'s Calculus-F blind spot missed.',
+          '3. GUNNER ANTI-STACKING PUSHBACK: Gunner (~118 IQ) rejects unsafe payload stacking and pre-calibrates fixed carrier ratios into 1–2 beat prototype side-grades.'
+        ],
+        gunnerPushback: 'Anti-stacking rule enforced: "Never stack spin-friction propulsion onto a volatile powder charge—separate the mechanical throw from the chemical payload into 2 clean beats."'
+      }
+    ];
+
+    // =========================================================================
+    // UI RENDERING & INTERACTIVE VISUALIZATIONS
+    // =========================================================================
+
+    function setGlobalState(key, value) {
+      appState[key] = value;
+      renderAll();
+    }
+
+    function switchTab(tabId) {
+      appState.activeTab = tabId;
+      ['trees', 'fluids', 'encounters', 'crosslinks'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (t === tabId) {
+          viewEl.classList.remove('hidden');
+          btnEl.className = 'tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer bg-cyan-500/20 text-cyan-300 border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.25)]';
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.className = 'tab-btn whitespace-nowrap px-3 py-2 rounded text-xs font-mono font-bold tracking-wide border transition-all cursor-pointer bg-[#0d1626] text-slate-400 border-slate-800 hover:border-slate-600 hover:text-slate-200';
+        }
+      });
+    }
+
+    function selectGraphNode(nodeId) {
+      appState.selectedGraphNode = nodeId;
+      renderSkillNodeGraph();
+    }
+
+    function setVortexMode(mode) {
+      appState.vortexMode = mode;
+      renderVortexVisualizer();
+    }
+
+    function selectFluidParam(idx) {
+      appState.activeFluidIndex = idx;
+      renderFluidsModule();
+    }
+
+    function focusEncounterNode(encId) {
+      appState.focusedEncounter = appState.focusedEncounter === encId ? null : encId;
+      renderEncounters();
+    }
+
+    function filterSkillTree(cat) {
+      appState.treeFilter = cat;
+      renderSkillTrees();
+    }
+
+    function filterEncounters(era) {
+      appState.encFilter = era;
+      renderEncounters();
+    }
+
+    function filterCrossLinks(tag) {
+      appState.xlFilter = tag;
+      renderCrossLinks();
+    }
+
+    function toggleCardExpand(cardId) {
+      appState.expandedCards[cardId] = !appState.expandedCards[cardId];
+      renderSkillTrees();
+      renderEncounters();
+    }
+
+    // Render Top Controls & Live Telemetry Bar
+    function renderGlobalHeader() {
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      const btnCalPre = document.getElementById('btn-cal-pre');
+      const btnCalPost = document.getElementById('btn-cal-post');
+      btnCalPre.className = !isPost
+        ? 'px-2.5 py-1 text-[11px] font-mono font-bold rounded transition-all cursor-pointer bg-amber-500/25 text-amber-300 border border-amber-400'
+        : 'px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+      btnCalPost.className = isPost
+        ? 'px-2.5 py-1 text-[11px] font-mono font-bold rounded transition-all cursor-pointer bg-cyan-500/25 text-cyan-300 border border-cyan-400'
+        : 'px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+
+      const btnManaNom = document.getElementById('btn-mana-nominal');
+      const btnManaSup = document.getElementById('btn-mana-suppressed');
+      btnManaNom.className = !isSupp
+        ? 'px-2.5 py-1 text-[11px] font-mono font-bold rounded transition-all cursor-pointer bg-cyan-500/25 text-cyan-300 border border-cyan-400'
+        : 'px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+      btnManaSup.className = isSupp
+        ? 'px-2.5 py-1 text-[11px] font-mono font-bold rounded transition-all cursor-pointer bg-red-500/25 text-red-300 border border-red-400'
+        : 'px-2.5 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+
+      const alertBadge = document.getElementById('header-alert-badge');
+      if (isSupp) {
+        alertBadge.classList.remove('hidden');
+      } else {
+        alertBadge.classList.add('hidden');
+      }
+
+      const telemetryBar = document.getElementById('global-telemetry-bar');
+      const items = [
+        {
+          label: 'EXECUTION CADENCE',
+          val: isPost ? '1–2 BEAT PROTOTYPE' : '4–8 STEP RAW CHAIN',
+          color: isPost ? 'text-cyan-400' : 'text-amber-400'
+        },
+        {
+          label: 'ACTIVE MP BUDGET',
+          val: isSupp ? '3–5 MP (85% LOCKED)' : 'NOMINAL (0m EMISSION)',
+          color: isSupp ? 'text-red-400' : 'text-cyan-400'
+        },
+        {
+          label: 'RATIO & CONTAINMENT',
+          val: isPost ? 'CALIBRATED / ANTI-STACK' : 'OVER-SATURATED / FRAGILE',
+          color: isPost ? 'text-cyan-400' : 'text-amber-400'
+        },
+        {
+          label: 'LONG-RANGE DARTS',
+          val: isPost ? 'CAPPED (~1m ESCAPE ONLY)' : 'INSECURE / HIGH MP DRAIN',
+          color: isPost ? 'text-yellow-400' : 'text-red-400'
+        },
+        {
+          label: 'PRIMARY FALLBACK',
+          val: isSupp ? '0-MP BOTANY + CARRIERS' : 'HYBRID VORTEX + CARRIERS',
+          color: 'text-yellow-300'
+        }
+      ];
+
+      telemetryBar.innerHTML = items.map(item => `
+        <div class="bg-[#0d1626]/90 border border-slate-800 rounded px-2.5 py-1.5 flex flex-col">
+          <span class="text-[9px] text-slate-500 tracking-wider">${item.label}</span>
+          <span class="font-bold ${item.color} truncate">${item.val}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // TAB 01 VISUALIZATIONS: NODE GRAPH, VORTEX SIMULATOR, COGNITION RADAR
+    // =========================================================================
+    function renderSkillNodeGraph() {
+      const svg = document.getElementById('skill-node-graph-svg');
+      const inspector = document.getElementById('graph-node-inspector');
+      const selId = appState.selectedGraphNode;
+      const selNode = graphNodes.find(n => n.id === selId) || graphNodes[1];
+
+      // Determine connected edges & neighbor IDs
+      const connectedEdges = graphEdges.filter(e => e.from === selId || e.to === selId);
+      const neighborIds = new Set([selId]);
+      connectedEdges.forEach(e => {
+        neighborIds.add(e.from);
+        neighborIds.add(e.to);
+      });
+
+      const nodeMap = {};
+      graphNodes.forEach(n => nodeMap[n.id] = n);
+
+      // Column headers
+      const colHeaders = `
+        <text x="110" y="20" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="9" font-weight="bold">TRACK 01: WIND/VORTEX</text>
+        <text x="310" y="20" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="9" font-weight="bold">TRACKS 02–03: INFUSION &amp; CHEM</text>
+        <text x="525" y="20" text-anchor="middle" fill="#eab308" font-family="JetBrains Mono" font-size="9" font-weight="bold">SYNTHESIS &amp; COGNITION</text>
+        <text x="685" y="20" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="9" font-weight="bold">AUDIT</text>
+      `;
+
+      // Render edges
+      const edgesMarkup = graphEdges.map(e => {
+        const a = nodeMap[e.from];
+        const b = nodeMap[e.to];
+        const isActive = e.from === selId || e.to === selId;
+        const stroke = isActive ? '#22d3ee' : '#1e3254';
+        const opacity = isActive ? '1' : '0.45';
+        const width = isActive ? '2.2' : '1.2';
+        const dash = isActive ? 'stroke-dasharray="6,4"' : '';
+        const animClass = isActive ? 'svg-flow' : '';
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2 - 5;
+
+        return `
+          <g opacity="${opacity}">
+            <path d="M ${a.x} ${a.y} Q ${mx} ${my + 12} ${b.x} ${b.y}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} class="${animClass}" />
+            ${isActive ? `
+              <rect x="${mx - 44}" y="${my - 7}" width="88" height="13" rx="3" fill="#060b14" stroke="#22d3ee" stroke-width="0.8" />
+              <text x="${mx}" y="${my + 2}" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="7.5" font-weight="bold">${e.label}</text>
+            ` : ''}
+          </g>
+        `;
+      }).join('');
+
+      // Render nodes
+      const nodesMarkup = graphNodes.map(n => {
+        const isSelected = n.id === selId;
+        const isNeighbor = neighborIds.has(n.id);
+        const opacity = isNeighbor ? '1' : '0.35';
+        const borderStroke = isSelected ? '#ffffff' : n.color;
+        const borderW = isSelected ? '2.5' : '1.3';
+
+        return `
+          <g onclick="selectGraphNode('${n.id}')" class="cursor-pointer transition-opacity" opacity="${opacity}">
+            ${isSelected ? `<rect x="${n.x - 62}" y="${n.y - 26}" width="124" height="52" rx="8" fill="none" stroke="${n.color}" stroke-width="1" stroke-dasharray="3,2" class="svg-pulse" />` : ''}
+            <rect x="${n.x - 58}" y="${n.y - 22}" width="116" height="44" rx="6" fill="#0d1626" stroke="${borderStroke}" stroke-width="${borderW}" />
+            <text x="${n.x}" y="${n.y - 5}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">${n.label}</text>
+            <text x="${n.x}" y="${n.y + 7}" text-anchor="middle" fill="${n.color}" font-family="JetBrains Mono" font-size="7.5">${n.sub}</text>
+            <text x="${n.x}" y="${n.y + 17}" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7">[${n.mp}]</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(34,211,238,0.06)" stroke-width="0.8"/>
+          </pattern>
+        </defs>
+        <rect width="760" height="330" fill="url(#smallGrid)" />
+        ${colHeaders}
+        ${edgesMarkup}
+        ${nodesMarkup}
+      `;
+
+      // Update Inspector Panel
+      const upstream = graphEdges.filter(e => e.to === selId).map(e => `${nodeMap[e.from].label} (${e.label})`);
+      const downstream = graphEdges.filter(e => e.from === selId).map(e => `${nodeMap[e.to].label} (${e.label})`);
+
+      inspector.innerHTML = `
+        <div class="border-b border-slate-800 pb-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">SELECTED NODE // ${selNode.track}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 text-amber-300 border border-slate-700">${selNode.mp}</span>
+          </div>
+          <h3 class="font-mono text-sm font-bold text-white mt-1">${selNode.label} <span class="text-slate-400 font-normal">(${selNode.sub})</span></h3>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">${selNode.desc}</p>
+        <div class="space-y-1.5 pt-1 border-t border-slate-800 text-[11px] font-mono">
+          <div>
+            <span class="text-amber-400 font-bold">UPSTREAM FEEDS:</span>
+            <span class="text-slate-300">${upstream.length ? upstream.join(', ') : 'Foundational Root Node'}</span>
+          </div>
+          <div>
+            <span class="text-cyan-400 font-bold">DOWNSTREAM LINKS:</span>
+            <span class="text-slate-300">${downstream.length ? downstream.join(', ') : 'Terminal Calibrated Output'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVortexVisualizer() {
+      const mode = appState.vortexMode;
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      document.querySelectorAll('.vortex-btn').forEach(btn => {
+        const m = btn.getAttribute('data-vortex-btn');
+        btn.className = m === mode
+          ? 'vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-bold border cursor-pointer bg-cyan-500/25 text-cyan-300 border-cyan-400'
+          : 'vortex-btn px-2 py-0.5 rounded text-[10px] font-mono font-semibold border cursor-pointer bg-[#0d1626] text-slate-400 border-slate-700 hover:text-slate-200';
+      });
+
+      const svg = document.getElementById('vortex-visualizer-svg');
+      const caption = document.getElementById('vortex-visualizer-caption');
+
+      let diagram = '';
+      let capHtml = '';
+
+      if (mode === 'cw_ccw') {
+        diagram = `
+          <!-- Emitter Origin -->
+          <circle cx="95" cy="125" r="14" fill="#0d1626" stroke="#22d3ee" stroke-width="2" />
+          <text x="95" y="128" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8" font-weight="bold">MC</text>
+
+          <!-- CW Outer Ring -->
+          <circle cx="95" cy="125" r="42" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="18,8" class="svg-spin-cw-fast" />
+          <text x="95" y="74" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">CW SPIN →</text>
+
+          <!-- CCW Inner Ring -->
+          <circle cx="95" cy="125" r="27" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="14,7" class="svg-spin-ccw-fast" />
+          <text x="95" y="179" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">← CCW SPIN</text>
+
+          <!-- 0m Compression Blue Flame Core -->
+          <polygon points="115,125 175,92 162,125 175,158" fill="rgba(34,211,238,0.35)" stroke="#22d3ee" stroke-width="2" class="svg-pulse" />
+          <polygon points="118,125 155,106 147,125 155,144" fill="rgba(255,255,255,0.75)" />
+          <line x1="175" y1="75" x2="175" y2="175" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" />
+          <text x="179" y="86" fill="#ef4444" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">0m EMISSION HARD WALL</text>
+
+          <!-- Backlash Warning Zone -->
+          <circle cx="95" cy="125" r="${isPost ? 48 : 62}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,3" />
+          <text x="95" y="205" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8">
+            BACKLASH ZONE: ${isPost ? 'CONTAINED (CALIBRATED)' : 'HIGH SELF-SCORCH RISK'}
+          </text>
+
+          <!-- Hunting Unit Counter Block -->
+          <rect x="305" y="82" width="205" height="86" rx="6" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="1.5" />
+          <text x="407" y="102" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">#5 HUNTING UNIT COUNTER</text>
+          <text x="407" y="118" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8.5">Blast Closer Tanks Blue Flame</text>
+          <text x="407" y="133" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">(Month 12 Dossier Spec)</text>
+          <text x="407" y="152" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8" font-weight="bold">OUTCOME: 0m THERMAL BLOCKED</text>
+        `;
+        capHtml = `<strong class="text-cyan-400 font-mono">CW + CCW OPPOSITE SPIN:</strong> Counter-rotating vectors compress mana at strictly <strong>0m range</strong> to ignite Blue Flame. Severe backlash risk; completely negated by #5 Hunting Unit's fire-tank dossier.`;
+      } else if (mode === 'same_dir') {
+        diagram = `
+          <!-- Emitter Origin -->
+          <circle cx="75" cy="125" r="14" fill="#0d1626" stroke="#22d3ee" stroke-width="2" />
+          <text x="75" y="128" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8" font-weight="bold">MC</text>
+
+          <!-- Co-Rotating Rings -->
+          <circle cx="75" cy="125" r="36" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="16,6" class="svg-spin-cw" />
+          <circle cx="75" cy="125" r="24" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="12,6" class="svg-spin-cw" />
+          <text x="75" y="78" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8" font-weight="bold">CW + CW UNIFIED VORTEX</text>
+
+          <!-- Unified Slipstream Tunnel -->
+          <path d="M 110 102 Q 260 95 470 72" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="8,5" class="svg-flow" />
+          <path d="M 110 148 Q 260 155 470 178" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="8,5" class="svg-flow" />
+          <path d="M 112 125 L 475 125" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="10,6" class="svg-flow" />
+
+          <!-- Carrier Droplets / Mist Plume -->
+          <ellipse cx="350" cy="125" rx="115" ry="44" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" />
+          <circle cx="290" cy="112" r="4" fill="#f59e0b" />
+          <circle cx="330" cy="134" r="5" fill="#22d3ee" />
+          <circle cx="365" cy="108" r="4" fill="#eab308" />
+          <circle cx="395" cy="132" r="5" fill="#f59e0b" />
+          <circle cx="425" cy="118" r="4" fill="#22d3ee" />
+
+          <text x="350" y="65" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="9" font-weight="bold">CLOSE–MEDIUM CARRIER PROPULSION ZONE</text>
+          <text x="350" y="192" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">
+            ${isPost ? 'CALIBRATED RPM: Zero droplet shear; 4–6s eye-level Mist/Vapor hang' : 'RAW RPM: High vortex shear scatters droplets unevenly'}
+          </text>
+        `;
+        capHtml = `<strong class="text-amber-400 font-mono">SAME-DIRECTION WIND SPIN:</strong> Eliminates 0m thermal compression to form a low-MP (1–2 MP) laminar vortex channel—propelling <strong>Oil, Mist, Vapor, or Cologne</strong> across medium range to bypass fire counters.`;
+      } else if (mode === 'snatch') {
+        diagram = `
+          <!-- Enemy Flame Source -->
+          <circle cx="445" cy="125" r="28" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="2" class="svg-pulse" />
+          <text x="445" y="122" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">HOSTILE</text>
+          <text x="445" y="133" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">FLAME</text>
+
+          <!-- Convective Wind-Spin Boundary Hijack -->
+          <circle cx="445" cy="125" r="45" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="14,6" class="svg-spin-ccw" />
+          <path d="M 115 125 C 220 75, 320 75, 405 102" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="7,4" class="svg-flow" />
+          <path d="M 412 155 C 340 195, 250 195, 195 168" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7,4" class="svg-flow" />
+
+          <!-- MC Node -->
+          <rect x="35" y="95" width="95" height="60" rx="6" fill="#0d1626" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="82" y="118" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">MC SNATCH</text>
+          <text x="82" y="131" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="7.5">Intuitive B-Lab</text>
+          <text x="82" y="142" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">Spin Hijack</text>
+
+          <!-- Red Mage Parallel Box -->
+          <rect x="175" y="22" width="215" height="52" rx="6" fill="#0d1626" stroke="#eab308" stroke-width="1.5" />
+          <text x="282" y="40" text-anchor="middle" fill="#eab308" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">RED MAGE FORMAL PARALLEL</text>
+          <text x="282" y="53" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="7.5">Codified Arcane Vector Geometry</text>
+          <text x="282" y="65" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">(Theory Mirror to MC's Lab Heuristic)</text>
+
+          <text x="295" y="212" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">CONVECTIVE BOUNDARY STRIPPED &amp; DEFLECTED OFF-AXIS</text>
+        `;
+        capHtml = `<strong class="text-yellow-400 font-mono">SNATCH WIND-SPIN HIJACKING:</strong> Strips and redirects the convective air-spin sustaining an enemy's active flame. Mirrors <strong>Red Mage's formal arcane parallel</strong>, translating lecture geometry into intuitive lab control.`;
+      } else {
+        // touch_1m
+        diagram = `
+          <!-- Hand / Touch Initiation -->
+          <rect x="30" y="92" width="88" height="66" rx="6" fill="#0d1626" stroke="#f59e0b" stroke-width="1.8" />
+          <text x="74" y="114" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">TOUCH SPIN</text>
+          <text x="74" y="127" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="7.5">Rock / Dart</text>
+          <text x="74" y="139" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="7">Conduit Tax</text>
+
+          <!-- ~1m Infusion Expansion Envelope -->
+          <rect x="125" y="65" width="145" height="120" rx="8" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="5,3" />
+          <text x="197" y="56" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">~1m INFUSION INFLUENCE</text>
+          <text x="197" y="175" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="7.5">~10-Mo Bk 2–3 Dev</text>
+
+          <!-- Spinning Projectile -->
+          <circle cx="195" cy="125" r="16" fill="none" stroke="#eab308" stroke-width="2" stroke-dasharray="8,4" class="svg-spin-cw-fast" />
+          <polygon points="187,125 205,119 205,131" fill="#ffffff" />
+
+          <!-- Deflection Arc vs Sniper Pin -->
+          <path d="M 215 125 L 430 85" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="8,4" class="svg-flow" />
+          <rect x="345" y="45" width="165" height="58" rx="6" fill="#0d1626" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="427" y="64" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">ESCAPE COUNTER ONLY</text>
+          <text x="427" y="77" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="7.5">Breaks Sniper / Dragoon Pin</text>
+          <text x="427" y="90" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7">NOT a Primary Attack Spam</text>
+
+          <!-- Heavy Cons Box -->
+          <rect x="315" y="122" width="195" height="86" rx="6" fill="rgba(239,68,68,0.14)" stroke="#ef4444" stroke-width="1.5" />
+          <text x="412" y="139" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">SEVERE CONS &amp; FAILURE MODES</text>
+          <text x="412" y="153" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="7.5">• Recoil / Wrist &amp; Body Strain</text>
+          <text x="412" y="165" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="7.5">• Overcharge Face Blowout / MP Drain</text>
+          <text x="412" y="177" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="7.5">• Early Powder Friction Ignition</text>
+          <text x="412" y="189" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="7.5">• Containment Fragility &amp; Hand Lock</text>
+        `;
+        capHtml = `<strong class="text-amber-400 font-mono">~1M TOUCH-INITIATED OBJECT SPIN &amp; PROPULSION:</strong> Forged over a ~10-month Book 2–3 recovery window. Strictly a rare ranged-fighter defense/escape counter due to recoil strain, overcharge blowout risk, and early powder ignition.`;
+      }
+
+      svg.innerHTML = diagram;
+      caption.innerHTML = capHtml;
+    }
+
+    function renderCognitionRadar() {
+      const svg = document.getElementById('cognition-radar-svg');
+      const caption = document.getElementById('cognition-radar-caption');
+      const isPost = appState.calibration === 'post';
+
+      // 6-axis radar chart centered at (190, 125), radius 82
+      const cx = 190, cy = 125, R = 82;
+      const axes = [
+        { label: 'LAB / FIELD TRIAL ("B")', angle: -90, raw: 0.88, cal: 0.92 },
+        { label: 'PERMUTATION GRIND', angle: -30, raw: 0.90, cal: 0.85 },
+        { label: 'STEP COMPRESSION', angle: 30, raw: 0.25, cal: 0.92 },
+        { label: 'CONTAINMENT SAFETY', angle: 90, raw: 0.30, cal: 0.88 },
+        { label: 'CALC / THEORY ("F")', angle: 150, raw: 0.22, cal: 0.45 },
+        { label: 'CRISIS COMPOSURE', angle: 210, raw: 0.42, cal: 0.82 }
+      ];
+
+      const toXY = (deg, factor) => {
+        const rad = (deg * Math.PI) / 180;
+        return [cx + R * factor * Math.cos(rad), cy + R * factor * Math.sin(rad)];
+      };
+
+      // Concentric web rings
+      const rings = [0.33, 0.66, 1.0].map(f => {
+        const pts = axes.map(a => toXY(a.angle, f).join(',')).join(' ');
+        return `<polygon points="${pts}" fill="none" stroke="#1e3254" stroke-width="1" />`;
+      }).join('');
+
+      // Axis spokes + labels
+      const spokes = axes.map(a => {
+        const [x2, y2] = toXY(a.angle, 1.0);
+        const [lx, ly] = toXY(a.angle, 1.24);
+        return `
+          <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#1e3254" stroke-width="1" />
+          <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.2" font-weight="bold">${a.label}</text>
+        `;
+      }).join('');
+
+      const rawPts = axes.map(a => toXY(a.angle, a.raw).join(',')).join(' ');
+      const calPts = axes.map(a => toXY(a.angle, a.cal).join(',')).join(' ');
+
+      svg.innerHTML = `
+        ${rings}
+        ${spokes}
+        <!-- Pre-Gunner Raw Polygon -->
+        <polygon points="${rawPts}" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="2" />
+        <!-- Post-Gunner Calibrated Polygon -->
+        <polygon points="${calPts}" fill="rgba(34,211,238,${isPost ? '0.28' : '0.08'})" stroke="#22d3ee" stroke-width="${isPost ? '2.2' : '1.2'}" stroke-dasharray="${isPost ? 'none' : '4,3'}" />
+
+        <!-- Legend -->
+        <rect x="10" y="8" width="10" height="10" fill="rgba(245,158,11,0.4)" stroke="#f59e0b" />
+        <text x="25" y="16" fill="#fcd34d" font-family="JetBrains Mono" font-size="7.5">PRE-GUNNER (4–8 STEPS)</text>
+        <rect x="205" y="8" width="10" height="10" fill="rgba(34,211,238,0.4)" stroke="#22d3ee" />
+        <text x="220" y="16" fill="#67e8f9" font-family="JetBrains Mono" font-size="7.5">POST-GUNNER (~118 IQ)</text>
+      `;
+
+      caption.innerHTML = isPost
+        ? `<strong class="text-cyan-400 font-mono">POST-GUNNER (~118 IQ) PROFILE:</strong> Preserves MC's high lab/field trial agility while Gunner's anti-stacking pushback patches Calculus-F blind spots and compresses 4–8 steps into 1–2 beats.`
+        : `<strong class="text-amber-400 font-mono">PRE-GUNNER RAW PROFILE:</strong> High lab/field permutation grind offset by severe Calculus-F theory blind spots, premature crisis initiative, and fragile 4–8 step manual chains.`;
+    }
+
+    function renderSkillTrees() {
+      document.querySelectorAll('.tree-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-tree-filter');
+        if (f === appState.treeFilter) {
+          btn.className = 'tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold border cursor-pointer bg-cyan-500/20 text-cyan-300 border-cyan-400';
+        } else {
+          btn.className = 'tree-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer bg-[#060b14] text-slate-400 border-slate-800 hover:text-slate-200';
+        }
+      });
+
+      const container = document.getElementById('skill-trees-container');
+      const filtered = appState.treeFilter === 'ALL'
+        ? skillTreesData
+        : skillTreesData.filter(t => t.category === appState.treeFilter);
+
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      const accentMap = {
+        cyan: { border: 'border-cyan-500/40', text: 'text-cyan-400', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40' },
+        amber: { border: 'border-amber-500/40', text: 'text-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/40' },
+        gold: { border: 'border-yellow-500/40', text: 'text-yellow-400', badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40' },
+        crimson: { border: 'border-red-500/40', text: 'text-red-400', badge: 'bg-red-500/15 text-red-300 border-red-500/40' }
+      };
+
+      container.innerHTML = filtered.map(tree => {
+        const st = accentMap[tree.accent];
+        const isExpanded = appState.expandedCards[tree.id] !== false;
+
+        let suppressionWarning = '';
+        if (isSupp && tree.category === 'PROJECTILE') {
+          suppressionWarning = `<div class="mt-2 p-2 rounded bg-red-950/50 border border-red-500/50 text-[11px] font-mono text-red-200">⚠ 85% SUPPRESSION ALERT: MP dart reinforcement disabled; only 1-beat ~1m emergency touch-spin deflection remains viable within 3–5 MP window.</div>`;
+        } else if (isSupp && tree.category === 'BOTANY') {
+          suppressionWarning = `<div class="mt-2 p-2 rounded bg-emerald-950/40 border border-emerald-500/40 text-[11px] font-mono text-emerald-200">✓ 0-MP ADVANTAGE: Fully operational under 85% suppression & soma debt.</div>`;
+        }
+
+        return `
+          <article class="bg-[#060b14] border ${st.border} rounded-lg p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+                <div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${st.badge}">${tree.code}</span>
+                  <h3 class="font-mono text-base font-bold text-white mt-1.5">${tree.title}</h3>
+                </div>
+                <button onclick="toggleCardExpand('${tree.id}')" class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300 hover:border-cyan-400 cursor-pointer shrink-0">
+                  ${isExpanded ? 'COLLAPSE [-]' : 'EXPAND [+]'}
+                </button>
+              </div>
+
+              <p class="text-xs text-slate-300 mt-2.5 leading-relaxed">${tree.summary}</p>
+              ${suppressionWarning}
+
+              ${isExpanded ? `
+                <div class="mt-3 space-y-2.5">
+                  ${tree.mechanics.map(m => `
+                    <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800/90">
+                      <div class="font-mono text-xs font-bold ${st.text}">${m.name}</div>
+                      <p class="text-xs text-slate-300 mt-1 leading-relaxed">${m.desc}</p>
+                    </div>
+                  `).join('')}
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div class="p-2.5 rounded bg-cyan-950/20 border border-cyan-500/25">
+                      <div class="text-[10px] font-mono font-bold text-cyan-400 uppercase mb-1">OPERATIONAL STRENGTHS</div>
+                      <ul class="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
+                        ${tree.pros.map(p => `<li>${p}</li>`).join('')}
+                      </ul>
+                    </div>
+                    <div class="p-2.5 rounded bg-red-950/20 border border-red-500/25">
+                      <div class="text-[10px] font-mono font-bold text-red-400 uppercase mb-1">CONSTRAINTS & RISKS</div>
+                      <ul class="text-[11px] text-slate-300 space-y-1 list-disc list-inside">
+                        ${tree.cons.map(c => `<li>${c}</li>`).join('')}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] font-mono ${isPost ? 'text-cyan-300' : 'text-amber-300'}">
+              ${isPost ? tree.postNote : tree.preNote}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 02 VISUALIZATIONS: FLUID CHAMBER, CARRIER COMPARATOR, PIPELINE
+    // =========================================================================
+    function renderFluidsModule() {
+      const isPost = appState.calibration === 'post';
+      const activeFluid = fluidDynamicsData[appState.activeFluidIndex] || fluidDynamicsData[0];
+
+      // Render Fluid Chamber SVG
+      const chamberSvg = document.getElementById('fluid-chamber-svg');
+      const chamberTel = document.getElementById('fluid-chamber-telemetry');
+
+      const chamberVisuals = {
+        air_currents: `
+          <text x="280" y="22" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 01 // AMBIENT AIR CURRENTS &amp; DRIFT VECTOR</text>
+          <path d="M 40 65 Q 200 45 510 75" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="10,6" class="svg-flow" />
+          <path d="M 40 120 Q 220 100 510 130" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="10,6" class="svg-flow" />
+          <path d="M 40 175 Q 200 155 510 185" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="10,6" class="svg-flow" />
+          <circle cx="140" cy="115" r="24" fill="rgba(245,158,11,0.25)" stroke="#f59e0b" stroke-width="1.5" />
+          <text x="140" y="118" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="8">RELEASE</text>
+          <path d="M 168 115 L 360 125" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6,4" class="svg-flow" />
+          <ellipse cx="400" cy="126" rx="55" ry="30" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,3" />
+          <text x="400" y="129" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">TARGET DRIFT</text>
+        `,
+        vortex_shear: `
+          <text x="280" y="22" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 02 // VORTEX SHEAR GRADIENT (CORE vs. RIM)</text>
+          <circle cx="180" cy="128" r="68" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="18,8" class="svg-spin-cw" />
+          <circle cx="180" cy="128" r="42" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="14,6" class="svg-spin-cw-fast" />
+          <circle cx="180" cy="128" r="18" fill="rgba(239,68,68,0.3)" stroke="#ef4444" stroke-width="2" />
+          <text x="180" y="214" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">HIGH RPM DIFFERENTIAL = DROPLET ATOMIZATION</text>
+          <rect x="305" y="72" width="220" height="110" rx="6" fill="#060b14" stroke="#f59e0b" stroke-width="1.2" />
+          <text x="415" y="94" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="9" font-weight="bold">SHEAR REGIME SELECTOR</text>
+          <text x="415" y="116" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">• CW+CCW: Max Shear (0m Flame)</text>
+          <text x="415" y="135" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">• Same-Dir: Low Shear (Carrier)</text>
+          <text x="415" y="156" text-anchor="middle" fill="${isPost ? '#22d3ee' : '#ef4444'}" font-family="JetBrains Mono" font-size="8" font-weight="bold">
+            ${isPost ? 'CALIBRATED: ZERO PREMATURE TEAR' : 'RAW: OVER-TORQUE SHREDS MIST'}
+          </text>
+        `,
+        wall_bounce: `
+          <text x="280" y="22" text-anchor="middle" fill="#eab308" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 03 // BOUNDARY WALL-BOUNCE &amp; SHIELD BYPASS</text>
+          <!-- Stone Wall -->
+          <rect x="30" y="38" width="500" height="14" fill="#1e3254" stroke="#22d3ee" stroke-width="1.2" />
+          <text x="280" y="48" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="8" font-weight="bold">CORRIDOR STONE WALL (REFLECTION PLANE)</text>
+          <!-- Enemy Shield Cover -->
+          <rect x="255" y="110" width="16" height="95" rx="3" fill="#334155" stroke="#ef4444" stroke-width="1.8" />
+          <text x="263" y="218" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="8" font-weight="bold">SHIELD</text>
+          <!-- Ricochet Trajectory -->
+          <line x1="85" y1="185" x2="265" y2="54" stroke="#eab308" stroke-width="2.5" stroke-dasharray="7,4" class="svg-flow" />
+          <line x1="265" y1="54" x2="430" y2="165" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="7,4" class="svg-flow" />
+          <circle cx="85" cy="185" r="12" fill="#0d1626" stroke="#eab308" stroke-width="1.8" />
+          <text x="85" y="208" text-anchor="middle" fill="#eab308" font-family="JetBrains Mono" font-size="8">0-MP THROW</text>
+          <ellipse cx="435" cy="165" rx="48" ry="26" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="435" y="168" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8" font-weight="bold">SMOTHER &amp; SLIP</text>
+        `,
+        viscosity: `
+          <text x="280" y="22" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 04 // VISCOSITY GRADIENT (OIL vs. COLOGNE)</text>
+          <rect x="55" y="55" width="190" height="145" rx="6" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="1.5" />
+          <text x="150" y="76" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="9" font-weight="bold">HIGH VISCOSITY (OIL)</text>
+          <path d="M 80 110 Q 150 130 220 115" stroke="#ef4444" stroke-width="8" stroke-linecap="round" fill="none" />
+          <text x="150" y="155" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">Heavy Surface Cling</text>
+          <text x="150" y="172" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">Fire Required // Slow Spread</text>
+
+          <rect x="315" y="55" width="190" height="145" rx="6" fill="rgba(234,179,8,0.12)" stroke="#eab308" stroke-width="1.5" />
+          <text x="410" y="76" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono" font-size="9" font-weight="bold">LOW VISCOSITY (COLOGNE)</text>
+          <circle cx="370" cy="115" r="3" fill="#eab308" />
+          <circle cx="405" cy="105" r="3" fill="#eab308" />
+          <circle cx="445" cy="120" r="3" fill="#eab308" />
+          <circle cx="390" cy="130" r="3" fill="#eab308" />
+          <circle cx="430" cy="102" r="3" fill="#eab308" />
+          <text x="410" y="155" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">Instant Cold Evaporation</text>
+          <text x="410" y="172" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">Alcohol Base // Scent Tag</text>
+        `,
+        droplet_suspension: `
+          <text x="280" y="22" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 05 // DROPLET &amp; 0.05–0.1mm GRIT SUSPENSION</text>
+          <rect x="60" y="75" width="440" height="75" rx="6" fill="rgba(34,211,238,0.1)" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="4,3" />
+          <text x="280" y="65" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">EYE / RESPIRATOR HANG ZONE ("SMOTHER" OPTIC BLIND)</text>
+          <circle cx="130" cy="105" r="4" fill="#22d3ee" /><circle cx="195" cy="122" r="4.5" fill="#eab308" />
+          <circle cx="260" cy="98" r="4" fill="#22d3ee" /><circle cx="330" cy="118" r="4.5" fill="#eab308" />
+          <circle cx="405" cy="104" r="4" fill="#22d3ee" /><circle cx="455" cy="126" r="4.5" fill="#eab308" />
+          <line x1="60" y1="195" x2="500" y2="195" stroke="#f59e0b" stroke-width="3" />
+          <text x="280" y="212" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="8" font-weight="bold">FLOOR FALLOUT LAYER ("SLIP" TRACTION LOSS ON STONE/WOOD)</text>
+        `,
+        vapor_diffusion: `
+          <text x="280" y="22" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 06 // PASSIVE VAPOR DIFFUSION &amp; HELM PENETRATION</text>
+          <circle cx="120" cy="125" r="14" fill="#f59e0b" />
+          <circle cx="120" cy="125" r="42" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,4" class="svg-pulse" />
+          <circle cx="120" cy="125" r="78" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,4" class="svg-pulse" />
+          <circle cx="120" cy="125" r="112" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,4" />
+          <rect x="330" y="75" width="180" height="100" rx="6" fill="#060b14" stroke="#22d3ee" stroke-width="1.5" />
+          <text x="420" y="98" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="9" font-weight="bold">GASEOUS ADVANTAGE</text>
+          <text x="420" y="118" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">• Zero Acoustic Signature</text>
+          <text x="420" y="135" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">• Penetrates Visor Seals</text>
+          <text x="420" y="152" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="8">• Silent Cold OR Flash Spark</text>
+        `,
+        drag_friction: `
+          <text x="280" y="22" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 07 // SPIN FRICTION &amp; EARLY IGNITION HAZARD</text>
+          <circle cx="165" cy="125" r="34" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="12,5" class="svg-spin-cw-fast" />
+          <circle cx="165" cy="125" r="18" fill="rgba(239,68,68,0.35)" stroke="#f59e0b" stroke-width="2" />
+          <text x="165" y="178" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8" font-weight="bold">HIGH-RPM BOUNDARY HEAT</text>
+          <path d="M 210 125 L 295 125" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="5,3" class="svg-flow" />
+          <rect x="305" y="72" width="215" height="106" rx="6" fill="rgba(239,68,68,0.14)" stroke="#ef4444" stroke-width="1.5" />
+          <text x="412" y="94" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="9" font-weight="bold">PREMATURE IGNITION RISK</text>
+          <text x="412" y="115" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">Spin friction + reactive powder</text>
+          <text x="412" y="131" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="8">triggers early hand blowout!</text>
+          <text x="412" y="154" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8" font-weight="bold">FIX: SEPARATE SPIN &amp; FUEL BEATS</text>
+        `,
+        spin_stability: `
+          <text x="280" y="22" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="10" font-weight="bold">CHAMBER 08 // GYROSCOPIC SPIN STABILITY ENVELOPE</text>
+          <circle cx="65" cy="125" r="12" fill="#22d3ee" />
+          <!-- Stable ~1m to Med segment -->
+          <line x1="80" y1="125" x2="265" y2="125" stroke="#22d3ee" stroke-width="3" />
+          <text x="172" y="112" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8" font-weight="bold">COHERENT (~1m–MED)</text>
+          <!-- Unstable Pre-Gunner Long-Range Wobble -->
+          <path d="M 265 125 Q 315 80 365 125 T 465 125" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="6,4" class="svg-flow" />
+          <text x="380" y="82" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="8" font-weight="bold">LONG-RANGE WOBBLE (INSECURE)</text>
+          <text x="280" y="195" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="8">
+            Uniform mass = reliable ~1m escape counter; uneven stone = trajectory decay
+          </text>
+        `
+      };
+
+      chamberSvg.innerHTML = chamberVisuals[activeFluid.id] || chamberVisuals.air_currents;
+
+      chamberTel.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="text-[10px] font-mono font-bold text-amber-400">${activeFluid.name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 text-cyan-300 border border-slate-700">${activeFluid.metric}</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-2 leading-relaxed">${activeFluid.desc}</p>
+        </div>
+        <div class="p-2 rounded bg-[#060b14] border border-slate-800 text-[11px] font-mono text-slate-300">
+          <span class="text-cyan-400 font-bold">SYSTEM COUPLING:</span> ${activeFluid.coupling}
+        </div>
+        <div class="p-2.5 rounded ${isPost ? 'bg-cyan-950/35 border border-cyan-500/40 text-cyan-200' : 'bg-amber-950/35 border border-amber-500/40 text-amber-200'} text-[11px] font-mono">
+          <strong>${isPost ? 'POST-GUNNER (~118 IQ) CONTROL:' : 'PRE-GUNNER BEHAVIOR:'}</strong><br/>
+          ${isPost ? activeFluid.postVal : activeFluid.preVal}
+        </div>
+      `;
+
+      // Fluid Dynamics Cards Grid
+      const fdGrid = document.getElementById('fluid-dynamics-grid');
+      fdGrid.innerHTML = fluidDynamicsData.map((item, idx) => {
+        const isSelected = idx === appState.activeFluidIndex;
+        return `
+          <button onclick="selectFluidParam(${idx})" class="text-left bg-[#060b14] border ${isSelected ? 'border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.2)]' : 'border-slate-800 hover:border-cyan-500/40'} rounded p-3 transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <span class="font-mono text-xs font-bold ${isSelected ? 'text-cyan-300' : 'text-cyan-400'}">${item.name}</span>
+              ${isSelected ? '<span class="text-[9px] font-mono text-cyan-300">[ACTIVE]</span>' : ''}
+            </div>
+            <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 text-amber-300 border border-slate-700 mb-2">${item.metric}</span>
+            <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
+          </button>
+        `;
+      }).join('');
+
+      // Render Carrier Comparator SVG (FIG 2.2)
+      const compSvg = document.getElementById('carrier-comparator-svg');
+      const carriersBar = [
+        { name: 'OIL (Viscous)', visc: 92, hang: 20, stealth: 15, fireBypass: 10, color: '#ef4444', note: 'Fire Required // Max Cling' },
+        { name: 'MIST (Droplets)', visc: 48, hang: 78, stealth: 65, fireBypass: 85, color: '#22d3ee', note: 'Fire Optional // 0.05–0.1mm Veil' },
+        { name: 'VAPOR (Gaseous)', visc: 10, hang: 92, stealth: 90, fireBypass: 95, color: '#f59e0b', note: 'Silent Diffusion OR Flash' },
+        { name: 'COLOGNE (Alcohol)', visc: 22, hang: 55, stealth: 98, fireBypass: 100, color: '#eab308', note: 'Cold Stealth / Scout Marker' }
+      ];
+
+      compSvg.innerHTML = `
+        <text x="16" y="18" fill="#94a3b8" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">CARRIER MEDIUM</text>
+        <text x="235" y="18" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">VISCOSITY</text>
+        <text x="385" y="18" fill="#f59e0b" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">AEROSOL HANG</text>
+        <text x="535" y="18" fill="#eab308" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">COLD STEALTH</text>
+        <text x="685" y="18" fill="#34d399" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">DOSSIER BYPASS</text>
+        ${carriersBar.map((c, i) => {
+          const y = 34 + i * 44;
+          const drawBar = (x, val, col) => `
+            <rect x="${x}" y="${y}" width="125" height="12" rx="2" fill="#060b14" stroke="#1e3254" />
+            <rect x="${x}" y="${y}" width="${(125 * val) / 100}" height="12" rx="2" fill="${col}" />
+          `;
+          return `
+            <g>
+              <text x="16" y="${y + 10}" fill="${c.color}" font-family="JetBrains Mono" font-size="9.5" font-weight="bold">${c.name}</text>
+              <text x="16" y="${y + 23}" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">${c.note}</text>
+              ${drawBar(235, c.visc, '#22d3ee')}
+              ${drawBar(385, c.hang, '#f59e0b')}
+              ${drawBar(535, c.stealth, '#eab308')}
+              ${drawBar(685, c.fireBypass, '#10b981')}
+            </g>
+          `;
+        }).join('')}
+      `;
+
+      // Carrier Ratios Grid
+      const crGrid = document.getElementById('carrier-ratios-grid');
+      const colorBorders = {
+        crimson: 'border-red-500/40',
+        cyan: 'border-cyan-500/40',
+        amber: 'border-amber-500/40',
+        gold: 'border-yellow-500/40'
+      };
+      const colorBadges = {
+        crimson: 'bg-red-500/20 text-red-300 border-red-500/40',
+        cyan: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        amber: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        gold: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40'
+      };
+
+      crGrid.innerHTML = carrierRatiosData.map(c => `
+        <div class="bg-[#060b14] border ${colorBorders[c.color]} rounded p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <h3 class="font-mono text-sm font-bold text-white">${c.name}</h3>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400 mb-2">${c.origin}</div>
+            <div class="flex flex-wrap gap-1 mb-2.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${colorBadges[c.color]}">${c.ignition}</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 text-slate-300 border border-slate-700">${c.viscosity}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-3">${c.role}</p>
+          </div>
+          <div class="p-2 rounded text-[11px] font-mono ${isPost ? 'bg-cyan-950/30 border border-cyan-500/30 text-cyan-200' : 'bg-amber-950/30 border border-amber-500/30 text-amber-200'}">
+            <strong>${isPost ? 'POST-GUNNER RATIO:' : 'PRE-GUNNER HABIT:'}</strong><br/>
+            ${isPost ? c.ratioPost : c.ratioPre}
+          </div>
+        </div>
+      `).join('');
+
+      updateCouplingSimulator();
+    }
+
+    function updateCouplingSimulator() {
+      const carrier = document.getElementById('sim-carrier').value;
+      const payload = document.getElementById('sim-payload').value;
+      const delivery = document.getElementById('sim-delivery').value;
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      // Render Pipeline Compression SVG (FIG 2.3)
+      const pipeSvg = document.getElementById('pipeline-compression-svg');
+      const rawSteps = ['1.Grind Grit', '2.Unseal Vial', '3.Over-Pour', '4.Hand Coat', '5.Spin Prime', '6.Check Drift', '7.Spark/Ignite', '8.Manual Cast'];
+      const calBeats = ['BEAT 1: PRE-SEALED RATIO RELEASE', 'BEAT 2: VECTOR / WALL-BOUNCE TRIGGER'];
+
+      pipeSvg.innerHTML = `
+        <!-- Top Row: Pre-Gunner 8-Step Bloated Chain -->
+        <text x="14" y="20" fill="#f59e0b" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">PRE-GUNNER RAW CHAIN (4–8 STEPS // FRAGILE):</text>
+        ${rawSteps.map((st, idx) => {
+          const x = 14 + idx * 102;
+          return `
+            <rect x="${x}" y="28" width="94" height="28" rx="4" fill="${!isPost ? 'rgba(245,158,11,0.2)' : '#0d1626'}" stroke="${!isPost ? '#f59e0b' : '#334155'}" stroke-width="1.2" />
+            <text x="${x + 47}" y="45" text-anchor="middle" fill="${!isPost ? '#fde047' : '#64748b'}" font-family="JetBrains Mono" font-size="7.5" font-weight="bold">${st}</text>
+          `;
+        }).join('')}
+
+        <!-- Compression Arrow -->
+        <path d="M 420 60 L 420 82" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4,3" class="svg-flow" />
+        <text x="432" y="75" fill="#22d3ee" font-family="JetBrains Mono" font-size="8" font-weight="bold">GUNNER (~118 IQ) STEP-COMPRESSION &amp; ANTI-STACKING AUDIT</text>
+
+        <!-- Bottom Row: Post-Gunner 1-2 Beat Prototype -->
+        <text x="14" y="96" fill="#22d3ee" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">POST-GUNNER PROTOTYPE SIDE-GRADE (1–2 BEATS // CALIBRATED):</text>
+        ${calBeats.map((bt, idx) => {
+          const x = 14 + idx * 412;
+          return `
+            <rect x="${x}" y="104" width="400" height="30" rx="5" fill="${isPost ? 'rgba(34,211,238,0.22)' : '#0d1626'}" stroke="${isPost ? '#22d3ee' : '#334155'}" stroke-width="1.8" />
+            <text x="${x + 200}" y="122" text-anchor="middle" fill="${isPost ? '#ffffff' : '#64748b'}" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${bt}</text>
+          `;
+        }).join('')}
+      `;
+
+      let steps = isPost ? '1–2 BEATS (CALIBRATED PROTOTYPE)' : '5–7 STEPS (RAW INTUITIVE CHAIN)';
+      let mpCost = '1–2 MP (Same-Dir Vortex)';
+      let ignitionStatus = 'COLD / NO THERMAL SIGNATURE';
+      let riskLevel = 'MODERATE';
+      let riskColor = 'text-amber-400';
+      let warnings = [];
+      let gunnerFeedback = '';
+
+      if (carrier === 'oil' || payload === 'fuel' || delivery === 'opp_spin') {
+        ignitionStatus = 'THERMAL / IGNITION ACTIVE (BLOCKED BY #5 DOSSIER)';
+      } else if (carrier === 'vapor') {
+        ignitionStatus = 'DUAL-MODE: SILENT COLD DIFFUSION OR DELAYED FLASH';
+      } else if (carrier === 'cologne') {
+        ignitionStatus = 'COLD STEALTH / SCOUT SCENT MARKER';
+      }
+
+      if (delivery === 'wall_bounce') {
+        mpCost = '0 MP (PURE KINETIC / BOTANY)';
+      } else if (delivery === 'opp_spin') {
+        mpCost = '3–4 MP (0m CW+CCW COMPRESSION)';
+      } else if (delivery === 'touch_prop') {
+        mpCost = '2–3 MP (~1m TOUCH INFUSION)';
+      }
+
+      if (payload === 'fuel' && (delivery === 'touch_prop' || delivery === 'opp_spin')) {
+        riskLevel = 'CRITICAL // PREMATURE IGNITION & BLOWOUT';
+        riskColor = 'text-red-400';
+        warnings.push('HIGH-RPM SPIN FRICTION + VOLATILE POWDER: Severe risk of accidental early ignition, overcharge face blowout, and hand/conduit lock!');
+      }
+
+      if (payload === 'stone_dart' && delivery !== 'touch_prop' && delivery !== 'wall_bounce') {
+        riskLevel = 'HIGH // PATHING & CONTAINMENT FRAGILITY';
+        riskColor = 'text-amber-400';
+        warnings.push('Using wind-spin currents to carry dense stones/darts causes unstable trajectory drift; switch to ~1m touch propulsion for escape deflection.');
+      }
+
+      if (payload === 'stone_dart' && delivery === 'touch_prop') {
+        warnings.push('ROLE LOCK: Strictly a rare ranged-fighter defense/escape counter (~1m influence)—do NOT spam as a primary attack due to recoil/body strain and conduit tax.');
+      }
+
+      if (isSupp && delivery === 'opp_spin') {
+        riskLevel = 'CRITICAL // SOMA-DEBT OVERRUN';
+        riskColor = 'text-red-400';
+        warnings.push('85% SUPPRESSION VIOLATION: CW+CCW compression strains the 3–5 MP ceiling and invites severe thermal backlash.');
+      }
+
+      if (!isPost) {
+        warnings.push('PRE-GUNNER DEFICIT: Over-saturated carrier mixture and Calculus-F thermal/shear blind spots add +4 manual prep steps.');
+        gunnerFeedback = 'NO GUNNER AUDIT ACTIVE: You are manually juggling pouch seals, spin RPM, and ignition timing mid-combat.';
+      } else {
+        gunnerFeedback = (payload === 'fuel' && (delivery === 'touch_prop' || delivery === 'opp_spin'))
+          ? 'GUNNER (~118 IQ) ANTI-STACKING VETO: "Do NOT stack volatile fuel/powder onto high-RPM spin propulsion. Separate the carrier mist from the ignition beat!"'
+          : 'GUNNER (~118 IQ) APPROVED: Pre-calibrated ratio compresses prep into a clean 1–2 beat deployment with safe containment.';
+      }
+
+      if (warnings.length === 0) {
+        warnings.push('NOMINAL SYNERGY: Breaks enemy fire-counter dossiers cleanly while preserving close/medium squad positioning.');
+      }
+
+      const outEl = document.getElementById('sim-output');
+      outEl.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800">
+            <div class="text-[9px] font-mono text-slate-400">EXECUTION CADENCE</div>
+            <div class="text-xs font-mono font-bold ${isPost ? 'text-cyan-400' : 'text-amber-400'} mt-0.5">${steps}</div>
+          </div>
+          <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800">
+            <div class="text-[9px] font-mono text-slate-400">ESTIMATED MP DRAW</div>
+            <div class="text-xs font-mono font-bold ${isSupp && delivery !== 'wall_bounce' ? 'text-yellow-300' : 'text-cyan-300'} mt-0.5">${mpCost}</div>
+          </div>
+          <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800">
+            <div class="text-[9px] font-mono text-slate-400">HAZARD PROFILE</div>
+            <div class="text-xs font-mono font-bold ${riskColor} mt-0.5">${riskLevel}</div>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800 text-xs font-mono">
+          <span class="text-amber-400 font-bold">SIGNATURE:</span> <span class="text-slate-200">${ignitionStatus}</span>
+        </div>
+
+        <div class="space-y-1.5">
+          ${warnings.map(w => `
+            <div class="p-2.5 rounded bg-slate-900/90 border border-slate-700/80 text-xs text-slate-200 leading-relaxed">
+              ${w}
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="p-2.5 rounded ${isPost ? 'bg-cyan-950/35 border border-cyan-500/40 text-cyan-200' : 'bg-amber-950/35 border border-amber-500/40 text-amber-200'} text-xs font-mono">
+          ${gunnerFeedback}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 03 VISUALIZATIONS: CONCENTRIC RADAR, 6V5 MATCHUP, TIMELINE
+    // =========================================================================
+    function renderEncounters() {
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      const pill = document.getElementById('range-mode-pill');
+      pill.className = isSupp
+        ? 'px-2.5 py-1 rounded text-[11px] font-mono font-bold border bg-red-500/20 text-red-300 border-red-500/50'
+        : 'px-2.5 py-1 rounded text-[11px] font-mono font-bold border bg-cyan-500/15 text-cyan-300 border-cyan-500/40';
+      pill.textContent = isSupp ? 'POST-M18: 85% SUPPRESSED (3–5 MP CAP)' : 'BASELINE: 0m EMISSION / MED FLEX';
+
+      // FIG 3.1: Concentric Range Radar SVG
+      const radarSvg = document.getElementById('range-radar-svg');
+      radarSvg.innerHTML = `
+        <text x="230" y="18" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="9" font-weight="bold">FIG 3.1 // CONCENTRIC ENGAGEMENT RADAR (BOOKS 1–3)</text>
+        <!-- Outer Ring: Long Range (Insecure Pre-Gunner Darts) -->
+        <circle cx="230" cy="142" r="112" fill="rgba(239,68,68,0.06)" stroke="#475569" stroke-width="1.2" stroke-dasharray="5,4" />
+        <text x="230" y="42" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">LONG RANGE: PRE-GUNNER DARTS INSECURE (GUNNER/SCOUT ZONE)</text>
+
+        <!-- Mid Ring: Close-Medium Baseline Flex (Carrier & Wall-Bounce Zone) -->
+        <circle cx="230" cy="142" r="78" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8" />
+        <text x="230" y="76" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="8" font-weight="bold">CLOSE–MEDIUM BASELINE FLEX (CARRIERS / SUPPORT)</text>
+
+        <!-- Inner Ring: ~1m Touch-Initiated Infusion Escape Perimeter -->
+        <circle cx="230" cy="142" r="42" fill="rgba(34,211,238,0.16)" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="4,2" class="svg-pulse" />
+        <text x="230" y="111" text-anchor="middle" fill="#67e8f9" font-family="JetBrains Mono" font-size="7.5" font-weight="bold">~1m TOUCH INFUSION</text>
+
+        <!-- Core: 0m Outward Emission -->
+        <circle cx="230" cy="142" r="16" fill="${isSupp ? '#ef4444' : '#22d3ee'}" />
+        <text x="230" y="145" text-anchor="middle" fill="#060b14" font-family="JetBrains Mono" font-size="8" font-weight="extrabold">0m</text>
+        <text x="230" y="170" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="7.5" font-weight="bold">OUTWARD EMISSION CORE</text>
+
+        <!-- Crosshairs -->
+        <line x1="110" y1="142" x2="350" y2="142" stroke="rgba(34,211,238,0.18)" stroke-width="1" />
+        <line x1="230" y1="26" x2="230" y2="258" stroke="rgba(34,211,238,0.18)" stroke-width="1" />
+      `;
+
+      // Right Telemetry Panel
+      const rangePanel = document.getElementById('range-telemetry-panel');
+      rangePanel.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="bg-[#0d1626] border border-red-500/40 rounded p-2.5">
+            <div class="text-[10px] font-mono text-red-400 font-bold">0m // OUTWARD EMISSION</div>
+            <p class="text-xs text-slate-300 mt-1">Raw mana stops at 0m. Drives CW+CCW Blue Flame &amp; initial touch contact.</p>
+          </div>
+          <div class="bg-[#0d1626] border border-cyan-500/40 rounded p-2.5">
+            <div class="text-[10px] font-mono text-cyan-400 font-bold">~1m // ESCAPE INFUSION</div>
+            <p class="text-xs text-slate-300 mt-1">Touch-spin stone/dart expands to ~1m (~10-mo Bk 2–3 dev) for rare ranged defense.</p>
+          </div>
+          <div class="bg-[#0d1626] border border-amber-500/40 rounded p-2.5">
+            <div class="text-[10px] font-mono text-amber-400 font-bold">CLOSE–MED // TEAM FLEX</div>
+            <p class="text-xs text-slate-300 mt-1">Same-dir wind spin projects Oil, Mist, Vapor, Cologne &amp; wall-bounce blinds.</p>
+          </div>
+          <div class="bg-[#0d1626] border border-slate-700 rounded p-2.5">
+            <div class="text-[10px] font-mono text-slate-400 font-bold">LONG RANGE // INSECURE</div>
+            <p class="text-xs text-slate-300 mt-1">Pre-Gunner MP darts wobble/drain fast; ceded to Gunner (~118 IQ) &amp; Scout.</p>
+          </div>
+        </div>
+
+        <div class="bg-[#0d1626] border border-slate-800 rounded p-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-mono mb-1.5 gap-1">
+            <span class="text-slate-300 font-bold">USABLE MANA POOL &amp; SOMA DEBT CEILING</span>
+            <span class="${isSupp ? 'text-red-400 font-bold' : 'text-cyan-400 font-bold'}">
+              ${isSupp ? '15% AVAILABLE (3–5 MP WINDOW // 85% LOCKED)' : '100% NOMINAL BASELINE'}
+            </span>
+          </div>
+          <div class="w-full h-4 bg-slate-900 rounded overflow-hidden border border-slate-700 flex">
+            ${isSupp
+              ? `<div class="h-full bg-cyan-400 transition-all duration-500" style="width: 15%"></div>
+                 <div class="h-full scanline-crimson border-l border-red-500/60 flex items-center justify-center text-[9px] font-mono text-red-300" style="width: 85%">85% SUPPRESSION / SOMA DEBT LOCK</div>`
+              : `<div class="h-full bg-gradient-to-r from-cyan-500 to-amber-400 transition-all duration-500 flex items-center px-2 text-[9px] font-mono font-bold text-slate-950" style="width: 100%">NOMINAL BOOKS 1–3 POOL (0m EMISSION / CARRIER PROPULSION)</div>`
+            }
+          </div>
+        </div>
+      `;
+
+      // FIG 3.2: 5-Cap Squad vs 6-Man Hunting Unit Matchup SVG
+      const matchupSvg = document.getElementById('squad-matchup-svg');
+      const allyNodes = [
+        { y: 45, name: '01. MC (Lead/Vortex)', sub: 'Carriers / ~1m Escape / 0-MP' },
+        { y: 85, name: '02. Scout / Spatial', sub: 'Tracks Cologne/Scent Marks' },
+        { y: 125, name: '03. Tank / Melee', sub: 'Holds Anchor & Bounce Angles' },
+        { y: 165, name: '04. Gunner (~118 IQ)', sub: '1–2 Beat Audit & Long Range' },
+        { y: 205, name: '05. Red Mage', sub: 'Formal Spin/Vector Parallel' }
+      ];
+      const enemyNodes = [
+        { y: 38, name: '01. Sniper', sub: 'Long-Range Sightline Pin' },
+        { y: 72, name: '02. Dragoon', sub: 'Vertical Dive Pressure' },
+        { y: 106, name: '03. Green Mage', sub: 'Area / Terrain Control' },
+        { y: 140, name: '04. Alchemist', sub: 'Counter-Reagent Loadout' },
+        { y: 174, name: '05. Dampener', sub: 'Ambient Mana Choke' },
+        { y: 208, name: '06. Blast Closer', sub: 'TANKS 0m BLUE FLAME (DOSSIER)' }
+      ];
+
+      matchupSvg.innerHTML = `
+        <text x="145" y="18" text-anchor="middle" fill="#eab308" font-family="JetBrains Mono" font-size="9" font-weight="bold">PRE-23.5 SQUAD (STRICT 5-CAP)</text>
+        <text x="695" y="18" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="9" font-weight="bold">#5 HUNTING UNIT (6-MAN DOSSIER)</text>
+
+        <!-- Tactical Counter Arcs -->
+        <path d="M 275 45 C 400 45, 440 208, 560 208" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="6,4" class="svg-flow" />
+        <rect x="332" y="102" width="176" height="36" rx="4" fill="#060b14" stroke="#22d3ee" stroke-width="1.2" />
+        <text x="420" y="117" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="8" font-weight="bold">DOSSIER COUNTER-PIVOT</text>
+        <text x="420" y="129" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="7.5">Carriers + Grit Break Fire-Tank</text>
+
+        <path d="M 275 45 C 380 45, 460 38, 560 38" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,4" />
+        <path d="M 275 165 L 560 72" fill="none" stroke="#eab308" stroke-width="1.3" stroke-dasharray="4,4" />
+
+        ${allyNodes.map(a => `
+          <rect x="20" y="${a.y - 16}" width="255" height="32" rx="4" fill="#0d1626" stroke="#eab308" stroke-width="1.2" />
+          <text x="30" y="${a.y - 2}" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${a.name}</text>
+          <text x="30" y="${a.y + 10}" fill="#fde047" font-family="JetBrains Mono" font-size="7.2">${a.sub}</text>
+        `).join('')}
+
+        ${enemyNodes.map((e, idx) => `
+          <rect x="560" y="${e.y - 14}" width="260" height="28" rx="4" fill="${idx === 5 ? 'rgba(239,68,68,0.22)' : '#0d1626'}" stroke="#ef4444" stroke-width="${idx === 5 ? '1.8' : '1.1'}" />
+          <text x="570" y="${e.y - 1}" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${e.name}</text>
+          <text x="570" y="${e.y + 10}" fill="#fca5a5" font-family="JetBrains Mono" font-size="7.2">${e.sub}</text>
+        `).join('')}
+      `;
+
+      // Squad Roster Grid
+      const squadGrid = document.getElementById('squad-roster-grid');
+      squadGrid.innerHTML = squadRosterData.map(m => `
+        <div class="bg-[#060b14] border border-slate-800 hover:border-yellow-500/40 rounded p-3 flex flex-col justify-between">
+          <div>
+            <div class="text-[9px] font-mono text-yellow-400 font-bold">${m.slot}</div>
+            <div class="font-mono text-sm font-bold text-white mt-0.5">${m.role}</div>
+            <div class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-900 text-cyan-300 border border-slate-700">${m.range}</div>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">${m.specialty}</p>
+          </div>
+          <div class="mt-2.5 pt-2 border-t border-slate-800/80 text-[11px] text-slate-400">
+            <strong class="text-yellow-400/90 font-mono">LINK:</strong> ${m.synergy}
+          </div>
+        </div>
+      `).join('');
+
+      // FIG 3.3: Chronological Encounter Timeline SVG
+      const tlSvg = document.getElementById('encounter-timeline-svg');
+      const tlNodes = [
+        { id: 'enc-1', x: 75, num: '#01', title: 'Vanguard', sub: 'Yr 1 Poison/Chem', color: '#22d3ee' },
+        { id: 'enc-2', x: 215, num: '#02', title: 'Sovereign I', sub: 'M12 Leyline Misfire', color: '#ef4444' },
+        { id: 'enc-3', x: 355, num: '#03', title: 'Cult Hunts', sub: 'Bk1→Bk2 Unnoticed', color: '#eab308' },
+        { id: 'enc-4', x: 495, num: '#04', title: 'Sovereign II', sub: 'M17–18 85% Lock', color: '#ef4444' },
+        { id: 'enc-5', x: 635, num: '#05', title: 'Hunting Unit', sub: 'Bk3 6v5 / Pierrot', color: '#f59e0b' },
+        { id: 'enc-6', x: 770, num: '#06', title: 'Rival Guild', sub: 'Bk3 Split Ambush', color: '#22d3ee' }
+      ];
+
+      tlSvg.innerHTML = `
+        <line x1="50" y1="78" x2="795" y2="78" stroke="#1e3254" stroke-width="3" />
+        <line x1="495" y1="78" x2="795" y2="78" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6,4" class="svg-flow" />
+        <text x="645" y="148" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="8" font-weight="bold">POST-M18 ZONE: 85% SUPPRESSION &amp; ~10-MO RECOVERY ARC</text>
+        ${tlNodes.map(n => {
+          const isFocused = appState.focusedEncounter === n.id;
+          return `
+            <g onclick="focusEncounterNode('${n.id}')" class="cursor-pointer">
+              <circle cx="${n.x}" cy="78" r="${isFocused ? '16' : '12'}" fill="#060b14" stroke="${isFocused ? '#ffffff' : n.color}" stroke-width="${isFocused ? '2.5' : '2'}" />
+              <text x="${n.x}" y="81" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8" font-weight="bold">${n.num}</text>
+              <rect x="${n.x - 56}" y="22" width="112" height="36" rx="4" fill="${isFocused ? 'rgba(34,211,238,0.2)' : '#0d1626'}" stroke="${isFocused ? '#22d3ee' : n.color}" stroke-width="1.2" />
+              <text x="${n.x}" y="37" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${n.title}</text>
+              <text x="${n.x}" y="49" text-anchor="middle" fill="${n.color}" font-family="JetBrains Mono" font-size="7">${n.sub}</text>
+            </g>
+          `;
+        }).join('')}
+      `;
+
+      // Encounter Filter Buttons
+      document.querySelectorAll('.enc-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-enc-filter');
+        if (f === appState.encFilter) {
+          btn.className = 'enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold border cursor-pointer bg-red-500/20 text-red-300 border-red-400';
+        } else {
+          btn.className = 'enc-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer bg-[#060b14] text-slate-400 border-slate-800 hover:text-slate-200';
+        }
+      });
+
+      // Encounters List
+      const encList = document.getElementById('encounters-ledger-list');
+      let filteredEnc = appState.encFilter === 'ALL'
+        ? encountersData
+        : encountersData.filter(e => e.era === appState.encFilter);
+
+      if (appState.focusedEncounter) {
+        filteredEnc = filteredEnc.filter(e => e.id === appState.focusedEncounter);
+      }
+
+      encList.innerHTML = filteredEnc.map(enc => {
+        const isOpen = appState.expandedCards[enc.id] !== false;
+        return `
+          <div class="bg-[#060b14] border ${appState.focusedEncounter === enc.id ? 'border-cyan-400' : 'border-slate-800 hover:border-red-500/40'} rounded-lg p-3.5 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-xs font-mono font-extrabold bg-red-500/20 text-red-300 border border-red-500/40">${enc.num}</span>
+                <span class="text-[11px] font-mono text-amber-400 font-semibold">${enc.timeline}</span>
+                <h3 class="font-mono text-sm sm:text-base font-bold text-white">${enc.title}</h3>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${appState.focusedEncounter === enc.id ? `<button onclick="focusEncounterNode('${enc.id}')" class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400 text-[10px] font-mono text-cyan-300 cursor-pointer">SHOW ALL</button>` : ''}
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-300 border border-slate-700">${enc.threatLevel}</span>
+                <button onclick="toggleCardExpand('${enc.id}')" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-300 hover:border-cyan-400 cursor-pointer">
+                  ${isOpen ? '[-]' : '[+]'}
+                </button>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">${enc.summary}</p>
+
+            ${isOpen ? `
+              <div class="mt-3 pt-2.5 border-t border-slate-800/90 space-y-2">
+                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                  ${enc.mechanics.map(m => `<li>${m}</li>`).join('')}
+                </ul>
+                <div class="text-[11px] font-mono text-cyan-400 pt-1">
+                  INTERDISCIPLINARY LINK: <span class="text-slate-200">${enc.crossLink}</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 04 VISUALIZATIONS: CONVERGENCE MATRIX & CASE FLOWCHARTS
+    // =========================================================================
+    function renderCrossLinks() {
+      const isPost = appState.calibration === 'post';
+      const isSupp = appState.suppression === 'suppressed';
+
+      // FIG 4.1: Multi-Discipline Convergence Matrix SVG
+      const convSvg = document.getElementById('convergence-matrix-svg');
+      const leftInputs = [
+        { y: 38, label: 'Wind/Vortex Spin', col: '#22d3ee' },
+        { y: 78, label: 'Fluid Carriers (4)', col: '#f59e0b' },
+        { y: 118, label: '0-MP Botany / Grit', col: '#eab308' },
+        { y: 158, label: '~1m Touch Infusion', col: '#f59e0b' }
+      ];
+      const rightOutputs = [
+        { y: 38, label: 'Breaks Fire Dossier', col: '#22d3ee' },
+        { y: 78, label: 'Smother & Slip Blind', col: '#eab308' },
+        { y: 118, label: 'Ranged Pin Escape', col: '#f59e0b' },
+        { y: 158, label: isPost ? '1–2 Beat Prototypes' : '4–8 Step Raw Grind', col: isPost ? '#22d3ee' : '#ef4444' }
+      ];
+
+      convSvg.innerHTML = `
+        ${leftInputs.map((inp, i) => `
+          <rect x="20" y="${inp.y - 14}" width="175" height="28" rx="4" fill="#0d1626" stroke="${inp.col}" stroke-width="1.3" />
+          <text x="107" y="${inp.y + 3}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${inp.label}</text>
+          <path d="M 195 ${inp.y} C 260 ${inp.y}, 280 98, 330 98" fill="none" stroke="${inp.col}" stroke-width="1.5" stroke-dasharray="5,4" class="svg-flow" />
+        `).join('')}
+
+        <!-- Center Convergence Hub -->
+        <rect x="330" y="34" width="180" height="128" rx="8" fill="#060b14" stroke="${isSupp ? '#ef4444' : '#22d3ee'}" stroke-width="2" />
+        <text x="420" y="56" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="9" font-weight="bold">CONVERGENCE HUB</text>
+        <text x="420" y="75" text-anchor="middle" fill="#fcd34d" font-family="JetBrains Mono" font-size="8">B-Lab Permutation Grind</text>
+        <text x="420" y="92" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="7.5">vs. Calc-F Blind Spots</text>
+        <line x1="345" y1="104" x2="495" y2="104" stroke="#1e3254" />
+        <text x="420" y="121" text-anchor="middle" fill="${isPost ? '#22d3ee' : '#f59e0b'}" font-family="JetBrains Mono" font-size="8" font-weight="bold">
+          ${isPost ? 'Gunner ~118 IQ Audit' : 'Pre-Gunner Over-Stack'}
+        </text>
+        <text x="420" y="138" text-anchor="middle" fill="${isSupp ? '#ef4444' : '#94a3b8'}" font-family="JetBrains Mono" font-size="7.5" font-weight="bold">
+          ${isSupp ? '85% Lock (3–5 MP Cap)' : 'Nominal 0m Emission'}
+        </text>
+
+        ${rightOutputs.map((out, i) => `
+          <path d="M 510 98 C 560 98, 580 ${out.y}, 645 ${out.y}" fill="none" stroke="${out.col}" stroke-width="1.5" stroke-dasharray="5,4" class="svg-flow" />
+          <rect x="645" y="${out.y - 14}" width="175" height="28" rx="4" fill="#0d1626" stroke="${out.col}" stroke-width="1.3" />
+          <text x="732" y="${out.y + 3}" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold">${out.label}</text>
+        `).join('')}
+      `;
+
+      document.querySelectorAll('.xl-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-xl-filter');
+        if (f === appState.xlFilter) {
+          btn.className = 'xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold border cursor-pointer bg-cyan-500/20 text-cyan-300 border-cyan-400';
+        } else {
+          btn.className = 'xl-filter-btn px-2.5 py-1 rounded text-[11px] font-mono font-semibold border cursor-pointer bg-[#060b14] text-slate-400 border-slate-800 hover:text-slate-200';
+        }
+      });
+
+      const container = document.getElementById('crosslinks-container');
+      const filtered = appState.xlFilter === 'ALL'
+        ? crossLinksData
+        : crossLinksData.filter(x => x.tag === appState.xlFilter);
+
+      container.innerHTML = filtered.map(xl => `
+        <div class="bg-[#060b14] border border-slate-800 hover:border-cyan-500/40 rounded-lg p-4 space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40">CASE // ${xl.tag}</span>
+              <h3 class="font-mono text-base font-bold text-white mt-1">${xl.title}</h3>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${xl.disciplines.map(d => `
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#0d1626] text-amber-300 border border-amber-500/30">${d}</span>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Inline SVG Tactical Flowchart -->
+          <div class="bg-[#09111e] border border-slate-800 rounded p-2">
+            <svg viewBox="0 0 800 66" class="w-full h-auto block" role="img" aria-label="Tactical Solution Flowchart">
+              ${xl.flowNodes.map((fn, idx) => {
+                const x = 10 + idx * 200;
+                return `
+                  <rect x="${x}" y="8" width="180" height="50" rx="5" fill="#0d1626" stroke="${fn.color}" stroke-width="1.4" />
+                  <text x="${x + 90}" y="26" text-anchor="middle" fill="${fn.color}" font-family="JetBrains Mono" font-size="8" font-weight="bold">${fn.label}</text>
+                  <text x="${x + 90}" y="43" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="8.2" font-weight="bold">${fn.text}</text>
+                  ${idx < 3 ? `<path d="M ${x + 180} 33 L ${x + 200} 33" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4,2" class="svg-flow" />` : ''}
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <div class="p-2.5 rounded bg-red-950/25 border border-red-500/30 text-xs text-red-200">
+            <strong class="font-mono text-red-400">TACTICAL BOTTLENECK:</strong> ${xl.crisis}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            ${xl.chain.map(step => `
+              <div class="p-2.5 rounded bg-[#0d1626] border border-slate-800 text-xs text-slate-200 leading-relaxed">
+                ${step}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="p-3 rounded ${isPost ? 'bg-cyan-950/35 border border-cyan-500/40 text-cyan-200' : 'bg-amber-950/35 border border-amber-500/40 text-amber-200'} text-xs font-mono">
+            <strong>${isPost ? 'ACTIVE GUNNER (~118 IQ) INTERVENTION:' : 'WITHOUT GUNNER AUDIT (PRE-GUNNER RISK):'}</strong> ${xl.gunnerPushback}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Master Render
+    function renderAll() {
+      renderGlobalHeader();
+      renderSkillNodeGraph();
+      renderVortexVisualizer();
+      renderCognitionRadar();
+      renderSkillTrees();
+      renderFluidsModule();
+      renderEncounters();
+      renderCrossLinks();
+    }
+
+    // Initialize on Window Load
+    window.onload = function () {
+      switchTab('trees');
+      renderAll();
+    };
+  </script>
+</body>
+</html>

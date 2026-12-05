@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Book 4 Bunker — Subterranean Fallout Trap &amp; Hypoxia Vault</title>
+<style>
+  :root {
+    --bg-deep: #070a0d;
+    --panel-bg: rgba(12, 17, 23, 0.88);
+    --panel-border: rgba(235, 179, 72, 0.28);
+    --text: #e8eef2;
+    --muted: #8b99a6;
+    --amber: #ebb348;
+    --cyan: #59d2eb;
+    --green: #69db9c;
+    --red: #ff5c5c;
+    --purple: #b77dff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+
+  #viewport-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  #webgl-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  #webgl-canvas:active {
+    cursor: grabbing;
+  }
+
+  #label-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Hypoxia & Trap Vignette Overlay */
+  #hypoxia-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 48%, rgba(160, 22, 22, 0.0) 100%);
+    transition: opacity 0.2s ease;
+  }
+
+  /* Top Command Bar */
+  #topbar {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    flex-wrap: wrap;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vault-gear {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--amber);
+    box-shadow: 0 0 10px rgba(235, 179, 72, 0.6);
+  }
+
+  .brand-title {
+    font-weight: 800;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: #fff6e0;
+  }
+
+  #trapBadge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(235, 179, 72, 0.14);
+    border: 1px solid rgba(235, 179, 72, 0.42);
+    color: var(--amber);
+  }
+
+  #trapBadge.locked {
+    background: rgba(255, 92, 92, 0.22);
+    border-color: var(--red);
+    color: #ffd6d6;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  button, select {
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text);
+    background: rgba(22, 29, 38, 0.92);
+    border: 1px solid rgba(235, 179, 72, 0.30);
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  button:hover, select:hover {
+    background: rgba(36, 46, 58, 0.96);
+    border-color: var(--amber);
+  }
+
+  button.primary-btn {
+    background: rgba(235, 179, 72, 0.22);
+    border-color: rgba(235, 179, 72, 0.72);
+    color: #fff9eb;
+    font-weight: 700;
+  }
+
+  button.active-btn {
+    background: rgba(105, 219, 156, 0.18);
+    border-color: rgba(105, 219, 156, 0.65);
+    color: #e2fff0;
+  }
+
+  .kbd {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--amber);
+  }
+
+  /* HUD Layout */
+  #hud-layer {
+    position: fixed;
+    top: 52px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  .hud-slot {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  #slot-left {
+    top: 0;
+    left: 0;
+    max-height: calc(100% - 76px);
+  }
+
+  #slot-right {
+    top: 0;
+    right: 0;
+    max-height: calc(100% - 190px);
+    align-items: flex-end;
+  }
+
+  #slot-bottom-left {
+    bottom: 0;
+    left: 0;
+    max-width: calc(100% - 250px);
+  }
+
+  #slot-bottom-right {
+    bottom: 0;
+    right: 0;
+    align-items: flex-end;
+  }
+
+  .panel {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(11px);
+    -webkit-backdrop-filter: blur(11px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .hud-hidden {
+    display: none !important;
+  }
+
+  #telemetry-panel, #controls-panel {
+    width: 300px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(235, 179, 72, 0.2);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .panel-scroll {
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .section h3 {
+    margin: 0 0 2px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 8px;
+    align-items: center;
+  }
+
+  .kv-grid .k {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .kv-grid .v {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .v.cyan   { color: var(--cyan); }
+  .v.good   { color: var(--green); }
+  .v.warn   { color: var(--amber); }
+  .v.alert  { color: var(--red); }
+  .v.purple { color: var(--purple); }
+
+  .meter-wrap {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.12s linear, background 0.2s ease;
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .portal-btn {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    padding: 5px 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+
+  .stance-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .stance-grid button.selected {
+    background: rgba(235, 179, 72, 0.28);
+    border-color: var(--amber);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  #footer-panel {
+    width: min(650px, 100%);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+  }
+
+  #event-log-text {
+    color: #e6edf2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+  }
+
+  #minimap-panel {
+    width: 232px;
+    padding: 6px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #minimap-canvas {
+    width: 216px;
+    height: 148px;
+    border-radius: 6px;
+    background: #06090d;
+    border: 1px solid rgba(235, 179, 72, 0.28);
+    display: block;
+  }
+
+  #transition-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: #05070a;
+    color: var(--amber);
+    font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  #transition-curtain.active {
+    opacity: 0.96;
+    pointer-events: auto;
+  }
+
+  #touch-pad {
+    display: none;
+    pointer-events: auto;
+    gap: 4px;
+    padding: 5px;
+  }
+
+  #touch-pad button {
+    width: 34px;
+    height: 30px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 900px) {
+    #slot-bottom-left { max-width: calc(100% - 14px); }
+    #touch-pad { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport-wrap">
+  <canvas id="webgl-canvas"></canvas>
+  <canvas id="label-canvas"></canvas>
+</div>
+
+<div id="hypoxia-vignette"></div>
+
+<div id="transition-curtain">
+  <div style="font-size:13px;font-weight:800;letter-spacing:0.1em;">VAULT AIRLOCK // BULKHEAD TRANSITION</div>
+  <div id="transition-detail" style="font-size:11px;color:#cbd5e1;">Cycling Airlock &amp; Streaming Subterranean Cavern Sector...</div>
+</div>
+
+<!-- TOP COMMAND BAR -->
+<header id="topbar">
+  <div class="brand-group">
+    <span class="vault-gear"></span>
+    <span class="brand-title">BOOK 4 BUNKER — FALLOUT TRAP &amp; HYPOXIA VAULT</span>
+    <span id="trapBadge">BAIT LURE ACTIVE · BULKHEADS OPEN</span>
+  </div>
+  <div class="top-actions">
+    <button id="btn-toggle-telemetry" class="active-btn">Vitals &amp; Air <span class="kbd">T</span></button>
+    <button id="btn-toggle-controls" class="active-btn">Vault Graph <span class="kbd">C</span></button>
+    <button id="btn-toggle-minimap" class="active-btn">Sonar Map <span class="kbd">M</span></button>
+    <button id="btn-rebreather" class="active-btn">Rebreather: ON <span class="kbd">R</span></button>
+    <button id="btn-override-trap" class="primary-btn">Override Trap Lock <span class="kbd">F</span></button>
+    <button id="btn-level">Level Horizon <span class="kbd">U</span></button>
+    <button id="btn-pause">⏸ Pause <span class="kbd">P</span></button>
+  </div>
+</header>
+
+<main id="hud-layer">
+  <!-- LEFT TELEMETRY: HYPOXIA, CAVE ATMOSPHERE & TRAP TELEMETRY -->
+  <div id="slot-left" class="hud-slot">
+    <aside id="telemetry-panel" class="panel">
+      <div class="panel-hdr">
+        <span>Cavern Atmosphere &amp; Trap Vitals</span>
+      </div>
+      <div class="panel-scroll">
+        <div class="section">
+          <h3>Subterranean Sector (Isolated JSON)</h3>
+          <div class="kv-grid">
+            <span class="k">Active Sector</span><span class="v warn" id="val-sector">B1 Blast Entrance</span>
+            <span class="k">Cave Depth</span><span class="v" id="val-depth">-25 m (Upper Crust)</span>
+            <span class="k">Player XYZ (m)</span><span class="v" id="val-xyz">0.0, -23.0, 42.0</span>
+            <span class="k">Trap Protocol</span><span class="v cyan" id="val-trap-state">BAIT PHASE (Luring)</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Cavern Air &amp; Breathing Difficulty</h3>
+          <div class="kv-grid">
+            <span class="k">Ambient Cave O₂</span><span class="v good" id="val-o2">20.4% (Normal)</span>
+            <span class="k">Toxic CO₂ / CH₄</span><span class="v" id="val-co2">0.12% · Safe</span>
+            <span class="k">Breathing Effort</span><span class="v warn" id="val-breath-rate">14 BPM (Easy)</span>
+            <span class="k">Blood SpO₂ / Tank</span><span class="v cyan" id="val-spo2">99% · O₂ Tank 100%</span>
+          </div>
+          <div class="meter-wrap" title="Blood Oxygen Saturation (SpO₂)">
+            <div id="bar-spo2" class="meter-fill" style="width:100%;background:var(--cyan);"></div>
+          </div>
+          <div class="meter-wrap" title="Rebreather O₂ Scrubber Reserve">
+            <div id="bar-tank" class="meter-fill" style="width:100%;background:var(--green);"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Snatch / Compression &amp; Stance Split</h3>
+          <div class="kv-grid">
+            <span class="k">Combat Stance</span><span class="v cyan" id="val-stance">AUTO → DEFENSE</span>
+            <span class="k">Conduit / Snatch</span><span class="v warn" id="val-weapon">Standby</span>
+            <span class="k">Runic / Piston Shield</span><span class="v good" id="val-defense">100% · 0 Deflected</span>
+            <span class="k">Sector Defenders</span><span class="v purple" id="val-enemies">3 / 3 Active</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Tactical Dossier (Book 4 Trap)</h3>
+          <div style="font-size:10.5px;color:#cbd5e1;line-height:1.38;" id="dossier-text">
+            Vault B1–B6 is engineered as a live diagnostic trap: wide blast-door corridors lure intruders down toward the ZPM / Philosopher-tier Power Core at -340m, where airlock bulkheads seal and oxygen drops below 11.5%.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- RIGHT CONTROLS: AIRLOCK GRAPH, REBREATHER & STANCE SPLIT -->
+  <div id="slot-right" class="hud-slot">
+    <aside id="controls-panel" class="panel">
+      <div class="panel-hdr">
+        <span>Vault Airlocks &amp; Counter-Play</span>
+      </div>
+      <div class="panel-scroll">
+        <div class="section">
+          <h3>Connected Vault Airlocks</h3>
+          <div id="portal-buttons" style="display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
+
+        <div class="section">
+          <h3>Direct Sector Jump (6 Levels)</h3>
+          <div class="ctrl-row">
+            <select id="sel-sector" style="flex:1;"></select>
+            <button id="btn-load-sector" class="primary-btn">Enter</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Weapon vs. Defense Split <span class="kbd">Z</span></h3>
+          <div class="stance-grid">
+            <button id="btn-stance-weapon">Weapon</button>
+            <button id="btn-stance-defense">Defense</button>
+            <button id="btn-stance-auto" class="selected">Auto</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Traversal &amp; Life Support</h3>
+          <div class="ctrl-row">
+            <label for="sl-thrust">Move / Thruster</label>
+            <input id="sl-thrust" type="range" min="14" max="75" step="1" value="36" style="flex:1;" />
+            <output id="out-thrust" style="font-family:var(--mono);color:var(--amber);">36 m/s²</output>
+          </div>
+          <div class="ctrl-row">
+            <label><input id="chk-walk-mode" type="checkbox" checked /> Vault Deck Walk Mode</label>
+          </div>
+          <div class="ctrl-row">
+            <label><input id="chk-labels" type="checkbox" checked /> Airlock &amp; Trap Tags</label>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM-LEFT LOG & TOUCH PAD -->
+  <div id="slot-bottom-left" class="hud-slot">
+    <div id="touch-pad" class="panel">
+      <button data-touch="KeyW">▲</button>
+      <button data-touch="KeyS">▼</button>
+      <button data-touch="KeyA">◀</button>
+      <button data-touch="KeyD">▶</button>
+      <button data-touch="Space">↑</button>
+      <button data-touch="ShiftLeft">↓</button>
+    </div>
+
+    <footer id="footer-panel" class="panel">
+      <span style="color:var(--amber);font-weight:800;">VAULT LOG</span>
+      <span id="event-log-text">Entered Book 4 Bunker (B1 Blast Entrance). Follow the amber floor conduits deeper into the cave system.</span>
+    </footer>
+  </div>
+
+  <!-- BOTTOM-RIGHT SONAR & HYPOXIA RADAR -->
+  <div id="slot-bottom-right" class="hud-slot">
+    <section id="minimap-panel" class="panel">
+      <div class="panel-hdr" style="padding:2px 2px 5px;border:none;">
+        <span>Vault Sonar &amp; Trap Radar</span>
+        <span id="mm-fps" style="font-family:var(--mono);font-size:9.5px;color:var(--muted);">60 FPS</span>
+      </div>
+      <canvas id="minimap-canvas" width="216" height="148"></canvas>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+
+  // =========================================================================
+  // 1. BOOK 4 BUNKER: 6 ISOLATED DEEP CAVE & FALLOUT VAULT SECTORS
+  //    Getting progressively deeper and harder to breathe (20.4% -> 9.8% O2)
+  // =========================================================================
+  const BUNKER_SECTORS = {
+    'b1_blast_entrance.json': {
+      sector_id: 'B1_BLAST_ENTRANCE',
+      file_name: 'b1_blast_entrance.json',
+      name: 'B1 Blast-Door Entrance',
+      depth_m: -25.0,
+      o2_pct: 20.4,
+      co2_pct: 0.12,
+      breath_label: 'Normal Cavern Air',
+      slab: { w: 120, d: 120, thick: 3.0 },
+      bg_color: 0x0d1117,
+      fog_color: 0x121820,
+      trap_mode: 'bait_open',
+      dossier: 'B1 Blast Entrance: Fallout-style reinforced rotunda with a massive 14m cog blast door. Conduit lights deliberately lead deeper into the mountain.',
+      corridors: [
+        { x1: 0, z1: 52, x2: 0, z2: -52, w: 14 },
+        { x1: -44, z1: 0, x2: 44, z2: 0, w: 10 }
+      ],
+      structures: [
+        { id: 'b1_blast_cog_frame', kind: 'archway', x: 0, z: -24, w: 18, h: 10.5, d: 3.6, rotYDeg: 0 },
+        { id: 'b1_guard_west',      kind: 'bunker_block', x: -24, z: -18, w: 16, h: 9.0, d: 20, rotYDeg: 0 },
+        { id: 'b1_guard_east',      kind: 'bunker_block', x:  24, z: -18, w: 16, h: 9.0, d: 20, rotYDeg: 0 },
+        { id: 'b1_pillar_sw',       kind: 'pillar', x: -12, z: 24, w: 2.6, h: 11.0, d: 2.6, rotYDeg: 0 },
+        { id: 'b1_pillar_se',       kind: 'pillar', x:  12, z: 24, w: 2.6, h: 11.0, d: 2.6, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B1_LOWER_ELEVATOR', label: 'Heavy Freight Airlock', local_coords: [0, 0, -48], transition_type: 'freight_airlock' },
+        { socket_id: 'B1_VENT_SHAFT',     label: 'East Intake Chute',     local_coords: [40, 0, 0],  transition_type: 'service_chute' }
+      ],
+      defenders: [
+        { id: 'b1_sentry_1', archetype: 'Battle-Mage', mode: 'sentry',   x: -10, z: -12, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b1_drone_1',  archetype: 'Anti-Mage',   mode: 'floating', x:  10, z: -12, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b1_sentry_2', archetype: 'Mage',        mode: 'sentry',   x:   0, z: -36, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    },
+
+    'b2_habitation_ring.json': {
+      sector_id: 'B2_HABITATION_RING',
+      file_name: 'b2_habitation_ring.json',
+      name: 'B2 Habitation & Atrium Ring',
+      depth_m: -75.0,
+      o2_pct: 18.1,
+      co2_pct: 0.85,
+      breath_label: 'Stale Recycled Air',
+      slab: { w: 136, d: 136, thick: 3.0 },
+      bg_color: 0x0f1419,
+      fog_color: 0x161d24,
+      trap_mode: 'bait_open',
+      dossier: 'B2 Habitation Ring (-75m): Abandoned Fallout vault living quarters. Stale air at 18.1% O₂ increases respiration rate during sprints.',
+      corridors: [
+        { x1: 0, z1: -60, x2: 0, z2: 60, w: 13 },
+        { x1: -56, z1: -20, x2: 56, z2: -20, w: 11 },
+        { x1: -56, z1:  24, x2: 56, z2:  24, w: 11 }
+      ],
+      structures: [
+        { id: 'b2_quarters_nw', kind: 'bunker_block', x: -28, z: -42, w: 28, h: 10, d: 18, rotYDeg: 0 },
+        { id: 'b2_quarters_ne', kind: 'bunker_block', x:  28, z: -42, w: 28, h: 10, d: 18, rotYDeg: 0 },
+        { id: 'b2_medbay_sw',   kind: 'bunker_block', x: -28, z:   2, w: 28, h:  9, d: 18, rotYDeg: 0 },
+        { id: 'b2_mess_se',     kind: 'bunker_block', x:  28, z:   2, w: 28, h:  9, d: 18, rotYDeg: 0 },
+        { id: 'b2_catwalk_s',   kind: 'ramp',         x:   0, z:  42, w:  7, h:  3.2, d: 14, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B2_UPPER_AIRLOCK', label: 'Upper Freight Airlock', local_coords: [0, 0, -56], transition_type: 'freight_airlock' },
+        { socket_id: 'B2_CAVERN_DESCENT',label: 'Karst Cavern Descent',  local_coords: [0, 0,  56], transition_type: 'cavern_lift' }
+      ],
+      defenders: [
+        { id: 'b2_bm_1',   archetype: 'Battle-Mage', mode: 'sentry',   x: -14, z: -20, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b2_am_1',   archetype: 'Anti-Mage',   mode: 'floating', x:  14, z: -20, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b2_mage_1', archetype: 'Mage',        mode: 'floating', x: -16, z:  24, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b2_bm_2',   archetype: 'Battle-Mage', mode: 'sentry',   x:  16, z:  24, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    },
+
+    'b3_karst_cavern_seam.json': {
+      sector_id: 'B3_KARST_CAVERN_SEAM',
+      file_name: 'b3_karst_cavern_seam.json',
+      name: 'B3 Unsealed Karst Cavern Seam',
+      depth_m: -140.0,
+      o2_pct: 15.6,
+      co2_pct: 2.10,
+      breath_label: 'Thin Cavern Air (15.6% O₂)',
+      slab: { w: 144, d: 144, thick: 3.2 },
+      bg_color: 0x0c0e12,
+      fog_color: 0x181c22,
+      trap_mode: 'choke_point',
+      dossier: 'B3 Karst Cavern Seam (-140m): Natural limestone cave fissures intersect the concrete bunker spine. O₂ drops to 15.6% with rising CO₂ pockets.',
+      corridors: [
+        { x1: 0, z1: -64, x2: 0, z2: 64, w: 11 },
+        { x1: -52, z1: 12, x2: 52, z2: 12, w: 9 }
+      ],
+      structures: [
+        { id: 'b3_stalagmite_1', kind: 'cave_spire', x: -18, z: -32, w: 9, h: 16, d: 9, rotYDeg: 20 },
+        { id: 'b3_stalagmite_2', kind: 'cave_spire', x:  20, z: -26, w: 11, h: 18, d: 10, rotYDeg: -15 },
+        { id: 'b3_stalagmite_3', kind: 'cave_spire', x: -24, z:  34, w: 12, h: 15, d: 11, rotYDeg: 35 },
+        { id: 'b3_stalagmite_4', kind: 'cave_spire', x:  22, z:  38, w: 10, h: 17, d: 10, rotYDeg: 10 },
+        { id: 'b3_bulkhead_n',   kind: 'archway',    x:   0, z: -10, w: 15, h:  8.5, d: 3.2, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B3_NORTH_LIFT',   label: 'Upper Cavern Lift',     local_coords: [0, 0, -60], transition_type: 'cavern_lift' },
+        { socket_id: 'B3_TURBINE_LOCK', label: 'Scrubber Turbine Lock', local_coords: [0, 0,  60], transition_type: 'pressure_lock' }
+      ],
+      defenders: [
+        { id: 'b3_am_1',   archetype: 'Anti-Mage',   mode: 'floating', x: -12, z: -18, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b3_mage_1', archetype: 'Mage',        mode: 'sentry',   x:  12, z:   4, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b3_bm_1',   archetype: 'Battle-Mage', mode: 'sentry',   x: -10, z:  34, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    },
+
+    'b4_scrubber_manifold.json': {
+      sector_id: 'B4_SCRUBBER_MANIFOLD',
+      file_name: 'b4_scrubber_manifold.json',
+      name: 'B4 CO₂ Scrubber & Piston Manifold',
+      depth_m: -215.0,
+      o2_pct: 13.4,
+      co2_pct: 3.60,
+      breath_label: 'Hypoxic Warning (13.4% O₂)',
+      slab: { w: 132, d: 132, thick: 3.2 },
+      bg_color: 0x0b0c0f,
+      fog_color: 0x1a1715,
+      trap_mode: 'asymmetric_trap',
+      dossier: 'B4 Scrubber Manifold (-215m): High-torque brass piston housings vent O₂ upward into B1–B2, starving the lower cave levels. Keep Rebreather active!',
+      corridors: [
+        { x1: 0, z1: -58, x2: 0, z2: 58, w: 12 },
+        { x1: -48, z1: 0, x2: 48, z2: 0, w: 10 }
+      ],
+      structures: [
+        { id: 'b4_piston_nw', kind: 'bunker_block', x: -22, z: -26, w: 18, h: 12, d: 22, rotYDeg: 0 },
+        { id: 'b4_piston_ne', kind: 'bunker_block', x:  22, z: -26, w: 18, h: 12, d: 22, rotYDeg: 0 },
+        { id: 'b4_piston_sw', kind: 'bunker_block', x: -22, z:  26, w: 18, h: 12, d: 22, rotYDeg: 0 },
+        { id: 'b4_piston_se', kind: 'bunker_block', x:  22, z:  26, w: 18, h: 12, d: 22, rotYDeg: 0 },
+        { id: 'b4_trap_gate', kind: 'archway',      x:   0, z:  20, w: 14, h:  8.0, d: 3.5, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B4_UPPER_LOCK',   label: 'Turbine Pressure Lock', local_coords: [0, 0, -54], transition_type: 'pressure_lock' },
+        { socket_id: 'B4_ABYSS_CHUTE',  label: 'Sulfur Fissure Chute',  local_coords: [0, 0,  54], transition_type: 'blast_chute' }
+      ],
+      defenders: [
+        { id: 'b4_bm_1',   archetype: 'Battle-Mage', mode: 'sentry',   x:  -9, z: -14, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b4_am_1',   archetype: 'Anti-Mage',   mode: 'floating', x:   9, z: -14, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b4_mage_1', archetype: 'Mage',        mode: 'floating', x:  -9, z:  34, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b4_am_2',   archetype: 'Anti-Mage',   mode: 'sentry',   x:   9, z:  34, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    },
+
+    'b5_sulfur_choke_cavern.json': {
+      sector_id: 'B5_SULFUR_CHOKE_CAVERN',
+      file_name: 'b5_sulfur_choke_cavern.json',
+      name: 'B5 Sulfur Choke & Trap Labyrinth',
+      depth_m: -285.0,
+      o2_pct: 11.4,
+      co2_pct: 5.20,
+      breath_label: 'Severe Hypoxia (11.4% O₂)',
+      slab: { w: 128, d: 128, thick: 3.4 },
+      bg_color: 0x0a090c,
+      fog_color: 0x1e1812,
+      trap_mode: 'kill_box_lure',
+      dossier: 'B5 Sulfur Choke Cavern (-285m): Dense CO₂ & sulfur gas pools hug the cave floor. Breathing without a pressurized Rebreather causes rapid SpO₂ drop.',
+      corridors: [
+        { x1: 0, z1: -56, x2: 0, z2: 56, w: 10 }
+      ],
+      structures: [
+        { id: 'b5_rock_1', kind: 'cave_spire', x: -16, z: -34, w: 12, h: 18, d: 12, rotYDeg: 15 },
+        { id: 'b5_rock_2', kind: 'cave_spire', x:  16, z: -20, w: 12, h: 18, d: 12, rotYDeg: -25 },
+        { id: 'b5_rock_3', kind: 'cave_spire', x: -16, z:   4, w: 12, h: 18, d: 12, rotYDeg: 40 },
+        { id: 'b5_rock_4', kind: 'cave_spire', x:  16, z:  28, w: 12, h: 18, d: 12, rotYDeg: -10 },
+        { id: 'b5_seal_arch', kind: 'archway', x:   0, z:  40, w: 13, h:  8.0, d: 4.0, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B5_NORTH_CHUTE',  label: 'Upper Fissure Chute',   local_coords: [0, 0, -52], transition_type: 'blast_chute' },
+        { socket_id: 'B5_CORE_VAULT',   label: 'ZPM Core Bait Airlock', local_coords: [0, 0,  52], transition_type: 'core_airlock' }
+      ],
+      defenders: [
+        { id: 'b5_am_1',   archetype: 'Anti-Mage',   mode: 'floating', x: -10, z: -26, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b5_bm_1',   archetype: 'Battle-Mage', mode: 'sentry',   x:  10, z:  -6, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b5_mage_1', archetype: 'Mage',        mode: 'floating', x: -10, z:  18, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    },
+
+    'b6_zpm_core_trap.json': {
+      sector_id: 'B6_ZPM_CORE_TRAP',
+      file_name: 'b6_zpm_core_trap.json',
+      name: 'B6 ZPM Core Bait & Lockdown Vault',
+      depth_m: -340.0,
+      o2_pct: 9.8,
+      co2_pct: 6.80,
+      breath_label: 'CRITICAL HYPOXIA (9.8% O₂)',
+      slab: { w: 112, d: 112, thick: 3.6 },
+      bg_color: 0x07090e,
+      fog_color: 0x16121c,
+      trap_mode: 'lockdown_sprung',
+      dossier: 'B6 ZPM Core Trap (-340m): THE TRAP SPRINGS HERE. The accessible ZPM / Philosopher-tier Power Core sits exposed at center while return airlocks seal and O₂ plunges to 9.8%. Override the Core Console [F] to unlock escape!',
+      corridors: [
+        { x1: 0, z1: -48, x2: 0, z2: 48, w: 12 },
+        { x1: -44, z1: 0, x2: 44, z2: 0, w: 12 }
+      ],
+      structures: [
+        { id: 'b6_pylon_nw', kind: 'pillar', x: -18, z: -18, w: 3.0, h: 14, d: 3.0, rotYDeg: 45 },
+        { id: 'b6_pylon_ne', kind: 'pillar', x:  18, z: -18, w: 3.0, h: 14, d: 3.0, rotYDeg: 45 },
+        { id: 'b6_pylon_sw', kind: 'pillar', x: -18, z:  18, w: 3.0, h: 14, d: 3.0, rotYDeg: 45 },
+        { id: 'b6_pylon_se', kind: 'pillar', x:  18, z:  18, w: 3.0, h: 14, d: 3.0, rotYDeg: 45 },
+        { id: 'b6_cave_w',   kind: 'cave_spire', x: -36, z: 0, w: 14, h: 20, d: 24, rotYDeg: 0 },
+        { id: 'b6_cave_e',   kind: 'cave_spire', x:  36, z: 0, w: 14, h: 20, d: 24, rotYDeg: 0 }
+      ],
+      sockets: [
+        { socket_id: 'B6_LOCKED_RETURN', label: 'Sealed Blast Bulkhead', local_coords: [0, 0, -44], transition_type: 'core_airlock', trap_locked: true },
+        { socket_id: 'B6_ESCAPE_SHAFT',  label: 'Emergency Surface Lift', local_coords: [0, 0,  44], transition_type: 'emergency_lift', trap_locked: true }
+      ],
+      defenders: [
+        { id: 'b6_rudy_bm',   archetype: 'Battle-Mage', mode: 'sentry',   x: -12, z: -10, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b6_nato_am',   archetype: 'Anti-Mage',   mode: 'floating', x:  12, z: -10, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b6_red_mage',  archetype: 'Mage',        mode: 'floating', x: -12, z:  12, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 },
+        { id: 'b6_guard_bm',  archetype: 'Battle-Mage', mode: 'sentry',   x:  12, z:  12, patrolRadiusM: 5.5, hoverAmpM: 1.25, hp: 100, alertRadiusM: 15.0 }
+      ]
+    }
+  };
+
+  // /world_graph/bunker_portals.json — Connected Airlocks & Trap Bulkheads
+  const BUNKER_PORTALS = {
+    connections: [
+      { from: 'B1_LOWER_ELEVATOR', to: 'B2_UPPER_AIRLOCK',  transition_type: 'freight_airlock', bidirectional: true },
+      { from: 'B2_CAVERN_DESCENT', to: 'B3_NORTH_LIFT',     transition_type: 'cavern_lift',     bidirectional: true },
+      { from: 'B3_TURBINE_LOCK',   to: 'B4_UPPER_LOCK',     transition_type: 'pressure_lock',   bidirectional: true },
+      { from: 'B4_ABYSS_CHUTE',    to: 'B5_NORTH_CHUTE',    transition_type: 'blast_chute',     bidirectional: true },
+      { from: 'B5_CORE_VAULT',     to: 'B6_LOCKED_RETURN',  transition_type: 'core_airlock',    bidirectional: true },
+      { from: 'B6_ESCAPE_SHAFT',   to: 'B1_VENT_SHAFT',     transition_type: 'emergency_lift',  bidirectional: true }
+    ]
+  };
+
+  // =========================================================================
+  // 2. ENGINE STATE, HYPOXIA PHYSIOLOGY & TRAP MECHANICS
+  // =========================================================================
+  let scene, camera, renderer, clock;
+  let activeSectorGroup, defenderGroup, zpmCoreGroup;
+  let labelCanvas, labelCtx, minimapCanvas, minimapCtx;
+  let probeGroup, weaponConeMesh, weaponConeMat, defenseShieldMesh, defenseShieldMat;
+
+  let activeSector = null;
+  const activeColliders = [];
+  const activeSockets = [];
+  const activeDefenders = [];
+  const enemyShots = [];
+  let bmInst = null;
+  let amInst = null;
+  let mageInst = null;
+  let shotInst = null;
+
+  const probePos = new THREE.Vector3(0, -23.2, 42);
+  const probeVel = new THREE.Vector3(0, 0, 0);
+  const probeRadius = 1.35;
+  const camQuat = new THREE.Quaternion();
+  const targetCamQuat = new THREE.Quaternion();
+  let camDistance = 12.0;
+
+  const LOCAL_FWD = new THREE.Vector3(0, 0, -1);
+  const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
+  const LOCAL_UP = new THREE.Vector3(0, 1, 0);
+  const _v1 = new THREE.Vector3();
+  const _v2 = new THREE.Vector3();
+  const _q1 = new THREE.Quaternion();
+  const _q2 = new THREE.Quaternion();
+  const _m4 = new THREE.Matrix4();
+
+  const keysDown = new Set();
+  let isDragging = false;
+  let lastMouseX = 0;
+  let lastMouseY = 0;
+  let paused = false;
+  let simTime = 0;
+  let frameCount = 0;
+  let fpsTimer = 0;
+  let currentFps = 60;
+  let portalCooldown = 0;
+
+  const panelOpen = { telemetry: true, controls: true, minimap: true };
+
+  // Breathing & Hypoxia State (getting harder to breathe deeper in the cave)
+  const breathState = {
+    rebreatherOn: true,
+    tankO2: 100.0,     // % scrubber reserve
+    spo2: 99.0,        // % blood oxygen saturation
+    bpm: 14,
+    phase: 0
+  };
+
+  // Trap Lockdown & ZPM Core Bait State
+  const trapState = {
+    lockdownActive: false,
+    overridden: false
+  };
+
+  // Weapon vs. Defense Split (Snatch Wind-Spin Hijack vs Runic/Piston Shield)
+  const combatState = {
+    stance: 'auto',
+    resolvedMode: 'defense',
+    weaponCharge: 0,
+    weaponTier: 'Standby',
+    barrierEnergy: 1.0,
+    deflectedCount: 0
+  };
+
+  function logEvent(msg) {
+    const el = $('event-log-text');
+    if (el) el.textContent = `[${simTime.toFixed(1)}s] ${msg}`;
+  }
+
+  // =========================================================================
+  // 3. BUNKER FLOOR SLABS, CAVE FORMATIONS, ZPM CORE & SOCKET BUILDER
+  // =========================================================================
+  function findSocketSector(socketId) {
+    for (const [fileName, sec] of Object.entries(BUNKER_SECTORS)) {
+      const sock = sec.sockets.find(s => s.socket_id === socketId);
+      if (sock) return { fileName, sec, sock };
+    }
+    return null;
+  }
+
+  function getConnectedSocket(fromSocketId) {
+    for (const conn of BUNKER_PORTALS.connections) {
+      if (conn.from === fromSocketId) return { targetSocketId: conn.to, connection: conn };
+      if (conn.bidirectional && conn.to === fromSocketId) return { targetSocketId: conn.from, connection: conn };
+    }
+    return null;
+  }
+
+  function clearGroup(g) {
+    while (g.children.length > 0) g.remove(g.children[0]);
+  }
+
+  function buildZpmPowerCore(parent, x, y, z) {
+    const coreGrp = new THREE.Group();
+    coreGrp.position.set(x, y, z);
+
+    // Runic-Mechanical Polyhedral Power Core (ZPM / Philosopher-Tier Bait)
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf0c265,
+      emissive: 0x6b4708,
+      emissiveIntensity: 0.75,
+      metalness: 0.82,
+      roughness: 0.22
+    });
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0x59d2eb,
+      wireframe: true
+    });
+
+    const outerPoly = new THREE.Mesh(new THREE.OctahedronGeometry(2.6, 0), goldMat);
+    const invPoly = new THREE.Mesh(new THREE.OctahedronGeometry(2.6, 0), goldMat);
+    invPoly.rotation.set(Math.PI / 4, Math.PI / 4, 0);
+    const runicCage = new THREE.Mesh(new THREE.IcosahedronGeometry(3.3, 1), innerMat);
+
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.2, 5.0, 1.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x26303a, metalness: 0.7, roughness: 0.35 })
+    );
+    pedestal.position.y = -3.4;
+
+    const coreLight = new THREE.PointLight(0xebb348, 3.0, 48);
+    coreGrp.add(outerPoly, invPoly, runicCage, pedestal, coreLight);
+    parent.add(coreGrp);
+    return coreGrp;
+  }
+
+  function loadBunkerSector(fileName, arrivalSocketId = null) {
+    const sec = BUNKER_SECTORS[fileName];
+    if (!sec) return;
+
+    clearGroup(activeSectorGroup);
+    clearGroup(defenderGroup);
+    activeColliders.length = 0;
+    activeSockets.length = 0;
+    activeDefenders.length = 0;
+    enemyShots.length = 0;
+    zpmCoreGroup = null;
+
+    activeSector = sec;
+    const deckY = sec.depth_m;
+
+    scene.background = new THREE.Color(sec.bg_color);
+    scene.fog.color.setHex(sec.fog_color);
+
+    // Engage Trap Lockdown automatically upon entering B6 ZPM Core Trap
+    trapState.lockdownActive = (sec.trap_mode === 'lockdown_sprung' && !trapState.overridden);
+
+    // 1. Thick Solid Bunker Floor Slab (>= 3.0m) + Cave Ceiling Dome
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x2f3740, roughness: 0.86, metalness: 0.14 });
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(sec.slab.w, sec.slab.thick, sec.slab.d), floorMat);
+    floorMesh.position.set(0, deckY - sec.slab.thick * 0.5, 0);
+    activeSectorGroup.add(floorMesh);
+
+    const caveRoofMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.94, side: THREE.BackSide });
+    const caveRoof = new THREE.Mesh(new THREE.BoxGeometry(sec.slab.w + 8, 26, sec.slab.d + 8), caveRoofMat);
+    caveRoof.position.set(0, deckY + 12.5, 0);
+    activeSectorGroup.add(caveRoof);
+
+    // 2. Walkway Steel Grating & Glowing Amber Guidance Conduits
+    const walkMat = new THREE.MeshStandardMaterial({ color: 0x3f4b57, roughness: 0.65, metalness: 0.45 });
+    const conduitMat = new THREE.MeshBasicMaterial({ color: 0xebb348 });
+    sec.corridors.forEach(c => {
+      const dx = c.x2 - c.x1;
+      const dz = c.z2 - c.z1;
+      const len = Math.hypot(dx, dz);
+      const midX = (c.x1 + c.x2) * 0.5;
+      const midZ = (c.z1 + c.z2) * 0.5;
+      const yaw = Math.atan2(dx, dz);
+
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(c.w, 0.16, len), walkMat);
+      walk.position.set(midX, deckY + 0.08, midZ);
+      walk.rotation.y = yaw;
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, len), conduitMat);
+      strip.position.set(midX, deckY + 0.1, midZ);
+      strip.rotation.y = yaw;
+      activeSectorGroup.add(walk, strip);
+    });
+
+    // 3. Fallout Vault Bulkheads, Pillars, Ramps & Cave Stalagmites
+    const vaultWallMat = new THREE.MeshStandardMaterial({ color: 0x4b5663, roughness: 0.6, metalness: 0.38 });
+    const cogTrimMat = new THREE.MeshStandardMaterial({ color: 0xd49b35, roughness: 0.35, metalness: 0.72 });
+    const caveRockMat = new THREE.MeshStandardMaterial({ color: 0x3b3632, roughness: 0.92, metalness: 0.05 });
+
+    sec.structures.forEach(st => {
+      const rad = (st.rotYDeg || 0) * Math.PI / 180;
+      activeColliders.push({
+        ...st,
+        baseY: deckY,
+        cosY: Math.cos(rad),
+        sinY: Math.sin(rad)
+      });
+
+      const g = new THREE.Group();
+      g.position.set(st.x, deckY, st.z);
+      g.rotation.y = rad;
+
+      if (st.kind === 'archway') {
+        const legW = 2.4;
+        const lintelH = 2.2;
+        const legH = st.h - lintelH;
+        const l1 = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, st.d), vaultWallMat);
+        l1.position.set(-(st.w * 0.5 - legW * 0.5), legH * 0.5, 0);
+        const l2 = new THREE.Mesh(new THREE.BoxGeometry(legW, legH, st.d), vaultWallMat);
+        l2.position.set(st.w * 0.5 - legW * 0.5, legH * 0.5, 0);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(st.w, lintelH, st.d), cogTrimMat);
+        top.position.set(0, legH + lintelH * 0.5, 0);
+        g.add(l1, l2, top);
+      } else if (st.kind === 'cave_spire') {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(st.w * 0.55, st.h, 7), caveRockMat);
+        cone.position.y = st.h * 0.5;
+        g.add(cone);
+      } else if (st.kind === 'ramp') {
+        const ang = Math.atan2(st.h, st.d);
+        const rLen = Math.hypot(st.d, st.h);
+        const rMesh = new THREE.Mesh(new THREE.BoxGeometry(st.w, 0.5, rLen), vaultWallMat);
+        rMesh.position.set(0, st.h * 0.5 - 0.25, 0);
+        rMesh.rotation.x = ang;
+        g.add(rMesh);
+      } else {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(st.w, st.h, st.d), vaultWallMat);
+        box.position.set(0, st.h * 0.5, 0);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(st.w + 0.3, 0.5, st.d + 0.3), cogTrimMat);
+        band.position.set(0, st.h * 0.75, 0);
+        g.add(box, band);
+      }
+      activeSectorGroup.add(g);
+    });
+
+    // 4. Accessible ZPM / Philosopher-Tier Power Core Bait in B6
+    if (sec.sector_id === 'B6_ZPM_CORE_TRAP') {
+      zpmCoreGroup = buildZpmPowerCore(activeSectorGroup, 0, deckY + 4.0, 0);
+    }
+
+    // 5. Connected Airlock Sockets (Lockable by Trap Protocol!)
+    sec.sockets.forEach(sock => {
+      const sx = sock.local_coords[0];
+      const sy = deckY + sock.local_coords[1];
+      const sz = sock.local_coords[2];
+      const link = getConnectedSocket(sock.socket_id);
+      const isLocked = Boolean(sock.trap_locked && trapState.lockdownActive);
+
+      const g = new THREE.Group();
+      g.position.set(sx, sy, sz);
+
+      const ringColor = isLocked ? 0xff5c5c : 0x69db9c;
+      const ringMat = new THREE.MeshBasicMaterial({ color: ringColor });
+      const gate = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.26, 10, 32), ringMat);
+      gate.rotation.x = Math.PI / 2;
+      gate.position.y = 0.35;
+
+      const field = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.6, 3.6, 7.5, 20, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: ringColor,
+          transparent: true,
+          opacity: isLocked ? 0.28 : 0.14,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      field.position.y = 3.75;
+      g.add(gate, field);
+      activeSectorGroup.add(g);
+
+      activeSockets.push({
+        ...sock,
+        worldPos: new THREE.Vector3(sx, sy, sz),
+        link,
+        gateMat: ringMat,
+        fieldMat: field.material
+      });
+    });
+
+    // 6. Spawn Sector Defenders (Battle-Mage, Anti-Mage, Mage archetypes)
+    sec.defenders.forEach((d, idx) => {
+      const ay = deckY + (d.mode === 'floating' ? 3.8 : 1.2);
+      activeDefenders.push({
+        ...d,
+        anchor: new THREE.Vector3(d.x, ay, d.z),
+        pos: new THREE.Vector3(d.x, ay, d.z),
+        yaw: idx * 1.5,
+        phase: idx * 1.6,
+        fireCooldown: 1.4 + idx * 0.4,
+        staggerTimer: 0
+      });
+    });
+
+    const bmCount = Math.max(1, activeDefenders.filter(d => d.archetype === 'Battle-Mage').length);
+    const amCount = Math.max(1, activeDefenders.filter(d => d.archetype === 'Anti-Mage').length);
+    const mgCount = Math.max(1, activeDefenders.filter(d => d.archetype === 'Mage').length);
+
+    bmInst = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(1.05, 1.35, 2.3, 8),
+      new THREE.MeshStandardMaterial({ color: 0x67a8e5, emissive: 0x16385c, metalness: 0.75, roughness: 0.28 }),
+      bmCount
+    );
+    amInst = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(1.1, 0),
+      new THREE.MeshStandardMaterial({ color: 0xb77dff, emissive: 0x3b1766, metalness: 0.65, roughness: 0.25 }),
+      amCount
+    );
+    mageInst = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(1.0, 2.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf0c265, emissive: 0x5c400a, metalness: 0.55, roughness: 0.3 }),
+      mgCount
+    );
+    shotInst = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.28, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff6b5c }),
+      32
+    );
+    defenderGroup.add(bmInst, amInst, mageInst, shotInst);
+
+    // 7. Position Player Probe
+    if (arrivalSocketId) {
+      const arr = activeSockets.find(s => s.socket_id === arrivalSocketId);
+      if (arr) {
+        const inward = new THREE.Vector3(-arr.worldPos.x, 0, -arr.worldPos.z);
+        if (inward.lengthSq() < 0.1) inward.set(0, 0, -1);
+        inward.normalize();
+        probePos.set(
+          arr.worldPos.x + inward.x * 9.0,
+          deckY + probeRadius + 0.2,
+          arr.worldPos.z + inward.z * 9.0
+        );
+        const yaw = Math.atan2(-inward.x, -inward.z);
+        targetCamQuat.setFromAxisAngle(LOCAL_UP, yaw);
+        camQuat.copy(targetCamQuat);
+      }
+    } else {
+      probePos.set(0, deckY + probeRadius + 0.2, sec.slab.d * 0.34);
+      targetCamQuat.identity();
+      camQuat.identity();
+    }
+    probeVel.set(0, 0, 0);
+    portalCooldown = 1.6;
+
+    $('sel-sector').value = fileName;
+    $('val-sector').textContent = sec.name;
+    $('val-depth').textContent = `${sec.depth_m.toFixed(0)} m`;
+    $('dossier-text').textContent = sec.dossier;
+    updateTrapLockUI();
+    renderPortalButtons();
+
+    if (trapState.lockdownActive) {
+      logEvent(`TRAP LOCKDOWN SPRUNG in ${sec.name}! Return airlocks sealed & O₂ at ${sec.o2_pct}%. Press [F] near the ZPM Core to override!`);
+    } else {
+      logEvent(`Entered ${sec.name} (${sec.depth_m}m) — Ambient O₂: ${sec.o2_pct}% (${sec.breath_label}).`);
+    }
+  }
+
+  function updateTrapLockUI() {
+    const badge = $('trapBadge');
+    const stateEl = $('val-trap-state');
+    if (trapState.lockdownActive) {
+      badge.textContent = 'TRAP SPRUNG · AIRLOCKS SEALED';
+      badge.classList.add('locked');
+      stateEl.textContent = 'LOCKDOWN (Press [F] to Override)';
+      stateEl.className = 'v alert';
+    } else if (trapState.overridden) {
+      badge.textContent = 'TRAP OVERRIDDEN · BULKHEADS UNLOCKED';
+      badge.classList.remove('locked');
+      stateEl.textContent = 'OVERRIDDEN (Escape Open)';
+      stateEl.className = 'v good';
+    } else {
+      badge.textContent = 'BAIT LURE ACTIVE · BULKHEADS OPEN';
+      badge.classList.remove('locked');
+      stateEl.textContent = activeSector ? activeSector.trap_mode.toUpperCase() : 'BAIT';
+      stateEl.className = 'v cyan';
+    }
+
+    activeSockets.forEach(s => {
+      const locked = Boolean(s.trap_locked && trapState.lockdownActive);
+      const col = locked ? 0xff5c5c : 0x69db9c;
+      if (s.gateMat) s.gateMat.color.setHex(col);
+      if (s.fieldMat) {
+        s.fieldMat.color.setHex(col);
+        s.fieldMat.opacity = locked ? 0.28 : 0.14;
+      }
+    });
+  }
+
+  function overrideTrapLock() {
+    if (!trapState.lockdownActive) {
+      logEvent('No active bulkhead lockdown on this level.');
+      return;
+    }
+    trapState.lockdownActive = false;
+    trapState.overridden = true;
+    updateTrapLockUI();
+    renderPortalButtons();
+    logEvent('ZPM Core Runic-Mechanical Interface overridden! Sealed vault airlocks are now unlocked.');
+  }
+
+  function triggerAirlockTransition(sock) {
+    if (!sock || !sock.link || portalCooldown > 0) return;
+    if (sock.trap_locked && trapState.lockdownActive) {
+      portalCooldown = 1.0;
+      logEvent(`AIRLOCK SEALED: ${sock.socket_id} is locked by the B6 Trap Protocol! Override the ZPM Core [F] first.`);
+      return;
+    }
+    const targetId = sock.link.targetSocketId;
+    const dest = findSocketSector(targetId);
+    if (!dest) return;
+
+    portalCooldown = 2.0;
+    const curtain = $('transition-curtain');
+    $('transition-detail').textContent =
+      `${sock.socket_id} ──[${sock.link.connection.transition_type}]──▶ ${targetId} (${dest.sec.name})`;
+    curtain.classList.add('active');
+
+    setTimeout(() => {
+      loadBunkerSector(dest.fileName, targetId);
+      setTimeout(() => curtain.classList.remove('active'), 180);
+    }, 220);
+  }
+
+  function renderPortalButtons() {
+    const box = $('portal-buttons');
+    box.innerHTML = '';
+    activeSockets.forEach(sock => {
+      const btn = document.createElement('button');
+      btn.className = 'portal-btn';
+      const targetName = sock.link ? sock.link.targetSocketId : 'UNLINKED';
+      const isLocked = Boolean(sock.trap_locked && trapState.lockdownActive);
+      btn.innerHTML = `<span>${sock.socket_id} → <b>${targetName}</b></span><span style="color:${isLocked ? 'var(--red)' : 'var(--green)'}">${isLocked ? 'SEALED' : sock.transition_type}</span>`;
+      btn.addEventListener('click', () => triggerAirlockTransition(sock));
+      box.appendChild(btn);
+    });
+  }
+
+  // =========================================================================
+  // 4. COLLISION, HYPOXIA BREATHING MODEL & COMBAT SPLIT
+  // =========================================================================
+  function resolveCollisions(pos, vel, radius) {
+    if (!activeSector) return;
+    const deckY = activeSector.depth_m;
+    const halfW = activeSector.slab.w * 0.5 - radius;
+    const halfD = activeSector.slab.d * 0.5 - radius;
+
+    pos.x = clamp(pos.x, -halfW, halfW);
+    pos.z = clamp(pos.z, -halfD, halfD);
+
+    const walkMode = $('chk-walk-mode').checked;
+    if (pos.y - radius <= deckY + 0.16) {
+      pos.y = deckY + 0.16 + radius;
+      if (vel.y < 0) vel.y = 0;
+    } else if (walkMode && pos.y - radius < deckY + 2.0) {
+      pos.y = THREE.MathUtils.lerp(pos.y, deckY + 0.16 + radius, 0.25);
+      if (vel.y < 0) vel.y = 0;
+    }
+    pos.y = Math.min(pos.y, deckY + 22.0);
+
+    for (let i = 0; i < activeColliders.length; i++) {
+      const c = activeColliders[i];
+      const dx = pos.x - c.x;
+      const dz = pos.z - c.z;
+      const lx = dx * c.cosY - dz * c.sinY;
+      const lz = dx * c.sinY + dz * c.cosY;
+      const hw = c.w * 0.5;
+      const hd = c.d * 0.5;
+
+      if (Math.abs(lx) > hw + radius || Math.abs(lz) > hd + radius) continue;
+
+      if (c.kind === 'ramp') {
+        const zFrac = clamp((lz + hd) / Math.max(0.1, c.d), 0, 1);
+        const topY = c.baseY + zFrac * c.h;
+        if (pos.y - radius < topY && pos.y + radius > c.baseY - 0.5) {
+          pos.y = topY + radius;
+          if (vel.y < 0) vel.y = 0;
+        }
+        continue;
+      }
+
+      if (c.kind === 'archway') {
+        const openHW = hw - 2.4;
+        const openTop = c.baseY + (c.h - 2.2);
+        if (Math.abs(lx) < openHW - radius && pos.y + radius < openTop) continue;
+      }
+
+      const topY = c.baseY + c.h;
+      if (pos.y - radius >= topY || pos.y + radius <= c.baseY) continue;
+
+      const penTop = topY - (pos.y - radius);
+      const penX = hw + radius - Math.abs(lx);
+      const penZ = hd + radius - Math.abs(lz);
+
+      if (penTop <= penX && penTop <= penZ && vel.y <= 0.5) {
+        pos.y = topY + radius;
+        vel.y = 0;
+      } else if (penX < penZ) {
+        const sign = lx >= 0 ? 1 : -1;
+        pos.x += sign * c.cosY * penX;
+        pos.z += -sign * c.sinY * penX;
+      } else {
+        const sign = lz >= 0 ? 1 : -1;
+        pos.x += sign * c.sinY * penZ;
+        pos.z += sign * c.cosY * penZ;
+      }
+    }
+  }
+
+  function stepHypoxiaAndBreathing(dt) {
+    if (!activeSector) return;
+    const o2 = activeSector.o2_pct;
+    const co2 = activeSector.co2_pct;
+    const exertion = clamp(probeVel.length() / 22.0, 0, 1.5);
+
+    // Breathing effort escalates sharply as O2 drops in deeper cave sectors
+    const hypoxiaFactor = clamp((20.9 - o2) / 11.5, 0, 1.2);
+    breathState.bpm = Math.round(14 + hypoxiaFactor * 24 + exertion * 8);
+    breathState.phase += dt * (breathState.bpm / 60) * Math.PI * 2;
+
+    if (breathState.rebreatherOn && breathState.tankO2 > 0) {
+      const drain = (0.35 + hypoxiaFactor * 1.45 + exertion * 0.4) * dt;
+      breathState.tankO2 = clamp(breathState.tankO2 - drain, 0, 100);
+      breathState.spo2 = clamp(breathState.spo2 + 2.8 * dt, 70, 99);
+    } else {
+      // Unprotected breathing in hypoxic cave levels drains blood SpO2
+      const safeO2 = 16.5;
+      if (o2 < safeO2) {
+        const deficit = (safeO2 - o2) * 0.65 + exertion * 0.9;
+        breathState.spo2 = clamp(breathState.spo2 - deficit * dt, 62, 99);
+      } else {
+        breathState.spo2 = clamp(breathState.spo2 + 1.5 * dt, 62, 99);
+      }
+    }
+
+    // Visual hypoxia tunnel-vision & heavy breathing camera sway when SpO2 < 90%
+    const vig = $('hypoxia-vignette');
+    if (breathState.spo2 < 92) {
+      const severity = clamp((92 - breathState.spo2) / 26, 0, 0.85);
+      const pulse = 0.85 + 0.15 * Math.sin(breathState.phase);
+      vig.style.background = `radial-gradient(circle at center, transparent 36%, rgba(145, 16, 24, ${(severity * pulse).toFixed(2)}) 100%)`;
+    } else {
+      vig.style.background = 'radial-gradient(circle at center, transparent 48%, rgba(160, 22, 22, 0.0) 100%)';
+    }
+
+    // Update HUD Vitals
+    const o2El = $('val-o2');
+    o2El.textContent = `${o2.toFixed(1)}% (${activeSector.breath_label.split(' ')[0]})`;
+    o2El.className = o2 < 12.5 ? 'v alert' : (o2 < 16.5 ? 'v warn' : 'v good');
+
+    $('val-co2').textContent = `${co2.toFixed(2)}% CO₂ · ${o2 < 14 ? 'Toxic' : 'Elevated'}`;
+    $('val-breath-rate').textContent = `${breathState.bpm} BPM (${o2 < 13 ? 'Labored' : o2 < 17 ? 'Heavy' : 'Steady'})`;
+
+    const spo2El = $('val-spo2');
+    spo2El.textContent = `${Math.round(breathState.spo2)}% · Tank ${Math.round(breathState.tankO2)}%`;
+    spo2El.className = breathState.spo2 < 84 ? 'v alert' : (breathState.spo2 < 92 ? 'v warn' : 'v cyan');
+
+    $('bar-spo2').style.width = `${breathState.spo2}%`;
+    $('bar-spo2').style.background = breathState.spo2 < 84 ? 'var(--red)' : (breathState.spo2 < 92 ? 'var(--amber)' : 'var(--cyan)');
+    $('bar-tank').style.width = `${breathState.tankO2}%`;
+  }
+
+  function stepDefendersAndCombat(dt) {
+    if (!bmInst || !amInst || !mageInst) return;
+    const fwd = _v1.copy(LOCAL_FWD).applyQuaternion(camQuat).normalize();
+    let forwardTarget = null;
+    let forwardDist = Infinity;
+    let closestThreat = Infinity;
+
+    for (let i = 0; i < activeDefenders.length; i++) {
+      const d = activeDefenders[i];
+      if (d.hp <= 0) continue;
+      if (d.staggerTimer > 0) d.staggerTimer = Math.max(0, d.staggerTimer - dt);
+
+      if (d.mode === 'floating') {
+        const ang = simTime * 0.85 + d.phase;
+        d.pos.set(
+          d.anchor.x + Math.cos(ang) * d.patrolRadiusM,
+          d.anchor.y + Math.sin(simTime * 2.1 + d.phase) * d.hoverAmpM,
+          d.anchor.z + Math.sin(ang) * d.patrolRadiusM
+        );
+        d.yaw = ang + Math.PI * 0.5;
+      } else {
+        d.pos.copy(d.anchor);
+        d.yaw = d.phase + Math.sin(simTime * 0.9 + d.phase) * 1.7;
+      }
+
+      const toD = _v2.copy(d.pos).sub(probePos);
+      const dist = toD.length();
+      if (dist < closestThreat) closestThreat = dist;
+
+      if (dist <= 24.0 && dist > 0.1 && toD.divideScalar(dist).dot(fwd) > 0.8 && dist < forwardDist) {
+        forwardTarget = d;
+        forwardDist = dist;
+      }
+
+      if (dist <= d.alertRadiusM && d.staggerTimer <= 0) {
+        d.fireCooldown -= dt;
+        if (d.fireCooldown <= 0 && enemyShots.length < 32) {
+          d.fireCooldown = d.archetype === 'Mage' ? 1.5 : 1.9;
+          const dir = new THREE.Vector3().subVectors(probePos, d.pos).normalize();
+          enemyShots.push({
+            pos: d.pos.clone().addScaledVector(dir, 1.3),
+            vel: dir.multiplyScalar(17.5),
+            age: 0,
+            deflected: false
+          });
+        }
+      }
+    }
+
+    for (let i = 0; i < enemyShots.length; i++) {
+      if (!enemyShots[i].deflected) {
+        const sd = enemyShots[i].pos.distanceTo(probePos);
+        if (sd < closestThreat) closestThreat = sd;
+      }
+    }
+
+    if (combatState.stance === 'weapon') {
+      combatState.resolvedMode = 'weapon';
+    } else if (combatState.stance === 'defense') {
+      combatState.resolvedMode = 'defense';
+    } else {
+      combatState.resolvedMode = (forwardTarget && closestThreat >= Math.min(10.0, forwardDist * 0.85)) ? 'weapon' : 'defense';
+    }
+
+    const isWeapon = combatState.resolvedMode === 'weapon';
+    if (isWeapon) {
+      combatState.weaponCharge = clamp(combatState.weaponCharge + dt * 0.5, 0.2, 1.0);
+      combatState.barrierEnergy = clamp(combatState.barrierEnergy - dt * 0.15, 0.25, 1.0);
+      if (combatState.weaponCharge < 0.42) {
+        combatState.weaponTier = 'Snatch Conduit (Fire)';
+        weaponConeMat.color.setHex(0xff6b2b);
+      } else if (combatState.weaponCharge < 0.78) {
+        combatState.weaponTier = 'Blue Flame Vortex';
+        weaponConeMat.color.setHex(0x3898ff);
+      } else {
+        combatState.weaponTier = 'Raw Plasma / Arc';
+        weaponConeMat.color.setHex(0xc06bff);
+      }
+      weaponConeMesh.visible = true;
+      weaponConeMesh.rotation.y += dt * 8.5;
+      defenseShieldMesh.visible = false;
+
+      const dps = 34 + combatState.weaponCharge * 46;
+      for (let i = 0; i < activeDefenders.length; i++) {
+        const d = activeDefenders[i];
+        if (d.hp <= 0) continue;
+        const toD = _v2.copy(d.pos).sub(probePos);
+        const dist = toD.length();
+        if (dist <= 22 && dist > 0.1 && toD.divideScalar(dist).dot(fwd) > 0.82) {
+          d.hp = Math.max(0, d.hp - dps * dt);
+          d.staggerTimer = 0.4;
+          if (d.hp === 0) logEvent(`Neutralized ${d.archetype} defender (${d.id}) via ${combatState.weaponTier}.`);
+        }
+      }
+    } else {
+      combatState.weaponCharge = clamp(combatState.weaponCharge - dt * 0.6, 0, 1);
+      combatState.barrierEnergy = clamp(combatState.barrierEnergy + dt * 0.35, 0.25, 1.0);
+      combatState.weaponTier = 'Standby';
+      weaponConeMesh.visible = false;
+      defenseShieldMesh.visible = true;
+      defenseShieldMesh.rotation.y += dt * 0.9;
+      defenseShieldMat.opacity = 0.24 + 0.2 * combatState.barrierEnergy;
+    }
+
+    const shieldR = probeRadius * 2.5;
+    for (let i = enemyShots.length - 1; i >= 0; i--) {
+      const sh = enemyShots[i];
+      sh.age += dt;
+      sh.pos.addScaledVector(sh.vel, dt);
+      const rel = _v2.copy(sh.pos).sub(probePos);
+      const dist = rel.length();
+      if (!sh.deflected && !isWeapon && dist <= shieldR && dist > 0.01) {
+        const n = rel.divideScalar(dist);
+        sh.pos.copy(probePos).addScaledVector(n, shieldR + 0.15);
+        sh.vel.reflect(n).multiplyScalar(0.75);
+        sh.deflected = true;
+        combatState.deflectedCount++;
+      } else if (dist <= probeRadius + 0.3) {
+        enemyShots.splice(i, 1);
+        continue;
+      }
+      if (sh.age > 3.2) enemyShots.splice(i, 1);
+    }
+
+    let iBM = 0, iAM = 0, iMG = 0;
+    const sc = new THREE.Vector3();
+    for (let i = 0; i < activeDefenders.length; i++) {
+      const d = activeDefenders[i];
+      _q1.setFromAxisAngle(LOCAL_UP, d.yaw);
+      sc.setScalar(d.hp > 0 ? 1.0 : 0.0001);
+      _m4.compose(d.pos, _q1, sc);
+      if (d.archetype === 'Battle-Mage') bmInst.setMatrixAt(iBM++, _m4);
+      else if (d.archetype === 'Anti-Mage') amInst.setMatrixAt(iAM++, _m4);
+      else mageInst.setMatrixAt(iMG++, _m4);
+    }
+    bmInst.instanceMatrix.needsUpdate = true;
+    amInst.instanceMatrix.needsUpdate = true;
+    mageInst.instanceMatrix.needsUpdate = true;
+
+    _q1.identity();
+    for (let i = 0; i < 32; i++) {
+      if (i < enemyShots.length) {
+        sc.setScalar(1);
+        _m4.compose(enemyShots[i].pos, _q1, sc);
+      } else {
+        _m4.makeScale(0, 0, 0);
+      }
+      shotInst.setMatrixAt(i, _m4);
+    }
+    shotInst.instanceMatrix.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // 5. MAIN SIMULATION STEP, SONAR RADAR & LABELS
+  // =========================================================================
+  function stepPhysics(dt) {
+    simTime += dt;
+    if (portalCooldown > 0) portalCooldown = Math.max(0, portalCooldown - dt);
+
+    const rollSpeed = 1.6 * dt;
+    if (keysDown.has('KeyQ')) {
+      _q1.setFromAxisAngle(LOCAL_FWD, -rollSpeed);
+      targetCamQuat.multiply(_q1).normalize();
+    }
+    if (keysDown.has('KeyE')) {
+      _q1.setFromAxisAngle(LOCAL_FWD, rollSpeed);
+      targetCamQuat.multiply(_q1).normalize();
+    }
+    camQuat.slerp(targetCamQuat, clamp(dt * 12, 0, 1));
+
+    // Hypoxia slows sprint thrust when SpO2 drops low
+    const hypoxiaThrustMult = clamp(breathState.spo2 / 96.0, 0.55, 1.0);
+    const thrust = (+$('sl-thrust').value) * hypoxiaThrustMult;
+    const walkMode = $('chk-walk-mode').checked;
+
+    const fwd = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(camQuat);
+    const right = new THREE.Vector3().copy(LOCAL_RIGHT).applyQuaternion(camQuat);
+    const up = new THREE.Vector3().copy(LOCAL_UP).applyQuaternion(camQuat);
+
+    if (walkMode) {
+      fwd.y = 0;
+      if (fwd.lengthSq() > 0.001) fwd.normalize();
+      right.y = 0;
+      if (right.lengthSq() > 0.001) right.normalize();
+    }
+
+    const accel = new THREE.Vector3();
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp'))    accel.addScaledVector(fwd, thrust);
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown'))  accel.addScaledVector(fwd, -thrust);
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) accel.addScaledVector(right, thrust);
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft'))  accel.addScaledVector(right, -thrust);
+    if (keysDown.has('Space'))                              accel.addScaledVector(up, thrust);
+    if (keysDown.has('ShiftLeft') || keysDown.has('ShiftRight')) accel.addScaledVector(up, -thrust);
+
+    probeVel.addScaledVector(accel, dt);
+    probeVel.multiplyScalar(Math.pow(0.92, dt * 60));
+    if (probeVel.length() > 46) probeVel.setLength(46);
+    probePos.addScaledVector(probeVel, dt);
+
+    resolveCollisions(probePos, probeVel, probeRadius);
+    stepHypoxiaAndBreathing(dt);
+    stepDefendersAndCombat(dt);
+
+    // Rotate ZPM Core Bait in B6
+    if (zpmCoreGroup) {
+      zpmCoreGroup.children[0].rotation.y += dt * 0.7;
+      zpmCoreGroup.children[1].rotation.y -= dt * 0.7;
+      zpmCoreGroup.children[2].rotation.x += dt * 0.45;
+    }
+
+    // Check Airlock Socket Proximity
+    for (let i = 0; i < activeSockets.length; i++) {
+      const s = activeSockets[i];
+      const d = Math.hypot(probePos.x - s.worldPos.x, probePos.z - s.worldPos.z);
+      if (d < 4.0 && Math.abs(probePos.y - s.worldPos.y) < 5.0 && portalCooldown <= 0) {
+        triggerAirlockTransition(s);
+        break;
+      }
+    }
+
+    probeGroup.position.copy(probePos);
+    probeGroup.quaternion.copy(camQuat);
+    const camOffset = new THREE.Vector3(0, 2.2, camDistance).applyQuaternion(camQuat);
+    camera.position.copy(probePos).add(camOffset);
+    camera.quaternion.copy(camQuat);
+
+    $('val-xyz').textContent = `${probePos.x.toFixed(1)}, ${probePos.y.toFixed(1)}, ${probePos.z.toFixed(1)}`;
+    $('val-stance').textContent = `${combatState.stance === 'auto' ? 'AUTO → ' : ''}${combatState.resolvedMode.toUpperCase()}`;
+    $('val-weapon').textContent = combatState.resolvedMode === 'weapon'
+      ? `${combatState.weaponTier} (${Math.round(combatState.weaponCharge * 100)}%)`
+      : 'Standby';
+    $('val-defense').textContent = `${Math.round(combatState.barrierEnergy * 100)}% · ${combatState.deflectedCount} Deflected`;
+
+    const alive = activeDefenders.filter(d => d.hp > 0).length;
+    $('val-enemies').textContent = `${alive} / ${activeDefenders.length} Active`;
+  }
+
+  function renderSonarMap() {
+    if (!panelOpen.minimap || !activeSector || !minimapCtx) return;
+    const w = minimapCanvas.width;
+    const h = minimapCanvas.height;
+    minimapCtx.clearRect(0, 0, w, h);
+
+    const span = Math.max(activeSector.slab.w, activeSector.slab.d);
+    const toMX = x => w * 0.5 + (x / span) * (w - 24);
+    const toMZ = z => h * 0.5 + (z / span) * (h - 24);
+
+    const sw = (activeSector.slab.w / span) * (w - 24);
+    const sd = (activeSector.slab.d / span) * (h - 24);
+    minimapCtx.fillStyle = '#0f141b';
+    minimapCtx.fillRect(w * 0.5 - sw * 0.5, h * 0.5 - sd * 0.5, sw, sd);
+    minimapCtx.strokeStyle = 'rgba(235, 179, 72, 0.35)';
+    minimapCtx.strokeRect(w * 0.5 - sw * 0.5, h * 0.5 - sd * 0.5, sw, sd);
+
+    // Corridors
+    activeSector.corridors.forEach(c => {
+      minimapCtx.strokeStyle = '#334155';
+      minimapCtx.lineWidth = Math.max(3, (c.w / span) * w);
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(toMX(c.x1), toMZ(c.z1));
+      minimapCtx.lineTo(toMX(c.x2), toMZ(c.z2));
+      minimapCtx.stroke();
+    });
+
+    // Structures
+    minimapCtx.fillStyle = '#1e293b';
+    activeColliders.forEach(c => {
+      const bw = (c.w / span) * (w - 24);
+      const bd = (c.d / span) * (h - 24);
+      minimapCtx.fillRect(toMX(c.x) - bw * 0.5, toMZ(c.z) - bd * 0.5, bw, bd);
+    });
+
+    // ZPM Core Bait in B6
+    if (zpmCoreGroup) {
+      minimapCtx.fillStyle = '#ebb348';
+      minimapCtx.beginPath();
+      minimapCtx.arc(toMX(0), toMZ(0), 5, 0, Math.PI * 2);
+      minimapCtx.fill();
+    }
+
+    // Airlock Sockets
+    activeSockets.forEach(s => {
+      const locked = Boolean(s.trap_locked && trapState.lockdownActive);
+      minimapCtx.fillStyle = locked ? '#ff5c5c' : '#69db9c';
+      minimapCtx.beginPath();
+      minimapCtx.arc(toMX(s.worldPos.x), toMZ(s.worldPos.z), 4.5, 0, Math.PI * 2);
+      minimapCtx.fill();
+    });
+
+    // Defenders
+    activeDefenders.forEach(d => {
+      if (d.hp <= 0) return;
+      minimapCtx.fillStyle = d.archetype === 'Battle-Mage' ? '#67a8e5' : (d.archetype === 'Anti-Mage' ? '#b77dff' : '#f0c265');
+      minimapCtx.fillRect(toMX(d.pos.x) - 2.5, toMZ(d.pos.z) - 2.5, 5, 5);
+    });
+
+    // Player
+    minimapCtx.fillStyle = '#ffffff';
+    minimapCtx.beginPath();
+    minimapCtx.arc(toMX(probePos.x), toMZ(probePos.z), 3.8, 0, Math.PI * 2);
+    minimapCtx.fill();
+
+    $('mm-fps').textContent = `${currentFps} FPS`;
+  }
+
+  function renderLabels() {
+    labelCtx.clearRect(0, 0, labelCanvas.width, labelCanvas.height);
+    if (!$('chk-labels').checked || !activeSector) return;
+
+    const w = labelCanvas.width;
+    const h = labelCanvas.height;
+    labelCtx.font = '600 10.5px ui-monospace, monospace';
+
+    activeSockets.forEach(s => {
+      const p = _v1.set(s.worldPos.x, s.worldPos.y + 4.5, s.worldPos.z);
+      const dist = p.distanceTo(camera.position);
+      p.project(camera);
+      if (p.z > 1 || p.z < -1) return;
+      const sx = (p.x * 0.5 + 0.5) * w;
+      const sy = (-p.y * 0.5 + 0.5) * h;
+      const locked = Boolean(s.trap_locked && trapState.lockdownActive);
+      const destTxt = s.link ? ` → ${s.link.targetSocketId}` : '';
+      const txt = `[${locked ? 'LOCKED AIRLOCK' : 'AIRLOCK'}] ${s.socket_id}${destTxt} (${dist.toFixed(0)}m)`;
+      const tw = labelCtx.measureText(txt).width;
+      labelCtx.fillStyle = 'rgba(10, 14, 20, 0.84)';
+      labelCtx.fillRect(sx - tw * 0.5 - 5, sy - 9, tw + 10, 16);
+      labelCtx.strokeStyle = locked ? 'rgba(255, 92, 92, 0.8)' : 'rgba(105, 219, 156, 0.65)';
+      labelCtx.strokeRect(sx - tw * 0.5 - 5, sy - 9, tw + 10, 16);
+      labelCtx.fillStyle = locked ? '#ff9e9e' : '#96f7c2';
+      labelCtx.fillText(txt, sx - tw * 0.5, sy + 3);
+    });
+
+    if (zpmCoreGroup) {
+      const p = _v1.set(0, activeSector.depth_m + 8.0, 0);
+      const dist = p.distanceTo(camera.position);
+      p.project(camera);
+      if (p.z <= 1 && p.z >= -1) {
+        const sx = (p.x * 0.5 + 0.5) * w;
+        const sy = (-p.y * 0.5 + 0.5) * h;
+        const txt = `[ZPM POWER CORE BAIT] Override [F] (${dist.toFixed(0)}m)`;
+        const tw = labelCtx.measureText(txt).width;
+        labelCtx.fillStyle = 'rgba(18, 14, 6, 0.88)';
+        labelCtx.fillRect(sx - tw * 0.5 - 5, sy - 9, tw + 10, 16);
+        labelCtx.strokeStyle = 'rgba(235, 179, 72, 0.85)';
+        labelCtx.strokeRect(sx - tw * 0.5 - 5, sy - 9, tw + 10, 16);
+        labelCtx.fillStyle = '#ffd97d';
+        labelCtx.fillText(txt, sx - tw * 0.5, sy + 3);
+      }
+    }
+  }
+
+  function levelHorizon() {
+    const fwd = _v1.copy(LOCAL_FWD).applyQuaternion(targetCamQuat);
+    const yaw = Math.atan2(-fwd.x, -fwd.z);
+    targetCamQuat.setFromAxisAngle(LOCAL_UP, yaw);
+  }
+
+  // =========================================================================
+  // 6. INITIALIZATION & CONTROLS
+  // =========================================================================
+  function init() {
+    const canvas = $('webgl-canvas');
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1117);
+    scene.fog = new THREE.FogExp2(0x121820, 0.0055);
+
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 800);
+    clock = new THREE.Clock();
+
+    const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x1e242b, 0.75);
+    const overhead = new THREE.DirectionalLight(0xffedd5, 0.85);
+    overhead.position.set(40, 120, 50);
+    scene.add(hemi, overhead);
+
+    activeSectorGroup = new THREE.Group();
+    defenderGroup = new THREE.Group();
+    scene.add(activeSectorGroup, defenderGroup);
+
+    // Player Probe + Rebreather Headlamp + Weapon/Defense Split Visuals
+    probeGroup = new THREE.Group();
+    const hull = new THREE.Mesh(
+      new THREE.SphereGeometry(probeRadius, 22, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.25, transparent: true, opacity: 0.78 })
+    );
+    const visorRing = new THREE.Mesh(
+      new THREE.TorusGeometry(probeRadius + 0.12, 0.08, 8, 28),
+      new THREE.MeshBasicMaterial({ color: 0xebb348 })
+    );
+    visorRing.rotation.x = Math.PI / 2;
+
+    const headlamp = new THREE.PointLight(0xffe6b3, 1.8, 42);
+    headlamp.position.set(0, 0.6, -1.2);
+
+    weaponConeMat = new THREE.MeshBasicMaterial({
+      color: 0xff6b2b,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    weaponConeMesh = new THREE.Mesh(new THREE.ConeGeometry(2.5, 14.0, 18, 1, true), weaponConeMat);
+    weaponConeMesh.rotation.x = -Math.PI / 2;
+    weaponConeMesh.position.z = -8.5;
+    weaponConeMesh.visible = false;
+
+    defenseShieldMat = new THREE.MeshBasicMaterial({
+      color: 0x59d2eb,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.32
+    });
+    defenseShieldMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(probeRadius * 2.35, 2), defenseShieldMat);
+
+    probeGroup.add(hull, visorRing, headlamp, weaponConeMesh, defenseShieldMesh);
+    scene.add(probeGroup);
+
+    // Populate Sector Selector
+    const sel = $('sel-sector');
+    Object.values(BUNKER_SECTORS).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.file_name;
+      opt.textContent = `${s.name} (${s.depth_m}m · ${s.o2_pct}% O₂)`;
+      sel.appendChild(opt);
+    });
+
+    labelCanvas = $('label-canvas');
+    labelCtx = labelCanvas.getContext('2d');
+    labelCanvas.width = window.innerWidth;
+    labelCanvas.height = window.innerHeight;
+
+    minimapCanvas = $('minimap-canvas');
+    minimapCtx = minimapCanvas.getContext('2d');
+
+    loadBunkerSector('b1_blast_entrance.json');
+
+    // UI Bindings
+    $('btn-toggle-telemetry').addEventListener('click', () => {
+      panelOpen.telemetry = !panelOpen.telemetry;
+      $('telemetry-panel').classList.toggle('hud-hidden', !panelOpen.telemetry);
+    });
+    $('btn-toggle-controls').addEventListener('click', () => {
+      panelOpen.controls = !panelOpen.controls;
+      $('controls-panel').classList.toggle('hud-hidden', !panelOpen.controls);
+    });
+    $('btn-toggle-minimap').addEventListener('click', () => {
+      panelOpen.minimap = !panelOpen.minimap;
+      $('minimap-panel').classList.toggle('hud-hidden', !panelOpen.minimap);
+    });
+    $('btn-rebreather').addEventListener('click', () => {
+      breathState.rebreatherOn = !breathState.rebreatherOn;
+      const btn = $('btn-rebreather');
+      btn.textContent = `Rebreather: ${breathState.rebreatherOn ? 'ON' : 'OFF'} [R]`;
+      btn.classList.toggle('active-btn', breathState.rebreatherOn);
+      logEvent(breathState.rebreatherOn ? 'Pressurized O₂ Rebreather engaged.' : 'Rebreather disengaged — breathing raw cave atmosphere!');
+    });
+    $('btn-override-trap').addEventListener('click', overrideTrapLock);
+    $('btn-level').addEventListener('click', levelHorizon);
+    $('btn-pause').addEventListener('click', () => {
+      paused = !paused;
+      $('btn-pause').textContent = paused ? '▶ Resume' : '⏸ Pause';
+    });
+    $('btn-load-sector').addEventListener('click', () => loadBunkerSector($('sel-sector').value));
+
+    ['weapon', 'defense', 'auto'].forEach(st => {
+      $(`btn-stance-${st}`).addEventListener('click', () => {
+        combatState.stance = st;
+        ['weapon', 'defense', 'auto'].forEach(k => $(`btn-stance-${k}`).classList.toggle('selected', k === st));
+      });
+    });
+
+    $('sl-thrust').addEventListener('input', e => {
+      $('out-thrust').value = `${e.target.value} m/s²`;
+    });
+
+    document.querySelectorAll('[data-touch]').forEach(btn => {
+      const code = btn.getAttribute('data-touch');
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); keysDown.add(code); });
+      btn.addEventListener('pointerup', e => { e.preventDefault(); keysDown.delete(code); });
+      btn.addEventListener('pointerleave', () => keysDown.delete(code));
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button === 0) {
+        isDragging = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+      }
+    });
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      _q1.setFromAxisAngle(LOCAL_UP, -dx * 0.0045);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -dy * 0.0045);
+      targetCamQuat.multiply(_q1).multiply(_q2).normalize();
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      camDistance = clamp(camDistance + e.deltaY * 0.012, 4.5, 32.0);
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+      keysDown.add(e.code);
+      if (e.code === 'Space') e.preventDefault();
+      if (!e.repeat) {
+        if (e.code === 'KeyT') $('btn-toggle-telemetry').click();
+        if (e.code === 'KeyC') $('btn-toggle-controls').click();
+        if (e.code === 'KeyM') $('btn-toggle-minimap').click();
+        if (e.code === 'KeyR') $('btn-rebreather').click();
+        if (e.code === 'KeyF') overrideTrapLock();
+        if (e.code === 'KeyU') levelHorizon();
+        if (e.code === 'KeyP') $('btn-pause').click();
+        if (e.code === 'KeyZ') {
+          const ord = ['weapon', 'defense', 'auto'];
+          const next = ord[(ord.indexOf(combatState.stance) + 1) % ord.length];
+          $(`btn-stance-${next}`).click();
+        }
+      }
+    });
+    window.addEventListener('keyup', e => keysDown.delete(e.code));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      labelCanvas.width = window.innerWidth;
+      labelCanvas.height = window.innerHeight;
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const rawDt = clock.getDelta();
+    const dt = Math.min(rawDt, 0.05);
+    frameCount++;
+    fpsTimer += rawDt;
+    if (fpsTimer >= 0.5) {
+      currentFps = Math.round(1 / Math.max(0.001, rawDt));
+      fpsTimer = 0;
+    }
+
+    if (!paused) stepPhysics(dt);
+    renderer.render(scene, camera);
+    renderSonarMap();
+    renderLabels();
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
+```
+
+### Summary of `Book 4 Bunker - Subterranean Fallout Trap & Hypoxia Vault.html`
+- **6 Connected Deep Cave & Fallout Vault Sectors (`B1`–`B6`):** Built as isolated single-floor JSON environments linked via `BUNKER_PORTALS` airlock sockets, descending from `B1 Blast-Door Entrance (-25 m)` through `B2 Habitation Ring (-75 m)`, `B3 Karst Cavern Seam (-140 m)`, `B4 CO₂ Scrubber & Piston Manifold (-215 m)`, and `B5 Sulfur Choke Cavern (-285 m)` down to `B6 ZPM Core Trap (-340 m)`.
+- **Progressive Cave Hypoxia & Breathing Difficulty:** Ambient $O_2$ drops from `20.4%` at the entrance to `9.8%` in the deepest chamber while $CO_2$ rises to `6.8%`, dynamically increasing breathing BPM, draining blood $SpO_2$ if your Rebreather (`R`) is off or depleted, and triggering peripheral hypoxia tunnel vision and sprint slowdown.
+- **Fallout Bait Trap & Tactical Defenders:** Entering `B6` springs the trap lockdown around the exposed ZPM / Philosopher-tier Power Core, sealing return airlock bulkheads until you override the Core interface (`F`) while managing `Battle-Mage`, `Anti-Mage`, and `Mage` defenders with the `Weapon / Defense / Auto` (`Z`) split.

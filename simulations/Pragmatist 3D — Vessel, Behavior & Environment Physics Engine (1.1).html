@@ -1,0 +1,2804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pragmatist 3D — Vessel, Behavior &amp; Environment Physics Engine</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0f18; --bg-deep: #060a11; --card: #111827; --card-inner: #162033; --card-hover: #1d2a42;
+    --border: rgba(240, 234, 214, 0.16); --border-ochre: rgba(229, 181, 103, 0.45); --border-cyan: rgba(56, 189, 248, 0.42);
+    --parchment: #f0ead6; --muted: #94a3b8; --ochre: #e5b567; --cyan: #38bdf8; --cryo: #7dd3fc;
+    --amber: #f97316; --cobalt: #3b82f6; --plasma: #c084fc; --emerald: #34d399; --rose: #fb7185; --gold: #fde047;
+  }
+  html, body {
+    width: 100%; height: 100dvh; background: var(--bg); color: var(--parchment);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Segoe UI', sans-serif;
+    overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  .app-shell { display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden; }
+  #viewport-section {
+    position: relative; width: 100%; height: 52dvh; flex-shrink: 0;
+    background: radial-gradient(circle at 50% 48%, #10192b 0%, #060a11 100%);
+    border-bottom: 1px solid var(--border); overflow: hidden;
+  }
+  #drawer-section { flex: 1; min-height: 0; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+  @media (min-width: 980px) {
+    .app-shell { flex-direction: row; }
+    #viewport-section { flex: 1; width: auto; min-width: 58%; height: 100dvh; border-bottom: none; border-right: 1px solid var(--border); }
+    #drawer-section { flex: none; width: 40%; min-width: 380px; max-width: 490px; height: 100dvh; }
+  }
+  #simCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #simCanvas:active { cursor: grabbing; }
+  #simCanvas.spin-cursor { cursor: crosshair; }
+
+  #hud-overlay {
+    position: absolute; inset: 0; pointer-events: none; padding: 8px 10px;
+    display: flex; flex-direction: column; justify-content: space-between; z-index: 4; transition: opacity 0.2s ease;
+  }
+  .clean-mode #hud-overlay .hud-hideable, .clean-mode #reticle-svg { opacity: 0 !important; pointer-events: none !important; }
+  .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .hud-left-stack { display: flex; flex-direction: column; gap: 5px; max-width: calc(100% - 175px); }
+  .hud-bar {
+    display: inline-flex; flex-wrap: wrap; gap: 3px; pointer-events: auto;
+    background: rgba(10, 15, 24, 0.85); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 3px; border-radius: 8px; width: fit-content;
+  }
+  .hud-pill {
+    background: transparent; color: var(--parchment); border: 1px solid transparent; padding: 4px 7px;
+    font-family: inherit; font-size: 9.8px; font-weight: 700; border-radius: 5px; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .hud-pill:hover { background: rgba(240, 234, 214, 0.1); }
+  .hud-pill.active { background: var(--ochre); color: #0a0f18; }
+  .hud-pill.active-cyan { background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); color: #e0f2fe; }
+  .hud-pill.active-rose { background: rgba(251, 113, 133, 0.22); border-color: var(--rose); color: #ffe4e6; }
+  .micro-bar { display: inline-flex; flex-wrap: wrap; gap: 3px; pointer-events: auto; }
+  .micro-btn {
+    background: rgba(10, 15, 24, 0.86); border: 1px solid var(--border); color: var(--parchment);
+    border-radius: 6px; padding: 4px 6px; min-width: 24px; font-family: inherit; font-size: 9.2px; font-weight: 700; cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .micro-btn:hover { border-color: var(--ochre); color: var(--ochre); }
+  .micro-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); color: #e0f2fe; }
+  .hud-right-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; max-width: 205px; }
+  .zone-badge {
+    background: rgba(10, 15, 24, 0.88); border: 1px dashed var(--ochre); color: var(--ochre);
+    padding: 4px 8px; font-size: 9px; line-height: 1.32; border-radius: 6px; text-align: right;
+  }
+  .zone-badge strong { display: block; color: var(--parchment); font-size: 9.5px; }
+  #reticle-svg {
+    position: absolute; top: 50%; left: 50%; width: 150px; height: 150px;
+    transform: translate(-50%, -50%); opacity: 0.65; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  #reticle-svg.hidden { opacity: 0; }
+  .hud-bottom {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px;
+    font-size: 9.4px; color: var(--parchment); background: rgba(10, 15, 24, 0.86);
+    border: 1px dashed var(--border); border-radius: 7px; padding: 5px 8px;
+  }
+  .hud-stat { white-space: nowrap; }
+  .c-ochre { color: var(--ochre); font-weight: 700; }
+  .c-cyan  { color: var(--cyan); font-weight: 700; }
+  .c-amber { color: var(--amber); font-weight: 700; }
+  .c-vio   { color: var(--plasma); font-weight: 700; }
+  .c-rose  { color: var(--rose); font-weight: 700; }
+  .c-em    { color: var(--emerald); font-weight: 700; }
+
+  .quick-bar { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px 6px; background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 10px; background: var(--bg-deep); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tab-btn {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 4px; font-family: inherit; font-size: 9.8px; font-weight: 700; cursor: pointer; text-align: center;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--parchment); border-color: var(--ochre); }
+  .tab-btn.active { background: rgba(229, 181, 103, 0.18); border-color: var(--ochre); color: var(--ochre); }
+  .drawer-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 10px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .drawer-scroll::-webkit-scrollbar { width: 6px; }
+  .drawer-scroll::-webkit-scrollbar-thumb { background: rgba(240, 234, 214, 0.22); border-radius: 4px; }
+  .tab-pane { display: none; flex-direction: column; gap: 10px; }
+  .tab-pane.active { display: flex; }
+
+  .pb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .pb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .pb-field label { color: var(--muted); font-size: 9px; display: flex; justify-content: space-between; }
+  .pb-field label span { color: var(--ochre); font-weight: 700; }
+  .pb-field select, .pb-field input {
+    width: 100%; min-width: 0; background: #0a0f18; color: var(--parchment);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px; font: inherit; font-size: 10px;
+  }
+  .pb-field input[type=range] { padding: 0; accent-color: var(--ochre); border: none; background: transparent; }
+  .pb-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pb-readout { font-size: 9px; line-height: 1.48; color: var(--muted); background: #0a0f18; border: 1px solid var(--border); border-radius: 7px; padding: 7px; }
+  .pb-readout strong { color: var(--parchment); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(240, 234, 214, 0.12); }
+  .card-title { font-size: 10.2px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--ochre); }
+  .card-tag { font-size: 9px; color: var(--muted); white-space: nowrap; }
+
+  .btn {
+    background: var(--card-inner); color: var(--parchment); border: 1px solid var(--border); border-radius: 7px;
+    padding: 5px 8px; font-family: inherit; font-size: 9.8px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .btn:hover:not(:disabled) { background: var(--card-hover); border-color: var(--ochre); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.b-ochre  { background: rgba(229, 181, 103, 0.18); border-color: var(--ochre); color: var(--ochre); }
+  .btn.b-cyan, .btn.active-cyan { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #bae6fd; }
+  .btn.b-em     { background: rgba(52, 211, 153, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+  .btn.b-amber  { background: rgba(249, 115, 22, 0.2); border-color: var(--amber); color: #fed7aa; }
+  .btn.b-vio    { background: rgba(192, 132, 252, 0.2); border-color: var(--plasma); color: #f3e8ff; }
+  .btn.b-rose   { background: rgba(251, 113, 133, 0.2); border-color: var(--rose); color: #fecdd3; }
+  .btn.rec-live { background: #be123c; border-color: #fda4af; color: #fff; animation: recPulse 1s infinite; }
+  @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .entity-grid { display: flex; flex-direction: column; gap: 6px; }
+  .entity-row {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px;
+    background: var(--card-inner); border: 1px solid rgba(240, 234, 214, 0.12); border-radius: 8px; padding: 6px 8px; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .entity-row:hover { background: var(--card-hover); }
+  .entity-row.selected { border-color: var(--ochre); background: rgba(229, 181, 103, 0.1); }
+  .entity-toggle {
+    width: 34px; height: 20px; border-radius: 999px; border: 1px solid var(--border);
+    background: #0a0f18; color: var(--muted); font-size: 8.5px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .entity-toggle.on { background: rgba(52, 211, 153, 0.25); border-color: var(--emerald); color: #a7f3d0; }
+  .entity-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .entity-name { font-size: 10.2px; font-weight: 800; color: var(--parchment); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entity-sub { font-size: 8.8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entity-badge { font-size: 8.8px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: rgba(10, 15, 24, 0.8); border: 1px solid var(--border); color: var(--cyan); white-space: nowrap; }
+  .entity-badge.fractured { border-color: var(--rose); color: var(--rose); background: rgba(251, 113, 133, 0.12); }
+
+  .seg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9.8px; color: var(--muted); }
+  .seg-group { display: inline-flex; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); background: #0a0f18; }
+  .seg-btn { background: transparent; color: var(--muted); border: none; border-right: 1px solid rgba(240, 234, 214, 0.12); padding: 5px 8px; font-family: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer; }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn.active { background: var(--ochre); color: #0a0f18; }
+
+  .behavior-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .beh-check { display: flex; align-items: flex-start; gap: 7px; background: var(--card-inner); border: 1px solid rgba(240, 234, 214, 0.14); border-radius: 8px; padding: 7px 8px; cursor: pointer; }
+  .beh-check:hover { border-color: var(--cyan); }
+  .beh-check.active { background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); }
+  .beh-check input { accent-color: var(--cyan); margin-top: 2px; cursor: pointer; }
+  .beh-txt strong { display: block; font-size: 10px; color: var(--parchment); }
+  .beh-txt span { display: block; font-size: 8.6px; color: var(--muted); line-height: 1.28; }
+
+  .thermal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .th-btn { background: var(--card-inner); border: 1px solid var(--border); border-radius: 7px; padding: 6px 7px; font-family: inherit; font-size: 9.6px; font-weight: 700; color: var(--parchment); cursor: pointer; text-align: left; }
+  .th-btn span { display: block; font-size: 8.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .th-btn.active-cryo   { background: rgba(125, 211, 252, 0.2); border-color: var(--cryo); color: #e0f2fe; }
+  .th-btn.active-amber  { background: rgba(249, 115, 22, 0.22); border-color: var(--amber); color: #ffedd5; }
+  .th-btn.active-cobalt { background: rgba(59, 130, 246, 0.26); border-color: var(--cyan); color: #e0f2fe; }
+  .th-btn.active-plasma { background: rgba(192, 132, 252, 0.24); border-color: var(--plasma); color: #f3e8ff; }
+
+  .slider-row { display: flex; flex-direction: column; gap: 2px; }
+  .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 9.8px; color: var(--parchment); }
+  .slider-val { color: var(--ochre); font-weight: 700; }
+  input[type="range"].sci-range {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(240, 234, 214, 0.18); outline: none; cursor: pointer; margin: 5px 0;
+  }
+  input[type="range"].sci-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--thumb-col, #e5b567); border: 2px solid #0a0f18; box-shadow: 0 0 7px var(--thumb-col, #e5b567); cursor: pointer;
+  }
+  input[type="range"].sci-range::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--thumb-col, #e5b567);
+    border: 2px solid #0a0f18; box-shadow: 0 0 7px var(--thumb-col, #e5b567); cursor: pointer;
+  }
+
+  .stress-bar-wrap { width: 100%; height: 6px; border-radius: 999px; background: #0a0f18; border: 1px solid rgba(240, 234, 214, 0.16); overflow: hidden; }
+  .stress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--ochre), var(--rose)); transition: width 0.15s ease; }
+
+  .report-box {
+    background: rgba(6, 10, 17, 0.92); border: 1px solid var(--border-ochre); border-left: 3px solid var(--ochre);
+    border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 9.8px; line-height: 1.42;
+  }
+  .report-line strong { color: var(--ochre); }
+  .log-list { display: flex; flex-direction: column; gap: 7px; max-height: 250px; overflow-y: auto; padding-right: 3px; }
+  .log-list::-webkit-scrollbar { width: 5px; }
+  .log-list::-webkit-scrollbar-thumb { background: rgba(240, 234, 214, 0.2); border-radius: 4px; }
+  .log-entry {
+    background: var(--card-inner); border: 1px solid rgba(240, 234, 214, 0.12); border-left: 3px solid var(--cyan);
+    border-radius: 7px; padding: 7px 8px; font-size: 9.2px; line-height: 1.38; display: flex; flex-direction: column; gap: 3px;
+  }
+  .log-entry.fracture-entry { border-left-color: var(--rose); }
+  .log-ts { font-size: 8.6px; color: var(--muted); display: flex; justify-content: space-between; }
+  .log-entry strong { color: var(--ochre); }
+
+  .preset-list { display: flex; flex-direction: column; gap: 6px; }
+  .preset-btn {
+    background: var(--card-inner); border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px;
+    text-align: left; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+  }
+  .preset-btn:hover { background: var(--card-hover); border-color: var(--ochre); }
+  .preset-btn.selected { background: rgba(229, 181, 103, 0.15); border-color: var(--ochre); }
+  .preset-btn strong { color: var(--ochre); font-size: 10.2px; }
+  .preset-btn span { color: var(--muted); font-size: 9px; line-height: 1.32; }
+
+  .axis-list { display: flex; flex-direction: column; gap: 7px; }
+  .axis-card { background: var(--card-inner); border: 1px solid rgba(240, 234, 214, 0.13); border-radius: 8px; padding: 8px 9px; display: flex; flex-direction: column; gap: 5px; }
+  .axis-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 1px solid rgba(240, 234, 214, 0.1); }
+  .axis-title { display: inline-flex; align-items: center; gap: 6px; font-size: 10.2px; font-weight: 800; }
+  .axis-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .axis-live { font-size: 9.2px; color: var(--cyan); background: #0a0f18; border: 1px solid var(--border); border-radius: 999px; padding: 2px 7px; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 7, 13, 0.86); backdrop-filter: blur(8px);
+    z-index: 40; display: none; justify-content: center; align-items: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--ochre);
+    border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--ochre); }
+  .modal-vid { width: 100%; max-height: 310px; border-radius: 8px; background: #050a12; border: 1px solid var(--border); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+  #toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: rgba(17, 24, 39, 0.96); border: 1px solid var(--ochre); color: var(--parchment);
+    padding: 7px 14px; border-radius: 8px; font-size: 10.5px; z-index: 50; opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease; max-width: calc(100vw - 24px); text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 3D SIMULATION VIEWPORT -->
+  <section id="viewport-section">
+    <canvas id="simCanvas"></canvas>
+
+    <div id="hud-overlay">
+      <div class="hud-top">
+        <div class="hud-left-stack">
+          <div class="hud-bar hud-hideable">
+            <button class="hud-pill active" data-pov="courtyard">Courtyard 360&deg;</button>
+            <button class="hud-pill" data-pov="follow">Follow Selected</button>
+            <button class="hud-pill" data-pov="gimbal">Gimbal</button>
+            <button class="hud-pill" id="btnFocusOnly">Focus One: OFF</button>
+            <button class="hud-pill" id="btnInputMode">Orbit 3D</button>
+          </div>
+          <div class="micro-bar">
+            <button class="micro-btn hud-hideable" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button class="micro-btn hud-hideable" id="btnZoomIn" title="Zoom In">+</button>
+            <button class="micro-btn hud-hideable" id="btnRollL" title="Roll Camera Left">&#8634;R</button>
+            <button class="micro-btn hud-hideable" id="btnRollR" title="Roll Camera Right">&#8635;R</button>
+            <button class="micro-btn hud-hideable" id="btnAuto360" title="Auto 360 Orbit">&#10226; 360&deg;</button>
+            <button class="micro-btn hud-hideable" id="btnResetView" title="Reset Camera">Reset View</button>
+            <button class="micro-btn" id="btnCleanScreen" title="Toggle Clean Viewport">Clean Screen</button>
+          </div>
+        </div>
+
+        <div class="hud-right-stack hud-hideable">
+          <div class="zone-badge" id="zoneBadge">
+            <strong>LVL 2: MIXING BASE (0.0m)</strong>
+            Cross-Draft Courtyard
+          </div>
+          <div class="zone-badge" style="border-color:var(--border-cyan); color:var(--cyan);" id="selQuickBadge">
+            <strong>QUARTZ SPHERE BOTTLE</strong>
+            Partial &middot; Closed &middot; Liquid
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Attitude / Pitch-Roll Reticle -->
+      <svg id="reticle-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#f0ead6" stroke-width="0.85" stroke-dasharray="4 4" />
+        <circle cx="100" cy="100" r="58" fill="none" stroke="#e5b567" stroke-width="0.75" opacity="0.82" />
+        <line x1="100" y1="8" x2="100" y2="16" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="100" y1="184" x2="100" y2="192" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="8" y1="100" x2="16" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="184" y1="100" x2="192" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <g id="reticle-horizon">
+          <line x1="22" y1="100" x2="74" y2="100" stroke="#e5b567" stroke-width="1.35" />
+          <line x1="126" y1="100" x2="178" y2="100" stroke="#e5b567" stroke-width="1.35" />
+          <circle cx="100" cy="100" r="3" fill="none" stroke="#38bdf8" stroke-width="1.2" />
+          <line x1="72" y1="78" x2="128" y2="78" stroke="#38bdf8" stroke-width="0.95" stroke-dasharray="6 4" opacity="0.8" />
+          <line x1="72" y1="122" x2="128" y2="122" stroke="#38bdf8" stroke-width="0.95" stroke-dasharray="6 4" opacity="0.8" />
+        </g>
+      </svg>
+
+      <!-- Live Bottom Telemetry Bar -->
+      <div class="hud-bottom hud-hideable" id="hudTelemetry">
+        <span class="hud-stat">FPS <span class="c-em" id="telFps">60</span></span>
+        <span class="hud-stat">T <span class="c-ochre" id="telTime">0.0s</span></span>
+        <span class="hud-stat">SPD <span class="c-cyan" id="telSpeed">0.0 m/s</span></span>
+        <span class="hud-stat">SPIN <span class="c-vio" id="telSpin">0 RPM</span></span>
+        <span class="hud-stat">TEMP <span class="c-amber" id="telTemp">295 K</span></span>
+        <span class="hud-stat">PRES <span class="c-cyan" id="telPres">1.0 atm</span></span>
+        <span class="hud-stat">STRESS <span class="c-rose" id="telStress">0%</span></span>
+        <span class="hud-stat">PHASE <span class="c-ochre" id="telPhase">Liquid</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTROL DRAWER -->
+  <aside id="drawer-section">
+    <div class="quick-bar">
+      <button class="btn b-em" id="btnPlayPause">&#9208; Pause</button>
+      <button class="btn" id="btnStep">Step</button>
+      <button class="btn b-ochre" id="btnQuickLaunch">Launch Impulse</button>
+      <button class="btn b-cyan" id="btnRepairAll">Repair All</button>
+      <button class="btn" id="btnResetSim">Reset Sim</button>
+      <button class="btn b-rose" id="btnRecord">&#9679; Record</button>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="vessels">Vessels &amp; State</button>
+      <button class="tab-btn" data-tab="physics">Spin &amp; Physics</button>
+      <button class="tab-btn" data-tab="presets">Presets &amp; Log</button>
+    </div>
+
+    <div class="drawer-scroll">
+      <!-- TAB 1: VESSELS & STATE -->
+      <div class="tab-pane active" id="pane-vessels">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vessel Roster</span>
+            <span class="card-tag" id="rosterCountTag">2 / 4 Active</span>
+          </div>
+          <div class="entity-grid" id="vesselRoster"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Vessel Config</span>
+            <span class="card-tag" id="cfgVesselTag">Quartz Sphere Bottle</span>
+          </div>
+          <div class="seg-row">
+            <span>Fill Volume</span>
+            <div class="seg-group" id="segFill">
+              <button class="seg-btn" data-fill="empty">Empty</button>
+              <button class="seg-btn active" data-fill="partial">Partial</button>
+              <button class="seg-btn" data-fill="full">Full</button>
+            </div>
+          </div>
+          <div class="seg-row">
+            <span>Containment Seal</span>
+            <div class="seg-group" id="segSeal">
+              <button class="seg-btn" data-seal="open">Open</button>
+              <button class="seg-btn" data-seal="vented">Vented</button>
+              <button class="seg-btn active" data-seal="closed">Closed</button>
+            </div>
+          </div>
+          <div class="slider-row" style="margin-top: 2px;">
+            <div class="slider-head">
+              <span>Structural Stress</span>
+              <span class="slider-val" id="cfgStressVal">0.0% · Intact</span>
+            </div>
+            <div class="stress-bar-wrap">
+              <div class="stress-bar-fill" id="cfgStressBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Thermal Regime</span>
+            <span class="card-tag" id="cfgTempTag">Target: 520 K</span>
+          </div>
+          <div class="thermal-grid" id="thermalGrid">
+            <button class="th-btn" data-regime="cryo">Cryo (77K)<span>LN2 Supercooled Solid</span></button>
+            <button class="th-btn" data-regime="amber">Amber (520K)<span>Pressurized Thermal Vapor</span></button>
+            <button class="th-btn" data-regime="cobalt">Cobalt (1450K)<span>Incandescent High-Energy</span></button>
+            <button class="th-btn" data-regime="plasma">Plasma (4800K)<span>Spin-Confined Ion Core</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Behavior Flags</span>
+            <span class="card-tag">Global Physics Rules</span>
+          </div>
+          <div class="behavior-grid">
+            <label class="beh-check active" id="lblBehGravity">
+              <input type="checkbox" id="chkGravity" checked />
+              <div class="beh-txt"><strong>Gravity &amp; Bounce</strong><span>9.81 m/s&sup2; + spin kick</span></div>
+            </label>
+            <label class="beh-check active" id="lblBehWind">
+              <input type="checkbox" id="chkWind" checked />
+              <div class="beh-txt"><strong>Cross-Draft Wind</strong><span>Altitude shear flow</span></div>
+            </label>
+            <label class="beh-check active" id="lblBehSpinConf">
+              <input type="checkbox" id="chkSpinConf" checked />
+              <div class="beh-txt"><strong>Spin Confinement</strong><span>Centrifugal core shield</span></div>
+            </label>
+            <label class="beh-check active" id="lblBehFracture">
+              <input type="checkbox" id="chkFracture" checked />
+              <div class="beh-txt"><strong>Thermal Fracture</strong><span>Shatters at 100% stress</span></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SPIN & PHYSICS -->
+      <div class="tab-pane" id="pane-physics">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Triaxial Spin Control</span>
+            <span class="card-tag" id="spinVesselTag">Quartz Sphere Bottle</span>
+          </div>
+          <div class="axis-list">
+            <div class="axis-card">
+              <div class="axis-top">
+                <span class="axis-title"><span class="axis-dot" style="background:var(--rose);"></span>X-Axis Pitch (&omega;x)</span>
+                <span class="axis-live" id="liveSpinX">0.0 rad/s &middot; 0 RPM</span>
+              </div>
+              <input type="range" class="sci-range" id="rngSpinX" min="-40" max="40" step="0.5" value="0" style="--thumb-col:#fb7185;" />
+            </div>
+            <div class="axis-card">
+              <div class="axis-top">
+                <span class="axis-title"><span class="axis-dot" style="background:var(--emerald);"></span>Y-Axis Yaw (&omega;y)</span>
+                <span class="axis-live" id="liveSpinY">0.0 rad/s &middot; 0 RPM</span>
+              </div>
+              <input type="range" class="sci-range" id="rngSpinY" min="-40" max="40" step="0.5" value="0" style="--thumb-col:#34d399;" />
+            </div>
+            <div class="axis-card">
+              <div class="axis-top">
+                <span class="axis-title"><span class="axis-dot" style="background:var(--cyan);"></span>Z-Axis Roll (&omega;z)</span>
+                <span class="axis-live" id="liveSpinZ">0.0 rad/s &middot; 0 RPM</span>
+              </div>
+              <input type="range" class="sci-range" id="rngSpinZ" min="-40" max="40" step="0.5" value="0" style="--thumb-col:#38bdf8;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Environment &amp; Solver</span>
+            <span class="card-tag">Fixed 4-Substep RK</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Cross-Draft Wind Speed</span><span class="slider-val" id="valWind">4.5 m/s</span></div>
+            <input type="range" class="sci-range" id="rngWind" min="0" max="30" step="0.5" value="4.5" style="--thumb-col:#38bdf8;" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Gravity Scale</span><span class="slider-val" id="valGrav">1.00x (9.81 m/s&sup2;)</span></div>
+            <input type="range" class="sci-range" id="rngGrav" min="0" max="2.5" step="0.05" value="1.0" style="--thumb-col:#e5b567;" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Time Scale</span><span class="slider-val" id="valTimeScale">1.00x</span></div>
+            <input type="range" class="sci-range" id="rngTimeScale" min="0.1" max="2.0" step="0.05" value="1.0" style="--thumb-col:#34d399;" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Restitution (Bounce)</span><span class="slider-val" id="valRest">0.68</span></div>
+            <input type="range" class="sci-range" id="rngRest" min="0.1" max="0.98" step="0.02" value="0.68" style="--thumb-col:#c084fc;" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Impulse &amp; Builder</span>
+            <span class="card-tag">Ballistic Vector</span>
+          </div>
+          <div class="pb-grid">
+            <div class="pb-field">
+              <label>Launch Speed <span id="valImpSpd">11.0 m/s</span></label>
+              <input type="range" id="rngImpSpd" min="1" max="24" step="0.5" value="11" />
+            </div>
+            <div class="pb-field">
+              <label>Launch Angle <span id="valImpAng">52&deg;</span></label>
+              <input type="range" id="rngImpAng" min="0" max="85" step="1" value="52" />
+            </div>
+            <div class="pb-field">
+              <label>Launch Azimuth <span id="valImpAz">35&deg;</span></label>
+              <input type="range" id="rngImpAz" min="0" max="360" step="5" value="35" />
+            </div>
+            <div class="pb-field">
+              <label>Target Vessel</label>
+              <select id="selImpTarget"></select>
+            </div>
+          </div>
+          <div class="pb-actions">
+            <button class="btn b-ochre" id="btnFireImpulse" style="flex:1;">Fire Impulse</button>
+            <button class="btn b-cyan" id="btnZeroSpin" style="flex:1;">Zero Spin</button>
+          </div>
+          <div class="pb-readout" id="kinematicReadout">
+            Pos: (0.0, 0.0, 0.0) m | Vel: (0.0, 0.0, 0.0) m/s<br />
+            KE: 0.0 J | |&omega;|: 0.0 rad/s | Pred. Apex: 0.0 m
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PRESETS & LOG -->
+      <div class="tab-pane" id="pane-presets">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Scenario Presets</span>
+            <span class="card-tag">Instant Load</span>
+          </div>
+          <div class="preset-list" id="presetList">
+            <button class="preset-btn selected" data-preset="baseline">
+              <strong>1. Courtyard Baseline</strong>
+              <span>Quartz Sphere + Conical Flask, moderate triaxial spin &amp; cross-draft breeze across Mixing Base.</span>
+            </button>
+            <button class="preset-btn" data-preset="thermalShock">
+              <strong>2. Cryo-to-Cobalt Thermal Shock</strong>
+              <span>Rapid Cryo (77K) to Cobalt (1450K) heating stress test pushing sealed quartz toward fracture limit.</span>
+            </button>
+            <button class="preset-btn" data-preset="plasmaConfinement">
+              <strong>3. Triaxial Plasma Confinement</strong>
+              <span>Obsidian Resonance Orb at 4800K stabilized by high 3-axis centrifugal spin confinement.</span>
+            </button>
+            <button class="preset-btn" data-preset="chaos">
+              <strong>4. Multi-Vessel Courtyard Chaos</strong>
+              <span>All 4 vessels active &amp; launched across terraces with live Magnus curves &amp; spin-bounce transfers.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Live Diagnostic Report</span>
+            <span class="card-tag" id="diagVesselTag">Quartz Sphere</span>
+          </div>
+          <div class="report-box" id="diagnosticReport">
+            <div class="report-line"><strong>Confinement:</strong> Nominal equilibrium.</div>
+            <div class="report-line"><strong>Thermal / Phase:</strong> Liquid state within safe vessel margin.</div>
+            <div class="report-line"><strong>Safety Margin:</strong> 100% structural integrity remaining.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Event Telemetry Log</span>
+            <button class="btn" id="btnClearLog" style="padding:2px 7px; font-size:8.8px;">Clear Log</button>
+          </div>
+          <div class="log-list" id="eventLogList"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Recording Preview Modal -->
+<div class="modal-bg" id="recModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>SIMULATION CAPTURE PREVIEW</span>
+      <button class="btn" id="btnCloseModal" style="padding:3px 8px;">&times;</button>
+    </div>
+    <video class="modal-vid" id="recPreviewVid" controls playsinline></video>
+    <div class="modal-foot">
+      <a class="btn b-ochre" id="btnDownloadRec" download="pragmatist3d-capture.webm" style="text-decoration:none;">Download WebM</a>
+      <button class="btn" id="btnCloseModalFoot">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Feedback -->
+<div id="toast">Ready</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. UTILITIES & ANTI-FREEZE NUMERIC GUARDS
+     ============================================================================ */
+  const safeNum = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, safeNum(v, lo)));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const DEG2RAD = Math.PI / 180;
+  const RAD2DEG = 180 / Math.PI;
+  const RADS_TO_RPM = 60 / (Math.PI * 2);
+
+  // Toast helper (replaces alert/confirm completely)
+  let toastTimer = null;
+  const toastEl = document.getElementById('toast');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  /* ============================================================================
+     2. 3D MATH (VECTORS & 3x3 ROTATION MATRIX / QUATERNION)
+     ============================================================================ */
+  function quatNormalize(q) {
+    const l = Math.hypot(q.x, q.y, q.z, q.w);
+    if (!Number.isFinite(l) || l < 1e-8) return { x: 0, y: 0, z: 0, w: 1 };
+    return { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l };
+  }
+
+  function quatIntegrate(q, wx, wy, wz, dt) {
+    // dq/dt = 0.5 * omega_quat * q
+    const halfDt = 0.5 * dt;
+    const dx = (wx * q.w + wy * q.z - wz * q.y) * halfDt;
+    const dy = (wy * q.w + wz * q.x - wx * q.z) * halfDt;
+    const dz = (wz * q.w + wx * q.y - wy * q.x) * halfDt;
+    const dw = (-wx * q.x - wy * q.y - wz * q.z) * halfDt;
+    return quatNormalize({ x: q.x + dx, y: q.y + dy, z: q.z + dz, w: q.w + dw });
+  }
+
+  function quatToMat3(q) {
+    const { x, y, z, w } = q;
+    const xx = x * x, yy = y * y, zz = z * z;
+    const xy = x * y, xz = x * z, yz = y * z;
+    const wx = w * x, wy = w * y, wz = w * z;
+    return [
+      1 - 2 * (yy + zz), 2 * (xy - wz),     2 * (xz + wy),
+      2 * (xy + wz),     1 - 2 * (xx + zz), 2 * (yz - wx),
+      2 * (xz - wy),     2 * (yz + wx),     1 - 2 * (xx + yy)
+    ];
+  }
+
+  function mat3MulVec(m, x, y, z) {
+    return {
+      x: m[0] * x + m[1] * y + m[2] * z,
+      y: m[3] * x + m[4] * y + m[5] * z,
+      z: m[6] * x + m[7] * y + m[8] * z
+    };
+  }
+
+  /* ============================================================================
+     3. PROCEDURAL 3D VESSEL GEOMETRY GENERATORS (PURE JS)
+     ============================================================================ */
+  function buildSphereMesh(radius, segs = 12, rings = 8) {
+    const verts = [];
+    const faces = [];
+    const edges = [];
+    // Main sphere body
+    for (let r = 0; r <= rings; r++) {
+      const phi = (r / rings) * Math.PI;
+      const y = Math.cos(phi) * radius;
+      const rr = Math.sin(phi) * radius;
+      for (let s = 0; s < segs; s++) {
+        const theta = (s / segs) * Math.PI * 2;
+        verts.push({ x: Math.cos(theta) * rr, y, z: Math.sin(theta) * rr });
+      }
+    }
+    for (let r = 0; r < rings; r++) {
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        const a = r * segs + s;
+        const b = r * segs + sn;
+        const c = (r + 1) * segs + sn;
+        const d = (r + 1) * segs + s;
+        faces.push([a, b, c, d]);
+        if (r % 2 === 0) edges.push([a, b]);
+        if (s % 2 === 0) edges.push([a, d]);
+      }
+    }
+    // Bottleneck collar at top
+    const neckBase = verts.length;
+    const nSegs = 8;
+    const nr = radius * 0.28;
+    const ny0 = radius * 0.92;
+    const ny1 = radius * 1.28;
+    for (let i = 0; i < nSegs; i++) {
+      const th = (i / nSegs) * Math.PI * 2;
+      verts.push({ x: Math.cos(th) * nr, y: ny0, z: Math.sin(th) * nr });
+      verts.push({ x: Math.cos(th) * (nr * 1.12), y: ny1, z: Math.sin(th) * (nr * 1.12) });
+    }
+    for (let i = 0; i < nSegs; i++) {
+      const ni = (i + 1) % nSegs;
+      const a = neckBase + i * 2;
+      const b = neckBase + ni * 2;
+      const c = neckBase + ni * 2 + 1;
+      const d = neckBase + i * 2 + 1;
+      faces.push([a, b, c, d]);
+      edges.push([d, c]);
+    }
+    return { verts, faces, edges };
+  }
+
+  function buildConicalFlaskMesh(radius, segs = 12) {
+    const verts = [];
+    const faces = [];
+    const edges = [];
+    const profile = [
+      { y: -radius * 0.85, r: radius * 0.95 },
+      { y: -radius * 0.55, r: radius * 1.02 },
+      { y: radius * 0.35,  r: radius * 0.34 },
+      { y: radius * 1.05,  r: radius * 0.26 },
+      { y: radius * 1.18,  r: radius * 0.33 }
+    ];
+    for (let p = 0; p < profile.length; p++) {
+      for (let s = 0; s < segs; s++) {
+        const th = (s / segs) * Math.PI * 2;
+        verts.push({ x: Math.cos(th) * profile[p].r, y: profile[p].y, z: Math.sin(th) * profile[p].r });
+      }
+    }
+    for (let p = 0; p < profile.length - 1; p++) {
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        const a = p * segs + s;
+        const b = p * segs + sn;
+        const c = (p + 1) * segs + sn;
+        const d = (p + 1) * segs + s;
+        faces.push([a, b, c, d]);
+        edges.push([a, b]);
+        if (s % 2 === 0) edges.push([a, d]);
+      }
+    }
+    // Bottom cap
+    const baseFace = [];
+    for (let s = segs - 1; s >= 0; s--) baseFace.push(s);
+    faces.push(baseFace);
+    return { verts, faces, edges };
+  }
+
+  function buildDewarMesh(radius, segs = 12) {
+    const verts = [];
+    const faces = [];
+    const edges = [];
+    const profile = [
+      { y: -radius * 1.05, r: radius * 0.72 },
+      { y: -radius * 0.92, r: radius * 0.82 },
+      { y:  radius * 0.78, r: radius * 0.82 },
+      { y:  radius * 0.96, r: radius * 0.62 },
+      { y:  radius * 1.16, r: radius * 0.32 }
+    ];
+    for (let p = 0; p < profile.length; p++) {
+      for (let s = 0; s < segs; s++) {
+        const th = (s / segs) * Math.PI * 2;
+        verts.push({ x: Math.cos(th) * profile[p].r, y: profile[p].y, z: Math.sin(th) * profile[p].r });
+      }
+    }
+    for (let p = 0; p < profile.length - 1; p++) {
+      for (let s = 0; s < segs; s++) {
+        const sn = (s + 1) % segs;
+        const a = p * segs + s;
+        const b = p * segs + sn;
+        const c = (p + 1) * segs + sn;
+        const d = (p + 1) * segs + s;
+        faces.push([a, b, c, d]);
+        edges.push([a, b]);
+        if (s % 3 === 0) edges.push([a, d]);
+      }
+    }
+    // Top & bottom caps
+    const bot = [], top = [];
+    const topOff = (profile.length - 1) * segs;
+    for (let s = 0; s < segs; s++) {
+      bot.push(segs - 1 - s);
+      top.push(topOff + s);
+    }
+    faces.push(bot, top);
+    return { verts, faces, edges };
+  }
+
+  function buildIcosaOrbMesh(radius) {
+    const t = (1 + Math.sqrt(5)) / 2;
+    const raw = [
+      [-1,  t,  0], [ 1,  t,  0], [-1, -t,  0], [ 1, -t,  0],
+      [ 0, -1,  t], [ 0,  1,  t], [ 0, -1, -t], [ 0,  1, -t],
+      [ t,  0, -1], [ t,  0,  1], [-t,  0, -1], [-t,  0,  1]
+    ];
+    const verts = raw.map(([x, y, z]) => {
+      const l = Math.hypot(x, y, z);
+      return { x: (x / l) * radius, y: (y / l) * radius, z: (z / l) * radius };
+    });
+    const faces = [
+      [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+      [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+      [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+      [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+    ];
+    const edgeSet = new Set();
+    const edges = [];
+    for (const f of faces) {
+      for (let i = 0; i < 3; i++) {
+        const a = f[i], b = f[(i + 1) % 3];
+        const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+        if (!edgeSet.has(key)) { edgeSet.add(key); edges.push([a, b]); }
+      }
+    }
+    return { verts, faces, edges };
+  }
+
+  const MESHES = {
+    quartz: buildSphereMesh(0.76, 12, 8),
+    flask:  buildConicalFlaskMesh(0.74, 12),
+    dewar:  buildDewarMesh(0.74, 12),
+    orb:    buildIcosaOrbMesh(0.80)
+  };
+
+  /* ============================================================================
+     4. THERMAL REGIMES & TERRAIN DEFINITIONS
+     ============================================================================ */
+  const THERMAL_REGIMES = {
+    cryo:   { key: 'cryo',   label: 'Cryo',   targetK: 77,   color: '#7dd3fc', glow: 'rgba(125,211,252,0.55)', btnClass: 'active-cryo' },
+    amber:  { key: 'amber',  label: 'Amber',  targetK: 520,  color: '#f97316', glow: 'rgba(249,115,22,0.55)',  btnClass: 'active-amber' },
+    cobalt: { key: 'cobalt', label: 'Cobalt', targetK: 1450, color: '#3b82f6', glow: 'rgba(59,130,246,0.62)',  btnClass: 'active-cobalt' },
+    plasma: { key: 'plasma', label: 'Plasma', targetK: 4800, color: '#c084fc', glow: 'rgba(192,132,252,0.75)', btnClass: 'active-plasma' }
+  };
+
+  const COURTYARD_HALF = 8.0; // -8m to +8m
+  const MAX_TEMP_DELTA_PER_STEP_K = 120; // Guard rail against thermal shock NaN/explosion
+
+  /**
+   * Stepped courtyard terrain heightfield (1 unit = 1 meter):
+   * - West Basin (x < -3.5): Lower Basin at -2.0m
+   * - Center Sector (-3.5 <= x <= 3.5): Mixing Base at 0.0m
+   * - East Shelf (x > 3.5): Wind Shear Terrace at +2.4m
+   */
+  function getTerrainHeight(x, z) {
+    if (x < -3.5) return -2.0;
+    if (x > 3.5) return 2.4;
+    return 0.0;
+  }
+
+  function getZoneInfo(v) {
+    const y = v.y;
+    if (y >= 4.2) {
+      return { title: `LVL 4: HIGH DRAFT (+${y.toFixed(1)}m)`, sub: 'Upper Airspace Shear', key: 'lvl4' };
+    }
+    if (v.x > 3.5 || y >= 2.0) {
+      return { title: `LVL 3: SHEAR TERRACE (+${Math.max(2.4, y).toFixed(1)}m)`, sub: 'Elevated Wind Shelf', key: 'lvl3' };
+    }
+    if (v.x < -3.5 && y < -0.3) {
+      return { title: `LVL 1: LOWER BASIN (${y.toFixed(1)}m)`, sub: 'Recessed Thermal Sink', key: 'lvl1' };
+    }
+    return { title: `LVL 2: MIXING BASE (${y.toFixed(1)}m)`, sub: 'Cross-Draft Courtyard', key: 'lvl2' };
+  }
+
+  /* ============================================================================
+     5. SIMULATION STATE & VESSEL DEFINITIONS
+     ============================================================================ */
+  function createInitialVessels() {
+    return [
+      {
+        id: 'quartz',
+        name: 'Quartz Sphere Bottle',
+        shortName: 'Quartz Sphere',
+        material: 'Fused Quartz Glass',
+        meshKey: 'quartz',
+        shellColor: '#7dd3fc',
+        shellAlpha: 0.22,
+        wireColor: '#bae6fd',
+        radius: 0.76,
+        mass: 2.2,
+        maxPressureAtm: 18.0,
+        maxThermalShockKps: 340,
+        plasmaTolerance: 0.45,
+        active: true,
+        fill: 'partial',
+        seal: 'closed',
+        regime: 'amber',
+        tempK: 310,
+        pressureAtm: 1.4,
+        stress: 4,
+        fractured: false,
+        phase: 'Liquid',
+        confinement: 0,
+        x: -0.6, y: 1.5, z: 0.4,
+        vx: 0.4, vy: 0.0, vz: -0.2,
+        wx: 1.5, wy: 7.5, wz: -2.0,
+        q: { x: 0, y: 0, z: 0, w: 1 },
+        lastZone: 'lvl2',
+        lastPhase: 'Liquid',
+        sloshPhase: 0,
+        screenPos: null,
+        screenRadius: 24
+      },
+      {
+        id: 'flask',
+        name: 'Borosilicate Conical Flask',
+        shortName: 'Conical Flask',
+        material: 'Borosilicate 3.3',
+        meshKey: 'flask',
+        shellColor: '#38bdf8',
+        shellAlpha: 0.20,
+        wireColor: '#7dd3fc',
+        radius: 0.74,
+        mass: 1.8,
+        maxPressureAtm: 14.0,
+        maxThermalShockKps: 410,
+        plasmaTolerance: 0.35,
+        active: true,
+        fill: 'partial',
+        seal: 'vented',
+        regime: 'amber',
+        tempK: 335,
+        pressureAtm: 1.15,
+        stress: 2,
+        fractured: false,
+        phase: 'Liquid',
+        confinement: 0,
+        x: 2.1, y: 0.74, z: -1.6,
+        vx: -0.3, vy: 0.0, vz: 0.25,
+        wx: -0.8, wy: 5.0, wz: 1.2,
+        q: { x: 0, y: 0, z: 0, w: 1 },
+        lastZone: 'lvl2',
+        lastPhase: 'Liquid',
+        sloshPhase: 1.7,
+        screenPos: null,
+        screenRadius: 24
+      },
+      {
+        id: 'dewar',
+        name: 'Steel Dewar Cylinder',
+        shortName: 'Steel Dewar',
+        material: '316L Cryo Steel',
+        meshKey: 'dewar',
+        shellColor: '#94a3b8',
+        shellAlpha: 0.42,
+        wireColor: '#e2e8f0',
+        radius: 0.74,
+        mass: 4.5,
+        maxPressureAtm: 55.0,
+        maxThermalShockKps: 900,
+        plasmaTolerance: 0.65,
+        active: false,
+        fill: 'full',
+        seal: 'closed',
+        regime: 'cryo',
+        tempK: 77,
+        pressureAtm: 1.8,
+        stress: 0,
+        fractured: false,
+        phase: 'Cryo Solid',
+        confinement: 0,
+        x: -5.4, y: -1.26, z: 1.4,
+        vx: 0, vy: 0, vz: 0,
+        wx: 0, wy: 3.0, wz: 0,
+        q: { x: 0, y: 0, z: 0, w: 1 },
+        lastZone: 'lvl1',
+        lastPhase: 'Cryo Solid',
+        sloshPhase: 3.1,
+        screenPos: null,
+        screenRadius: 24
+      },
+      {
+        id: 'orb',
+        name: 'Obsidian Resonance Orb',
+        shortName: 'Obsidian Orb',
+        material: 'Sintered Obsidian Lattice',
+        meshKey: 'orb',
+        shellColor: '#c084fc',
+        shellAlpha: 0.28,
+        wireColor: '#e9d5ff',
+        radius: 0.80,
+        mass: 3.1,
+        maxPressureAtm: 42.0,
+        maxThermalShockKps: 1150,
+        plasmaTolerance: 0.96,
+        active: false,
+        fill: 'partial',
+        seal: 'closed',
+        regime: 'plasma',
+        tempK: 4200,
+        pressureAtm: 14.5,
+        stress: 8,
+        fractured: false,
+        phase: 'Confined Plasma',
+        confinement: 0.88,
+        x: 5.3, y: 3.8, z: 0.8,
+        vx: 0, vy: 0, vz: 0,
+        wx: 18.0, wy: -22.0, wz: 16.0,
+        q: { x: 0, y: 0, z: 0, w: 1 },
+        lastZone: 'lvl3',
+        lastPhase: 'Confined Plasma',
+        sloshPhase: 0.5,
+        screenPos: null,
+        screenRadius: 24
+      }
+    ];
+  }
+
+  const sim = {
+    running: true,
+    time: 0,
+    fps: 60,
+    selectedId: 'quartz',
+    activePreset: 'baseline',
+    behaviors: {
+      gravity: true,
+      wind: true,
+      spinConfinement: true,
+      thermalFracture: true
+    },
+    env: {
+      windSpeed: 4.5,
+      gravityScale: 1.0,
+      timeScale: 1.0,
+      restitution: 0.68
+    },
+    impulse: {
+      speed: 11.0,
+      angleDeg: 52,
+      azimuthDeg: 35
+    },
+    vessels: createInitialVessels(),
+    particles: [],
+    shards: [],
+    shockwaves: [],
+    windRibbons: [],
+    eventLog: []
+  };
+
+  // Initialize 3D wind tracer ribbons
+  function initWindRibbons() {
+    sim.windRibbons = [];
+    for (let i = 0; i < 18; i++) {
+      sim.windRibbons.push({
+        x: (Math.random() - 0.5) * 16,
+        y: -1.4 + Math.random() * 6.8,
+        z: (Math.random() - 0.5) * 15,
+        len: 1.4 + Math.random() * 2.2,
+        speedMul: 0.7 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+  initWindRibbons();
+
+  /* ============================================================================
+     6. CAMERA & VIEWPORT INTERACTION STATE
+     ============================================================================ */
+  const cam = {
+    pov: 'courtyard', // 'courtyard' | 'follow' | 'gimbal'
+    focusOnly: false,
+    inputMode: 'orbit', // 'orbit' | 'spin'
+    auto360: false,
+    cleanScreen: false,
+    yaw: -0.62,
+    pitch: 0.42,
+    roll: 0,
+    dist: 17.5,
+    targetX: 0,
+    targetY: 0.6,
+    targetZ: 0,
+    // Pointer drag tracking
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    lastX: 0,
+    lastY: 0,
+    dragMoved: 0,
+    flickStart: null,
+    flickEnd: null,
+    pinchDist: 0
+  };
+
+  function resetCamera() {
+    cam.yaw = -0.62;
+    cam.pitch = 0.42;
+    cam.roll = 0;
+    cam.dist = 17.5;
+    cam.targetX = 0;
+    cam.targetY = 0.6;
+    cam.targetZ = 0;
+  }
+
+  function getSelectedVessel() {
+    return sim.vessels.find(v => v.id === sim.selectedId) || sim.vessels[0];
+  }
+
+  /* ============================================================================
+     7. EVENT TELEMETRY LOGGER
+     ============================================================================ */
+  function logEvent(title, detail, isFracture = false) {
+    const ts = `${sim.time.toFixed(2)}s`;
+    sim.eventLog.unshift({ ts, title, detail, isFracture });
+    if (sim.eventLog.length > 40) sim.eventLog.pop();
+    renderEventLog();
+  }
+
+  function renderEventLog() {
+    const list = document.getElementById('eventLogList');
+    if (!list) return;
+    if (sim.eventLog.length === 0) {
+      list.innerHTML = `<div class="log-entry"><div class="log-ts"><span>SYS</span><span>0.00s</span></div><div>No telemetry events recorded yet.</div></div>`;
+      return;
+    }
+    list.innerHTML = sim.eventLog.map(ev => `
+      <div class="log-entry${ev.isFracture ? ' fracture-entry' : ''}">
+        <div class="log-ts"><strong>${ev.title}</strong><span>${ev.ts}</span></div>
+        <div>${ev.detail}</div>
+      </div>
+    `).join('');
+  }
+
+  /* ============================================================================
+     8. PHYSICS, COLLISIONS, SPIN & THERMODYNAMICS ENGINE
+     ============================================================================ */
+  function spawnParticles(v, count, kind) {
+    if (sim.particles.length > 260) return;
+    const reg = THERMAL_REGIMES[v.regime] || THERMAL_REGIMES.amber;
+    for (let i = 0; i < count; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = (Math.random() - 0.5) * Math.PI;
+      const r = v.radius * (kind === 'plume' ? 0.25 : 0.95);
+      let px = v.x + Math.cos(th) * Math.cos(ph) * r;
+      let py = v.y + (kind === 'plume' ? v.radius * 1.15 : Math.sin(ph) * r);
+      let pz = v.z + Math.sin(th) * Math.cos(ph) * r;
+
+      let vx = v.vx * 0.35 + (Math.random() - 0.5) * 1.8;
+      let vy = kind === 'plume' ? (1.8 + Math.random() * 2.2) : (Math.random() - 0.3) * 1.8;
+      let vz = v.vz * 0.35 + (Math.random() - 0.5) * 1.8;
+
+      if (kind === 'cryo') {
+        vy = -0.6 - Math.random() * 0.9; // cold mist sinks
+      } else if (kind === 'plasma') {
+        // orbital swirl around vessel
+        vx = -Math.sin(th) * 2.4 + v.vx * 0.4;
+        vz = Math.cos(th) * 2.4 + v.vz * 0.4;
+        vy = (Math.random() - 0.5) * 1.4;
+      }
+
+      sim.particles.push({
+        x: px, y: py, z: pz, vx, vy, vz,
+        life: 0.45 + Math.random() * 0.65,
+        maxLife: 1.1,
+        size: kind === 'plume' ? 3.5 : 2.3,
+        color: kind === 'cryo' ? '#bae6fd' : (kind === 'plasma' ? '#d8b4fe' : reg.color)
+      });
+    }
+  }
+
+  function shatterVessel(v, reason) {
+    if (v.fractured) return;
+    v.fractured = true;
+    v.stress = 100;
+    v.pressureAtm = 1.0;
+    const reg = THERMAL_REGIMES[v.regime] || THERMAL_REGIMES.amber;
+
+    // 28 animated 3D triangular shards
+    for (let i = 0; i < 28; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = (Math.random() - 0.5) * Math.PI;
+      const spd = 2.8 + Math.random() * 6.5;
+      const dirX = Math.cos(th) * Math.cos(ph);
+      const dirY = Math.sin(ph);
+      const dirZ = Math.sin(th) * Math.cos(ph);
+      sim.shards.push({
+        x: v.x + dirX * v.radius * 0.6,
+        y: v.y + dirY * v.radius * 0.6,
+        z: v.z + dirZ * v.radius * 0.6,
+        vx: v.vx * 0.5 + dirX * spd,
+        vy: v.vy * 0.5 + Math.abs(dirY) * spd + 1.8,
+        vz: v.vz * 0.5 + dirZ * spd,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 14,
+        size: 0.14 + Math.random() * 0.18,
+        color: i % 3 === 0 ? reg.color : v.wireColor,
+        life: 6.5 + Math.random() * 3.0
+      });
+    }
+    sim.shockwaves.push({ x: v.x, y: v.y, z: v.z, r: v.radius * 0.5, maxR: 4.5, alpha: 1.0, color: '#fb7185' });
+    spawnParticles(v, 24, v.regime === 'plasma' ? 'plasma' : 'ember');
+    logEvent(`FRACTURE · ${v.shortName}`, `${reason} at ${Math.round(v.tempK)} K / ${v.pressureAtm.toFixed(1)} atm.`, true);
+    showToast(`${v.shortName} shattered! (${reason})`);
+  }
+
+  function repairVessel(v) {
+    v.fractured = false;
+    v.stress = 0;
+    v.pressureAtm = 1.0;
+    v.tempK = clamp(v.tempK, 77, THERMAL_REGIMES[v.regime].targetK);
+    const floorY = getTerrainHeight(v.x, v.z);
+    if (v.y < floorY + v.radius) v.y = floorY + v.radius + 0.1;
+  }
+
+  function stepThermodynamics(v, dt) {
+    const reg = THERMAL_REGIMES[v.regime] || THERMAL_REGIMES.amber;
+    const targetK = reg.targetK;
+
+    // Clamped thermal relaxation rate (anti-freeze / anti-NaN guard)
+    const rate = v.regime === 'plasma' ? 1.85 : 1.35;
+    let dT = (targetK - v.tempK) * rate * dt;
+    const maxStepK = MAX_TEMP_DELTA_PER_STEP_K * (dt / 0.016);
+    dT = clamp(dT, -Math.min(MAX_TEMP_DELTA_PER_STEP_K, maxStepK), Math.min(MAX_TEMP_DELTA_PER_STEP_K, maxStepK));
+    const prevT = v.tempK;
+    v.tempK = clamp(safeNum(v.tempK + dT, 295), 40, 6500);
+    const shockKps = Math.abs(v.tempK - prevT) / Math.max(dt, 1e-4);
+
+    // Spin Confinement factor (0 to 1): rewards strong triaxial spin
+    const omegaMag = Math.hypot(v.wx, v.wy, v.wz);
+    const minAxis = Math.min(Math.abs(v.wx), Math.abs(v.wy), Math.abs(v.wz));
+    const triaxialBonus = clamp(minAxis / 10, 0, 0.35);
+    const rawConf = clamp(omegaMag / 34 + triaxialBonus, 0, 1);
+    v.confinement = sim.behaviors.spinConfinement ? rawConf : 0;
+
+    // Fill factor & Pressure calculation
+    const fillMult = v.fill === 'empty' ? 0.08 : (v.fill === 'partial' ? 0.65 : 1.15);
+    let targetPres = 1.0;
+    if (v.fractured || v.seal === 'open') {
+      targetPres = 1.0;
+    } else {
+      const thermalRatio = Math.max(0.25, v.tempK / 293);
+      // Boiling / ionization boost
+      const phaseBoost = v.tempK > 373 ? 1 + (v.tempK - 373) / 480 : 1.0;
+      const sealMult = v.seal === 'closed' ? 1.0 : 0.36;
+      // Spin confinement pulls plasma inward, reducing wall pressure load
+      const confRelief = 1 - v.confinement * 0.42;
+      targetPres = 1.0 + (thermalRatio * phaseBoost * fillMult * 2.1 * sealMult * confRelief);
+    }
+    v.pressureAtm = clamp(lerp(safeNum(v.pressureAtm, 1), targetPres, clamp(dt * 3.5, 0, 1)), 0.2, 120);
+
+    // Phase state determination
+    let newPhase = 'Liquid';
+    if (v.fractured) {
+      newPhase = 'Fractured';
+    } else if (v.fill === 'empty') {
+      newPhase = v.tempK >= 2400 ? (v.confinement >= 0.45 ? 'Ionized Trace' : 'Hot Vacuum') : 'Empty';
+    } else if (v.tempK < 255) {
+      newPhase = 'Cryo Solid';
+    } else if (v.tempK < (v.seal === 'closed' ? 460 : 375)) {
+      newPhase = 'Liquid';
+    } else if (v.tempK < 2400) {
+      newPhase = v.seal === 'closed' && v.pressureAtm > 8 ? 'Supercritical' : 'Vapor';
+    } else {
+      newPhase = v.confinement >= 0.48 ? 'Confined Plasma' : 'Unstable Plasma';
+    }
+    v.phase = newPhase;
+    if (newPhase !== v.lastPhase && !v.fractured) {
+      logEvent(`PHASE · ${v.shortName}`, `Transitioned ${v.lastPhase} → ${newPhase} (${Math.round(v.tempK)} K).`);
+      v.lastPhase = newPhase;
+    }
+
+    // Structural Stress integration (0..100%)
+    if (!v.fractured) {
+      let stressRate = -3.8; // natural thermal/mechanical relaxation when safe
+
+      // 1) Thermal shock stress
+      if (shockKps > v.maxThermalShockKps * 0.55) {
+        const excess = (shockKps - v.maxThermalShockKps * 0.55) / v.maxThermalShockKps;
+        stressRate += excess * 26;
+      }
+      // 2) Overpressure stress
+      if (v.pressureAtm > v.maxPressureAtm * 0.65) {
+        const over = (v.pressureAtm - v.maxPressureAtm * 0.65) / v.maxPressureAtm;
+        stressRate += over * 34;
+      }
+      // 3) High-temperature plasma wall contact stress (mitigated by Spin Confinement!)
+      if (v.tempK > 1600) {
+        const heatFactor = (v.tempK - 1600) / 3200;
+        const wallExposure = Math.max(0.05, 1.0 - v.confinement * 0.88 - v.plasmaTolerance * 0.35);
+        stressRate += heatFactor * wallExposure * 42;
+      }
+
+      v.stress = clamp(safeNum(v.stress + stressRate * dt, 0), 0, 100);
+
+      if (v.stress >= 100 && sim.behaviors.thermalFracture) {
+        const reason = v.pressureAtm > v.maxPressureAtm * 0.85
+          ? 'Overpressure Rupture'
+          : (v.tempK > 2200 ? 'Plasma Wall Breach' : 'Thermal Shock Fracture');
+        shatterVessel(v, reason);
+      }
+    }
+
+    // Particle emissions (cryo mist, vented vapor plume, plasma halo)
+    if (!v.fractured) {
+      if (v.tempK < 170 && Math.random() < dt * 11) {
+        spawnParticles(v, 1, 'cryo');
+      } else if ((v.seal === 'vented' || v.seal === 'open') && v.fill !== 'empty' && v.tempK > 360 && Math.random() < dt * 16) {
+        spawnParticles(v, 1, 'plume');
+      } else if (v.tempK > 2200 && Math.random() < dt * 18) {
+        spawnParticles(v, 1, 'plasma');
+      }
+    }
+  }
+
+  function stepVesselPhysics(v, dt) {
+    if (!v.active) return;
+
+    // Sanitize state before step
+    v.x = safeNum(v.x, 0); v.y = safeNum(v.y, 1); v.z = safeNum(v.z, 0);
+    v.vx = safeNum(v.vx, 0); v.vy = safeNum(v.vy, 0); v.vz = safeNum(v.vz, 0);
+    v.wx = clamp(safeNum(v.wx, 0), -60, 60);
+    v.wy = clamp(safeNum(v.wy, 0), -60, 60);
+    v.wz = clamp(safeNum(v.wz, 0), -60, 60);
+
+    // 1. Gravity
+    if (sim.behaviors.gravity) {
+      v.vy -= 9.81 * sim.env.gravityScale * dt;
+    } else {
+      // Zero-G gentle hover damping toward courtyard mid-altitude
+      v.vy += (1.6 - v.y) * 0.35 * dt;
+      v.vy *= Math.pow(0.85, dt);
+    }
+
+    // 2. Cross-draft Courtyard Wind (with altitude shear along +X/+Z diagonal)
+    if (sim.behaviors.wind && sim.env.windSpeed > 0.05) {
+      const altShear = 1.0 + Math.max(0, v.y + 2.0) * 0.22;
+      const windX = sim.env.windSpeed * 0.88 * altShear;
+      const windZ = sim.env.windSpeed * 0.45 * altShear;
+      const dragCoeff = (0.42 / Math.max(0.8, v.mass)) * (v.fractured ? 0.2 : 1.0);
+      v.vx += (windX - v.vx) * dragCoeff * dt;
+      v.vz += (windZ - v.vz) * dragCoeff * dt;
+    }
+
+    // 3. Magnus Effect (spinning vessel curves in air!)
+    const floorCheck = getTerrainHeight(v.x, v.z);
+    const isAirborne = v.y > floorCheck + v.radius + 0.08;
+    if (isAirborne && !v.fractured) {
+      const magnus = 0.012 / Math.max(1.0, v.mass);
+      // F_m ~ omega x v
+      const mx = (v.wy * v.vz - v.wz * v.vy) * magnus;
+      const my = (v.wz * v.vx - v.wx * v.vz) * magnus;
+      const mz = (v.wx * v.vy - v.wy * v.vx) * magnus;
+      v.vx += clamp(mx, -8, 8) * dt;
+      v.vy += clamp(my, -8, 8) * dt;
+      v.vz += clamp(mz, -8, 8) * dt;
+    }
+
+    // Air drag & angular damping
+    const linDamp = Math.pow(0.92, dt);
+    const angDamp = Math.pow(sim.behaviors.spinConfinement ? 0.985 : 0.94, dt);
+    v.vx *= linDamp;
+    v.vz *= linDamp;
+    v.wx *= angDamp;
+    v.wy *= angDamp;
+    v.wz *= angDamp;
+
+    // Integrate position
+    const prevX = v.x;
+    const prevY = v.y;
+    v.x += v.vx * dt;
+    v.y += v.vy * dt;
+    v.z += v.vz * dt;
+
+    // Integrate 3D orientation quaternion
+    v.q = quatIntegrate(v.q, v.wx, v.wy, v.wz, dt);
+    v.sloshPhase += dt * (2.6 + Math.hypot(v.vx, v.vz) * 1.4 + Math.hypot(v.wx, v.wz) * 0.2);
+
+    // 4. Stepped Terrace Vertical Wall Collisions (steps at x = -3.5 and x = +3.5)
+    const rest = sim.env.restitution;
+    // Step 1: Lower Basin (-2.0) to Mixing Base (0.0) at x = -3.5
+    if (v.y - v.radius < -0.05 && prevX < -3.5 && v.x + v.radius > -3.5) {
+      v.x = -3.5 - v.radius;
+      v.vx = -Math.abs(v.vx) * rest;
+      v.vz += v.wy * v.radius * 0.14;
+      v.vy += -v.wz * v.radius * 0.10;
+    }
+    // Step 2: Mixing Base (0.0) to Shear Terrace (+2.4) at x = +3.5
+    if (v.y - v.radius < 2.35 && prevX < 3.5 && v.x + v.radius > 3.5) {
+      v.x = 3.5 - v.radius;
+      v.vx = -Math.abs(v.vx) * rest;
+      v.vz += -v.wy * v.radius * 0.14;
+      v.vy += v.wz * v.radius * 0.10;
+    }
+
+    // 5. Floor Collision & Spin-to-Linear Bounce Transfer
+    const floorY = getTerrainHeight(v.x, v.z);
+    if (v.y - v.radius < floorY) {
+      const impactSpeed = -v.vy;
+      v.y = floorY + v.radius;
+      if (v.vy < 0) {
+        if (impactSpeed > 0.65) {
+          v.vy = impactSpeed * rest;
+          // Spin-to-linear friction kick on bounce (omega x normal_up)
+          const kickFactor = 0.22;
+          const kickX = v.wz * v.radius * kickFactor;
+          const kickZ = -v.wx * v.radius * kickFactor;
+          v.vx += kickX;
+          v.vz += kickZ;
+          // Spin transfers part of its energy to bounce
+          v.wx *= 0.86;
+          v.wz *= 0.86;
+
+          // Impact stress for heavy hits
+          if (!v.fractured && impactSpeed > 5.2) {
+            const impactStress = (impactSpeed - 4.8) * (3.2 / Math.max(0.5, v.plasmaTolerance + 0.4));
+            v.stress = clamp(v.stress + impactStress, 0, 100);
+            if (impactSpeed > 7.5) {
+              logEvent(`IMPACT · ${v.shortName}`, `Floor strike at ${impactSpeed.toFixed(1)} m/s (+${impactStress.toFixed(0)}% stress).`);
+            }
+            if (v.stress >= 100 && sim.behaviors.thermalFracture) {
+              shatterVessel(v, 'Kinetic Impact Fracture');
+            }
+          }
+        } else {
+          v.vy = 0;
+          // Rolling ground friction
+          v.vx *= Math.pow(0.32, dt);
+          v.vz *= Math.pow(0.32, dt);
+        }
+      }
+    }
+
+    // 6. Courtyard Perimeter Walls (±8m)
+    const wallLim = COURTYARD_HALF - v.radius;
+    if (v.x < -wallLim) {
+      v.x = -wallLim;
+      v.vx = Math.abs(v.vx) * rest;
+      v.vz += v.wy * v.radius * 0.16;
+    } else if (v.x > wallLim) {
+      v.x = wallLim;
+      v.vx = -Math.abs(v.vx) * rest;
+      v.vz -= v.wy * v.radius * 0.16;
+    }
+    if (v.z < -wallLim) {
+      v.z = -wallLim;
+      v.vz = Math.abs(v.vz) * rest;
+      v.vx -= v.wy * v.radius * 0.16;
+    } else if (v.z > wallLim) {
+      v.z = wallLim;
+      v.vz = -Math.abs(v.vz) * rest;
+      v.vx += v.wy * v.radius * 0.16;
+    }
+    // Ceiling safety clamp
+    if (v.y > 14.0) { v.y = 14.0; v.vy = -Math.abs(v.vy) * 0.5; }
+
+    // Zone transition detection
+    const zInfo = getZoneInfo(v);
+    if (zInfo.key !== v.lastZone) {
+      logEvent(`ZONE · ${v.shortName}`, `Entered ${zInfo.title}.`);
+      v.lastZone = zInfo.key;
+    }
+
+    // 7. Thermodynamics & Fracture
+    stepThermodynamics(v, dt);
+  }
+
+  function resolveVesselCollisions() {
+    const active = sim.vessels.filter(v => v.active && !v.fractured);
+    const rest = sim.env.restitution;
+    for (let i = 0; i < active.length; i++) {
+      for (let j = i + 1; j < active.length; j++) {
+        const a = active[i], b = active[j];
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const dist = Math.hypot(dx, dy, dz);
+        const minDist = a.radius + b.radius;
+        if (dist > 0.0001 && dist < minDist) {
+          const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+          const overlap = minDist - dist;
+          const invA = 1 / a.mass, invB = 1 / b.mass;
+          const invSum = invA + invB;
+          a.x -= nx * overlap * (invA / invSum);
+          a.y -= ny * overlap * (invA / invSum);
+          a.z -= nz * overlap * (invA / invSum);
+          b.x += nx * overlap * (invB / invSum);
+          b.y += ny * overlap * (invB / invSum);
+          b.z += nz * overlap * (invB / invSum);
+
+          const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+          const velAlongNormal = rvx * nx + rvy * ny + rvz * nz;
+          if (velAlongNormal < 0) {
+            const jImp = -(1 + rest) * velAlongNormal / invSum;
+            a.vx -= jImp * invA * nx;
+            a.vy -= jImp * invA * ny;
+            a.vz -= jImp * invA * nz;
+            b.vx += jImp * invB * nx;
+            b.vy += jImp * invB * ny;
+            b.vz += jImp * invB * nz;
+            // Impart gentle spin exchange on collision
+            a.wy += (Math.random() - 0.5) * 2.5;
+            b.wy -= (Math.random() - 0.5) * 2.5;
+          }
+        }
+      }
+    }
+  }
+
+  function stepEffects(dt) {
+    // Particles
+    for (let i = sim.particles.length - 1; i >= 0; i--) {
+      const p = sim.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { sim.particles.splice(i, 1); continue; }
+      if (sim.behaviors.wind) {
+        p.vx += sim.env.windSpeed * 0.25 * dt;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+    }
+
+    // Fracture shards
+    for (let i = sim.shards.length - 1; i >= 0; i--) {
+      const s = sim.shards[i];
+      s.life -= dt;
+      if (s.life <= 0) { sim.shards.splice(i, 1); continue; }
+      if (sim.behaviors.gravity) s.vy -= 9.81 * sim.env.gravityScale * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.z += s.vz * dt;
+      s.rot += s.vrot * dt;
+      const fy = getTerrainHeight(s.x, s.z);
+      if (s.y < fy + 0.06) {
+        s.y = fy + 0.06;
+        s.vy = Math.abs(s.vy) * 0.42;
+        s.vx *= 0.72;
+        s.vz *= 0.72;
+        s.vrot *= 0.75;
+      }
+    }
+
+    // Shockwaves
+    for (let i = sim.shockwaves.length - 1; i >= 0; i--) {
+      const sw = sim.shockwaves[i];
+      sw.r += dt * 7.5;
+      sw.alpha -= dt * 1.8;
+      if (sw.alpha <= 0) sim.shockwaves.splice(i, 1);
+    }
+
+    // Wind ribbons
+    const windSpd = sim.behaviors.wind ? sim.env.windSpeed : 0.4;
+    for (const w of sim.windRibbons) {
+      const altMul = 1.0 + Math.max(0, w.y + 2.0) * 0.2;
+      w.x += windSpd * 0.55 * w.speedMul * altMul * dt;
+      w.z += windSpd * 0.28 * w.speedMul * altMul * dt;
+      w.phase += dt * 2.5;
+      if (w.x > 8.5) w.x -= 17.0;
+      if (w.z > 8.5) w.z -= 17.0;
+    }
+  }
+
+  function stepSimulation(totalDt) {
+    const SUBSTEPS = 4;
+    const subDt = (totalDt * sim.env.timeScale) / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) {
+      for (const v of sim.vessels) {
+        stepVesselPhysics(v, subDt);
+      }
+      resolveVesselCollisions();
+      stepEffects(subDt);
+    }
+    sim.time += totalDt * sim.env.timeScale;
+  }
+
+  /* ============================================================================
+     9. PURE CANVAS 2D 3D PROJECTION & COURTYARD RENDERER
+     ============================================================================ */
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  let viewW = 800, viewH = 500, dpr = 1;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(1, Math.floor(rect.width));
+    viewH = Math.max(1, Math.floor(rect.height));
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const ro = new ResizeObserver(resizeCanvas);
+  ro.observe(canvas.parentElement);
+  resizeCanvas();
+
+  // Compute camera basis vectors
+  let camBasis = null;
+  function updateCamera(dt) {
+    const sel = getSelectedVessel();
+    if (cam.auto360 && !cam.dragging) {
+      cam.yaw += 0.35 * dt;
+    }
+    if (cam.pov === 'follow' || cam.pov === 'gimbal') {
+      const followRate = clamp(dt * 6.5, 0, 1);
+      cam.targetX = lerp(cam.targetX, sel.x, followRate);
+      cam.targetY = lerp(cam.targetY, sel.y, followRate);
+      cam.targetZ = lerp(cam.targetZ, sel.z, followRate);
+      if (cam.pov === 'gimbal') {
+        const desiredDist = 7.2;
+        cam.dist = lerp(cam.dist, desiredDist, clamp(dt * 3, 0, 1));
+      }
+    } else {
+      const rate = clamp(dt * 4.5, 0, 1);
+      cam.targetX = lerp(cam.targetX, 0, rate);
+      cam.targetY = lerp(cam.targetY, 0.5, rate);
+      cam.targetZ = lerp(cam.targetZ, 0, rate);
+    }
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+
+    const ex = cam.targetX + cam.dist * cp * Math.sin(cam.yaw);
+    const ey = cam.targetY + cam.dist * sp;
+    const ez = cam.targetZ + cam.dist * cp * Math.cos(cam.yaw);
+
+    // Forward vector from eye to target
+    let fx = cam.targetX - ex, fy = cam.targetY - ey, fz = cam.targetZ - ez;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+
+    // World up (0,1,0) -> Right = normalize(forward x up)
+    let rx = -fz, ry = 0, rz = fx;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl; rz /= rl;
+
+    // True Up = right x forward
+    let ux = ry * fz - rz * fy;
+    let uy = rz * fx - rx * fz;
+    let uz = rx * fy - ry * fx;
+
+    // Apply camera roll around forward axis
+    if (Math.abs(cam.roll) > 0.0001) {
+      const cr = Math.cos(cam.roll), sr = Math.sin(cam.roll);
+      const nrx = rx * cr + ux * sr, nry = ry * cr + uy * sr, nrz = rz * cr + uz * sr;
+      const nux = ux * cr - rx * sr, nuy = uy * cr - ry * sr, nuz = uz * cr - rz * sr;
+      rx = nrx; ry = nry; rz = nrz;
+      ux = nux; uy = nuy; uz = nuz;
+    }
+
+    const fovScale = Math.min(viewW, viewH) * 0.92;
+    camBasis = { ex, ey, ez, fx, fy, fz, rx, ry, rz, ux, uy, uz, fovScale, cx: viewW * 0.5, cy: viewH * 0.5 };
+
+    // Update SVG Reticle horizon transform dynamically with roll & pitch
+    const horizonEl = document.getElementById('reticle-horizon');
+    if (horizonEl) {
+      const rollDeg = -(cam.roll * RAD2DEG);
+      const pitchShift = clamp(cam.pitch * 28, -24, 24);
+      horizonEl.setAttribute('transform', `translate(0 ${pitchShift.toFixed(1)}) rotate(${rollDeg.toFixed(1)} 100 100)`);
+    }
+  }
+
+  function project3D(x, y, z) {
+    const b = camBasis;
+    const dx = x - b.ex, dy = y - b.ey, dz = z - b.ez;
+    const cz = dx * b.fx + dy * b.fy + dz * b.fz;
+    if (cz <= 0.25) return null;
+    const cx = dx * b.rx + dy * b.ry + dz * b.rz;
+    const cy = dx * b.ux + dy * b.uy + dz * b.uz;
+    const inv = b.fovScale / cz;
+    return { x: b.cx + cx * inv, y: b.cy - cy * inv, z: cz, scale: inv };
+  }
+
+  function drawLine3D(ax, ay, az, bx, by, bz, color, width = 1) {
+    const p1 = project3D(ax, ay, az);
+    const p2 = project3D(bx, by, bz);
+    if (!p1 || !p2) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+
+  function drawPoly3D(pts3, fill, stroke, lineWidth = 1) {
+    const pts2 = [];
+    for (let i = 0; i < pts3.length; i++) {
+      const p = project3D(pts3[i][0], pts3[i][1], pts3[i][2]);
+      if (!p) return;
+      pts2.push(p);
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts2[0].x, pts2[0].y);
+    for (let i = 1; i < pts2.length; i++) ctx.lineTo(pts2[i].x, pts2[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  }
+
+  function drawCourtyard() {
+    // 1. Terrace floor slabs (back-to-front or base layer)
+    const slabs = [
+      // Lower Basin (x: -8..-3.5, y: -2.0)
+      { pts: [[-8,-2,-8], [-3.5,-2,-8], [-3.5,-2,8], [-8,-2,8]], fill: 'rgba(14, 24, 40, 0.88)', stroke: 'rgba(56, 189, 248, 0.26)', y: -2.0, x0: -8, x1: -3.5 },
+      // Mixing Base (x: -3.5..3.5, y: 0.0)
+      { pts: [[-3.5,0,-8], [3.5,0,-8], [3.5,0,8], [-3.5,0,8]], fill: 'rgba(18, 28, 45, 0.88)', stroke: 'rgba(229, 181, 103, 0.28)', y: 0.0, x0: -3.5, x1: 3.5 },
+      // Wind Shear Terrace (x: 3.5..8, y: +2.4)
+      { pts: [[3.5,2.4,-8], [8,2.4,-8], [8,2.4,8], [3.5,2.4,8]], fill: 'rgba(22, 33, 52, 0.90)', stroke: 'rgba(192, 132, 252, 0.28)', y: 2.4, x0: 3.5, x1: 8 }
+    ];
+
+    // Step riser faces
+    const risers = [
+      { pts: [[-3.5,-2,-8], [-3.5,0,-8], [-3.5,0,8], [-3.5,-2,8]], fill: 'rgba(10, 17, 30, 0.92)', stroke: 'rgba(229, 181, 103, 0.35)' },
+      { pts: [[3.5,0,-8], [3.5,2.4,-8], [3.5,2.4,8], [3.5,0,8]], fill: 'rgba(13, 21, 36, 0.92)', stroke: 'rgba(192, 132, 252, 0.35)' }
+    ];
+
+    for (const s of slabs) {
+      drawPoly3D(s.pts, s.fill, s.stroke, 1.2);
+      // 1-meter metric grid on each terrace
+      const gridColor = 'rgba(240, 234, 214, 0.09)';
+      for (let gx = Math.ceil(s.x0); gx <= Math.floor(s.x1); gx += 1) {
+        drawLine3D(gx, s.y, -8, gx, s.y, 8, gridColor, 0.8);
+      }
+      for (let gz = -8; gz <= 8; gz += 1) {
+        drawLine3D(s.x0, s.y, gz, s.x1, s.y, gz, gridColor, 0.8);
+      }
+    }
+    for (const r of risers) {
+      drawPoly3D(r.pts, r.fill, r.stroke, 1.1);
+    }
+
+    // Origin crosshair on Mixing Base (0,0,0)
+    drawLine3D(-1.2, 0.01, 0, 1.2, 0.01, 0, 'rgba(229, 181, 103, 0.5)', 1.2);
+    drawLine3D(0, 0.01, -1.2, 0, 0.01, 1.2, 'rgba(229, 181, 103, 0.5)', 1.2);
+
+    // 2. Perimeter Boundary Pillars & Elevation Rails
+    const pillars = [
+      [-8, -8], [-8, 0], [-8, 8],
+      [0, -8],           [0, 8],
+      [8, -8],  [8, 0],  [8, 8]
+    ];
+    for (const [px, pz] of pillars) {
+      const baseY = getTerrainHeight(px * 0.98, pz * 0.98);
+      const topY = Math.max(baseY + 2.8, 3.6);
+      drawLine3D(px, baseY, pz, px, topY, pz, 'rgba(229, 181, 103, 0.36)', 2.2);
+      const cap = project3D(px, topY, pz);
+      if (cap) {
+        ctx.fillStyle = 'rgba(229, 181, 103, 0.72)';
+        ctx.beginPath();
+        ctx.arc(cap.x, cap.y, clamp(cap.scale * 0.08, 1.8, 4.2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Upper perimeter boundary rail
+    const railY = 3.6;
+    const railCol = 'rgba(240, 234, 214, 0.14)';
+    drawLine3D(-8, railY, -8, 8, railY, -8, railCol, 1);
+    drawLine3D(8, railY, -8, 8, railY, 8, railCol, 1);
+    drawLine3D(8, railY, 8, -8, railY, 8, railCol, 1);
+    drawLine3D(-8, railY, 8, -8, railY, -8, railCol, 1);
+
+    // Subtle zone labels in 3D space
+    const labels = [
+      { x: -5.8, y: -1.95, z: 7.1, text: 'LVL 1 BASIN (-2.0m)', col: 'rgba(125,211,252,0.55)' },
+      { x:  0.0, y:  0.05, z: 7.1, text: 'LVL 2 MIXING BASE (0.0m)', col: 'rgba(229,181,103,0.60)' },
+      { x:  5.8, y:  2.45, z: 7.1, text: 'LVL 3 SHEAR TERRACE (+2.4m)', col: 'rgba(192,132,252,0.60)' }
+    ];
+    ctx.font = '700 9px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    for (const lb of labels) {
+      const p = project3D(lb.x, lb.y, lb.z);
+      if (p) {
+        ctx.fillStyle = lb.col;
+        ctx.fillText(lb.text, p.x, p.y);
+      }
+    }
+  }
+
+  function drawWindRibbons() {
+    if (!sim.behaviors.wind && sim.env.windSpeed < 0.1) return;
+    const alpha = clamp(0.08 + (sim.env.windSpeed / 30) * 0.38, 0.06, 0.45);
+    ctx.lineCap = 'round';
+    for (const w of sim.windRibbons) {
+      const len = w.len * (0.6 + sim.env.windSpeed * 0.06);
+      const wave = Math.sin(w.phase) * 0.14;
+      const p1 = project3D(w.x, w.y + wave, w.z);
+      const p2 = project3D(w.x + len * 0.88, w.y - wave, w.z + len * 0.45);
+      if (!p1 || !p2) continue;
+      const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.5, `rgba(56, 189, 248, ${alpha.toFixed(2)})`);
+      grad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = clamp(p1.scale * 0.03, 0.8, 2.2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+  }
+
+  function drawVesselShadow(v) {
+    if (!v.active) return;
+    const floorY = getTerrainHeight(v.x, v.z);
+    const heightAbove = Math.max(0, v.y - v.radius - floorY);
+    const p = project3D(v.x, floorY + 0.02, v.z);
+    if (!p) return;
+    const rx = Math.max(6, v.radius * p.scale * clamp(1 - heightAbove * 0.07, 0.35, 1.05));
+    const ry = rx * clamp(Math.abs(Math.sin(cam.pitch)) + 0.25, 0.25, 0.85);
+    const alpha = clamp(0.45 - heightAbove * 0.05, 0.08, 0.45) * (v.fractured ? 0.35 : 1);
+    ctx.fillStyle = `rgba(2, 6, 14, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSpinRingsAndVectors(v, mat) {
+    const omegaMag = Math.hypot(v.wx, v.wy, v.wz);
+    const isSel = v.id === sim.selectedId;
+    if (omegaMag < 0.4 && !isSel) return;
+
+    // Triaxial spin rings (X rose, Y emerald, Z cyan)
+    const ringR = v.radius * 1.32;
+    const axes = [
+      { w: v.wx, col: 'rgba(251, 113, 133, 0.55)', fn: (t) => [0, Math.cos(t) * ringR, Math.sin(t) * ringR] },
+      { w: v.wy, col: 'rgba(52, 211, 153, 0.55)',  fn: (t) => [Math.cos(t) * ringR, 0, Math.sin(t) * ringR] },
+      { w: v.wz, col: 'rgba(56, 189, 248, 0.55)',  fn: (t) => [Math.cos(t) * ringR, Math.sin(t) * ringR, 0] }
+    ];
+    for (const ax of axes) {
+      if (Math.abs(ax.w) < 0.5 && !isSel) continue;
+      ctx.strokeStyle = ax.col;
+      ctx.lineWidth = Math.abs(ax.w) > 4 ? 1.5 : 0.85;
+      ctx.beginPath();
+      let started = false;
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const [lx, ly, lz] = ax.fn(t);
+        const rw = mat3MulVec(mat, lx, ly, lz);
+        const p = project3D(v.x + rw.x, v.y + rw.y, v.z + rw.z);
+        if (!p) { started = false; continue; }
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    // Velocity vector (ochre)
+    const spd = Math.hypot(v.vx, v.vy, v.vz);
+    if (spd > 0.6) {
+      const scale = clamp(spd * 0.22, 0.5, 2.8);
+      drawLine3D(v.x, v.y, v.z, v.x + (v.vx / spd) * scale, v.y + (v.vy / spd) * scale, v.z + (v.vz / spd) * scale, '#e5b567', 2);
+    }
+    // Angular momentum axis arrow (violet)
+    if (omegaMag > 1.0) {
+      const scale = clamp(omegaMag * 0.08, 0.7, 2.2);
+      drawLine3D(v.x, v.y, v.z, v.x + (v.wx / omegaMag) * scale, v.y + (v.wy / omegaMag) * scale, v.z + (v.wz / omegaMag) * scale, '#c084fc', 1.8);
+    }
+  }
+
+  function drawVessel(v) {
+    const centerP = project3D(v.x, v.y, v.z);
+    if (!centerP) { v.screenPos = null; return; }
+    v.screenPos = centerP;
+    v.screenRadius = Math.max(18, v.radius * centerP.scale * 1.1);
+
+    const isSel = v.id === sim.selectedId;
+    const mat = quatToMat3(v.q);
+    const reg = THERMAL_REGIMES[v.regime] || THERMAL_REGIMES.amber;
+
+    // Selection halo ring around selected vessel
+    if (isSel) {
+      ctx.save();
+      ctx.strokeStyle = v.fractured ? 'rgba(251, 113, 133, 0.75)' : 'rgba(229, 181, 103, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(centerP.x, centerP.y, v.radius * centerP.scale * 1.48, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (v.fractured) {
+      // Draw fractured core marker
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.65)';
+      ctx.lineWidth = 1.5;
+      const r = v.radius * centerP.scale * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(centerP.x - r, centerP.y - r);
+      ctx.lineTo(centerP.x + r, centerP.y + r);
+      ctx.moveTo(centerP.x + r, centerP.y - r);
+      ctx.lineTo(centerP.x - r, centerP.y + r);
+      ctx.stroke();
+      return;
+    }
+
+    // 1. Glowing Internal Fluid / Vapor / Plasma Core
+    if (v.fill !== 'empty') {
+      const fillScale = v.fill === 'full' ? 0.76 : 0.56;
+      const sloshX = Math.sin(v.sloshPhase) * 0.08 * v.radius;
+      const sloshY = v.fill === 'partial' && v.tempK < 450 ? -v.radius * 0.16 : 0;
+      const coreP = project3D(v.x + sloshX, v.y + sloshY, v.z);
+      if (coreP) {
+        const coreR = Math.max(4, v.radius * fillScale * coreP.scale);
+        const grad = ctx.createRadialGradient(coreP.x - coreR * 0.25, coreP.y - coreR * 0.25, coreR * 0.1, coreP.x, coreP.y, coreR * 1.25);
+        // Core color adapts to temperature
+        let innerCol = '#e0f2fe', midCol = reg.color;
+        if (v.tempK < 255) { innerCol = '#f0f9ff'; midCol = '#38bdf8'; }
+        else if (v.tempK < 750) { innerCol = '#fef3c7'; midCol = '#f97316'; }
+        else if (v.tempK < 2200) { innerCol = '#dbeafe'; midCol = '#3b82f6'; }
+        else { innerCol = '#faf5ff'; midCol = '#c084fc'; }
+
+        grad.addColorStop(0, innerCol);
+        grad.addColorStop(0.55, midCol);
+        grad.addColorStop(1, 'rgba(10, 15, 24, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(coreP.x, coreP.y, coreR * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Centrifugal spin confinement ring inside plasma/high-spin core
+        if (v.confinement > 0.25) {
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(v.confinement * 0.75).toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(coreP.x, coreP.y, coreR * 0.92, coreR * 0.36, sim.time * 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Transform & Depth-Sort Vessel Shell Faces
+    const mesh = MESHES[v.meshKey];
+    const worldVerts = mesh.verts.map(lv => {
+      const rv = mat3MulVec(mat, lv.x, lv.y, lv.z);
+      return { x: v.x + rv.x, y: v.y + rv.y, z: v.z + rv.z };
+    });
+    const projVerts = worldVerts.map(wv => project3D(wv.x, wv.y, wv.z));
+
+    const sortedFaces = [];
+    for (let i = 0; i < mesh.faces.length; i++) {
+      const f = mesh.faces[i];
+      let zSum = 0, valid = true;
+      for (let k = 0; k < f.length; k++) {
+        const pv = projVerts[f[k]];
+        if (!pv) { valid = false; break; }
+        zSum += pv.z;
+      }
+      if (!valid) continue;
+      // Compute simple lighting dot product using first 3 verts
+      const a = worldVerts[f[0]], b = worldVerts[f[1]], c = worldVerts[f[2]];
+      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+      const vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      // Light direction (0.4, 0.8, 0.45)
+      const shade = clamp(nx * 0.4 + ny * 0.8 + nz * 0.45, -0.3, 1.0);
+      sortedFaces.push({ f, zAvg: zSum / f.length, shade });
+    }
+    sortedFaces.sort((a, b) => b.zAvg - a.zAvg);
+
+    const stressTint = v.stress > 55 ? (v.stress - 55) / 45 : 0;
+    for (const item of sortedFaces) {
+      const f = item.f;
+      ctx.beginPath();
+      const p0 = projVerts[f[0]];
+      ctx.moveTo(p0.x, p0.y);
+      for (let k = 1; k < f.length; k++) {
+        const pk = projVerts[f[k]];
+        ctx.lineTo(pk.x, pk.y);
+      }
+      ctx.closePath();
+      const alpha = clamp(v.shellAlpha + item.shade * 0.14, 0.08, 0.56);
+      if (stressTint > 0.05) {
+        ctx.fillStyle = `rgba(251, 113, 133, ${(alpha * (0.45 + stressTint * 0.7)).toFixed(2)})`;
+      } else {
+        ctx.fillStyle = hexToRgba(v.shellColor, alpha);
+      }
+      ctx.fill();
+    }
+
+    // 3. Crisp Wireframe Facets & Rim Highlight
+    ctx.strokeStyle = stressTint > 0.35 ? 'rgba(251, 113, 133, 0.85)' : hexToRgba(v.wireColor, isSel ? 0.78 : 0.48);
+    ctx.lineWidth = isSel ? 1.15 : 0.85;
+    ctx.beginPath();
+    for (const [ia, ib] of mesh.edges) {
+      const pa = projVerts[ia], pb = projVerts[ib];
+      if (!pa || !pb) continue;
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+    }
+    ctx.stroke();
+
+    // 4. Spin rings & momentum vectors
+    drawSpinRingsAndVectors(v, mat);
+
+    // 5. Floating Vessel Tag
+    if (!cam.cleanScreen) {
+      ctx.font = '700 9.5px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isSel ? '#e5b567' : 'rgba(240, 234, 214, 0.72)';
+      ctx.fillText(v.shortName, centerP.x, centerP.y - v.radius * centerP.scale * 1.55);
+    }
+  }
+
+  function hexToRgba(hex, a) {
+    const c = hex.replace('#', '');
+    const r = parseInt(c.substring(0, 2), 16) || 120;
+    const g = parseInt(c.substring(2, 4), 16) || 180;
+    const b = parseInt(c.substring(4, 6), 16) || 240;
+    return `rgba(${r},${g},${b},${a.toFixed(2)})`;
+  }
+
+  function drawEffects() {
+    // Shockwaves
+    for (const sw of sim.shockwaves) {
+      const p = project3D(sw.x, sw.y, sw.z);
+      if (!p) continue;
+      ctx.strokeStyle = hexToRgba(sw.color, clamp(sw.alpha, 0, 1));
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, sw.r * p.scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Fracture Shards
+    for (const s of sim.shards) {
+      const p = project3D(s.x, s.y, s.z);
+      if (!p) continue;
+      const r = clamp(s.size * p.scale, 2.5, 16);
+      const alpha = clamp(s.life / 2.0, 0, 0.9);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = hexToRgba(s.color, alpha * 0.75);
+      ctx.strokeStyle = hexToRgba('#f0ead6', alpha * 0.85);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.85, r * 0.65);
+      ctx.lineTo(-r * 0.75, r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of sim.particles) {
+      const p = project3D(pt.x, pt.y, pt.z);
+      if (!p) continue;
+      const alpha = clamp(pt.life / pt.maxLife, 0, 0.85);
+      const r = clamp(pt.size * (p.scale / 50), 1.2, 6.5);
+      ctx.fillStyle = hexToRgba(pt.color, alpha);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Spin Impulse flick indicator arrow on canvas
+    if (cam.inputMode === 'spin' && cam.dragging && cam.flickStart && cam.flickEnd) {
+      ctx.save();
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cam.flickStart.x, cam.flickStart.y);
+      ctx.lineTo(cam.flickEnd.x, cam.flickEnd.y);
+      ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.arc(cam.flickEnd.x, cam.flickEnd.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function renderFrame() {
+    ctx.clearRect(0, 0, viewW, viewH);
+    drawCourtyard();
+    drawWindRibbons();
+
+    const visibleVessels = sim.vessels.filter(v => v.active && (!cam.focusOnly || v.id === sim.selectedId));
+    // Draw ground shadows first
+    for (const v of visibleVessels) drawVesselShadow(v);
+
+    // Depth-sort vessels farthest to nearest
+    const withDepth = visibleVessels.map(v => {
+      const p = project3D(v.x, v.y, v.z);
+      return { v, z: p ? p.z : 999 };
+    }).sort((a, b) => b.z - a.z);
+
+    for (const item of withDepth) drawVessel(item.v);
+    drawEffects();
+  }
+
+  /* ============================================================================
+     10. HUD & DRAWER UI SYNCHRONIZATION
+     ============================================================================ */
+  const elZoneBadge = document.getElementById('zoneBadge');
+  const elSelQuickBadge = document.getElementById('selQuickBadge');
+  const elTelFps = document.getElementById('telFps');
+  const elTelTime = document.getElementById('telTime');
+  const elTelSpeed = document.getElementById('telSpeed');
+  const elTelSpin = document.getElementById('telSpin');
+  const elTelTemp = document.getElementById('telTemp');
+  const elTelPres = document.getElementById('telPres');
+  const elTelStress = document.getElementById('telStress');
+  const elTelPhase = document.getElementById('telPhase');
+
+  function updateHUD() {
+    const v = getSelectedVessel();
+    const z = getZoneInfo(v);
+    elZoneBadge.innerHTML = `<strong>${z.title}</strong>${z.sub}`;
+    const fillCap = v.fill.charAt(0).toUpperCase() + v.fill.slice(1);
+    const sealCap = v.seal.charAt(0).toUpperCase() + v.seal.slice(1);
+    elSelQuickBadge.innerHTML = `<strong>${v.name.toUpperCase()}</strong>${fillCap} &middot; ${sealCap} &middot; ${v.phase}`;
+
+    const spd = Math.hypot(v.vx, v.vy, v.vz);
+    const rpm = Math.hypot(v.wx, v.wy, v.wz) * RADS_TO_RPM;
+    elTelFps.textContent = Math.round(sim.fps);
+    elTelTime.textContent = `${sim.time.toFixed(1)}s`;
+    elTelSpeed.textContent = `${spd.toFixed(1)} m/s`;
+    elTelSpin.textContent = `${Math.round(rpm)} RPM`;
+    elTelTemp.textContent = `${Math.round(v.tempK)} K`;
+    elTelPres.textContent = `${v.pressureAtm.toFixed(1)} atm`;
+    elTelStress.textContent = `${Math.round(v.stress)}%`;
+    elTelPhase.textContent = v.phase;
+  }
+
+  function renderRoster() {
+    const container = document.getElementById('vesselRoster');
+    const activeCount = sim.vessels.filter(v => v.active).length;
+    document.getElementById('rosterCountTag').textContent = `${activeCount} / ${sim.vessels.length} Active`;
+
+    container.innerHTML = sim.vessels.map(v => {
+      const selCls = v.id === sim.selectedId ? ' selected' : '';
+      const onCls = v.active ? ' on' : '';
+      const badgeCls = v.fractured ? ' fractured' : '';
+      const badgeTxt = v.fractured ? 'FRACTURED' : `${Math.round(v.tempK)}K · ${v.phase}`;
+      return `
+        <div class="entity-row${selCls}" data-select-id="${v.id}">
+          <button class="entity-toggle${onCls}" data-toggle-id="${v.id}">${v.active ? 'ON' : 'OFF'}</button>
+          <div class="entity-meta">
+            <div class="entity-name">${v.name}</div>
+            <div class="entity-sub">${v.material} &middot; ${v.fill}/${v.seal}</div>
+          </div>
+          <span class="entity-badge${badgeCls}">${badgeTxt}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function syncImpulseSelect() {
+    const sel = document.getElementById('selImpTarget');
+    if (!sel) return;
+    if (sel.options.length !== sim.vessels.length) {
+      sel.innerHTML = sim.vessels.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+    }
+    sel.value = sim.selectedId;
+  }
+
+  function syncSelectedControls() {
+    const v = getSelectedVessel();
+    document.getElementById('cfgVesselTag').textContent = v.name;
+    document.getElementById('spinVesselTag').textContent = v.name;
+    document.getElementById('diagVesselTag').textContent = v.shortName;
+    syncImpulseSelect();
+
+    // Fill & Seal segmented buttons
+    document.querySelectorAll('#segFill .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.fill === v.fill));
+    document.querySelectorAll('#segSeal .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.seal === v.seal));
+
+    // Stress bar
+    const stressPct = clamp(v.stress, 0, 100);
+    document.getElementById('cfgStressBar').style.width = `${stressPct.toFixed(1)}%`;
+    const statusTxt = v.fractured ? 'FRACTURED' : (stressPct > 75 ? 'CRITICAL' : (stressPct > 40 ? 'ELEVATED' : 'Intact'));
+    document.getElementById('cfgStressVal').textContent = `${stressPct.toFixed(1)}% · ${statusTxt}`;
+
+    // Thermal buttons
+    const reg = THERMAL_REGIMES[v.regime];
+    document.getElementById('cfgTempTag').textContent = `Target: ${reg.targetK} K · Now ${Math.round(v.tempK)} K`;
+    document.querySelectorAll('#thermalGrid .th-btn').forEach(b => {
+      b.classList.remove('active-cryo', 'active-amber', 'active-cobalt', 'active-plasma');
+      if (b.dataset.regime === v.regime) b.classList.add(reg.btnClass);
+    });
+
+    // Spin sliders (avoid fighting active drag)
+    const rx = document.getElementById('rngSpinX');
+    const ry = document.getElementById('rngSpinY');
+    const rz = document.getElementById('rngSpinZ');
+    if (document.activeElement !== rx) rx.value = clamp(v.wx, -40, 40).toFixed(1);
+    if (document.activeElement !== ry) ry.value = clamp(v.wy, -40, 40).toFixed(1);
+    if (document.activeElement !== rz) rz.value = clamp(v.wz, -40, 40).toFixed(1);
+    document.getElementById('liveSpinX').textContent = `${v.wx.toFixed(1)} rad/s · ${Math.round(v.wx * RADS_TO_RPM)} RPM`;
+    document.getElementById('liveSpinY').textContent = `${v.wy.toFixed(1)} rad/s · ${Math.round(v.wy * RADS_TO_RPM)} RPM`;
+    document.getElementById('liveSpinZ').textContent = `${v.wz.toFixed(1)} rad/s · ${Math.round(v.wz * RADS_TO_RPM)} RPM`;
+
+    // Kinematic Readout
+    const spd = Math.hypot(v.vx, v.vy, v.vz);
+    const ke = 0.5 * v.mass * spd * spd;
+    const wMag = Math.hypot(v.wx, v.wy, v.wz);
+    const gEff = Math.max(0.1, 9.81 * sim.env.gravityScale);
+    const v0y = sim.impulse.speed * Math.sin(sim.impulse.angleDeg * DEG2RAD);
+    const predApex = (v0y * v0y) / (2 * gEff);
+    document.getElementById('kinematicReadout').innerHTML =
+      `Pos: <strong>(${v.x.toFixed(1)}, ${v.y.toFixed(1)}, ${v.z.toFixed(1)}) m</strong> | Vel: <strong>(${v.vx.toFixed(1)}, ${v.vy.toFixed(1)}, ${v.vz.toFixed(1)}) m/s</strong><br />` +
+      `KE: <strong>${ke.toFixed(1)} J</strong> | |&omega;|: <strong>${wMag.toFixed(1)} rad/s</strong> | Next Launch Apex: <strong>+${predApex.toFixed(1)} m</strong>`;
+
+    // Live Diagnostic Report
+    const confPct = Math.round(v.confinement * 100);
+    const marginPct = Math.max(0, Math.round(100 - v.stress));
+    const presRatio = Math.round((v.pressureAtm / v.maxPressureAtm) * 100);
+    const confAdvice = v.tempK >= 2200
+      ? (confPct >= 50 ? 'Active triaxial spin shield stabilizing plasma core.' : 'WARNING: Increase X/Y/Z spin to confine plasma!')
+      : (confPct > 30 ? 'Centrifugal stabilization active.' : 'Low-spin ballistic regime.');
+    document.getElementById('diagnosticReport').innerHTML = `
+      <div class="report-line"><strong>Confinement (${confPct}%):</strong> ${confAdvice}</div>
+      <div class="report-line"><strong>Thermal &amp; Phase:</strong> ${v.phase} at ${Math.round(v.tempK)} K &middot; Internal load ${v.pressureAtm.toFixed(1)} atm (${presRatio}% of ${v.maxPressureAtm} atm rating).</div>
+      <div class="report-line"><strong>Fracture Safety Margin:</strong> ${v.fractured ? '<span class="c-rose">0% — VESSEL SHATTERED (Use Repair All)</span>' : `${marginPct}% structural integrity remaining.`}</div>
+    `;
+  }
+
+  function syncBehaviorCheckboxes() {
+    const map = [
+      ['chkGravity', 'lblBehGravity', 'gravity'],
+      ['chkWind', 'lblBehWind', 'wind'],
+      ['chkSpinConf', 'lblBehSpinConf', 'spinConfinement'],
+      ['chkFracture', 'lblBehFracture', 'thermalFracture']
+    ];
+    for (const [chkId, lblId, key] of map) {
+      const val = sim.behaviors[key];
+      document.getElementById(chkId).checked = val;
+      document.getElementById(lblId).classList.toggle('active', val);
+    }
+  }
+
+  function syncEnvSliders() {
+    document.getElementById('rngWind').value = sim.env.windSpeed;
+    document.getElementById('valWind').textContent = `${sim.env.windSpeed.toFixed(1)} m/s`;
+    document.getElementById('rngGrav').value = sim.env.gravityScale;
+    document.getElementById('valGrav').textContent = `${sim.env.gravityScale.toFixed(2)}x (${(9.81 * sim.env.gravityScale).toFixed(2)} m/s²)`;
+    document.getElementById('rngTimeScale').value = sim.env.timeScale;
+    document.getElementById('valTimeScale').textContent = `${sim.env.timeScale.toFixed(2)}x`;
+    document.getElementById('rngRest').value = sim.env.restitution;
+    document.getElementById('valRest').textContent = sim.env.restitution.toFixed(2);
+  }
+
+  /* ============================================================================
+     11. SCENARIO PRESETS & IMPULSE ACTIONS
+     ============================================================================ */
+  function fireLaunchImpulse(targetVessel) {
+    const v = targetVessel || getSelectedVessel();
+    if (!v.active) v.active = true;
+    if (v.fractured) repairVessel(v);
+    const spd = sim.impulse.speed;
+    const elev = sim.impulse.angleDeg * DEG2RAD;
+    const az = sim.impulse.azimuthDeg * DEG2RAD;
+    const horiz = spd * Math.cos(elev);
+    v.vx = horiz * Math.cos(az);
+    v.vy = spd * Math.sin(elev);
+    v.vz = horiz * Math.sin(az);
+    // Lift slightly off ground if resting so launch is clean
+    const fy = getTerrainHeight(v.x, v.z);
+    if (v.y <= fy + v.radius + 0.05) v.y = fy + v.radius + 0.1;
+    logEvent(`LAUNCH · ${v.shortName}`, `Impulse ${spd.toFixed(1)} m/s @ ${sim.impulse.angleDeg}° elev / ${sim.impulse.azimuthDeg}° az.`);
+    showToast(`Launched ${v.shortName} (${spd.toFixed(1)} m/s)`);
+    renderRoster();
+  }
+
+  function loadPreset(presetKey) {
+    sim.activePreset = presetKey;
+    sim.particles = [];
+    sim.shards = [];
+    sim.shockwaves = [];
+    sim.vessels = createInitialVessels();
+    sim.time = 0;
+
+    document.querySelectorAll('#presetList .preset-btn').forEach(b => {
+      b.classList.toggle('selected', b.dataset.preset === presetKey);
+    });
+
+    const byId = id => sim.vessels.find(v => v.id === id);
+
+    if (presetKey === 'baseline') {
+      sim.env.windSpeed = 4.5;
+      sim.env.gravityScale = 1.0;
+      sim.env.timeScale = 1.0;
+      sim.env.restitution = 0.68;
+      sim.behaviors = { gravity: true, wind: true, spinConfinement: true, thermalFracture: true };
+      sim.selectedId = 'quartz';
+      logEvent('PRESET · Baseline', 'Courtyard Baseline initialized (Quartz Sphere + Conical Flask).');
+      showToast('Loaded: Courtyard Baseline');
+    } else if (presetKey === 'thermalShock') {
+      sim.env.windSpeed = 2.0;
+      sim.env.gravityScale = 1.0;
+      sim.env.restitution = 0.65;
+      sim.behaviors = { gravity: true, wind: true, spinConfinement: true, thermalFracture: true };
+      const q = byId('quartz');
+      q.active = true; q.fill = 'full'; q.seal = 'closed';
+      q.tempK = 77; q.regime = 'cobalt'; q.stress = 22;
+      q.x = 0; q.y = 1.2; q.z = 0; q.wx = 2; q.wy = 4; q.wz = -1;
+      byId('flask').active = false;
+      byId('dewar').active = true; byId('dewar').x = -4.8; byId('dewar').y = -1.2;
+      sim.selectedId = 'quartz';
+      logEvent('PRESET · Thermal Shock', 'Sealed Quartz Sphere heating 77K → 1450K Cobalt shock test.');
+      showToast('Loaded: Cryo-to-Cobalt Thermal Shock');
+    } else if (presetKey === 'plasmaConfinement') {
+      sim.env.windSpeed = 6.0;
+      sim.env.gravityScale = 0.35;
+      sim.env.restitution = 0.78;
+      sim.behaviors = { gravity: true, wind: true, spinConfinement: true, thermalFracture: true };
+      byId('quartz').active = false;
+      byId('flask').active = false;
+      byId('dewar').active = false;
+      const orb = byId('orb');
+      orb.active = true; orb.fill = 'partial'; orb.seal = 'closed';
+      orb.regime = 'plasma'; orb.tempK = 4750; orb.stress = 12;
+      orb.x = 0.0; orb.y = 2.6; orb.z = 0.0;
+      orb.vx = 0.2; orb.vy = 0.5; orb.vz = -0.2;
+      orb.wx = 24; orb.wy = -28; orb.wz = 22;
+      sim.selectedId = 'orb';
+      logEvent('PRESET · Plasma Orb', 'Obsidian Orb at 4800K stabilized by high triaxial spin confinement.');
+      showToast('Loaded: Triaxial Plasma Confinement');
+    } else if (presetKey === 'chaos') {
+      sim.env.windSpeed = 12.5;
+      sim.env.gravityScale = 1.0;
+      sim.env.restitution = 0.84;
+      sim.behaviors = { gravity: true, wind: true, spinConfinement: true, thermalFracture: true };
+      const q = byId('quartz');
+      q.active = true; q.x = -2.2; q.y = 2.4; q.z = -1.5; q.vx = 6.5; q.vy = 7.2; q.vz = 3.2; q.wx = 14; q.wy = 18; q.wz = -12; q.regime = 'amber';
+      const f = byId('flask');
+      f.active = true; f.x = 2.5; f.y = 2.0; f.z = 2.2; f.vx = -7.2; f.vy = 8.0; f.vz = -4.1; f.wx = -16; f.wy = 12; f.wz = 15; f.regime = 'cobalt'; f.seal = 'vented';
+      const d = byId('dewar');
+      d.active = true; d.x = -5.4; d.y = 0.8; d.z = 1.2; d.vx = 8.4; d.vy = 9.5; d.vz = -2.2; d.wx = 9; d.wy = -14; d.wz = 10; d.regime = 'cryo';
+      const o = byId('orb');
+      o.active = true; o.x = 5.2; o.y = 4.2; o.z = -1.8; o.vx = -6.8; o.vy = 5.8; o.vz = 4.6; o.wx = 22; o.wy = 24; o.wz = -20; o.regime = 'plasma';
+      sim.selectedId = 'quartz';
+      logEvent('PRESET · Courtyard Chaos', 'All 4 vessels active & launched across multi-elevation terraces.');
+      showToast('Loaded: Multi-Vessel Courtyard Chaos');
+    }
+
+    syncBehaviorCheckboxes();
+    syncEnvSliders();
+    renderRoster();
+    syncSelectedControls();
+  }
+
+  /* ============================================================================
+     12. WIRE UP ALL UI CONTROLS & CANVAS INPUTS
+     ============================================================================ */
+  // POV pills
+  document.querySelectorAll('.hud-pill[data-pov]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cam.pov = btn.dataset.pov;
+      document.querySelectorAll('.hud-pill[data-pov]').forEach(b => b.classList.toggle('active', b === btn));
+      showToast(`Camera POV: ${btn.textContent}`);
+    });
+  });
+
+  // Focus One toggle
+  const btnFocusOnly = document.getElementById('btnFocusOnly');
+  btnFocusOnly.addEventListener('click', () => {
+    cam.focusOnly = !cam.focusOnly;
+    btnFocusOnly.textContent = `Focus One: ${cam.focusOnly ? 'ON' : 'OFF'}`;
+    btnFocusOnly.classList.toggle('active-cyan', cam.focusOnly);
+  });
+
+  // Orbit 3D / Spin Impulse toggle
+  const btnInputMode = document.getElementById('btnInputMode');
+  btnInputMode.addEventListener('click', () => {
+    cam.inputMode = cam.inputMode === 'orbit' ? 'spin' : 'orbit';
+    const isSpin = cam.inputMode === 'spin';
+    btnInputMode.textContent = isSpin ? 'Spin Impulse' : 'Orbit 3D';
+    btnInputMode.classList.toggle('active-rose', isSpin);
+    canvas.classList.toggle('spin-cursor', isSpin);
+    showToast(isSpin ? 'Drag on canvas to flick 3D spin torque into selected vessel' : 'Orbit 3D camera mode active');
+  });
+
+  // Micro-bar buttons
+  document.getElementById('btnZoomOut').addEventListener('click', () => { cam.dist = clamp(cam.dist * 1.18, 4.5, 36); });
+  document.getElementById('btnZoomIn').addEventListener('click', () => { cam.dist = clamp(cam.dist * 0.84, 4.5, 36); });
+  document.getElementById('btnRollL').addEventListener('click', () => { cam.roll -= 0.18; });
+  document.getElementById('btnRollR').addEventListener('click', () => { cam.roll += 0.18; });
+  const btnAuto360 = document.getElementById('btnAuto360');
+  btnAuto360.addEventListener('click', () => {
+    cam.auto360 = !cam.auto360;
+    btnAuto360.classList.toggle('active', cam.auto360);
+  });
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    resetCamera();
+    showToast('Camera view reset');
+  });
+  const btnCleanScreen = document.getElementById('btnCleanScreen');
+  btnCleanScreen.addEventListener('click', () => {
+    cam.cleanScreen = !cam.cleanScreen;
+    document.getElementById('viewport-section').classList.toggle('clean-mode', cam.cleanScreen);
+    btnCleanScreen.classList.toggle('active', cam.cleanScreen);
+    btnCleanScreen.textContent = cam.cleanScreen ? 'Show HUD' : 'Clean Screen';
+  });
+
+  // Quick-bar controls
+  const btnPlayPause = document.getElementById('btnPlayPause');
+  function updatePlayPauseBtn() {
+    btnPlayPause.innerHTML = sim.running ? '&#9208; Pause' : '&#9654; Play';
+    btnPlayPause.className = sim.running ? 'btn b-em' : 'btn b-amber';
+  }
+  btnPlayPause.addEventListener('click', () => {
+    sim.running = !sim.running;
+    updatePlayPauseBtn();
+  });
+  document.getElementById('btnStep').addEventListener('click', () => {
+    sim.running = false;
+    updatePlayPauseBtn();
+    stepSimulation(0.025);
+    updateHUD();
+    syncSelectedControls();
+    renderRoster();
+  });
+  document.getElementById('btnQuickLaunch').addEventListener('click', () => fireLaunchImpulse(getSelectedVessel()));
+  document.getElementById('btnRepairAll').addEventListener('click', () => {
+    sim.vessels.forEach(repairVessel);
+    sim.shards = [];
+    logEvent('REPAIR · All Vessels', 'Structural integrity restored to 100% across all vessels.');
+    showToast('All vessels repaired');
+    renderRoster();
+    syncSelectedControls();
+  });
+  document.getElementById('btnResetSim').addEventListener('click', () => loadPreset(sim.activePreset));
+
+  // Canvas Video Recorder
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordedUrl = null;
+  const btnRecord = document.getElementById('btnRecord');
+  const recModal = document.getElementById('recModal');
+  const recVid = document.getElementById('recPreviewVid');
+  const btnDlRec = document.getElementById('btnDownloadRec');
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+    }
+    btnRecord.classList.remove('rec-live');
+    btnRecord.innerHTML = '&#9679; Record';
+  }
+
+  btnRecord.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      stopRecording();
+      return;
+    }
+    if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      showToast('Canvas recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = canvas.captureStream(30);
+      const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      recordedChunks = [];
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+        const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+        recordedUrl = URL.createObjectURL(blob);
+        recVid.src = recordedUrl;
+        btnDlRec.href = recordedUrl;
+        recModal.classList.add('open');
+      };
+      mediaRecorder.start(200);
+      btnRecord.classList.add('rec-live');
+      btnRecord.textContent = '■ Stop Rec';
+      showToast('Recording 3D viewport...');
+    } catch (err) {
+      showToast('Recording unavailable in this environment.');
+    }
+  });
+  const closeModal = () => { recModal.classList.remove('open'); recVid.pause(); };
+  document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+  document.getElementById('btnCloseModalFoot').addEventListener('click', closeModal);
+
+  // Tab navigation
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `pane-${tab}`));
+    });
+  });
+
+  // Roster delegation (select & ON/OFF toggle)
+  document.getElementById('vesselRoster').addEventListener('click', (e) => {
+    const toggleBtn = e.target.closest('.entity-toggle');
+    if (toggleBtn) {
+      e.stopPropagation();
+      const v = sim.vessels.find(item => item.id === toggleBtn.dataset.toggleId);
+      if (v) {
+        v.active = !v.active;
+        if (v.active) sim.selectedId = v.id;
+        renderRoster();
+        syncSelectedControls();
+        showToast(`${v.shortName}: ${v.active ? 'Active' : 'Offline'}`);
+      }
+      return;
+    }
+    const row = e.target.closest('.entity-row');
+    if (row) {
+      sim.selectedId = row.dataset.selectId;
+      renderRoster();
+      syncSelectedControls();
+    }
+  });
+
+  // Fill & Seal segmented buttons
+  document.getElementById('segFill').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    const v = getSelectedVessel();
+    v.fill = btn.dataset.fill;
+    syncSelectedControls();
+    renderRoster();
+  });
+  document.getElementById('segSeal').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    const v = getSelectedVessel();
+    v.seal = btn.dataset.seal;
+    syncSelectedControls();
+    renderRoster();
+  });
+
+  // Thermal regime buttons
+  document.getElementById('thermalGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('.th-btn');
+    if (!btn) return;
+    const v = getSelectedVessel();
+    v.regime = btn.dataset.regime;
+    const reg = THERMAL_REGIMES[v.regime];
+    logEvent(`THERMAL · ${v.shortName}`, `Regime set to ${reg.label} (${reg.targetK} K).`);
+    syncSelectedControls();
+  });
+
+  // Behavior checkboxes
+  [
+    ['chkGravity', 'gravity'],
+    ['chkWind', 'wind'],
+    ['chkSpinConf', 'spinConfinement'],
+    ['chkFracture', 'thermalFracture']
+  ].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener('change', (e) => {
+      sim.behaviors[key] = e.target.checked;
+      syncBehaviorCheckboxes();
+    });
+  });
+
+  // Triaxial spin sliders
+  document.getElementById('rngSpinX').addEventListener('input', (e) => {
+    getSelectedVessel().wx = parseFloat(e.target.value) || 0;
+    syncSelectedControls();
+  });
+  document.getElementById('rngSpinY').addEventListener('input', (e) => {
+    getSelectedVessel().wy = parseFloat(e.target.value) || 0;
+    syncSelectedControls();
+  });
+  document.getElementById('rngSpinZ').addEventListener('input', (e) => {
+    getSelectedVessel().wz = parseFloat(e.target.value) || 0;
+    syncSelectedControls();
+  });
+
+  // Environment sliders
+  document.getElementById('rngWind').addEventListener('input', (e) => {
+    sim.env.windSpeed = parseFloat(e.target.value) || 0;
+    syncEnvSliders();
+  });
+  document.getElementById('rngGrav').addEventListener('input', (e) => {
+    sim.env.gravityScale = parseFloat(e.target.value) || 0;
+    syncEnvSliders();
+  });
+  document.getElementById('rngTimeScale').addEventListener('input', (e) => {
+    sim.env.timeScale = parseFloat(e.target.value) || 1;
+    syncEnvSliders();
+  });
+  document.getElementById('rngRest').addEventListener('input', (e) => {
+    sim.env.restitution = parseFloat(e.target.value) || 0.65;
+    syncEnvSliders();
+  });
+
+  // Impulse builder controls
+  document.getElementById('rngImpSpd').addEventListener('input', (e) => {
+    sim.impulse.speed = parseFloat(e.target.value) || 10;
+    document.getElementById('valImpSpd').textContent = `${sim.impulse.speed.toFixed(1)} m/s`;
+    syncSelectedControls();
+  });
+  document.getElementById('rngImpAng').addEventListener('input', (e) => {
+    sim.impulse.angleDeg = parseFloat(e.target.value) || 45;
+    document.getElementById('valImpAng').textContent = `${sim.impulse.angleDeg}°`;
+    syncSelectedControls();
+  });
+  document.getElementById('rngImpAz').addEventListener('input', (e) => {
+    sim.impulse.azimuthDeg = parseFloat(e.target.value) || 0;
+    document.getElementById('valImpAz').textContent = `${sim.impulse.azimuthDeg}°`;
+    syncSelectedControls();
+  });
+  document.getElementById('selImpTarget').addEventListener('change', (e) => {
+    sim.selectedId = e.target.value;
+    renderRoster();
+    syncSelectedControls();
+  });
+  document.getElementById('btnFireImpulse').addEventListener('click', () => fireLaunchImpulse(getSelectedVessel()));
+  document.getElementById('btnZeroSpin').addEventListener('click', () => {
+    const v = getSelectedVessel();
+    v.wx = 0; v.wy = 0; v.wz = 0;
+    syncSelectedControls();
+    showToast(`Zeroed triaxial spin on ${v.shortName}`);
+  });
+
+  // Presets & Log Clear
+  document.getElementById('presetList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-btn');
+    if (btn) loadPreset(btn.dataset.preset);
+  });
+  document.getElementById('btnClearLog').addEventListener('click', () => {
+    sim.eventLog = [];
+    renderEventLog();
+  });
+
+  /* ============================================================================
+     13. CANVAS MOUSE & TOUCH INTERACTION (ORBIT, SPIN IMPULSE, PINCH, PICK)
+     ============================================================================ */
+  function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function tryPickVessel(px, py) {
+    let best = null, bestZ = Infinity;
+    for (const v of sim.vessels) {
+      if (!v.active || !v.screenPos) continue;
+      if (cam.focusOnly && v.id !== sim.selectedId) continue;
+      const d = Math.hypot(px - v.screenPos.x, py - v.screenPos.y);
+      if (d <= Math.max(24, v.screenRadius * 1.15) && v.screenPos.z < bestZ) {
+        bestZ = v.screenPos.z;
+        best = v;
+      }
+    }
+    if (best) {
+      sim.selectedId = best.id;
+      renderRoster();
+      syncSelectedControls();
+      showToast(`Selected: ${best.name}`);
+    }
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    const pt = getCanvasCoords(e.clientX, e.clientY);
+    cam.dragging = true;
+    cam.dragStartX = pt.x; cam.dragStartY = pt.y;
+    cam.lastX = pt.x; cam.lastY = pt.y;
+    cam.dragMoved = 0;
+    cam.flickStart = pt;
+    cam.flickEnd = pt;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!cam.dragging) return;
+    const pt = getCanvasCoords(e.clientX, e.clientY);
+    const dx = pt.x - cam.lastX;
+    const dy = pt.y - cam.lastY;
+    cam.dragMoved += Math.hypot(dx, dy);
+    cam.lastX = pt.x; cam.lastY = pt.y;
+
+    if (cam.inputMode === 'orbit') {
+      cam.yaw -= dx * 0.0075;
+      cam.pitch = clamp(cam.pitch + dy * 0.0065, -0.35, 1.38);
+    } else {
+      cam.flickEnd = pt;
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (!cam.dragging) return;
+    const pt = getCanvasCoords(e.clientX, e.clientY);
+    cam.dragging = false;
+    if (cam.dragMoved < 6) {
+      tryPickVessel(pt.x, pt.y);
+    } else if (cam.inputMode === 'spin' && cam.flickStart) {
+      const fdx = pt.x - cam.flickStart.x;
+      const fdy = pt.y - cam.flickStart.y;
+      const v = getSelectedVessel();
+      v.wy = clamp(v.wy + fdx * 0.14, -40, 40);
+      v.wx = clamp(v.wx + fdy * 0.14, -40, 40);
+      v.wz = clamp(v.wz + (fdx - fdy) * 0.06, -40, 40);
+      logEvent(`SPIN FLICK · ${v.shortName}`, `Injected torque → ω(${v.wx.toFixed(1)}, ${v.wy.toFixed(1)}, ${v.wz.toFixed(1)}) rad/s.`);
+      syncSelectedControls();
+    }
+    cam.flickStart = null; cam.flickEnd = null;
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.09 : 0.91;
+    cam.dist = clamp(cam.dist * factor, 4.5, 36);
+  }, { passive: false });
+
+  // Touch events (orbit, spin flick, two-finger pinch zoom)
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      cam.dragging = false;
+      cam.pinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      return;
+    }
+    if (e.touches.length === 1) {
+      const pt = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+      cam.dragging = true;
+      cam.dragStartX = pt.x; cam.dragStartY = pt.y;
+      cam.lastX = pt.x; cam.lastY = pt.y;
+      cam.dragMoved = 0;
+      cam.flickStart = pt; cam.flickEnd = pt;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      const d = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (cam.pinchDist > 10) {
+        const ratio = cam.pinchDist / Math.max(10, d);
+        cam.dist = clamp(cam.dist * ratio, 4.5, 36);
+      }
+      cam.pinchDist = d;
+      return;
+    }
+    if (e.touches.length === 1 && cam.dragging) {
+      const pt = getCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+      const dx = pt.x - cam.lastX;
+      const dy = pt.y - cam.lastY;
+      cam.dragMoved += Math.hypot(dx, dy);
+      cam.lastX = pt.x; cam.lastY = pt.y;
+      if (cam.inputMode === 'orbit') {
+        cam.yaw -= dx * 0.008;
+        cam.pitch = clamp(cam.pitch + dy * 0.007, -0.35, 1.38);
+      } else {
+        cam.flickEnd = pt;
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', (e) => {
+    if (e.touches.length === 0 && cam.dragging) {
+      cam.dragging = false;
+      if (cam.dragMoved < 8) {
+        tryPickVessel(cam.lastX, cam.lastY);
+      } else if (cam.inputMode === 'spin' && cam.flickStart) {
+        const fdx = cam.lastX - cam.flickStart.x;
+        const fdy = cam.lastY - cam.flickStart.y;
+        const v = getSelectedVessel();
+        v.wy = clamp(v.wy + fdx * 0.14, -40, 40);
+        v.wx = clamp(v.wx + fdy * 0.14, -40, 40);
+        v.wz = clamp(v.wz + (fdx - fdy) * 0.06, -40, 40);
+        syncSelectedControls();
+      }
+      cam.flickStart = null; cam.flickEnd = null;
+    }
+  });
+
+  /* ============================================================================
+     14. MAIN ANTI-FREEZE 60FPS ANIMATION LOOP
+     ============================================================================ */
+  let lastFrameMs = performance.now();
+  let uiSyncAccum = 0;
+  let fpsSmooth = 60;
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) lastFrameMs = performance.now();
+  });
+
+  function mainLoop(now) {
+    try {
+      const rawDt = (now - lastFrameMs) / 1000;
+      lastFrameMs = now;
+
+      // Strict delta-time clamping so simulation never freezes or spirals
+      const dt = clamp(rawDt, 0.001, 0.05);
+      const instFps = 1 / Math.max(0.004, rawDt || 0.016);
+      fpsSmooth = lerp(fpsSmooth, clamp(instFps, 1, 144), 0.12);
+      sim.fps = fpsSmooth;
+
+      if (sim.running) {
+        stepSimulation(dt);
+      }
+      updateCamera(dt);
+      renderFrame();
+      updateHUD();
+
+      // Throttle heavier drawer DOM refreshes to ~12 Hz to stay locked at 60fps
+      uiSyncAccum += dt;
+      if (uiSyncAccum >= 0.085) {
+        uiSyncAccum = 0;
+        syncSelectedControls();
+        renderRoster();
+      }
+    } catch (err) {
+      // Never allow an uncaught exception to kill the animation loop
+      console.error('Pragmatist3D frame guard:', err);
+    }
+    requestAnimationFrame(mainLoop);
+  }
+
+  // Initialize cleanly on window load
+  window.addEventListener('load', () => {
+    resizeCanvas();
+    syncBehaviorCheckboxes();
+    syncEnvSliders();
+    renderRoster();
+    syncSelectedControls();
+    logEvent('ENGINE READY', 'Courtyard_Sector_01 physics & thermodynamics loop running at 60 FPS.');
+    lastFrameMs = performance.now();
+    requestAnimationFrame(mainLoop);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+Name,DisplayName,Role,CapsuleHalfHeight_cm,CapsuleRadius_cm,Mass_kg,WalkSpeed_cm_s,SprintSpeed_cm_s,ElevationY_cm
+protagonist_mc,Protagonist (MC),CASTER_MC,90.0,36.0,75.0,520.0,860.0,0.0
+tank_ally,Tank Ally,CIRCUIT_BREAKER,102.5,52.0,135.0,380.0,580.0,0.0
+spatial_scout_ally,Spatial / Scout Ally,CONFINEMENT_ANCHOR,86.0,34.0,64.0,560.0,780.0,0.0
+blitz_samurai,Blitz Samurai,ENEMY_ARCHETYPE,91.0,38.0,82.0,540.0,790.0,0.0
+flank_gunner,Flank Gunner,ENEMY_ARCHETYPE,89.0,37.0,78.0,480.0,640.0,0.0
+dragoon_jumper,Dragoon / Jumper,ENEMY_ARCHETYPE,95.0,44.0,105.0,450.0,600.0,0.0
+aerial_arch_mage,Aerial Arch-Mage,ENEMY_ARCHETYPE,88.0,35.0,66.0,400.0,520.0,0.0
+stationary_mage,Stationary Mage,ENEMY_ARCHETYPE,89.0,38.0,70.0,0.0,0.0,-360.0
+overwatch_sniper,Overwatch Sniper,ENEMY_ARCHETYPE,87.5,35.0,68.0,0.0,0.0,440.0

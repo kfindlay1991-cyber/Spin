@@ -1,0 +1,1100 @@
+<!-- ... existing code ... -->
+  #slot-bottom-left {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .bottom-subrow {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #slot-bottom-right {
+    grid-column: 3;
+    grid-row: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+
+  /* Phase 3: Independently Collapsible Oscilloscope & Automated Test Bench */
+  #lab-panel {
+    width: min(510px, 100%);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #lab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+  }
+  #lab-header .lab-title {
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  #lab-legend {
+    display: flex;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  #scope-canvas {
+    width: 100%;
+    height: 76px;
+    display: block;
+    background: rgba(3, 10, 18, 0.85);
+    border: 1px solid rgba(108, 229, 245, 0.25);
+    border-radius: 7px;
+  }
+  .lab-btn-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .lab-btn-row button {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+/* ... existing code ... -->
+    <div id="top-actions" class="panel">
+      <button id="btn-toggle-telemetry" title="Toggle Telemetry Panel">Telemetry<span class="kbd" data-kb="toggleTelemetry">T</span></button>
+      <button id="btn-toggle-controls" title="Toggle Physics & Controls Panel">Controls<span class="kbd" data-kb="toggleControls">C</span></button>
+      <button id="btn-toggle-minimap" title="Collapse / Expand 3D Minimap">3D Map<span class="kbd" data-kb="toggleMinimap">M</span></button>
+      <button id="btn-toggle-lab" title="Collapse / Expand Oscilloscope & Test Bench">Lab<span class="kbd" data-kb="toggleLab">O</span></button>
+      <button id="btn-toggle-footer" title="Toggle Bottom Log Bar">Log<span class="kbd" data-kb="toggleFooter">L</span></button>
+      <button id="btn-deploy-top" class="primary-btn" title="Deploy Tethered Test Mass">Deploy<span class="kbd" data-kb="deployProbe">E</span></button>
+<!-- ... existing code ... -->
+      <div class="section">
+        <h3>Boyle's Law &amp; Vessel Slosh</h3>
+        <div class="kv-grid">
+          <span class="k">Boyle Vol. V/V₀</span><span class="v cyan" id="val-boyle-v">100.0%</span>
+          <span class="k">Sphere Radius r(P)</span><span class="v" id="val-boyle-r">0.850 m</span>
+          <span class="k">PV/T Ideal Check</span><span class="v good" id="val-boyle-pv">1.0000</span>
+          <span class="k">Thin-Wall Hoop σ</span><span class="v" id="val-hoop">0.0 kPa</span>
+          <span class="k">Internal Slosh Tilt</span><span class="v" id="val-slosh">0.0° (max 32°)</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Thermal, Rolling &amp; Fracture (§4–§8)</h3>
+        <div class="kv-grid">
+          <span class="k">Vessel Temp T_obj</span><span class="v" id="val-tobj">288.2 K</span>
+          <span class="k">Heat Rate Q̇_net</span><span class="v" id="val-qnet">0.0 W</span>
+          <span class="k">Contact Regime</span><span class="v cyan" id="val-contact">Free Flight</span>
+          <span class="k">Roll Match v / ωr</span><span class="v" id="val-rollmatch">—</span>
+          <span class="k">Last Impact KE / J</span><span class="v" id="val-impact">0 J · 0 N·s</span>
+          <span class="k">Stress Load σ/σ_max</span><span class="v good" id="val-stress-ratio">0.0% (Intact)</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+<!-- ... existing code ... -->
+        <div style="display:flex;gap:5px;margin-top:6px;">
+          <button id="btn-proj-mode" style="flex:1">Mode: Hollow Sphere</button>
+          <button id="btn-level-cam" title="Smoothly Level 360° Camera Horizon">Level<span class="kbd" data-kb="levelCamera">U</span></button>
+          <button id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Material &amp; Energy Mode (§6/§8)</h3>
+        <div class="ctrl-row">
+          <label for="sel-material">Vessel Shell</label>
+          <select id="sel-material" style="width:142px;">
+            <option value="glass">Tempered Glass (65 kPa)</option>
+            <option value="aluminum" selected>6061 Aluminum (240 kPa)</option>
+            <option value="carbon">Carbon Comp (520 kPa)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label for="sel-energy-mode" title="Decoupled artistic effect preset per Pragmatist v2.1 §6">Visual Mode</label>
+          <select id="sel-energy-mode" style="width:142px;">
+            <option value="natural">Natural (Physical)</option>
+            <option value="cryo">Cryo FX (260 K Ref)</option>
+            <option value="amber">Amber FX (1,300 K Ref)</option>
+            <option value="cobalt">Cobalt FX (1,920 K Ref)</option>
+            <option value="plasma">Plasma FX (11,500 K Ref)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>8-Axis Rotational Basis (A1–A8)</h3>
+        <div id="axes-container"></div>
+      </div>
+
+      <div class="section">
+        <h3>Visual Diagnostics</h3>
+        <div class="check-grid">
+          <label><input id="chk-particles" type="checkbox" checked> Fluid Particles</label>
+          <label><input id="chk-forces" type="checkbox" checked> 3D Force Vectors</label>
+          <label><input id="chk-flow" type="checkbox" checked> Wind Arrows</label>
+          <label><input id="chk-chunks" type="checkbox"> 50m Chunk Grid</label>
+          <label><input id="chk-ideal" type="checkbox" checked> Ideal vs Real Path</label>
+          <label><input id="chk-coanda" type="checkbox" checked> Coandă Shells</label>
+          <label><input id="chk-labels" type="checkbox" checked> Screen Labels</label>
+          <label><input id="chk-decks" type="checkbox" checked> Solid Deck Collide</label>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM-LEFT EDGE: Independently Collapsible Oscilloscope Bench, Event Log & Touch Pad -->
+  <div id="slot-bottom-left" class="hud-slot">
+    <div class="bottom-subrow">
+      <button id="chip-lab" class="panel collapsed-chip" title="Expand Oscilloscope & Validation Bench">
+        📈 Lab Bench <span class="kbd" data-kb="toggleLab">O</span>
+      </button>
+
+      <section id="lab-panel" class="panel" aria-label="Live Physics Oscilloscope and Automated Test Bench">
+        <div id="lab-header">
+          <span class="lab-title">Telemetry Oscilloscope &amp; Test Bench</span>
+          <div id="lab-legend">
+            <span style="color:var(--cyan)">■ P(y)</span>
+            <span style="color:var(--amber)">■ T_obj</span>
+            <span style="color:var(--gold)">■ Aero</span>
+            <span style="color:var(--red)">■ σ/σ_max</span>
+          </div>
+          <button id="btn-collapse-lab" class="mini-collapse-btn" title="Collapse Lab Bench">−<span class="kbd" data-kb="toggleLab">O</span></button>
+        </div>
+        <canvas id="scope-canvas"></canvas>
+        <div class="lab-btn-row">
+          <button id="btn-test-boyle" title="Warp to L6 Venetian Canal and test hydrostatic Boyle compression">1. Boyle Dive</button>
+          <button id="btn-test-coanda" title="Warp above Pantheon Dome and sweep sphere through Coandă shell">2. Coandă Sweep</button>
+          <button id="btn-test-roll" title="Warp to L5 Mykonos 32° alley and roll sphere down inclined plane">3. 32° Alley Roll</button>
+          <button id="btn-test-fracture" title="High-KE glass impact fracture & acoustic shockwave test">4. Fracture Drop</button>
+          <button id="btn-export-csv" class="primary-btn" style="margin-left:auto;" title="Download recorded telemetry time-series as CSV">Export CSV</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom-subrow">
+      <button id="chip-footer" class="panel collapsed-chip" title="Expand Event Log & Legend">
+        📜 Log <span class="kbd" data-kb="toggleFooter">L</span>
+      </button>
+
+      <div id="footer-panel" class="panel">
+        <div id="event-log"><b>SIM INITIALIZED</b> · Phase 3 active: solid deck collision + shaft pass-through, 32° rolling, thermal ODE, fracture shards &amp; oscilloscope bench.</div>
+        <div id="legend-pill">
+          <span><i class="dot" style="background:var(--red)"></i>Drag</span>
+          <span><i class="dot" style="background:var(--green)"></i>Buoyancy</span>
+          <span><i class="dot" style="background:var(--gold)"></i>Magnus</span>
+          <span><i class="dot" style="background:var(--cyan)"></i>Coandă</span>
+          <span><i class="dot" style="background:var(--amber)"></i>Tether</span>
+        </div>
+        <button id="btn-collapse-footer" class="mini-collapse-btn" title="Collapse Log Bar">−<span class="kbd" data-kb="toggleFooter">L</span></button>
+      </div>
+
+      <div id="touch-pad" class="panel">
+        <div class="dpad">
+          <span></span>
+          <button data-key="KeyW">▲</button>
+          <span></span>
+          <button data-key="KeyA">◀</button>
+          <button data-key="KeyS">▼</button>
+          <button data-key="KeyD">▶</button>
+        </div>
+        <div class="vert-pad">
+          <button data-key="Space">RISE +</button>
+          <button data-key="ShiftLeft">SINK −</button>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      <li><code>T</code> / <code>C</code> / <code>M</code> / <code>O</code> / <code>L</code> — Independently collapse/expand Telemetry, Controls, 3D Minimap, Oscilloscope Lab &amp; Log panels</li>
+<!-- ... existing code ... -->
+      <li><b>3D Progressive Fog-of-War Minimap:</b> A dedicated second 3D camera renders the tower geometry into a <code>WebGLRenderTarget</code>; a single-draw-call ray-plane GLSL shader masks unexplored coordinates to black fog-of-war per stratum and progressively reveals explored areas.</li>
+      <li><b>Phase 3 — Contact Rolling, Impact Fracture &amp; Thermal Coupling:</b> Solid deck floors (with open pass-through in the 4 vertical shafts) and the 32° Mykonos ramp compute no-slip rolling <code>v = ωr</code> vs. Coulomb slip, collision impulse <code>J = Δp</code>, kinetic energy <code>½mv²</code>, and vessel fracture into 36 instanced shards + acoustic shockwave when <code>σ_hoop + σ_impact &gt; σ_max</code>. Sensible heat <code>dT/dt = (Q̇_conv + Q̇_rad)/(mc_p)</code> dynamically updates internal vessel gas pressure.</li>
+    </ul>
+  </div>
+</div>
+<!-- ... existing code ... -->
+  const DEFAULT_KEYBINDS = {
+    toggleTelemetry: 'KeyT',
+    toggleControls:  'KeyC',
+    toggleMinimap:   'KeyM',
+    toggleLab:       'KeyO',
+    toggleFooter:    'KeyL',
+    toggleRecord:    'KeyG',
+    toggleSettings:  'KeyK',
+    togglePause:     'KeyP',
+    deployProbe:     'KeyE',
+    switchProjMode:  'KeyF',
+    toggleVectors:   'KeyV',
+    toggleLabels:    'KeyN',
+    levelCamera:     'KeyU',
+    toggleGuide:     'KeyH'
+  };
+
+  const KEYBIND_LABELS = {
+    toggleTelemetry: 'Toggle Telemetry Panel',
+    toggleControls:  'Toggle Controls Panel',
+    toggleMinimap:   'Collapse / Expand 3D Minimap',
+    toggleLab:       'Toggle Oscilloscope & Lab Bench',
+    toggleFooter:    'Toggle Bottom Status Bar',
+    toggleRecord:    'Start / Stop Recording',
+    toggleSettings:  'Open / Close Settings',
+    togglePause:     'Pause / Resume Physics',
+    deployProbe:     'Deploy Tethered Test Mass',
+    switchProjMode:  'Switch Sphere / Spin Spear',
+    toggleVectors:   'Toggle 3D Force Vectors',
+    toggleLabels:    'Toggle Screen Landmark Tags',
+    levelCamera:     'Level 360° Camera Horizon',
+    toggleGuide:     'Open / Close Physics Guide'
+  };
+
+  // Phase 3: Material structural & thermal properties (Pragmatist 3D v2.1 §6 & §8)
+  const MATERIALS = {
+    glass:    { name: 'Tempered Glass',  strengthKPa:  65, cp:  840, restitution: 0.30, muK: 0.25, color: 0x9be7ff },
+    aluminum: { name: '6061 Aluminum',   strengthKPa: 240, cp:  897, restitution: 0.48, muK: 0.42, color: 0xf2c86b },
+    carbon:   { name: 'Carbon Comp',     strengthKPa: 520, cp:  710, restitution: 0.62, muK: 0.36, color: 0x7fd8b8 }
+  };
+
+  // Phase 3: Calibrated visual energy presets (explicitly decoupled from physical T_obj per §6)
+  const ENERGY_MODES = {
+    natural: { label: 'Natural',  hex: 0x3ad7ec, emissive: 0x000000, emissiveInt: 0.0, lightHex: 0x4be3f7, lightInt: 2.2 },
+    cryo:    { label: 'Cryo',     hex: 0x8be9ff, emissive: 0x2688c9, emissiveInt: 0.55, lightHex: 0x74d8ff, lightInt: 3.0 },
+    amber:   { label: 'Amber',    hex: 0xffb347, emissive: 0xcc5500, emissiveInt: 0.72, lightHex: 0xff922b, lightInt: 3.4 },
+    cobalt:  { label: 'Cobalt',   hex: 0x5c8dff, emissive: 0x1c4ed8, emissiveInt: 0.85, lightHex: 0x4dabf7, lightInt: 3.8 },
+    plasma:  { label: 'Plasma',   hex: 0xe8baff, emissive: 0xb038ff, emissiveInt: 1.15, lightHex: 0xd06bff, lightInt: 4.5 }
+  };
+
+  let activeMaterialKey = 'aluminum';
+  let activeEnergyMode = 'natural';
+
+  let keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+  const hudSettings = {
+    minimapAreaPct: 6.5,     // Strictly within 5–10% of screen area
+    minimapCollapseMode: 'icon', // 'icon' | 'hide'
+    camSmoothness: 12.0,
+    camSensitivity: 0.0055,
+    recAudioMode: 'synth'    // 'synth' | 'none' | 'mic'
+  };
+
+  // Independent collapse state for each HUD panel (toggling one never affects others)
+  const panelOpen = {
+    telemetry: true,
+    controls:  true,
+    minimap:   true,
+    lab:       true,
+    footer:    true
+  };
+// ... existing code ...
+  let scene, camera, renderer, clock;
+  let worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup;
+  let probeGroup, probeHullMat, probeVesselLiquid, probeLight, minimapBeaconGroup;
+  let projGroup, projSphereMesh, projSphereBodyMat, projSpearMesh, tetherLine, realTrailLine, idealTrailLine;
+  let forceArrows = {};
+
+  // Phase 3: Instanced fracture fragments + acoustic shockwave ring + oscilloscope ring buffer
+  const MAX_SHARDS = 36;
+  let shardInstMesh = null;
+  let shardStates = [];
+  let shockwaveMesh = null;
+  let shockwaveState = { active: false, pos: new THREE.Vector3(), radius: 0.5, maxRadius: 42, speed: 46, opacity: 0 };
+  const SCOPE_CAPACITY = 240;
+  const scopeHistory = [];
+  let scopeCanvas = null, scopeCtx = null;
+// ... existing code ...
+  const probeAccel = new THREE.Vector3(0, 0, 0);
+  const probeMass = 14.0; // kg
+  let probeTemp = 288.2;  // K (dynamic physical temperature via sensible heat ODE)
+// ... existing code ...
+    boyleVratio: 1.0,
+    boyleR: 0.85,
+    boylePVcheck: 1.0,
+    hoopStressKPa: 0.0,
+    sloshDeg: 0.0,
+    submergedDepth: 0.0,
+    submergedZone: 'Gas Phase',
+    objTempK: 288.2,
+    qNetW: 0.0,
+    contactState: 'Free Flight',
+    rollMatchStr: '—',
+    lastImpactKE: 0.0,
+    lastImpactJ: 0.0,
+    stressRatio: 0.0,
+    fractured: false
+  };
+// ... existing code ...
+  function buildProbeAndTestObjects() {
+    // Movable Research Probe (built cleanly without CapsuleGeometry for r128 compatibility)
+    probeGroup = new THREE.Group();
+    probeHullMat = new THREE.MeshStandardMaterial({ color: 0x3ad7ec, roughness: 0.25, metalness: 0.55 });
+    const glassChamberMat = new THREE.MeshStandardMaterial({ color: 0x9cf2ff, roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.32 });
+
+    // Top & bottom hemispherical caps
+    addSphere(probeGroup, 0,  1.25, 0, 1.05, probeHullMat);
+    addSphere(probeGroup, 0, -1.25, 0, 1.05, probeHullMat);
+// ... existing code ...
+    // Hollow Boyle Test Sphere with latitude/longitude stripes so spin & compression are super visible!
+    projSphereMesh = new THREE.Group();
+    projSphereBodyMat = new THREE.MeshStandardMaterial({ color: MATERIALS[activeMaterialKey].color, roughness: 0.32, metalness: 0.65 });
+    const sBody = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 16), projSphereBodyMat);
+    const eqRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0x0b2236 }));
+    const merRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff5a5a }));
+    merRing.rotation.y = Math.PI / 2;
+    projSphereMesh.add(sBody, eqRing, merRing);
+    projGroup.add(projSphereMesh);
+
+    // Phase 3: Instanced Fracture Shards (1 draw call for all 36 fragments) + Acoustic Shockwave Ring
+    const shardGeo = new THREE.TetrahedronGeometry(0.32, 0);
+    const shardMat = new THREE.MeshStandardMaterial({ color: 0xf5c96b, roughness: 0.35, metalness: 0.55 });
+    shardInstMesh = new THREE.InstancedMesh(shardGeo, shardMat, MAX_SHARDS);
+    shardInstMesh.visible = false;
+    fractureGroup.add(shardInstMesh);
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      shardStates.push({
+        active: false,
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        rot: new THREE.Euler(),
+        avel: new THREE.Vector3(),
+        scale: 1,
+        life: 0
+      });
+    }
+
+    shockwaveMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 1.0, 36),
+      new THREE.MeshBasicMaterial({ color: 0x9ceeff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+    );
+    shockwaveMesh.rotation.x = -Math.PI / 2;
+    shockwaveMesh.visible = false;
+    fractureGroup.add(shockwaveMesh);
+// ... existing code ...
+  function deployTestMass() {
+    if (proj) {
+      proj = null;
+      projGroup.visible = false;
+      tetherLine.visible = false;
+      realTrailLine.visible = false;
+      idealTrailLine.visible = false;
+      telemetry.fractured = false;
+      telemetry.contactState = 'Free Flight';
+      telemetry.rollMatchStr = '—';
+      $('modeBadge').textContent = 'PROBE · FREE FLIGHT';
+      logEvent('Tethered test mass retracted.');
+      return;
+    }
+
+    // Launch along full 360° quaternion camera forward axis
+    const forward = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(camQuat).normalize();
+    const launchPos = probePos.clone().addScaledVector(forward, 3.2);
+    const launchVel = probeVel.clone().addScaledVector(forward, 21.0);
+    const spinVal = +$('sl-spin').value;
+    const initEnv = sampleEnvironment(launchPos);
+
+    proj = {
+      pos: launchPos.clone(),
+      vel: launchVel.clone(),
+      idealPos: launchPos.clone(),
+      idealVel: launchVel.clone(),
+      r0: 0.85,
+      V0: (4 / 3) * Math.PI * Math.pow(0.85, 3), // ~2.572 m^3 hollow reference volume
+      mass: projMode === 'sphere' ? 3.2 : 2.6,
+      wallT: 0.012, // 12mm thin elastic shell for hoop stress calc
+      temp: initEnv.T,
+      spinAxis: new THREE.Vector3(0, 1, 0),
+      omega: spinVal,
+      rollOmega: new THREE.Vector3(0, spinVal, 0),
+      tetherLen: 24.0,
+      tetherK: 42.0, // N/m stiffness
+      tetherC: 7.5,  // N*s/m damping
+      realTrail: [],
+      idealTrail: [],
+      fractured: false,
+      age: 0
+    };
+
+    telemetry.fractured = false;
+    telemetry.stressRatio = 0;
+    telemetry.contactState = 'Free Flight';
+    projGroup.visible = true;
+    projSphereMesh.visible = (projMode === 'sphere');
+    projSpearMesh.visible = (projMode === 'spear');
+    tetherLine.visible = true;
+    realTrailLine.visible = true;
+    idealTrailLine.visible = $('chk-ideal').checked;
+    $('modeBadge').textContent = projMode === 'sphere' ? 'TETHERED HOLLOW BOYLE SPHERE' : 'TETHERED SPINNING SPEAR';
+    logEvent(`Deployed ${projMode === 'sphere' ? 'Hollow Boyle Sphere' : 'Spinning Spear'} [${MATERIALS[activeMaterialKey].name}] (ω = ${spinVal} rad/s).`);
+  }
+
+  // =========================================================================
+  // 8B. PHASE 3: SOLID DECK COLLISION, SHAFT PASS-THROUGH, ROLLING & FRACTURE
+  // =========================================================================
+  function isInsideOpenShaft(x, z, floorIdx) {
+    for (let i = 0; i < VERTICAL_SHAFTS.length; i++) {
+      const sh = VERTICAL_SHAFTS[i];
+      if (sh.floors.includes(floorIdx)) {
+        if (Math.hypot(x - sh.x, z - sh.z) < sh.r - 1.1) return true;
+      }
+    }
+    return false;
+  }
+
+  // Evaluate exact surface plane beneath a body (either L5 32° Mykonos alley or horizontal stratum deck)
+  function resolveSurfaceContact(pos, vel, radius, mass, isTestMass, dt) {
+    const mat = MATERIALS[activeMaterialKey];
+    let hit = false;
+    let normal = new THREE.Vector3(0, 1, 0);
+    let penetration = 0;
+    let surfaceName = 'Deck';
+
+    // 1. Check L5 Mykonos 32° Slanted Stairless Alley ramp (x in [82..138], z in [-104..-56])
+    if (pos.x >= 82 && pos.x <= 138 && pos.z >= -104 && pos.z <= -56 && pos.y >= -196 && pos.y <= -145) {
+      const slopeRad = 32 * Math.PI / 180;
+      const lx = pos.x - 110;
+      // Ramp centerline sits at y = -195 + 11 + lx * tan(32°), half-thickness 2.0m
+      const rampTopY = -184 + lx * Math.tan(slopeRad) + 2.0 / Math.cos(slopeRad);
+      const nx = -Math.sin(slopeRad);
+      const ny =  Math.cos(slopeRad);
+      const signedDist = (pos.y - rampTopY) * ny;
+      if (signedDist < radius && signedDist > -6.5) {
+        hit = true;
+        normal.set(nx, ny, 0);
+        penetration = radius - signedDist;
+        surfaceName = 'L5 32° Mykonos Alley';
+      }
+    }
+
+    // 2. Check Solid Stratum Decks (when enabled) with TRUE open pass-through in the 4 Vertical Shafts
+    if (!hit && $('chk-decks') && $('chk-decks').checked) {
+      for (let i = 0; i < 7; i++) {
+        const deckY = STRATA[i].lo;
+        // Skip floor collision when flying inside any carved vertical light-well or vent shaft!
+        if (isInsideOpenShaft(pos.x, pos.z, i)) continue;
+        // Top surface landing (within 2.8m slab band)
+        if (pos.y - radius < deckY && pos.y > deckY - 1.4 && vel.y <= 1.2) {
+          hit = true;
+          normal.set(0, 1, 0);
+          penetration = deckY - (pos.y - radius);
+          surfaceName = `L${STRATA[i].id} Deck`;
+          break;
+        }
+        // Underside ceiling bump
+        if (pos.y + radius > deckY - 2.4 && pos.y < deckY - 1.4 && vel.y > 0) {
+          hit = true;
+          normal.set(0, -1, 0);
+          penetration = (pos.y + radius) - (deckY - 2.4);
+          surfaceName = `L${STRATA[i].id} Underside`;
+          break;
+        }
+      }
+    }
+
+    // 3. Always enforce L8 Abyssal Bedrock Floor (-335m) & Zenith Ceiling (+90m)
+    if (!hit && pos.y - radius < -335.0) {
+      hit = true;
+      normal.set(0, 1, 0);
+      penetration = -335.0 - (pos.y - radius);
+      surfaceName = 'L8 Cistern Bed';
+    } else if (!hit && pos.y + radius > 89.8) {
+      hit = true;
+      normal.set(0, -1, 0);
+      penetration = (pos.y + radius) - 89.8;
+      surfaceName = 'Zenith Boundary';
+    }
+
+    if (!hit) return { hit: false, impactStressKPa: 0, impactKE: 0, impulseJ: 0, surfaceName: '' };
+
+    // Separate interpenetration cleanly along surface normal
+    pos.addScaledVector(normal, penetration);
+
+    const vn = vel.dot(normal);
+    let impactKE = 0, impulseJ = 0, impactStressKPa = 0;
+
+    if (vn < 0) {
+      const e = isTestMass ? mat.restitution : 0.25;
+      const closingSpd = -vn;
+      impactKE = 0.5 * mass * closingSpd * closingSpd;
+      impulseJ = mass * (1 + e) * closingSpd;
+
+      // Average impact force F_avg = Δp / Δt (contact duration Δt = 0.018 s) over contact patch area
+      const dtContact = 0.018;
+      const fAvg = impulseJ / dtContact;
+      const aContact = Math.max(0.035, Math.PI * radius * radius * 0.14);
+      impactStressKPa = (fAvg / aContact) / 1000;
+
+      // Apply normal restitution impulse (suppress micro-jitter below 1.2 m/s)
+      const bounceMult = closingSpd < 1.2 ? 1.0 : (1.0 + e);
+      vel.addScaledVector(normal, closingSpd * bounceMult);
+    }
+
+    // Distinct Rolling vs. Sliding Friction Physics (Pragmatist 3D v2.1 §4)
+    if (isTestMass && proj && normal.y > 0.35) {
+      const vNorm = normal.clone().multiplyScalar(vel.dot(normal));
+      const vTang = vel.clone().sub(vNorm);
+      const tSpd = vTang.length();
+
+      // Contact velocity from current spin: v_spin = omega x (-r * normal)
+      const rVec = normal.clone().multiplyScalar(-radius);
+      const vSpin = new THREE.Vector3().crossVectors(proj.rollOmega, rVec);
+      const vSlip = vTang.clone().sub(vSpin);
+      const slipSpd = vSlip.length();
+
+      // Hollow sphere moment of inertia I = (2/3) * m * r^2
+      const inertia = (2 / 3) * mass * radius * radius;
+      const normalForce = mass * G_STD * normal.y;
+      const fMaxFric = mat.muK * normalForce;
+
+      if (slipSpd > 0.05) {
+        const slipDir = vSlip.clone().divideScalar(slipSpd);
+        const fFricMag = Math.min(fMaxFric, (slipSpd * mass * 0.4) / Math.max(0.005, dt));
+        const fFric = slipDir.multiplyScalar(-fFricMag);
+        vel.addScaledVector(fFric, dt / mass);
+        // Torque tau = r x F_fric spins the sphere toward no-slip rolling v = omega * r!
+        const torque = new THREE.Vector3().crossVectors(rVec, fFric);
+        proj.rollOmega.addScaledVector(torque, dt / Math.max(0.05, inertia));
+      }
+
+      // Rolling resistance C_rr
+      if (tSpd > 0.02) {
+        const cRR = 0.022;
+        const decel = Math.min(tSpd, cRR * G_STD * normal.y * dt);
+        vel.addScaledVector(vTang.divideScalar(tSpd), -decel);
+      }
+
+      const omegaTang = Math.hypot(proj.rollOmega.x, proj.rollOmega.z);
+      const wr = omegaTang * radius;
+      telemetry.contactState = slipSpd < 0.45 ? `Rolling (${surfaceName})` : `Sliding Slip (${surfaceName})`;
+      telemetry.rollMatchStr = `${tSpd.toFixed(1)} / ${wr.toFixed(1)} m/s`;
+    }
+
+    return { hit: true, impactStressKPa, impactKE, impulseJ, surfaceName };
+  }
+
+  function triggerFracture(worldPos, baseVel, causeLabel, stressKPa, matStrengthKPa) {
+    if (!proj || proj.fractured) return;
+    proj.fractured = true;
+    telemetry.fractured = true;
+    telemetry.contactState = `FRACTURED (${causeLabel})`;
+    projGroup.visible = false;
+    tetherLine.visible = false;
+    $('modeBadge').textContent = 'VESSEL RUPTURED · PRESS E TO REDEPLOY';
+
+    // Spawn 36 instanced rigid fragments conserving parent velocity + radial burst
+    shardInstMesh.material.color.setHex(MATERIALS[activeMaterialKey].color);
+    shardInstMesh.visible = true;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const st = shardStates[i];
+      st.active = true;
+      st.life = 4.5 + Math.random() * 2.5;
+      st.pos.copy(worldPos);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const burst = 6 + Math.random() * 14;
+      st.vel.copy(baseVel).multiplyScalar(0.55).add(new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * burst,
+        Math.abs(Math.cos(phi)) * burst + 4,
+        Math.sin(phi) * Math.sin(theta) * burst
+      ));
+      st.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      st.avel.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+      st.scale = 0.55 + Math.random() * 0.85;
+    }
+
+    // Launch explicit acoustic shockwave ring
+    shockwaveState.active = true;
+    shockwaveState.pos.copy(worldPos);
+    shockwaveState.radius = 0.8;
+    shockwaveState.opacity = 0.92;
+    shockwaveMesh.visible = true;
+
+    logEvent(`FRACTURE! ${causeLabel}: σ = ${stressKPa.toFixed(1)} kPa > ${matStrengthKPa} kPa (${MATERIALS[activeMaterialKey].name}). 36 shards + shockwave spawned.`);
+  }
+
+  const _shardDummy = new THREE.Object3D();
+  function updateFractureEffects(dt) {
+    // 1. Update Instanced Shards
+    let anyActive = false;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const st = shardStates[i];
+      if (!st.active) {
+        _shardDummy.scale.set(0, 0, 0);
+        _shardDummy.updateMatrix();
+        shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+        continue;
+      }
+      st.life -= dt;
+      if (st.life <= 0) {
+        st.active = false;
+        _shardDummy.scale.set(0, 0, 0);
+        _shardDummy.updateMatrix();
+        shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+        continue;
+      }
+      anyActive = true;
+      st.vel.y -= G_STD * dt;
+      st.vel.multiplyScalar(Math.pow(0.985, dt * 60));
+      st.pos.addScaledVector(st.vel, dt);
+      // Bounce off local stratum floor
+      const fl = getStratum(st.pos.y).lo;
+      if (st.pos.y < fl + 0.2) {
+        st.pos.y = fl + 0.2;
+        st.vel.y = Math.abs(st.vel.y) * 0.42;
+        st.vel.x *= 0.8;
+        st.vel.z *= 0.8;
+      }
+      st.rot.x += st.avel.x * dt;
+      st.rot.y += st.avel.y * dt;
+      st.rot.z += st.avel.z * dt;
+      const fadeScale = st.scale * clamp(st.life / 1.2, 0, 1);
+      _shardDummy.position.copy(st.pos);
+      _shardDummy.rotation.copy(st.rot);
+      _shardDummy.scale.setScalar(fadeScale);
+      _shardDummy.updateMatrix();
+      shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+    }
+    if (shardInstMesh) {
+      shardInstMesh.visible = anyActive;
+      if (anyActive) shardInstMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // 2. Update Acoustic Shockwave Ring
+    if (shockwaveState.active && shockwaveMesh) {
+      shockwaveState.radius += shockwaveState.speed * dt;
+      shockwaveState.opacity = clamp(1 - shockwaveState.radius / shockwaveState.maxRadius, 0, 1) * 0.85;
+      shockwaveMesh.position.copy(shockwaveState.pos);
+      shockwaveMesh.scale.setScalar(shockwaveState.radius);
+      shockwaveMesh.material.opacity = shockwaveState.opacity;
+      if (shockwaveState.radius >= shockwaveState.maxRadius) {
+        shockwaveState.active = false;
+        shockwaveMesh.visible = false;
+      }
+    }
+  }
+
+  function stepTestMass(dt) {
+    if (!proj) {
+      telemetry.magnus.set(0, 0, 0);
+      telemetry.tether.set(0, 0, 0);
+      telemetry.contactState = 'Free Flight';
+      telemetry.rollMatchStr = '—';
+      // Even when not deployed, show probe's own Boyle & thermal chamber preview at current P(y)
+      const envP = sampleEnvironment(probePos);
+      const vRatio = clamp((P0_KPA / Math.max(20, envP.P)) * (probeTemp / 288.2), 0.35, 1.35);
+      telemetry.boyleVratio = vRatio;
+      telemetry.boyleR = 0.85 * Math.cbrt(vRatio);
+      telemetry.boylePVcheck = ((envP.P * vRatio) / Math.max(180, probeTemp)) / (P0_KPA / 288.2);
+      telemetry.hoopStressKPa = (Math.abs(P0_KPA * (probeTemp / 288.2) - envP.P) * telemetry.boyleR) / (2 * 0.012);
+      telemetry.stressRatio = telemetry.hoopStressKPa / MATERIALS[activeMaterialKey].strengthKPa;
+      return;
+    }
+
+    if (proj.fractured) {
+      telemetry.magnus.set(0, 0, 0);
+      telemetry.tether.set(0, 0, 0);
+      return;
+    }
+
+    proj.age += dt;
+    const mat = MATERIALS[activeMaterialKey];
+    const env = sampleEnvironment(proj.pos);
+    const wind = sampleWind(proj.pos, _v1);
+
+    // 0. SENSIBLE HEAT ODE (§6): dT/dt = (Q_conv + Q_rad) / (m * c_p)
+    const relSpeedPre = proj.vel.clone().sub(wind).length();
+    const surfArea = 4 * Math.PI * proj.r0 * proj.r0;
+    const hConv = (12 + 4.2 * relSpeedPre) * (env.sub.submerged ? 14.0 : (env.rhoGas / 1.2));
+    const qConv = hConv * surfArea * (env.T - proj.temp);
+    const qRad = 0.82 * SIGMA_SB * surfArea * (Math.pow(env.T, 4) - Math.pow(proj.temp, 4));
+    const qNet = qConv + qRad;
+    proj.temp = clamp(proj.temp + (qNet / Math.max(500, proj.mass * mat.cp)) * dt, 180, 900);
+    telemetry.objTempK = proj.temp;
+    telemetry.qNetW = qNet;
+
+    // 1. COMBINED BOYLE + IDEAL GAS LAW: P * V / T = P0 * V0 / T0
+    const vRatio = clamp((P0_KPA / Math.max(25, env.P)) * (proj.temp / 288.2), 0.35, 1.38);
+    const vol = proj.V0 * vRatio;
+    const radius = proj.r0 * Math.cbrt(vRatio);
+    const area = Math.PI * radius * radius * (projMode === 'spear' ? 0.28 : 1.0);
+    const Cd = projMode === 'spear' ? 0.18 : 0.47;
+
+    // Thin-walled spherical shell hoop stress driven by thermal + hydrostatic differential pressure
+    const pInternalKPa = P0_KPA * (proj.temp / 288.2);
+    const hoopStress = (Math.abs(pInternalKPa - env.P) * radius) / (2 * proj.wallT);
+    telemetry.boyleVratio = vRatio;
+    telemetry.boyleR = radius;
+    telemetry.boylePVcheck = ((env.P * vol) / Math.max(180, proj.temp)) / ((P0_KPA * proj.V0) / 288.2);
+    telemetry.hoopStressKPa = hoopStress;
+
+    // Visual scale directly driven by calculated Boyle's Law radius!
+    const scaleFactor = radius / proj.r0;
+    projSphereMesh.scale.setScalar(scaleFactor);
+// ... existing code ...
+    // Sum all forces & integrate real trajectory
+    const fTotal = fGrav.clone().add(fDrag).add(fBuoy).add(fMagnus).add(fCoanda).add(fTether);
+    proj.vel.addScaledVector(fTotal, dt / proj.mass);
+    proj.pos.addScaledVector(proj.vel, dt);
+
+    // Solid Deck / 32° Mykonos Alley Collision, Rolling Contact & Fracture Evaluation (§4 & §8)
+    const contact = resolveSurfaceContact(proj.pos, proj.vel, radius, proj.mass, true, dt);
+    if (!contact.hit) {
+      telemetry.contactState = env.sub.submerged ? `Submerged (${env.sub.name})` : 'Free Flight';
+      telemetry.rollMatchStr = '—';
+    } else if (contact.impactKE > 1.5) {
+      telemetry.lastImpactKE = contact.impactKE;
+      telemetry.lastImpactJ = contact.impulseJ;
+    }
+
+    const totalStressKPa = hoopStress + contact.impactStressKPa;
+    telemetry.stressRatio = totalStressKPa / mat.strengthKPa;
+    if (totalStressKPa > mat.strengthKPa) {
+      const cause = contact.impactStressKPa > hoopStress ? 'Impact Shatter' : 'Pressure Rupture';
+      triggerFracture(proj.pos, proj.vel, cause, totalStressKPa, mat.strengthKPa);
+      return;
+    }
+
+    // Integrate Ideal Vacuum Comparison Trajectory (Gravity ONLY, no drag/Magnus/Coandă/tether)
+    proj.idealVel.y -= G_STD * dt;
+    proj.idealPos.addScaledVector(proj.idealVel, dt);
+    proj.idealPos.y = clamp(proj.idealPos.y, -334.2, 89.2);
+
+    // Store independently measured forces for telemetry & 3D arrow rendering
+    telemetry.magnus.copy(fMagnus);
+    telemetry.tether.copy(fTether);
+    if (fCoanda.lengthSq() > telemetry.coanda.lengthSq()) {
+      telemetry.coanda.copy(fCoanda);
+    }
+
+    // Update projectile visuals (combines Magnus spin & rolling contact angular velocity!)
+    projGroup.position.copy(proj.pos).sub(origin);
+    if (projMode === 'sphere') {
+      projSphereMesh.rotation.x += proj.rollOmega.x * dt;
+      projSphereMesh.rotation.y += proj.omega * dt;
+      projSphereMesh.rotation.z += proj.rollOmega.z * dt;
+    } else if (proj.vel.lengthSq() > 0.2) {
+      const lookTarget = projGroup.position.clone().add(proj.vel);
+      projSpearMesh.lookAt(lookTarget);
+      projSpearMesh.rotation.z += proj.omega * dt;
+    }
+// ... existing code ...
+    probePos.addScaledVector(probeVel, dt);
+    probePos.x = clamp(probePos.x, -2460, 2460);
+    probePos.z = clamp(probePos.z, -2460, 2460);
+
+    // Solid Deck Collision for Probe (with full vertical pass-through inside the 4 open shafts!)
+    const pContact = resolveSurfaceContact(probePos, probeVel, 1.35, probeMass, false, dt);
+    if (pContact.hit && pContact.impactKE > 80) {
+      telemetry.lastImpactKE = pContact.impactKE;
+      telemetry.lastImpactJ = pContact.impulseJ;
+    }
+
+    // Dynamic Probe Thermal Integration (Sensible Heat ODE §6)
+    const pSurf = 10.5;
+    const phConv = (10 + 3.5 * speed) * (env.sub.submerged ? 12.0 : (env.rhoGas / 1.2));
+    const pQnet = phConv * pSurf * (env.T - probeTemp) + 0.78 * SIGMA_SB * pSurf * (Math.pow(env.T, 4) - Math.pow(probeTemp, 4));
+    probeTemp = clamp(probeTemp + (pQnet / (probeMass * 900)) * dt, 200, 750);
+    if (!proj || proj.fractured) {
+      telemetry.objTempK = probeTemp;
+      telemetry.qNetW = pQnet;
+    }
+
+    // Record probe's independently measurable forces
+// ... existing code ...
+      worldGroup.position.copy(origin).negate();
+      fluidGroup.position.copy(origin).negate();
+      cloudGroup.position.copy(origin).negate();
+      flowGroup.position.copy(origin).negate();
+      coandaGroup.position.copy(origin).negate();
+      chunkGridGroup.position.copy(origin).negate();
+      fractureGroup.position.copy(origin).negate();
+      logEvent(`Floating-Origin Rebase #${rebaseCount} → [${origin.x}, ${origin.y}, ${origin.z}]m`);
+    }
+  }
+// ... existing code ...
+    // Boyle's Law & Vessel Slosh Readouts
+    $('val-boyle-v').textContent = `${(telemetry.boyleVratio * 100).toFixed(2)}%`;
+    $('val-boyle-r').textContent = `${telemetry.boyleR.toFixed(3)} m`;
+    $('val-boyle-pv').textContent = telemetry.boylePVcheck.toFixed(4);
+    $('val-hoop').textContent = `${telemetry.hoopStressKPa.toFixed(1)} kPa`;
+    $('val-slosh').textContent = `${telemetry.sloshDeg.toFixed(1)}° (max 32°)`;
+
+    // Phase 3: Thermal, Contact Rolling & Fracture Readouts
+    $('val-tobj').textContent = `${telemetry.objTempK.toFixed(1)} K (${(telemetry.objTempK - 273.15).toFixed(1)}°C)`;
+    $('val-qnet').textContent = `${telemetry.qNetW >= 0 ? '+' : ''}${telemetry.qNetW.toFixed(0)} W`;
+    const ctEl = $('val-contact');
+    ctEl.textContent = telemetry.contactState;
+    ctEl.className = telemetry.fractured ? 'v alert' : (telemetry.contactState.startsWith('Rolling') ? 'v good' : 'v cyan');
+    $('val-rollmatch').textContent = telemetry.rollMatchStr;
+    $('val-impact').textContent = `${telemetry.lastImpactKE.toFixed(0)} J · ${telemetry.lastImpactJ.toFixed(1)} N·s`;
+    const stEl = $('val-stress-ratio');
+    const stPct = clamp(telemetry.stressRatio * 100, 0, 999);
+    stEl.textContent = telemetry.fractured ? 'RUPTURED!' : `${stPct.toFixed(1)}% (${stPct > 75 ? 'CRITICAL' : 'Intact'})`;
+    stEl.className = (telemetry.fractured || stPct > 75) ? 'v alert' : (stPct > 45 ? 'v warn' : 'v good');
+
+    // Push live sample into Oscilloscope Ring Buffer & redraw plot
+    scopeHistory.push({
+      t: simTime,
+      y: probePos.y,
+      P: env.P,
+      Tobj: telemetry.objTempK,
+      aeroN: telemetry.magnus.length() + telemetry.coanda.length(),
+      stressPct: clamp(telemetry.stressRatio * 100, 0, 120),
+      vRatio: telemetry.boyleVratio,
+      wind: wind.length()
+    });
+    if (scopeHistory.length > SCOPE_CAPACITY) scopeHistory.shift();
+    renderOscilloscope();
+// ... existing code ...
+  function logEvent(msg) {
+    $('event-log').innerHTML = `<b>LOG</b> · ${msg}`;
+  }
+
+  // =========================================================================
+  // 11B. PHASE 3: LIVE TELEMETRY OSCILLOSCOPE, AUTOMATED SCENARIOS & CSV EXPORT
+  // =========================================================================
+  function renderOscilloscope() {
+    if (!panelOpen.lab || !scopeCanvas || !scopeCtx || scopeHistory.length < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = scopeCanvas.getBoundingClientRect();
+    const w = Math.max(120, Math.round(rect.width));
+    const h = Math.max(54, Math.round(rect.height));
+    if (scopeCanvas.width !== Math.round(w * dpr) || scopeCanvas.height !== Math.round(h * dpr)) {
+      scopeCanvas.width = Math.round(w * dpr);
+      scopeCanvas.height = Math.round(h * dpr);
+    }
+    scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scopeCtx.clearRect(0, 0, w, h);
+
+    // Subtle horizontal oscilloscope graticule
+    scopeCtx.strokeStyle = 'rgba(108, 229, 245, 0.12)';
+    scopeCtx.lineWidth = 1;
+    for (let g = 1; g <= 3; g++) {
+      const gy = (h * g) / 4;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, gy);
+      scopeCtx.lineTo(w, gy);
+      scopeCtx.stroke();
+    }
+
+    const drawChannel = (getter, minV, maxV, color) => {
+      scopeCtx.strokeStyle = color;
+      scopeCtx.lineWidth = 1.6;
+      scopeCtx.beginPath();
+      const n = scopeHistory.length;
+      for (let i = 0; i < n; i++) {
+        const x = (i / (SCOPE_CAPACITY - 1)) * w;
+        const norm = clamp((getter(scopeHistory[i]) - minV) / (maxV - minV), 0, 1);
+        const y = h - 4 - norm * (h - 8);
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+    };
+
+    drawChannel(d => d.P,          95, 165, '#6ce5f5'); // Cyan: Pressure kPa
+    drawChannel(d => d.Tobj,      255, 430, '#ffa94d'); // Amber: Physical Vessel Temp K
+    drawChannel(d => d.aeroN,       0, 140, '#f5c96b'); // Gold: Magnus + Coandă N
+    drawChannel(d => d.stressPct,   0, 110, '#ff6b6b'); // Red: Structural Stress %
+  }
+
+  function applyVisualEnergyMode() {
+    const mode = ENERGY_MODES[activeEnergyMode] || ENERGY_MODES.natural;
+    if (probeHullMat) {
+      probeHullMat.color.setHex(mode.hex);
+      probeHullMat.emissive.setHex(mode.emissive);
+      probeHullMat.emissiveIntensity = mode.emissiveInt;
+    }
+    if (probeLight) {
+      probeLight.color.setHex(mode.lightHex);
+      probeLight.intensity = mode.lightInt;
+    }
+    if (projSphereBodyMat) {
+      projSphereBodyMat.color.setHex(activeEnergyMode === 'natural' ? MATERIALS[activeMaterialKey].color : mode.hex);
+      projSphereBodyMat.emissive.setHex(mode.emissive);
+      projSphereBodyMat.emissiveIntensity = mode.emissiveInt * 0.85;
+    }
+  }
+
+  // 1-Click Automated Verification Scenarios
+  function runValidationScenario(type) {
+    if (proj) deployTestMass(); // clean retract first
+    projMode = 'sphere';
+    $('btn-proj-mode').textContent = 'Mode: Hollow Sphere';
+    if ($('chk-decks')) $('chk-decks').checked = true;
+
+    if (type === 'boyle') {
+      // L6 Venetian Canal hydrostatic compression dive
+      probePos.set(0, -258.0, 60);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.35);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.58);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) {
+        proj.pos.set(0, -264.6, 60); // 3.1m submerged in saltwater canal!
+        proj.vel.set(0, -2.5, 0);
+      }
+      logEvent('TEST 1 [BOYLE DIVE]: Sphere submerged 3.1m in L6 Venetian Canal. Watch P(y) jump, sphere shrink via P₁V₁=P₂V₂, and hoop stress rise!');
+    } else if (type === 'coanda') {
+      // Pantheon Dome tangential Coandă suction sweep
+      probePos.set(-142, 74, -22);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.78);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.35);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      AXIS_DEFS[5].on = true;
+      AXIS_DEFS[5].val = 1.4;
+      deployTestMass();
+      if (proj) {
+        proj.pos.set(-160, 84.5, -24);
+        proj.vel.set(2.0, -1.2, -16.0);
+        proj.tetherLen = 45;
+      }
+      logEvent('TEST 2 [COANDĂ SWEEP]: Sphere launched across Pantheon dome boundary shell. Watch cyan Coandă vector curve trajectory toward dome!');
+    } else if (type === 'roll32') {
+      // L5 Mykonos 32° inclined stairless alley rolling contact test
+      probePos.set(112, -158, -50);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.05);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.45);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) {
+        proj.pos.set(130, -166, -80); // Top of 32° Mykonos ramp!
+        proj.vel.set(-3.0, -1.0, 0);
+        proj.omega = 0;
+        proj.rollOmega.set(0, 0, 0);
+        proj.tetherLen = 65;
+      }
+      logEvent('TEST 3 [32° ALLEY ROLL]: Sphere released on Mykonos 32° slope. Watch Slip → No-Slip Rolling (v = ωr) in Telemetry!');
+    } else if (type === 'fracture') {
+      // High-KE Tempered Glass fracture + acoustic shockwave drop on L1 Plaza
+      activeMaterialKey = 'glass';
+      $('sel-material').value = 'glass';
+      applyVisualEnergyMode();
+      probePos.set(12, 72, 24);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.42);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.52);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) {
+        proj.pos.set(0, 68, 12);
+        proj.vel.set(0, -28.0, 0); // High-KE impact onto L1 travertine deck!
+        proj.tetherLen = 50;
+      }
+      logEvent('TEST 4 [FRACTURE DROP]: Tempered Glass vessel fired at 28 m/s onto L1 deck to exceed 65 kPa fracture threshold!');
+    }
+    revealFogAt(probePos);
+  }
+
+  function exportTelemetryCSV() {
+    if (scopeHistory.length === 0) {
+      logEvent('No telemetry samples recorded yet.');
+      return;
+    }
+    const header = 'simTime_s,altitude_y_m,pressure_kPa,vesselTemp_K,aeroForce_N,stressRatio_pct,boyleVratio,windSpeed_ms\n';
+    const rows = scopeHistory.map(d =>
+      `${d.t.toFixed(2)},${d.y.toFixed(2)},${d.P.toFixed(3)},${d.Tobj.toFixed(2)},${d.aeroN.toFixed(2)},${d.stressPct.toFixed(2)},${d.vRatio.toFixed(4)},${d.wind.toFixed(2)}`
+    ).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `abyss-tower-telemetry-${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    logEvent(`Exported ${scopeHistory.length} telemetry samples → ${a.download}`);
+  }
+// ... existing code ...
+    // 4. Bottom Status Log Bar (Bottom-Left Edge)
+    $('footer-panel').classList.toggle('hud-hidden', !panelOpen.footer);
+    $('chip-footer').classList.toggle('visible', !panelOpen.footer);
+    $('btn-toggle-footer').classList.toggle('active-btn', panelOpen.footer);
+
+    // 5. Phase 3 Oscilloscope & Validation Bench (Bottom-Left Edge)
+    $('lab-panel').classList.toggle('hud-hidden', !panelOpen.lab);
+    $('chip-lab').classList.toggle('visible', !panelOpen.lab);
+    $('btn-toggle-lab').classList.toggle('active-btn', panelOpen.lab);
+
+    requestAnimationFrame(syncMinimapRect);
+  }
+// ... existing code ...
+    $('btn-toggle-footer').addEventListener('click', () => togglePanel('footer'));
+    $('btn-collapse-footer').addEventListener('click', () => togglePanel('footer'));
+    $('chip-footer').addEventListener('click', () => togglePanel('footer'));
+
+    $('btn-toggle-lab').addEventListener('click', () => togglePanel('lab'));
+    $('btn-collapse-lab').addEventListener('click', () => togglePanel('lab'));
+    $('chip-lab').addEventListener('click', () => togglePanel('lab'));
+
+    // Phase 3 Material, Visual Energy Mode & Automated Validation Bench listeners
+    $('sel-material').addEventListener('change', e => {
+      activeMaterialKey = e.target.value;
+      applyVisualEnergyMode();
+      logEvent(`Vessel shell set to ${MATERIALS[activeMaterialKey].name} (σ_max = ${MATERIALS[activeMaterialKey].strengthKPa} kPa, c_p = ${MATERIALS[activeMaterialKey].cp} J/kg·K).`);
+    });
+    $('sel-energy-mode').addEventListener('change', e => {
+      activeEnergyMode = e.target.value;
+      applyVisualEnergyMode();
+      logEvent(`Visual Effect Preset → ${ENERGY_MODES[activeEnergyMode].label} (visual-only glow; physical T_obj remains ODE-driven).`);
+    });
+    $('btn-test-boyle').addEventListener('click', () => runValidationScenario('boyle'));
+    $('btn-test-coanda').addEventListener('click', () => runValidationScenario('coanda'));
+    $('btn-test-roll').addEventListener('click', () => runValidationScenario('roll32'));
+    $('btn-test-fracture').addEventListener('click', () => runValidationScenario('fracture'));
+    $('btn-export-csv').addEventListener('click', exportTelemetryCSV);
+// ... existing code ...
+    const actionHandlers = {
+      toggleTelemetry: () => togglePanel('telemetry'),
+      toggleControls:  () => togglePanel('controls'),
+      toggleMinimap:   () => togglePanel('minimap'),
+      toggleLab:       () => togglePanel('lab'),
+      toggleFooter:    () => togglePanel('footer'),
+      toggleRecord:    () => toggleRecording(),
+// ... existing code ...
+    // Clean default startup on narrow mobile screens (can still be independently expanded without overlap)
+    if (window.innerWidth < 760) {
+      panelOpen.controls = false;
+      panelOpen.lab = false;
+    }
+    updateKeybindBadges();
+    applyPanelStates();
+  }
+// ... existing code ...
+      // Hierarchical floating-origin groups
+      worldGroup = new THREE.Group();
+      fluidGroup = new THREE.Group();
+      cloudGroup = new THREE.Group();
+      flowGroup = new THREE.Group();
+      coandaGroup = new THREE.Group();
+      chunkGridGroup = new THREE.Group();
+      fractureGroup = new THREE.Group();
+      scene.add(worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup);
+
+      scopeCanvas = $('scope-canvas');
+      scopeCtx = scopeCanvas ? scopeCanvas.getContext('2d') : null;
+// ... existing code ...
+    if (!paused) {
+      simTime += dt;
+      stepProbePhysics(dt);
+      updateFluidParticles(dt);
+      updateFreeSurfaceWater();
+      updateArchitectureProps(dt);
+      updateFractureEffects(dt);
+    }
+// ... existing code ...

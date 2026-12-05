@@ -1,0 +1,335 @@
+{
+  "schema_version": "2.0.0",
+  "engine_standards": {
+    "unit_scale_m": 1.0,
+    "voxel_size_m": 1.5,
+    "fluid_tick_s": 0.1,
+    "ambient_temp_k": 293.0,
+    "air_density_kg_m3": 1.204,
+    "gravity_m_s2": 9.81,
+    "mc_max_mp": 16.0,
+    "combo_window_s": 8.0
+  },
+  "terrain_rules": {
+    "open_courtyard": {
+      "label": "Open Courtyard",
+      "max_safe_db": 135,
+      "ceiling_m": 45.0,
+      "allow_coanda": false
+    },
+    "corridor_corner": {
+      "label": "Corridor Corner (90 deg)",
+      "max_safe_db": 118,
+      "ceiling_m": 4.2,
+      "allow_coanda": true
+    },
+    "basement_y_neg3_6": {
+      "label": "Basement (-3.6m Node)",
+      "max_safe_db": 108,
+      "ceiling_m": 3.6,
+      "allow_coanda": true
+    }
+  },
+  "spin_polarities": {
+    "0-Spin": {
+      "label": "0-Spin (Dead-Hang)",
+      "omega": 0,
+      "v_theta": 0.0,
+      "dp_pa": 0,
+      "hex": "#94A3B8",
+      "behavior": "Gravity-only drop; heavy vapors sink at -1.8 m/s"
+    },
+    "CC": {
+      "label": "CC (Clockwise Inward)",
+      "omega": -18,
+      "v_theta": 14.5,
+      "dp_pa": -126,
+      "hex": "#F59E0B",
+      "behavior": "Inward suction; pulls cloud into 1.4m tight core"
+    },
+    "CCW": {
+      "label": "CCW (Outward Push)",
+      "omega": 18,
+      "v_theta": 14.5,
+      "dp_pa": 126,
+      "hex": "#34D399",
+      "behavior": "Expands droplets outward across 4.5-6.5m radius"
+    },
+    "CC+CC": {
+      "label": "CC+CC (Thermal Split)",
+      "omega": -32,
+      "v_theta": 26.0,
+      "dp_pa": -407,
+      "hex": "#FB923C",
+      "behavior": "Ranque-Hilsch: outer +150C, inner core -40C"
+    },
+    "CCW+CC": {
+      "label": "CCW+CC (Counter-Shear)",
+      "omega": 28,
+      "v_theta": 31.0,
+      "dp_pa": -580,
+      "hex": "#38BDF8",
+      "behavior": "Locks fuel/O2 into Phi=1.0 Blue Flame; zero backdraft"
+    },
+    "CCW+CCW": {
+      "label": "CCW+CCW (Double Out)",
+      "omega": 30,
+      "v_theta": 24.0,
+      "dp_pa": 347,
+      "hex": "#4ADE80",
+      "behavior": "Wide 7.5m dispersal curtain; lifts fog at +6.5 m/s"
+    },
+    "CC+CCW": {
+      "label": "CC+CCW (Karman Flutter)",
+      "omega": -26,
+      "v_theta": 22.0,
+      "dp_pa": -240,
+      "hex": "#C084FC",
+      "behavior": "Oscillating +-240 Pa at 12 Hz; scavenges dust"
+    }
+  },
+  "chain_scaling": [
+    {
+      "step": 1,
+      "dmg": 1.12,
+      "impulse": 1.15,
+      "aoe_bonus_m": 0.0
+    },
+    {
+      "step": 2,
+      "dmg": 1.24,
+      "impulse": 1.15,
+      "aoe_bonus_m": 0.0
+    },
+    {
+      "step": 3,
+      "dmg": 1.36,
+      "impulse": 1.15,
+      "aoe_bonus_m": 0.0
+    },
+    {
+      "step": 4,
+      "dmg": 1.6,
+      "impulse": 1.5,
+      "aoe_bonus_m": 1.6
+    },
+    {
+      "step": 5,
+      "dmg": 1.92,
+      "impulse": 1.8,
+      "aoe_bonus_m": 3.2
+    },
+    {
+      "step": 6,
+      "dmg": 2.25,
+      "impulse": 2.1,
+      "aoe_bonus_m": 4.8
+    },
+    {
+      "step": 7,
+      "dmg": 2.55,
+      "impulse": 2.5,
+      "aoe_bonus_m": 6.4
+    }
+  ],
+  "moves": {
+    "oil_mist": {
+      "name": "Aerosol Oil-Mist Globe",
+      "mp": 0.0,
+      "range_m": 16.0,
+      "radius_m": 5.0,
+      "density": 1.24,
+      "temp_k": 293,
+      "opacity": 0.72,
+      "db": 70,
+      "force_n": 120,
+      "fuel_conc": 0.9,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 18.0,
+      "polarity": "0-Spin",
+      "hex": "#FBBF24",
+      "type": "cloud"
+    },
+    "blight_ash": {
+      "name": "Blight-Ash Poison Vial",
+      "mp": 0.0,
+      "range_m": 16.0,
+      "radius_m": 5.4,
+      "density": 1.65,
+      "temp_k": 295,
+      "opacity": 0.65,
+      "db": 72,
+      "force_n": 110,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.85,
+      "ion_conc": 0.0,
+      "ttl": 20.0,
+      "polarity": "0-Spin",
+      "hex": "#4ADE80",
+      "type": "cloud"
+    },
+    "buoyancy_plume": {
+      "name": "Acid+Iron Rising Plume",
+      "mp": 1.0,
+      "range_m": 14.0,
+      "radius_m": 4.5,
+      "density": 0.18,
+      "temp_k": 360,
+      "opacity": 0.78,
+      "db": 84,
+      "force_n": 320,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 16.0,
+      "polarity": "CCW+CCW",
+      "hex": "#E2E8F0",
+      "type": "cloud"
+    },
+    "ionized_mist": {
+      "name": "Ionized Water-Mist (2.0 M)",
+      "mp": 1.0,
+      "range_m": 15.0,
+      "radius_m": 5.4,
+      "density": 1.22,
+      "temp_k": 288,
+      "opacity": 0.55,
+      "db": 72,
+      "force_n": 150,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 2.0,
+      "ttl": 18.0,
+      "polarity": "CCW",
+      "hex": "#7DD3FC",
+      "type": "cloud"
+    },
+    "ember_spark": {
+      "name": "Ember / Friction Spark",
+      "mp": 1.0,
+      "range_m": 12.0,
+      "radius_m": 2.2,
+      "density": 0.85,
+      "temp_k": 1173,
+      "opacity": 0.35,
+      "db": 72,
+      "force_n": 140,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 4.0,
+      "polarity": "0-Spin",
+      "hex": "#F97316",
+      "type": "ignition"
+    },
+    "blue_flame": {
+      "name": "CCW+CC Blue Flame Shear",
+      "mp": 2.0,
+      "range_m": 6.5,
+      "radius_m": 2.4,
+      "density": 0.6,
+      "temp_k": 1920,
+      "opacity": 0.45,
+      "db": 95,
+      "force_n": 1100,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 7.0,
+      "polarity": "CCW+CC",
+      "hex": "#38BDF8",
+      "type": "jet"
+    },
+    "cold_fog": {
+      "name": "KNO3 Saltpeter Cold-Fog (4.0 M)",
+      "mp": 1.5,
+      "range_m": 14.0,
+      "radius_m": 4.2,
+      "density": 1.38,
+      "temp_k": 268,
+      "opacity": 0.62,
+      "db": 90,
+      "force_n": 640,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 10.0,
+      "polarity": "CC",
+      "hex": "#7DD3FC",
+      "type": "quench"
+    },
+    "rijke_horn": {
+      "name": "120 dB Rijke Pulse-Jet Horn",
+      "mp": 1.0,
+      "range_m": 18.0,
+      "radius_m": 4.8,
+      "density": 0.95,
+      "temp_k": 620,
+      "opacity": 0.25,
+      "db": 120,
+      "force_n": 850,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 3.5,
+      "polarity": "CC+CCW",
+      "hex": "#C084FC",
+      "type": "acoustic"
+    },
+    "helm_pop": {
+      "name": "88 dB Subsonic Closed-Helm Pop",
+      "mp": 1.5,
+      "range_m": 8.0,
+      "radius_m": 2.2,
+      "density": 1.1,
+      "temp_k": 1350,
+      "opacity": 0.3,
+      "db": 88,
+      "force_n": 1250,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 2.5,
+      "polarity": "0-Spin",
+      "hex": "#F59E0B",
+      "type": "subsonic"
+    },
+    "mach_breacher": {
+      "name": "Tamped Mach-Stem Linear Breacher",
+      "mp": 2.0,
+      "range_m": 14.0,
+      "radius_m": 3.2,
+      "density": 0.7,
+      "temp_k": 2200,
+      "opacity": 0.5,
+      "db": 132,
+      "force_n": 5200,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 0.0,
+      "ttl": 3.0,
+      "polarity": "CCW+CC",
+      "hex": "#FEF08A",
+      "type": "breacher"
+    },
+    "baked_plasma": {
+      "name": "Baked Plasma Sky-Discharge",
+      "mp": 2.5,
+      "range_m": 15.0,
+      "radius_m": 6.5,
+      "density": 0.35,
+      "temp_k": 11500,
+      "opacity": 0.6,
+      "db": 135,
+      "force_n": 3800,
+      "fuel_conc": 0.0,
+      "poison_conc": 0.0,
+      "ion_conc": 2.0,
+      "ttl": 5.0,
+      "polarity": "CCW+CC",
+      "hex": "#C084FC",
+      "type": "plasma"
+    }
+  }
+}

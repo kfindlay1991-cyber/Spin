@@ -1,0 +1,56 @@
+﻿10 axes should not disappeared. The problem is that the previous revisions confused 10 configurable rotational axes with the 1–3 simultaneous rotation axes used in the earlier Spin Dynamics Lab. Those are not interchangeable.
+
+
+I also see why you're connecting this to film preparation: the axes aren't just controls for making an object spin. They describe how motion develops, interacts, reflects, and produces different trajectories.
+1. Your 10-axis system
+The earlier engine design defined ten independently configurable axes through DEFAULT_AXES. Each axis has its own parameters:
+Pitch and yaw
+Torque
+Inertia
+Friction
+Angular velocity ()
+Phase
+Derived direction
+The system should preserve all ten, even when only a subset is active in a particular demonstration.
+The important distinction:
+10 axes = the complete configurable system.
+1–3 simultaneous rotations = a selected operating configuration.
+
+
+Function Physical implication Film utility
+Angle of incidence Determines reflected direction Predictable ricochet
+Surface normal Determines reflection orientation Contact and collision staging
+Energy retention Determines speed after reflection Weak vs powerful deflection
+Friction Changes tangential motion Sliding or scraping impacts
+Multiple reflections Produces successive trajectories Complex ricochet choreography
+Curved-surface reflection Changes direction continuously Deflection arcs and curved paths
+
+
+vector reflection equation
+
+
+10-axis rotational configuration
+Independent spin, torque, inertia, phase and orientation
+Interaction
+Reflection, collision, friction, wind, surface contact
+Trajectory and environment
+Arcs, helices, deflections, ramps, stairs, vertical transitions
+Cinematic application
+Staging, camera paths, timing, impact choreography, visual effects
+
+
+Pit / Basin: recessed lower area.
+Base: primary ground or courtyard level.
+Intermediate ascent: transition between the base and upper level.
+Parapet / Top: elevated perimeter or upper platform.
+The intermediate ascent is where my earlier interpretation was too restrictive.
+You want slants in some cases, not exclusively stairs.
+That means the geometry should support:
+Continuous inclined ramps.
+Partial stair runs.
+Slanted transitions with landings.
+Mixed stair-and-ramp sections.
+Angled ledges and uneven elevation changes.
+The original 12-step stair run should be one available configuration, not a mandatory design for every level.
+4. Why this matters for film preparation
+These features work together:

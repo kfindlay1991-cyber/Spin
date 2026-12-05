@@ -1,0 +1,26 @@
+{
+  "meleeLockOn": {
+    "offset": [0, 2.2, 5.8],
+    "fov": 62,
+    "lerpSpeed": 0.12,
+    "swayAmplitude": 0.015
+  },
+  "overShoulderAim": {
+    "offset": [1.15, 1.85, 2.7],
+    "fov": 46,
+    "lerpSpeed": 0.22,
+    "swayAmplitude": 0.004
+  },
+  "arcTrajectory": {
+    "offset": [1.5, 2.5, 4.4],
+    "fov": 68,
+    "lerpSpeed": 0.15,
+    "swayAmplitude": 0.008
+  },
+  "aerialFlight": {
+    "offset": [0, 2.1, 7.5],
+    "fov": 84,
+    "lerpSpeed": 0.1,
+    "swayAmplitude": 0.03
+  }
+}

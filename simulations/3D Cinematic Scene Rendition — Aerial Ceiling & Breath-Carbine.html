@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Scene Rendition — Aerial Ceiling &amp; Breath-Carbine Clash</title>
+  <!-- Tailwind CSS for responsive HUD overlays -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for real-time 3D scene rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050811;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      touch-action: none; /* Smooth touch camera drag on mobile */
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-hud {
+      background: rgba(10, 15, 28, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(217, 119, 6, 0.38);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+    .btn-hud {
+      transition: all 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .btn-hud:active { transform: scale(0.96); }
+    .active-amber {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.42), rgba(180, 83, 9, 0.58)) !important;
+      border-color: #f59e0b !important;
+      color: #fef3c7 !important;
+    }
+    .active-cyan {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(3, 105, 161, 0.55)) !important;
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+    }
+    .active-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(4, 120, 87, 0.55)) !important;
+      border-color: #34d399 !important;
+      color: #d1fae5 !important;
+    }
+    /* Custom thin scrollbar for mobile drawer */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+  <!-- Full-Screen 3D WebGL Scene Container -->
+  <div id="sceneContainer" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- TOP TELEMETRY & CAMERA BAR -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-col gap-2 pointer-events-none">
+    <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Left: Scene Title & 30.0s Aerial Countdown -->
+      <div class="glass-hud rounded-xl px-3 py-2 pointer-events-auto flex items-center gap-3">
+        <div>
+          <div class="text-[9.5px] font-mono uppercase tracking-widest text-amber-400">3D Scene Rendition // Dragoon &amp; MC</div>
+          <div class="text-xs sm:text-sm font-extrabold text-white leading-tight" id="sceneSubtitle">
+            Dragoon Overwatch (40m) vs. MC (5m)
+          </div>
+        </div>
+        <div class="h-7 w-px bg-slate-700"></div>
+        <div class="text-right">
+          <div class="text-[9px] font-mono uppercase text-slate-400">30s Air Clock</div>
+          <div id="hudClock" class="text-base sm:text-lg font-mono font-extrabold text-amber-400 leading-none">30.0s</div>
+        </div>
+        <div class="hidden sm:block text-right">
+          <div class="text-[9px] font-mono uppercase text-slate-400">Alt / Range</div>
+          <div id="hudPos" class="text-xs font-mono font-bold text-sky-300 leading-tight">40.0m / 44m</div>
+        </div>
+      </div>
+
+      <!-- Right: Camera Angle Presets & Photo Snapshot -->
+      <div class="glass-hud rounded-xl p-1.5 pointer-events-auto flex flex-wrap items-center gap-1 font-mono text-[10px] sm:text-xs">
+        <button data-cam="diorama" class="cam-btn active-amber btn-hud px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 font-bold">
+          1. Diorama
+        </button>
+        <button data-cam="mc_pov" class="cam-btn btn-hud px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 font-bold">
+          2. MC Look-Up POV
+        </button>
+        <button data-cam="sniper_pov" class="cam-btn btn-hud px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 font-bold">
+          3. Sniper Overwatch
+        </button>
+        <button data-cam="side" class="cam-btn btn-hud hidden md:inline-block px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-200 font-bold">
+          4. Side Scale
+        </button>
+        <button id="btnPhoto" title="Save PNG Photo of Current 3D Scene" class="btn-hud px-2.5 py-1.5 rounded-lg bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400 text-sky-200 font-extrabold">
+          📷 PHOTO
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CENTER-TOP EVENT BANNER -->
+  <div id="eventBanner" class="pointer-events-none hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-xl bg-slate-950/95 border border-amber-400 text-amber-300 font-mono font-bold text-xs sm:text-sm shadow-2xl whitespace-nowrap">
+    30.0s LIFT CUTOFF — GRAVITY DROP!
+  </div>
+
+  <!-- BOTTOM COMPACT SCENE DIRECTOR DECK (Responsive for Phone & Desktop) -->
+  <footer class="fixed bottom-2.5 left-2.5 right-2.5 z-20 pointer-events-none">
+    <div class="max-w-7xl mx-auto w-full flex flex-col gap-2">
+
+      <!-- Toggle Bar for Mobile Collapse -->
+      <div class="flex items-center justify-between pointer-events-auto">
+        <div class="glass-hud rounded-lg px-2.5 py-1 text-[10px] font-mono text-slate-300">
+          Drag to Orbit • Scroll/Buttons to Zoom
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnZoomIn" class="glass-hud btn-hud px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-amber-300">+</button>
+          <button id="btnZoomOut" class="glass-hud btn-hud px-2.5 py-1 rounded-lg font-mono text-xs font-bold text-amber-300">−</button>
+          <button id="btnToggleDeck" class="glass-hud btn-hud px-3 py-1 rounded-lg font-mono text-[10.5px] font-bold text-amber-300 border-amber-500/50">
+            CONTROLS ▼
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Scene Controls -->
+      <div id="controlDeck" class="glass-hud rounded-2xl p-3 pointer-events-auto grid grid-cols-1 md:grid-cols-12 gap-2.5 max-h-[46vh] overflow-y-auto">
+
+        <!-- Col 1-4: Airborne Class & Trajectory -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="text-[10px] font-mono uppercase text-amber-400 font-bold">Airborne Unit &amp; Trajectory (30.0s Max)</div>
+          <div class="grid grid-cols-3 gap-1 font-mono text-[10px]">
+            <button data-class="arcane" class="cls-btn btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-purple-300 font-bold">Arcane</button>
+            <button data-class="battlemage" class="cls-btn btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-sky-300 font-bold">Battle-M</button>
+            <button data-class="dragoon" class="cls-btn active-amber btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-amber-300 font-bold">Dragoon</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 font-mono text-[10px]">
+            <button data-traj="stationary" class="trj-btn active-amber btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">Straight-Up Hover (40m)</button>
+            <button data-traj="parabolic" class="trj-btn btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">Parabolic Arc Sweep</button>
+          </div>
+        </div>
+
+        <!-- Col 5-8: Breath Weapon & MC Build -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="text-[10px] font-mono uppercase text-sky-400 font-bold">Breath Carbine &amp; MC Build Profile</div>
+          <div class="grid grid-cols-2 gap-1 font-mono text-[10px]">
+            <button data-weap="ar" class="wpn-btn btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">Breath AR (15–40m)</button>
+            <button data-weap="br" class="wpn-btn active-cyan btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">Breath BR (30–75m)</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1 font-mono text-[10px]">
+            <button data-build="m16" class="bld-btn btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">MC M16–18 (High-Chain)</button>
+            <button data-build="m19" class="bld-btn active-emerald btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 font-bold">MC M19+ (Restrained)</button>
+          </div>
+        </div>
+
+        <!-- Col 9-12: MC Counter-Physics & Playback -->
+        <div class="md:col-span-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase text-emerald-400 font-bold">MC Counters (0–3 MP)</span>
+            <div class="flex gap-1 font-mono text-[10px]">
+              <button id="btnPlay" class="btn-hud px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold">PAUSE</button>
+              <button id="btnReset" class="btn-hud px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-bold">RESET</button>
+              <button id="btnT20" class="btn-hud px-2 py-0.5 rounded bg-slate-800 border border-amber-500/40 text-amber-300 font-bold">T+20s</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1 font-mono text-[10px]">
+            <button id="btnSmoke" class="btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-emerald-300 font-bold leading-tight">
+              Buoyancy Smoke
+            </button>
+            <button id="btnKarman" class="btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-sky-300 font-bold leading-tight">
+              Kármán Flutter
+            </button>
+            <button id="btnTrap" class="btn-hud p-2 rounded-lg border border-slate-700 bg-slate-900/90 text-amber-300 font-bold leading-tight">
+              30s Drop Trap
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 right-4 z-40 pointer-events-none opacity-0 transition-opacity duration-200 px-3.5 py-2 rounded-xl bg-slate-950/95 border border-amber-400 text-amber-200 font-mono text-xs shadow-xl">
+    Saved scene photo!
+  </div>
+
+  <!-- =========================================================================
+       THREE.JS 3D SCENE RENDITION & ANIMATION ENGINE
+       ========================================================================= -->
+  <script>
+    (function () {
+      const container = document.getElementById('sceneContainer');
+      const hudClock = document.getElementById('hudClock');
+      const hudPos = document.getElementById('hudPos');
+      const sceneSubtitle = document.getElementById('sceneSubtitle');
+      const eventBanner = document.getElementById('eventBanner');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2500);
+      }
+
+      let bannerTimeout = null;
+      function showBanner(msg, borderCol = 'border-amber-400 text-amber-300') {
+        eventBanner.textContent = msg;
+        eventBanner.className = `pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-xl bg-slate-950/95 border font-mono font-bold text-xs sm:text-sm shadow-2xl whitespace-nowrap ${borderCol}`;
+        eventBanner.classList.remove('hidden');
+        clearTimeout(bannerTimeout);
+        bannerTimeout = setTimeout(() => eventBanner.classList.add('hidden'), 3400);
+      }
+
+      // World Coordinates: X from -40 to +40 (representing 0m to 80m, so worldX = meters - 40)
+      const toWorldX = (m) => m - 40.0;
+      const MC_M = 5.0;
+      const SHIELD_M = 18.0;
+      const MAX_AIR_TIME = 30.0;
+
+      const CLASSES = {
+        arcane: {
+          name: 'Arcane Mage',
+          colorHex: 0xc084fc,
+          hoverAlt: 36.0,
+          hoverM: 48.0,
+          arcStartM: 66.0,
+          arcEndM: 28.0,
+          arcApex: 17.0,
+          kickInterval: 2.5
+        },
+        battlemage: {
+          name: 'Battle Mage',
+          colorHex: 0x38bdf8,
+          hoverAlt: 40.0,
+          hoverM: 45.0,
+          arcStartM: 68.0,
+          arcEndM: 24.0,
+          arcApex: 15.0,
+          kickInterval: 2.0
+        },
+        dragoon: {
+          name: 'Dragoon / Jumper',
+          colorHex: 0xfbbf24,
+          hoverAlt: 41.0,
+          hoverM: 44.0,
+          arcStartM: 65.0,
+          arcEndM: 21.0,
+          arcApex: 19.0,
+          kickInterval: 1.7
+        }
+      };
+
+      const sim = {
+        playing: true,
+        simTime: 0.0,
+        unitClass: 'dragoon',
+        trajMode: 'stationary',
+        weaponMode: 'br',
+        mcBuild: 'm19',
+        mX: 44.0,
+        y: 0.0,
+        vy: 0.0,
+        lastKick: -10,
+        lastShot: -10,
+        burstQueue: [],
+        cutoff: false,
+        landed: false,
+        stunned: false,
+        smokeActive: false,
+        smokeHeight: 0,
+        karmanActive: false,
+        trapArmed: false,
+        trapM: 44.0,
+        trapDetonated: false,
+        camPreset: 'diorama'
+      };
+
+      // Three.js Core Setup
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060a14);
+      scene.fog = new THREE.FogExp2(0x070c18, 0.0082);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 320);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Orbit Camera State (Mouse & Touch)
+      const camOrbit = {
+        theta: 0.28,
+        phi: 1.25,
+        radius: 68,
+        target: new THREE.Vector3(-4, 15, 0),
+        isDragging: false,
+        prevX: 0,
+        prevY: 0,
+        autoFollow: false
+      };
+
+      function applyCameraPreset(preset) {
+        sim.camPreset = preset;
+        camOrbit.autoFollow = false;
+        if (preset === 'diorama') {
+          camOrbit.target.set(-4, 15, 0);
+          camOrbit.theta = 0.26;
+          camOrbit.phi = 1.26;
+          camOrbit.radius = 68;
+        } else if (preset === 'mc_pov') {
+          // Dramatic low-angle shot just behind MC looking steep up at the 40m hovering unit!
+          camOrbit.target.set(toWorldX(26), 19, 0);
+          camOrbit.theta = -1.42;
+          camOrbit.phi = 1.72; // Looking upward from near ground
+          camOrbit.radius = 39;
+        } else if (preset === 'sniper_pov') {
+          camOrbit.autoFollow = true;
+          camOrbit.theta = 1.48;
+          camOrbit.phi = 1.12;
+          camOrbit.radius = 16;
+        } else if (preset === 'side') {
+          camOrbit.target.set(-2, 18, 0);
+          camOrbit.theta = 0.0;
+          camOrbit.phi = 1.48;
+          camOrbit.radius = 78;
+        }
+        updateCameraPosition();
+      }
+
+      function updateCameraPosition() {
+        if (camOrbit.autoFollow) {
+          camOrbit.target.set(toWorldX(sim.mX), Math.max(4, sim.y - 1.5), 0);
+        }
+        const sinPhi = Math.sin(camOrbit.phi);
+        camera.position.x = camOrbit.target.x + camOrbit.radius * sinPhi * Math.sin(camOrbit.theta);
+        camera.position.y = Math.max(1.2, camOrbit.target.y + camOrbit.radius * Math.cos(camOrbit.phi));
+        camera.position.z = camOrbit.target.z + camOrbit.radius * sinPhi * Math.cos(camOrbit.theta);
+        camera.lookAt(camOrbit.target);
+      }
+
+      // Mouse & Touch Orbit Event Listeners
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        camOrbit.isDragging = true;
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { camOrbit.isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!camOrbit.isDragging) return;
+        const dx = e.clientX - camOrbit.prevX;
+        const dy = e.clientY - camOrbit.prevY;
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+        camOrbit.theta -= dx * 0.0065;
+        camOrbit.phi = Math.max(0.25, Math.min(1.85, camOrbit.phi - dy * 0.0065));
+        updateCameraPosition();
+      });
+
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camOrbit.radius = Math.max(12, Math.min(125, camOrbit.radius + e.deltaY * 0.04));
+        updateCameraPosition();
+      }, { passive: false });
+
+      // Touch support for phones
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camOrbit.isDragging = true;
+          camOrbit.prevX = e.touches[0].clientX;
+          camOrbit.prevY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', () => { camOrbit.isDragging = false; });
+      renderer.domElement.addEventListener('touchmove', (e) => {
+        if (!camOrbit.isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - camOrbit.prevX;
+        const dy = e.touches[0].clientY - camOrbit.prevY;
+        camOrbit.prevX = e.touches[0].clientX;
+        camOrbit.prevY = e.touches[0].clientY;
+        camOrbit.theta -= dx * 0.0075;
+        camOrbit.phi = Math.max(0.25, Math.min(1.85, camOrbit.phi - dy * 0.0075));
+        updateCameraPosition();
+      }, { passive: true });
+
+      // =========================================================================
+      // LIGHTING & ATMOSPHERIC ENVIRONMENT
+      // =========================================================================
+      const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x1e293b, 0.75);
+      scene.add(hemiLight);
+
+      const moonLight = new THREE.DirectionalLight(0xcbd5e1, 1.15);
+      moonLight.position.set(25, 65, 35);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.width = 1024;
+      moonLight.shadow.mapSize.height = 1024;
+      scene.add(moonLight);
+
+      // Warm amber brazier light near MC courtyard side
+      const mcBrazierLight = new THREE.PointLight(0xf59e0b, 1.8, 28);
+      mcBrazierLight.position.set(toWorldX(6), 3.5, -5);
+      scene.add(mcBrazierLight);
+
+      // Ground Cobblestone Courtyard & Grid Markers
+      const groundGeo = new THREE.PlaneGeometry(140, 80);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88, metalness: 0.12 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Subtle Tactical Range Grid Lines on Ground
+      const gridHelper = new THREE.GridHelper(100, 20, 0xd97706, 0x1e293b);
+      gridHelper.position.y = 0.03;
+      scene.add(gridHelper);
+
+      // Atmospheric Stone Ruin Walls & Pillars framing the Courtyard Scene
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.92 });
+      function addRuinPillar(x, h, z, w = 2.4) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), stoneMat);
+        mesh.position.set(x, h / 2, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      }
+      addRuinPillar(-38, 14, -12, 3.2);
+      addRuinPillar(-28, 9, -14, 2.8);
+      addRuinPillar(12, 16, -15, 3.5);
+      addRuinPillar(28, 11, -13, 3.0);
+      addRuinPillar(-36, 7, 13, 2.5);
+      addRuinPillar(22, 8, 14, 2.5);
+
+      // 45m Aerial Ceiling Reference Ring in the Sky
+      const ceilingRingGeo = new THREE.RingGeometry(36, 36.35, 64);
+      const ceilingRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.24 });
+      const ceilingRing = new THREE.Mesh(ceilingRingGeo, ceilingRingMat);
+      ceilingRing.rotation.x = Math.PI / 2;
+      ceilingRing.position.set(0, 45, 0);
+      scene.add(ceilingRing);
+
+      // =========================================================================
+      // TOWER SHIELD BARRICADE AT 18m (3.2m HIGH)
+      // =========================================================================
+      const shieldGroup = new THREE.Group();
+      shieldGroup.position.set(toWorldX(SHIELD_M), 0, 0);
+      const shieldSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 3.2, 5.2),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.65 })
+      );
+      shieldSlab.position.y = 1.6;
+      shieldSlab.castShadow = true;
+      shieldSlab.receiveShadow = true;
+      shieldGroup.add(shieldSlab);
+
+      const shieldTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.25, 5.3),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.8 })
+      );
+      shieldTrim.position.y = 3.15;
+      shieldGroup.add(shieldTrim);
+      scene.add(shieldGroup);
+
+      // =========================================================================
+      // PROTAGONIST (MC AT 5m) WITH CHARGED STAFF & BUILD AURA
+      // =========================================================================
+      const mcGroup = new THREE.Group();
+      mcGroup.position.set(toWorldX(MC_M), 0, 0);
+
+      // Cloak / Body
+      const mcBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.48, 1.35, 12),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+      );
+      mcBody.position.y = 0.68;
+      mcBody.castShadow = true;
+      mcGroup.add(mcBody);
+
+      // Hooded Head
+      const mcHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      mcHead.position.y = 1.52;
+      mcGroup.add(mcHead);
+
+      // Metal-Banded Charged Staff (No Spikes)
+      const staffShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 2.25, 8),
+        new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.6 })
+      );
+      staffShaft.position.set(0.38, 1.15, 0.25);
+      staffShaft.rotation.z = -0.22;
+      mcGroup.add(staffShaft);
+
+      const staffTipGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      staffTipGlow.position.set(0.62, 2.22, 0.25);
+      mcGroup.add(staffTipGlow);
+
+      // 5m Pre-Charged Staff Range Ring on Ground
+      const mcRangeRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.85, 5.05, 48),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      );
+      mcRangeRing.rotation.x = -Math.PI / 2;
+      mcRangeRing.position.y = 0.05;
+      mcGroup.add(mcRangeRing);
+
+      // M16-18 High-Chain Warning Aura (shows why high profile threat gets sniped!)
+      const mcChainAura = new THREE.Mesh(
+        new THREE.TorusGeometry(0.85, 0.04, 8, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+      );
+      mcChainAura.rotation.x = Math.PI / 2;
+      mcChainAura.position.y = 1.1;
+      mcChainAura.visible = false; // Default is M19+ Restrained
+      mcGroup.add(mcChainAura);
+
+      scene.add(mcGroup);
+
+      // =========================================================================
+      // AIRBORNE UNIT (ARCANE / BATTLE MAGE / DRAGOON) + BREATH CARBINE + VISION CONE
+      // =========================================================================
+      const airGroup = new THREE.Group();
+      airGroup.position.set(toWorldX(sim.mX), 0, 0);
+
+      const airArmorMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35, metalness: 0.75 });
+      const airTorso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.45), airArmorMat);
+      airTorso.position.y = 0.9;
+      airTorso.castShadow = true;
+      airGroup.add(airTorso);
+
+      const airHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.3 })
+      );
+      airHead.position.y = 1.65;
+      airGroup.add(airHead);
+
+      // Glowing Aerial Lift Maintenance Ring under Feet
+      const liftRingMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+      const liftRing = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 32), liftRingMat);
+      liftRing.rotation.x = Math.PI / 2;
+      liftRing.position.y = 0.1;
+      airGroup.add(liftRing);
+
+      // Pivoting Weapon Group (Breath AR / BR Carbine)
+      const weaponPivot = new THREE.Group();
+      weaponPivot.position.set(-0.2, 1.05, 0.25);
+      const barrelMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 0.16, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+      );
+      barrelMesh.position.x = -0.65;
+      weaponPivot.add(barrelMesh);
+      airGroup.add(weaponPivot);
+
+      // Volumetric Golden Scout Vision Cone (piercing downward over the 3.2m shield)
+      const coneLen = 46;
+      const coneGeo = new THREE.ConeGeometry(7.5, coneLen, 24, 1, true);
+      coneGeo.translate(0, -coneLen / 2, 0);
+      coneGeo.rotateZ(-Math.PI / 2); // Point along -X before rotation
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const visionCone = new THREE.Mesh(coneGeo, coneMat);
+      visionCone.position.set(-0.3, 1.1, 0);
+      airGroup.add(visionCone);
+
+      scene.add(airGroup);
+
+      // =========================================================================
+      // MC COUNTER-PHYSICS 3D VISUALS (BUOYANCY SMOKE, KÁRMÁN VORTICES, TRAP)
+      // =========================================================================
+      // 1. Buoyancy Vise Rising Smoke Column (at X = 14m)
+      const smokeGroup = new THREE.Group();
+      smokeGroup.position.set(toWorldX(14.0), 0, 0);
+      const smokePuffs = [];
+      const smokeMat = new THREE.MeshStandardMaterial({
+        color: 0x64748b,
+        emissive: 0x064e3b,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.58,
+        roughness: 1.0
+      });
+      for (let i = 0; i < 14; i++) {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4 + (i % 3) * 0.6, 1), smokeMat);
+        puff.position.set((Math.random() - 0.5) * 2.5, i * 2.8, (Math.random() - 0.5) * 2.5);
+        smokeGroup.add(puff);
+        smokePuffs.push(puff);
+      }
+      smokeGroup.visible = false;
+      scene.add(smokeGroup);
+
+      // 2. Kármán Vortex Flutter Wind Stream & Eddies
+      const karmanGroup = new THREE.Group();
+      const karmanRings = [];
+      const karmanMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.75 });
+      for (let i = 0; i < 8; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55 + i * 0.08, 0.035, 6, 20), karmanMat);
+        karmanGroup.add(ring);
+        karmanRings.push(ring);
+      }
+      karmanGroup.visible = false;
+      scene.add(karmanGroup);
+
+      // 3. 20-24s Drop-Zone Trap (Prince Rupert Glass Beads + Saponified Gel)
+      const trapGroup = new THREE.Group();
+      const gelPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.5, 0.14, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.5, transparent: true, opacity: 0.78 })
+      );
+      gelPad.position.y = 0.07;
+      trapGroup.add(gelPad);
+
+      const crystalMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const rad = 0.8 + (i % 3) * 0.85;
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), crystalMat);
+        crystal.position.set(Math.cos(ang) * rad, 0.22, Math.sin(ang) * rad);
+        trapGroup.add(crystal);
+      }
+      trapGroup.visible = false;
+      scene.add(trapGroup);
+
+      // Active 3D Projectiles & Explosion Particles
+      const activeBullets = [];
+      const activeParticles = [];
+      const bulletGeo = new THREE.SphereGeometry(0.18, 6, 6);
+      const spellGeo = new THREE.SphereGeometry(0.36, 10, 10);
+
+      function spawn3DBurst() {
+        if (sim.cutoff || sim.landed || sim.y < 3.5) return;
+        const startPos = new THREE.Vector3(toWorldX(sim.mX) - 0.8, sim.y + 0.9, 0.25);
+        const targetPos = new THREE.Vector3(toWorldX(MC_M), 1.2, 0);
+        const dir = targetPos.clone().sub(startPos).normalize();
+
+        let scatter = sim.karmanActive ? 0.26 : 0.025;
+        if (sim.smokeActive && sim.smokeHeight > 12) scatter += 0.22;
+
+        const count = sim.weaponMode === 'ar' ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          const isSpell = (i === count - 1);
+          const vDir = dir.clone();
+          vDir.x += (Math.random() - 0.5) * scatter;
+          vDir.y += (Math.random() - 0.5) * scatter;
+          vDir.z += (Math.random() - 0.5) * scatter;
+          vDir.normalize();
+
+          const mat = new THREE.MeshBasicMaterial({
+            color: isSpell ? (sim.weaponMode === 'br' ? 0xc084fc : 0x38bdf8) : 0xfbbf24
+          });
+          const mesh = new THREE.Mesh(isSpell ? spellGeo : bulletGeo, mat);
+          mesh.position.copy(startPos);
+          scene.add(mesh);
+
+          activeBullets.push({
+            mesh,
+            vel: vDir.multiplyScalar(sim.weaponMode === 'br' ? 68 : 52),
+            delay: i * 0.075,
+            isSpell
+          });
+        }
+      }
+
+      function spawn3DExplosion(worldX, worldY, colorHex, count = 36) {
+        const geo = new THREE.DodecahedronGeometry(0.24, 0);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(worldX, worldY, 0);
+          scene.add(m);
+          const theta = Math.random() * Math.PI * 2;
+          const spd = 4 + Math.random() * 14;
+          activeParticles.push({
+            mesh: m,
+            vel: new THREE.Vector3(Math.cos(theta) * spd, 3 + Math.random() * 11, Math.sin(theta) * spd),
+            life: 0.7 + Math.random() * 0.6
+          });
+        }
+      }
+
+      function getLandingM() {
+        const cfg = CLASSES[sim.unitClass];
+        if (sim.trajMode === 'stationary') {
+          return sim.weaponMode === 'ar' ? Math.min(cfg.hoverM, 34.0) : cfg.hoverM;
+        }
+        return cfg.arcEndM;
+      }
+
+      function syncVisualStyles() {
+        const cfg = CLASSES[sim.unitClass];
+        airArmorMat.color.setHex(cfg.colorHex);
+        liftRingMat.color.setHex(cfg.colorHex);
+        barrelMesh.scale.x = sim.weaponMode === 'br' ? 1.35 : 0.95;
+        mcChainAura.visible = (sim.mcBuild === 'm16');
+        sceneSubtitle.textContent = `${cfg.name} (${sim.trajMode === 'stationary' ? 'Overwatch' : 'Arc'}) // ${sim.weaponMode.toUpperCase()} vs MC [${sim.mcBuild.toUpperCase()}]`;
+      }
+
+      function resetScene(announce = true) {
+        const cfg = CLASSES[sim.unitClass];
+        sim.simTime = 0.0;
+        sim.y = 0.0;
+        sim.vy = 0.0;
+        sim.lastKick = -10;
+        sim.lastShot = -10;
+        sim.burstQueue = [];
+        sim.cutoff = false;
+        sim.landed = false;
+        sim.stunned = false;
+        sim.trapDetonated = false;
+
+        if (sim.trajMode === 'stationary') {
+          sim.mX = sim.weaponMode === 'ar' ? Math.min(cfg.hoverM, 34.0) : cfg.hoverM;
+        } else {
+          sim.mX = cfg.arcStartM;
+        }
+        sim.trapM = getLandingM();
+        trapGroup.position.x = toWorldX(sim.trapM);
+
+        // Clear old projectiles & particles
+        activeBullets.forEach(b => scene.remove(b.mesh));
+        activeBullets.length = 0;
+        activeParticles.forEach(p => scene.remove(p.mesh));
+        activeParticles.length = 0;
+
+        liftRing.visible = true;
+        visionCone.visible = true;
+        eventBanner.classList.add('hidden');
+        syncVisualStyles();
+        if (announce) {
+          showToast(`Scene reset: ${cfg.name} (${sim.weaponMode.toUpperCase()})`);
+        }
+      }
+
+      function stepPhysics(dt, silent = false) {
+        const cfg = CLASSES[sim.unitClass];
+        sim.simTime += dt;
+
+        // Buoyancy Vise smoke height
+        if (sim.smokeActive) {
+          smokeGroup.visible = true;
+          sim.smokeHeight = Math.min(43.0, sim.smokeHeight + 18.0 * dt);
+          const scaleY = Math.max(0.05, sim.smokeHeight / 38.0);
+          smokeGroup.scale.set(1, scaleY, 1);
+          smokePuffs.forEach((p, idx) => {
+            p.rotation.y += dt * 0.8;
+            p.position.x = Math.sin(sim.simTime * 2 + idx) * 0.9;
+          });
+        } else {
+          sim.smokeHeight = Math.max(0, sim.smokeHeight - 24.0 * dt);
+          if (sim.smokeHeight <= 0.1) smokeGroup.visible = false;
+          else smokeGroup.scale.set(1, sim.smokeHeight / 38.0, 1);
+        }
+
+        // Aerial Motion vs. 30.0s Hard Cutoff
+        if (sim.simTime < MAX_AIR_TIME) {
+          if (sim.trajMode === 'stationary') {
+            const targetM = sim.weaponMode === 'ar' ? Math.min(cfg.hoverM, 34.0) : cfg.hoverM;
+            sim.mX = targetM;
+            sim.trapM = targetM;
+            if (sim.simTime < 2.5) {
+              const p = sim.simTime / 2.5;
+              const ease = 1 - Math.pow(1 - p, 3);
+              const prevY = sim.y;
+              sim.y = cfg.hoverAlt * ease;
+              sim.vy = (sim.y - prevY) / dt;
+            } else {
+              const prevY = sim.y;
+              sim.y = cfg.hoverAlt + Math.sin(sim.simTime * 3.5) * 0.25;
+              sim.vy = (sim.y - prevY) / dt;
+              if (sim.simTime - sim.lastKick >= cfg.kickInterval) {
+                sim.lastKick = sim.simTime;
+                if (!silent) spawn3DExplosion(toWorldX(sim.mX), sim.y, cfg.colorHex, 6);
+              }
+            }
+          } else {
+            const prog = sim.simTime / MAX_AIR_TIME;
+            const prevY = sim.y;
+            sim.mX = cfg.arcStartM + (cfg.arcEndM - cfg.arcStartM) * prog;
+            sim.trapM = cfg.arcEndM;
+            const arc = Math.sin(prog * Math.PI) * cfg.arcApex;
+            const kick = Math.abs(Math.sin(prog * Math.PI * 4)) * 2.2 * Math.sin(prog * Math.PI);
+            sim.y = Math.max(0.5, arc + kick);
+            sim.vy = (sim.y - prevY) / dt;
+          }
+
+          const cadence = sim.weaponMode === 'ar' ? 1.3 : 1.7;
+          if (!silent && sim.simTime - sim.lastShot >= cadence && sim.simTime >= 2.2) {
+            sim.lastShot = sim.simTime;
+            spawn3DBurst();
+          }
+        } else {
+          // 30.0s Hard Aerial Cutoff!
+          if (!sim.cutoff) {
+            sim.cutoff = true;
+            liftRing.visible = false;
+            visionCone.visible = false;
+            sim.vy = -2.0;
+            if (!silent) {
+              showBanner('30.0s LIFT CUTOFF — GRAVITY DROP!', 'border-rose-500 text-rose-300');
+            }
+          }
+
+          if (!sim.landed) {
+            sim.vy -= 26.0 * dt;
+            sim.y += sim.vy * dt;
+            if (sim.y <= 0) {
+              sim.y = 0;
+              sim.vy = 0;
+              sim.landed = true;
+              if (!silent) {
+                if (sim.trapArmed && Math.abs(sim.mX - sim.trapM) <= 4.5) {
+                  sim.trapDetonated = true;
+                  sim.stunned = true;
+                  spawn3DExplosion(toWorldX(sim.mX), 0.5, 0xfbbf24, 42);
+                  spawn3DExplosion(toWorldX(sim.mX), 0.8, 0xe0f2fe, 28);
+                  showBanner('DROP-ZONE TRAP HIT: MACH-5 GLASS + GEL STUN!', 'border-amber-400 text-amber-300');
+                } else {
+                  spawn3DExplosion(toWorldX(sim.mX), 0.3, 0x94a3b8, 18);
+                  showBanner('HARD TOUCHDOWN — 1.2s RECOVERY WINDOW', 'border-slate-400 text-slate-200');
+                }
+              }
+            }
+          }
+        }
+
+        // Update 3D Unit Transforms & Weapon Aiming
+        airGroup.position.set(toWorldX(sim.mX), sim.y, 0);
+        airGroup.rotation.z = sim.stunned ? 0.45 : 0;
+        liftRing.rotation.z += dt * 4.0;
+
+        const dx = toWorldX(MC_M) - toWorldX(sim.mX);
+        const dy = 1.2 - (sim.y + 1.05);
+        const aimAngle = Math.atan2(dy, dx);
+        const flutter = (sim.karmanActive && !sim.landed) ? Math.sin(sim.simTime * 45) * 0.28 : 0;
+        weaponPivot.rotation.z = aimAngle - Math.PI + flutter;
+        visionCone.rotation.z = aimAngle - Math.PI;
+
+        // Dim scout vision cone if smoke blocks sightline
+        const smokeBlocking = sim.smokeActive && sim.smokeHeight > 14;
+        coneMat.opacity = smokeBlocking ? 0.03 : (sim.mcBuild === 'm16' ? 0.22 : 0.14);
+
+        // Update Kármán Vortex Flutter rings between MC & Airborne Unit
+        if (sim.karmanActive && sim.y > 1.5 && !sim.landed) {
+          karmanGroup.visible = true;
+          const startV = new THREE.Vector3(toWorldX(MC_M) + 0.6, 2.2, 0.25);
+          const endV = new THREE.Vector3(toWorldX(sim.mX) - 0.8, sim.y + 1.05, 0.25);
+          karmanRings.forEach((ring, i) => {
+            const f = ((i / karmanRings.length) + sim.simTime * 0.75) % 1.0;
+            ring.position.lerpVectors(startV, endV, f);
+            ring.position.y += Math.sin(f * 14 + sim.simTime * 12) * 0.65;
+            ring.lookAt(endV);
+          });
+        } else {
+          karmanGroup.visible = false;
+        }
+
+        // Update MC Chain Aura spin
+        if (mcChainAura.visible) {
+          mcChainAura.rotation.z += dt * 5.0;
+        }
+
+        // Update Bullets & Spells
+        for (let i = activeBullets.length - 1; i >= 0; i--) {
+          const b = activeBullets[i];
+          if (b.delay > 0) {
+            b.delay -= dt;
+            continue;
+          }
+          b.mesh.position.addScaledVector(b.vel, dt);
+
+          // Check Tower Shield hit at X = 18m
+          if (Math.abs(b.mesh.position.x - toWorldX(SHIELD_M)) < 0.55 && b.mesh.position.y <= 3.2) {
+            spawn3DExplosion(b.mesh.position.x, b.mesh.position.y, 0x94a3b8, 5);
+            scene.remove(b.mesh);
+            activeBullets.splice(i, 1);
+            continue;
+          }
+
+          if (b.mesh.position.y <= 0 || b.mesh.position.x < -42 || b.mesh.position.x > 42) {
+            if (b.mesh.position.y <= 0) {
+              spawn3DExplosion(b.mesh.position.x, 0.15, b.isSpell ? 0xc084fc : 0xfbbf24, b.isSpell ? 8 : 3);
+            }
+            scene.remove(b.mesh);
+            activeBullets.splice(i, 1);
+          }
+        }
+
+        // Update Explosion Particles
+        for (let i = activeParticles.length - 1; i >= 0; i--) {
+          const p = activeParticles[i];
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.vel.y -= 18.0 * dt;
+          p.life -= dt;
+          p.mesh.scale.setScalar(Math.max(0.01, p.life));
+          if (p.life <= 0 || p.mesh.position.y < 0) {
+            scene.remove(p.mesh);
+            activeParticles.splice(i, 1);
+          }
+        }
+
+        // Update HUD Text
+        const rem = Math.max(0, MAX_AIR_TIME - sim.simTime);
+        hudClock.textContent = `${rem.toFixed(1)}s`;
+        hudClock.className = rem <= 0
+          ? 'text-base sm:text-lg font-mono font-extrabold text-rose-400 leading-none'
+          : rem <= 10.0
+          ? 'text-base sm:text-lg font-mono font-extrabold text-amber-300 leading-none'
+          : 'text-base sm:text-lg font-mono font-extrabold text-amber-400 leading-none';
+        hudPos.textContent = `${sim.y.toFixed(1)}m / ${sim.mX.toFixed(0)}m`;
+
+        if (camOrbit.autoFollow) {
+          updateCameraPosition();
+        }
+      }
+
+      // =========================================================================
+      // UI EVENT BINDINGS
+      // =========================================================================
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active-amber'));
+          btn.classList.add('active-amber');
+          applyCameraPreset(btn.dataset.cam);
+        });
+      });
+
+      document.querySelectorAll('.cls-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cls-btn').forEach((b) => b.classList.remove('active-amber'));
+          btn.classList.add('active-amber');
+          sim.unitClass = btn.dataset.class;
+          resetScene(true);
+        });
+      });
+
+      document.querySelectorAll('.trj-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.trj-btn').forEach((b) => b.classList.remove('active-amber'));
+          btn.classList.add('active-amber');
+          sim.trajMode = btn.dataset.traj;
+          resetScene(true);
+        });
+      });
+
+      document.querySelectorAll('.wpn-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.wpn-btn').forEach((b) => b.classList.remove('active-cyan'));
+          btn.classList.add('active-cyan');
+          sim.weaponMode = btn.dataset.weap;
+          resetScene(true);
+        });
+      });
+
+      document.querySelectorAll('.bld-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bld-btn').forEach((b) => b.classList.remove('active-emerald'));
+          btn.classList.add('active-emerald');
+          sim.mcBuild = btn.dataset.build;
+          syncVisualStyles();
+          showToast(sim.mcBuild === 'm16' ? 'MC M16–18: High profile threat (bright aura)' : 'MC M19+: Restrained low-profile speed build');
+        });
+      });
+
+      document.getElementById('btnSmoke').addEventListener('click', (e) => {
+        sim.smokeActive = !sim.smokeActive;
+        e.currentTarget.classList.toggle('active-emerald', sim.smokeActive);
+        showToast(sim.smokeActive ? 'Buoyancy Vise smoke rising to 40m!' : 'Buoyancy smoke cleared');
+      });
+
+      document.getElementById('btnKarman').addEventListener('click', (e) => {
+        sim.karmanActive = !sim.karmanActive;
+        e.currentTarget.classList.toggle('active-cyan', sim.karmanActive);
+        showToast(sim.karmanActive ? 'Kármán Vortex Flutter vibrating barrel!' : 'Kármán wind released');
+      });
+
+      document.getElementById('btnTrap').addEventListener('click', (e) => {
+        sim.trapArmed = !sim.trapArmed;
+        sim.trapM = getLandingM();
+        trapGroup.position.x = toWorldX(sim.trapM);
+        trapGroup.visible = sim.trapArmed;
+        e.currentTarget.classList.toggle('active-amber', sim.trapArmed);
+        showToast(sim.trapArmed ? `Drop-Zone Trap armed at X=${sim.trapM.toFixed(0)}m` : 'Drop-Zone Trap disarmed');
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', (e) => {
+        sim.playing = !sim.playing;
+        e.currentTarget.textContent = sim.playing ? 'PAUSE' : 'PLAY';
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        sim.playing = true;
+        document.getElementById('btnPlay').textContent = 'PAUSE';
+        resetScene(true);
+      });
+
+      document.getElementById('btnT20').addEventListener('click', () => {
+        resetScene(false);
+        while (sim.simTime < 20.0) {
+          stepPhysics(0.05, true);
+        }
+        showToast('Jumped to T+20.0s (10s until 30.0s cutoff!)');
+      });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        camOrbit.radius = Math.max(12, camOrbit.radius - 8);
+        updateCameraPosition();
+      });
+
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        camOrbit.radius = Math.min(125, camOrbit.radius + 8);
+        updateCameraPosition();
+      });
+
+      document.getElementById('btnToggleDeck').addEventListener('click', (e) => {
+        const deck = document.getElementById('controlDeck');
+        const hidden = deck.classList.toggle('hidden');
+        e.currentTarget.textContent = hidden ? 'CONTROLS ▲' : 'CONTROLS ▼';
+      });
+
+      document.getElementById('btnPhoto').addEventListener('click', () => {
+        try {
+          renderer.render(scene, camera);
+          const link = document.createElement('a');
+          link.download = `Scene_Rendition_${sim.unitClass}_T${sim.simTime.toFixed(1)}s.png`;
+          link.href = renderer.domElement.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Saved PNG photo of current 3D scene!');
+        } catch (err) {
+          showToast('Photo download blocked by preview sandbox.');
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Main 60fps Animation Loop (Started on window.onload per instructions)
+      let prevTime = null;
+      function animate(now) {
+        if (!prevTime) prevTime = now;
+        const dt = Math.min(0.05, (now - prevTime) / 1000);
+        prevTime = now;
+
+        if (sim.playing && !(sim.landed && sim.simTime > MAX_AIR_TIME + 4.0)) {
+          stepPhysics(dt, false);
+        }
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        applyCameraPreset('diorama');
+        resetScene(false);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

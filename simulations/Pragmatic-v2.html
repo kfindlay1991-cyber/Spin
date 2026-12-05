@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 3D — Summon-Grade Purple Flame & Ionization Sequence (18s)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #030408;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Cinematic Letterbox Bars */
+  .letterbox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 36px;
+    background: #000;
+    z-index: 5;
+    pointer-events: none;
+    border-color: rgba(192, 132, 252, 0.25);
+  }
+  #barTop { top: 0; border-bottom: 1px solid rgba(192, 132, 252, 0.22); }
+  #barBot { bottom: 0; border-top: 1px solid rgba(192, 132, 252, 0.22); }
+
+  /* Summon Subtitle Banner */
+  #summonCaption {
+    position: absolute;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 8;
+    width: 90%;
+    max-width: 680px;
+    transition: opacity 0.35s ease;
+  }
+  #captionTitle {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #f8fafc;
+    text-shadow: 0 0 14px rgba(192, 132, 252, 0.95), 0 0 28px rgba(56, 189, 248, 0.7);
+  }
+  #captionSub {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: #cbd5e1;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* Minimalist Arcane Telemetry HUD */
+  #hud {
+    position: absolute;
+    top: 46px;
+    left: 14px;
+    right: 14px;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 10;
+    transition: opacity 0.25s ease;
+  }
+  .panel {
+    background: rgba(6, 9, 19, 0.68);
+    border: 1px solid rgba(192, 132, 252, 0.32);
+    backdrop-filter: blur(6px);
+    padding: 8px 12px;
+    border-radius: 8px;
+    max-width: 310px;
+  }
+  .title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #c084fc;
+    margin-bottom: 3px;
+  }
+  .phase-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 3px;
+  }
+  .desc {
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: #cbd5e1;
+  }
+  .telemetry {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 10px;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .telemetry span.label { color: #94a3b8; }
+  .telemetry span.val { color: #e2e8f0; font-weight: 600; text-align: right; }
+
+  /* Controls */
+  #controls {
+    position: absolute;
+    bottom: 44px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 9, 19, 0.82);
+    border: 1px solid rgba(192, 132, 252, 0.35);
+    backdrop-filter: blur(8px);
+    padding: 8px 12px;
+    border-radius: 10px;
+    z-index: 12;
+  }
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  button:hover {
+    background: rgba(168, 85, 247, 0.25);
+    border-color: #c084fc;
+  }
+  button.primary {
+    background: rgba(147, 51, 234, 0.32);
+    border-color: #c084fc;
+    color: #f3e8ff;
+  }
+  button.record {
+    background: rgba(225, 29, 72, 0.25);
+    border-color: #fb7185;
+    color: #ffe4e6;
+  }
+  button.record.recording {
+    background: #e11d48;
+    color: #fff;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+  }
+  .timeline-wrap {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: #c084fc;
+    cursor: pointer;
+    height: 4px;
+  }
+  #timeLabel {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #e9d5ff;
+    min-width: 72px;
+    text-align: right;
+  }
+  .hud-hidden #hud,
+  .hud-hidden #controls {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #restoreHudBtn {
+    position: absolute;
+    top: 44px;
+    right: 14px;
+    display: none;
+    z-index: 20;
+    opacity: 0.65;
+  }
+  .hud-hidden #restoreHudBtn { display: block; }
+
+  @media (max-width: 600px) {
+    .panel { max-width: 48%; padding: 6px 8px; }
+    .desc { display: none; }
+    #summonCaption { bottom: 108px; }
+    #captionTitle { font-size: 12.5px; letter-spacing: 0.14em; }
+  }
+</style>
+</head>
+<body>
+
+<div id="barTop" class="letterbox"></div>
+<div id="barBot" class="letterbox"></div>
+
+<canvas id="simCanvas"></canvas>
+
+<div id="summonCaption">
+  <div id="captionTitle">IGNITION — SPARK OF ORIGIN</div>
+  <div id="captionSub">1,250 K Lighter Flame • Ambient State</div>
+</div>
+
+<button id="restoreHudBtn" onclick="toggleHud()">Show HUD</button>
+
+<div id="hud">
+  <div class="panel">
+    <div class="title">The Pragmatist 3D — Arcane Physics</div>
+    <div class="phase-name" id="phaseTitle">Phase 1: Lighter Flame Ignition</div>
+    <div class="desc" id="phaseDesc">Delicate teardrop lighter flame stabilizes at 1,250 K before thermal expansion.</div>
+  </div>
+  <div class="panel">
+    <div class="title">Core Telemetry</div>
+    <div class="telemetry">
+      <span class="label">Shear Polarity:</span><span class="val" id="telSpin">0-Spin (0 rad/s)</span>
+      <span class="label">Core Temp:</span><span class="val" id="telTemp">1,250 K</span>
+      <span class="label">Pressure ΔP:</span><span class="val" id="telPress">0 Pa</span>
+      <span class="label">Ionization:</span><span class="val" id="telState">Neutral Flame</span>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="btn-group">
+    <button class="primary" id="playPauseBtn" onclick="togglePlay()">Pause</button>
+    <button onclick="restartSim()">Replay 18s</button>
+    <button onclick="toggleHud()">Clean Screen</button>
+    <button class="record" id="recBtn" onclick="toggleRecord()">● Record</button>
+  </div>
+  <div class="timeline-wrap">
+    <input type="range" id="scrubber" min="0" max="18" step="0.02" value="0" oninput="scrubTo(this.value)" />
+    <div id="timeLabel">0.00s / 18.0s</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+let cx = width * 0.5;
+let cy = height * 0.52;
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  cx = width * 0.5;
+  cy = height * 0.52;
+});
+
+const TOTAL_DURATION = 18.0;
+let simTime = 0.0;
+let isPlaying = true;
+let lastFrameTime = performance.now();
+let screenShake = 0;
+let flashAlpha = 0;
+let flashColor = '#f8fafc';
+
+// Color Utilities
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function lerpColor(c1, c2, t) {
+  const k = Math.max(0, Math.min(1, t));
+  const a = hexToRgb(c1), b = hexToRgb(c2);
+  const r = Math.round(a.r + (b.r - a.r) * k);
+  const g = Math.round(a.g + (b.g - a.g) * k);
+  const bl = Math.round(a.b + (b.b - a.b) * k);
+  return `rgb(${r},${g},${bl})`;
+}
+
+// Palette
+const C_GOLD   = '#FDE047';
+const C_ORANGE = '#F97316';
+const C_AMBER  = '#FB923C';
+const C_CYAN   = '#38BDF8';
+const C_COBALT = '#1D4ED8';
+const C_ICE    = '#E0F2FE';
+const C_MIST   = '#7DD3FC';
+const C_PURPLE = '#A855F7';
+const C_VIOLET = '#C084FC';
+const C_WHITE  = '#F8FAFC';
+
+// Particle Pools
+const flameParticles = [];
+const windRibbons = [];
+const mistDrops = [];
+const orbitMist = [];
+const lightningBolts = [];
+const ambientMotes = [];
+
+class AmbientMote {
+  constructor() { this.reset(true); }
+  reset(init) {
+    this.x = Math.random() * width;
+    this.y = init ? Math.random() * height : height + 10;
+    this.vy = -(0.15 + Math.random() * 0.45);
+    this.vx = (Math.random() - 0.5) * 0.25;
+    this.size = 0.8 + Math.random() * 1.8;
+    this.alpha = 0.12 + Math.random() * 0.35;
+  }
+  update(dt) {
+    this.x += this.vx * 60 * dt;
+    this.y += this.vy * 60 * dt;
+    if (this.y < -10) this.reset(false);
+  }
+}
+
+class FlameParticle {
+  constructor() { this.reset(true); }
+  reset(init) {
+    const angle = Math.random() * Math.PI * 2;
+    const rad = Math.random() * 12;
+    this.x = cx + Math.cos(angle) * rad;
+    this.y = cy + 25 + Math.sin(angle) * rad * 0.4;
+    this.vx = (Math.random() - 0.5) * 14;
+    this.vy = -(35 + Math.random() * 55);
+    this.life = init ? Math.random() : 0;
+    this.maxLife = 0.45 + Math.random() * 0.55;
+    this.size = 4 + Math.random() * 7;
+    this.seed = Math.random() * 100;
+    this.spinDir = Math.random() < 0.5 ? 1 : -1;
+  }
+  update(dt, t) {
+    this.life += dt;
+    if (this.life >= this.maxLife) {
+      this.reset(false);
+      return;
+    }
+
+    const dx = this.x - cx;
+    const dy = this.y - cy;
+    const dist = Math.hypot(dx, dy) + 0.001;
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const tx = -ny;
+    const ty = nx;
+
+    if (t < 2.5) {
+      // Phase 1: Tight lighter flame shape
+      const pull = -dx * 6.5;
+      this.vx += pull * dt + Math.sin(t * 9 + this.seed) * 12 * dt;
+      this.vy = -65 - (1 - this.life / this.maxLife) * 35;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    } else if (t < 5.5) {
+      // Phase 2: Swelling into a big roaring fireball
+      const p = (t - 2.5) / 3.0;
+      const targetR = 24 + p * 86;
+      const radialForce = (targetR - dist) * 4.2;
+      const swirl = (35 + p * 75) * this.spinDir;
+      this.vx += (nx * radialForce + tx * swirl + Math.sin(t * 5 + this.seed) * 35) * dt;
+      this.vy += (ny * radialForce + ty * swirl - 18 * (1 - p)) * dt;
+      this.vx *= 0.94;
+      this.vy *= 0.94;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    } else if (t < 9.0) {
+      // Phase 3: CCW + CW Wind Shear Compression -> Dense Blue Core
+      const p = (t - 5.5) / 3.5;
+      const targetR = 110 * (1 - p * 0.62) + 36;
+      const radialForce = (targetR - dist) * (7.5 + p * 10);
+      // Alternating shear shells (CCW outer, CW inner)
+      const shellDir = dist > targetR * 0.78 ? 1 : -1;
+      const shearSpeed = (160 + p * 260) * shellDir;
+      this.vx += (nx * radialForce + tx * shearSpeed) * dt;
+      this.vy += (ny * radialForce + ty * shearSpeed) * dt;
+      this.vx *= 0.89;
+      this.vy *= 0.89;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    } else {
+      // Phase 4–6: Compressed Blue -> Ionized Purple Flame Core
+      const pIon = Math.max(0, Math.min(1, (t - 11.5) / 4.0));
+      const baseR = 42 - pIon * 10 + Math.sin(t * 14 + this.seed) * (3 + pIon * 5);
+      const radialForce = (baseR - dist) * 16;
+      const spin = (340 + pIon * 240) * (dist > baseR * 0.65 ? 1 : -1);
+      this.vx += (nx * radialForce + tx * spin) * dt;
+      this.vy += (ny * radialForce + ty * spin) * dt;
+      this.vx *= 0.86;
+      this.vy *= 0.86;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+    }
+  }
+}
+
+class WindRibbon {
+  constructor(index, total) {
+    this.index = index;
+    this.isCCW = index % 2 === 0; // CCW (+28 rad/s) vs CW (-28 rad/s)
+    this.angle = (index / total) * Math.PI * 2;
+    this.baseRadius = 190 + (index % 5) * 28;
+    this.history = [];
+    this.maxHistory = 16;
+    this.speed = (this.isCCW ? 1 : -1) * (3.2 + (index % 4) * 0.65);
+    this.offsetY = ((index % 3) - 1) * 16;
+  }
+  update(dt, t) {
+    if (t < 5.2 || t > 11.5) {
+      if (this.history.length > 0) this.history.shift();
+      return;
+    }
+    const pIn = Math.min(1, (t - 5.2) / 2.2);
+    const pFade = t > 9.2 ? Math.max(0, 1 - (t - 9.2) / 2.3) : 1;
+    this.angle += this.speed * (0.8 + pIn * 1.4) * dt;
+    const r = this.baseRadius * (1 - pIn * 0.68) + (this.isCCW ? 46 : 34);
+    const squash = 0.58 + Math.sin(t * 2 + this.index) * 0.08;
+    const px = cx + Math.cos(this.angle) * r;
+    const py = cy + Math.sin(this.angle) * r * squash + this.offsetY * (1 - pIn * 0.5);
+    this.history.push({ x: px, y: py, alpha: pIn * pFade });
+    if (this.history.length > this.maxHistory) this.history.shift();
+  }
+  draw(ctx) {
+    if (this.history.length < 2) return;
+    for (let i = 1; i < this.history.length; i++) {
+      const p0 = this.history[i - 1];
+      const p1 = this.history[i];
+      const frac = i / this.history.length;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = this.isCCW
+        ? `rgba(56, 189, 248, ${frac * p1.alpha * 0.65})`
+        : `rgba(129, 140, 248, ${frac * p1.alpha * 0.65})`;
+      ctx.lineWidth = 1.2 + frac * 2.4;
+      ctx.stroke();
+    }
+  }
+}
+
+class MistDroplet {
+  constructor() {
+    this.active = false;
+    this.x = 0; this.y = 0;
+    this.vx = 0; this.vy = 0;
+    this.size = 3;
+    this.alpha = 0;
+  }
+  spawn(hx, hy) {
+    this.active = true;
+    this.x = hx + (Math.random() - 0.5) * 34;
+    this.y = hy + 18 + Math.random() * 10;
+    this.vx = (cx - this.x) * 0.25 + (Math.random() - 0.5) * 18;
+    this.vy = 28 + Math.random() * 34;
+    this.size = 3.5 + Math.random() * 5.5;
+    this.alpha = 0.75;
+  }
+  update(dt, t) {
+    if (!this.active) return;
+    // Gentle drift downward toward core, curling slightly
+    this.vy += 18 * dt;
+    this.vx += Math.sin(t * 5 + this.y * 0.04) * 16 * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    const dist = Math.hypot(this.x - cx, this.y - cy);
+    if (dist < 48 || t > 12.6) {
+      this.alpha -= dt * 1.8;
+      if (this.alpha <= 0) this.active = false;
+    }
+  }
+  draw(ctx) {
+    if (!this.active) return;
+    const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 2.4);
+    g.addColorStop(0, `rgba(224, 242, 254, ${this.alpha})`);
+    g.addColorStop(0.5, `rgba(125, 211, 252, ${this.alpha * 0.55})`);
+    g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+class OrbitMistParticle {
+  constructor(i, total) {
+    // Enter from opposite angle (lower-left / opposing vector) and orbit on 3D tilted full-axis rings
+    this.theta = (i / total) * Math.PI * 2 + Math.PI * 0.75;
+    this.phi = ((i % 7) / 7) * Math.PI - Math.PI * 0.5;
+    this.baseR = 135 + (i % 6) * 14;
+    this.tiltX = (Math.random() - 0.5) * 1.4;
+    this.tiltZ = (Math.random() - 0.5) * 1.4;
+    this.wobbleFreq = 2.0 + Math.random() * 2.5;
+    this.wobbleAmp = 10 + Math.random() * 14;
+    this.size = 6 + Math.random() * 10;
+    this.seed = Math.random() * 50;
+  }
+  updateAndDraw(ctx, t) {
+    if (t < 11.4) return;
+    const pEnter = Math.min(1, (t - 11.4) / 1.4);
+    // Gradual compression from 12.0s to 16.0s
+    const pComp = Math.max(0, Math.min(1, (t - 12.0) / 3.8));
+    const pIon = Math.max(0, Math.min(1, (t - 12.5) / 3.2));
+
+    // Slow wobbly full-axis rotation
+    const rotSpeed = 1.65 + pComp * 2.8;
+    const curTheta = this.theta + (t - 11.4) * rotSpeed;
+    const wobble = Math.sin(t * this.wobbleFreq + this.seed) * this.wobbleAmp * (1 - pComp * 0.55);
+
+    // Opposite-angle entry sweep
+    const entryOffsetX = (1 - pEnter) * -140;
+    const entryOffsetY = (1 - pEnter) * 95;
+
+    const r = (this.baseR * (1 - pComp * 0.68) + 28) + wobble;
+
+    // 3D spherical coordinates + full-axis wobble rotation
+    let x3 = Math.cos(curTheta) * Math.cos(this.phi) * r;
+    let y3 = Math.sin(this.phi) * r;
+    let z3 = Math.sin(curTheta) * Math.cos(this.phi) * r;
+
+    // Rotate around X axis (wobbly precession)
+    const ax = this.tiltX + Math.sin(t * 1.3) * 0.45 + (t - 11.4) * 0.55;
+    const y1 = y3 * Math.cos(ax) - z3 * Math.sin(ax);
+    const z1 = y3 * Math.sin(ax) + z3 * Math.cos(ax);
+    y3 = y1; z3 = z1;
+
+    // Rotate around Z axis
+    const az = this.tiltZ + Math.cos(t * 1.1) * 0.4 + (t - 11.4) * 0.42;
+    const x2 = x3 * Math.cos(az) - y3 * Math.sin(az);
+    const y2 = x3 * Math.sin(az) + y3 * Math.cos(az);
+    x3 = x2; y3 = y2;
+
+    const persp = 360 / (360 + z3);
+    const sx = cx + x3 * persp + entryOffsetX;
+    const sy = cy + y3 * persp + entryOffsetY;
+    const rad = this.size * persp * (1 - pComp * 0.35);
+
+    const alpha = pEnter * (0.28 + pIon * 0.35);
+    const colMain = lerpColor(C_MIST, C_VIOLET, pIon);
+    const colEdge = lerpColor(C_CYAN, C_PURPLE, pIon);
+
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2.2);
+    g.addColorStop(0, `rgba(248, 250, 252, ${alpha * 0.65})`);
+    g.addColorStop(0.4, colMain.replace('rgb', 'rgba').replace(')', `, ${alpha})`));
+    g.addColorStop(1, colEdge.replace('rgb', 'rgba').replace(')', ', 0)'));
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Initialize Pools
+for (let i = 0; i < 65; i++) ambientMotes.push(new AmbientMote());
+for (let i = 0; i < 240; i++) flameParticles.push(new FlameParticle());
+for (let i = 0; i < 26; i++) windRibbons.push(new WindRibbon(i, 26));
+for (let i = 0; i < 90; i++) mistDrops.push(new MistDroplet());
+for (let i = 0; i < 110; i++) orbitMist.push(new OrbitMistParticle(i, 110));
+
+function generateLightningBolt(x1, y1, x2, y2, displace, depth = 0) {
+  if (displace < 4 || depth > 5) {
+    return [[{ x: x1, y: y1 }, { x: x2, y: y2 }]];
+  }
+  const midX = (x1 + x2) * 0.5 + (Math.random() - 0.5) * displace;
+  const midY = (y1 + y2) * 0.5 + (Math.random() - 0.5) * displace;
+  let segs = [
+    ...generateLightningBolt(x1, y1, midX, midY, displace * 0.52, depth + 1),
+    ...generateLightningBolt(midX, midY, x2, y2, displace * 0.52, depth + 1)
+  ];
+  if (depth < 3 && Math.random() < 0.42) {
+    const angle = Math.atan2(y2 - y1, x2 - x1) + (Math.random() - 0.5) * 1.1;
+    const len = Math.hypot(x2 - x1, y2 - y1) * 0.55;
+    segs = segs.concat(
+      generateLightningBolt(midX, midY, midX + Math.cos(angle) * len, midY + Math.sin(angle) * len, displace * 0.45, depth + 2)
+    );
+  }
+  return segs;
+}
+
+// Stylized Ethereal Hovering Hand (Sprinkling Mist from 8.8s to 11.8s)
+function drawHoveringHand(ctx, t) {
+  if (t < 8.6 || t > 12.1) return;
+  const pIn = Math.min(1, (t - 8.6) / 0.6);
+  const pOut = t > 11.4 ? Math.max(0, 1 - (t - 11.4) / 0.7) : 1;
+  const alpha = pIn * pOut;
+
+  const hx = cx + 68 + Math.sin(t * 2.4) * 8;
+  const hy = cy - 125 + Math.cos(t * 2.0) * 5;
+
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(-0.28 + Math.sin(t * 3.1) * 0.05);
+
+  // Ethereal cyan-violet aura behind hand
+  const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 52);
+  aura.addColorStop(0, `rgba(125, 211, 252, ${alpha * 0.35})`);
+  aura.addColorStop(0.6, `rgba(192, 132, 252, ${alpha * 0.14})`);
+  aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stylized graceful palm & fingers pointing downward-left
+  ctx.strokeStyle = `rgba(224, 242, 254, ${alpha * 0.85})`;
+  ctx.fillStyle = `rgba(125, 211, 252, ${alpha * 0.18})`;
+  ctx.lineWidth = 1.6;
+
+  // Wrist & Palm silhouette
+  ctx.beginPath();
+  ctx.moveTo(22, -26);
+  ctx.quadraticCurveTo(10, -10, 4, 2);
+  ctx.quadraticCurveTo(-10, 8, -18, 16); // Thumb
+  ctx.quadraticCurveTo(-8, 14, -2, 10);
+  ctx.lineTo(-14, 28); // Index finger
+  ctx.quadraticCurveTo(-9, 30, -4, 15);
+  ctx.lineTo(-6, 33);  // Middle finger
+  ctx.quadraticCurveTo(-1, 34, 2, 16);
+  ctx.lineTo(4, 30);   // Ring finger
+  ctx.quadraticCurveTo(9, 30, 8, 14);
+  ctx.lineTo(13, 23);  // Pinky
+  ctx.quadraticCurveTo(17, 22, 14, 6);
+  ctx.quadraticCurveTo(20, -6, 32, -18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Fingertip sparkle nodes
+  const tips = [[-18, 16], [-14, 28], [-6, 33], [4, 30]];
+  tips.forEach(([fx, fy], idx) => {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 14 + idx);
+    ctx.fillStyle = `rgba(248, 250, 252, ${alpha * pulse})`;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+  return { x: hx - 10, y: hy + 24 };
+}
+
+// Final Fantasy Summon / JJK / Mushoku Tensei Arcane Geometry Rings
+function drawArcaneSummonRings(ctx, t) {
+  if (t < 5.5) return;
+  const pIntro = Math.min(1, (t - 5.5) / 1.5);
+  const pIon = Math.max(0, Math.min(1, (t - 12.2) / 3.0));
+  const col = lerpColor(C_CYAN, C_VIOLET, pIon);
+  const alpha = pIntro * (0.22 + pIon * 0.25);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, 0.36); // Perspective ground/plane tilt
+
+  const r1 = 135 - Math.max(0, Math.min(1, (t - 12) / 4)) * 35;
+  const r2 = r1 * 1.28;
+
+  ctx.strokeStyle = col.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
+  ctx.lineWidth = 1.4;
+
+  // Outer rotating circle
+  ctx.beginPath();
+  ctx.arc(0, 0, r2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner counter-rotating polygon (Hexagram / Arcane seal)
+  ctx.save();
+  ctx.rotate(t * 0.45);
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const px = Math.cos(a) * r1;
+    const py = Math.sin(a) * r1;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.rotate(-t * 0.65);
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const px = Math.cos(a) * r1 * 0.92;
+    const py = Math.sin(a) * r1 * 0.92;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// Update HUD & Subtitles
+function updateStoryUI(t) {
+  const pTitle = document.getElementById('phaseTitle');
+  const pDesc  = document.getElementById('phaseDesc');
+  const cTitle = document.getElementById('captionTitle');
+  const cSub   = document.getElementById('captionSub');
+
+  const telSpin  = document.getElementById('telSpin');
+  const telTemp  = document.getElementById('telTemp');
+  const telPress = document.getElementById('telPress');
+  const telState = document.getElementById('telState');
+
+  if (t < 2.5) {
+    pTitle.textContent = '1. Lighter Flame Ignition (0.0–2.5s)';
+    pDesc.textContent  = 'Small teardrop lighter flame stabilizes at 1,250 K with blue base and warm amber tip.';
+    cTitle.textContent = 'I. SPARK OF ORIGIN';
+    cSub.textContent   = 'Lighter Flame Ignition • 1,250 K';
+    telSpin.textContent  = '0-Spin (0 rad/s)';
+    telTemp.textContent  = '1,250 K';
+    telPress.textContent = '0 Pa';
+    telState.textContent = 'Pilot Flame';
+  } else if (t < 5.5) {
+    const p = (t - 2.5) / 3.0;
+    pTitle.textContent = '2. Thermal Ball Expansion (2.5–5.5s)';
+    pDesc.textContent  = 'Fuel-rich combustion swells the tiny flame into a roaring orange-gold sphere.';
+    cTitle.textContent = 'II. THERMAL EXPANSION';
+    cSub.textContent   = 'Volumetric Fireball Growth • Φ > 1.2';
+    telSpin.textContent  = 'Turbulent Swirl';
+    telTemp.textContent  = `${Math.round(1250 + p * 230)} K`;
+    telPress.textContent = `+${Math.round(p * 140)} Pa`;
+    telState.textContent = 'Expanded Fireball';
+  } else if (t < 9.0) {
+    const p = (t - 5.5) / 3.5;
+    pTitle.textContent = '3. Visible Wind Shear & Compression (5.5–9.0s)';
+    pDesc.textContent  = 'Opposing CCW (+28 rad/s) & CW (-28 rad/s) wind ribbons slice and compress the flame into a dense blue core.';
+    cTitle.textContent = 'III. COUNTER-SHEAR COMPRESSION';
+    cSub.textContent   = 'CCW + CW Wind Shear • Stoichiometric Blue Core (1,920 K)';
+    telSpin.textContent  = '+28 / -28 rad/s';
+    telTemp.textContent  = `${Math.round(1480 + p * 440)} K`;
+    telPress.textContent = `-${Math.round(p * 580)} Pa`;
+    telState.textContent = 'Cobalt Blue Sphere';
+  } else if (t < 12.0) {
+    pTitle.textContent = '4. Hovering Hand Mist Sprinkle (9.0–12.0s)';
+    pDesc.textContent  = 'An ethereal hovering hand slowly sprinkles 2.0 M ionized saline mist onto the compressed blue core.';
+    cTitle.textContent = 'IV. CATALYST INFUSION';
+    cSub.textContent   = 'Delayed Saline Mist Sprinkle • Dielectric Priming';
+    telSpin.textContent  = '+28 / -28 rad/s';
+    telTemp.textContent  = '1,920 K → 4,200 K';
+    telPress.textContent = '-580 Pa (Pinned)';
+    telState.textContent = 'Mist Absorption';
+  } else if (t < 15.0) {
+    const p = (t - 12.0) / 3.0;
+    pTitle.textContent = '5. Opposite-Angle Wobbly Orbit & Purple Ionization (12.0–15.0s)';
+    pDesc.textContent  = 'Mist enters from the opposite angle in a slow wobbly full-axis orbit, compressing into incandescent purple flame.';
+    cTitle.textContent = 'V. PURPLE FLAME IONIZATION';
+    cSub.textContent   = 'Full-Axis Orbital Compression • 11,500 K Arcane Plasma';
+    telSpin.textContent  = 'Full-Axis Precession';
+    telTemp.textContent  = `${Math.round(4200 + p * 7300)} K`;
+    telPress.textContent = `-${Math.round(580 + p * 420)} Pa`;
+    telState.textContent = 'Ionized Purple Core';
+  } else {
+    pTitle.textContent = '6. Lightning Crackle & Summon Climax (15.0–18.0s)';
+    pDesc.textContent  = 'Dielectric breakdown triggers jagged violet-white lightning arcs erupting from the purple flame core.';
+    cTitle.textContent = 'VI. ARCANE DISCHARGE — SUMMON CLIMAX';
+    cSub.textContent   = 'Dielectric Breakdown • 40–80 kV Plasma Lightning';
+    telSpin.textContent  = '±30 rad/s Overload';
+    telTemp.textContent  = '11,500 K (Peak)';
+    telPress.textContent = '3,800 N Shockwave';
+    telState.textContent = 'Plasma Lightning';
+  }
+}
+
+function renderFrame(dt) {
+  if (isPlaying) {
+    simTime += dt;
+    if (simTime >= TOTAL_DURATION) {
+      simTime = TOTAL_DURATION;
+      isPlaying = false;
+      document.getElementById('playPauseBtn').textContent = 'Play';
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+      }
+    }
+    document.getElementById('scrubber').value = simTime.toFixed(2);
+  }
+  document.getElementById('timeLabel').textContent = `${simTime.toFixed(2)}s / 18.0s`;
+  updateStoryUI(simTime);
+
+  // Dark cinematic backdrop with subtle radial vignette
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(3, 4, 9, 0.34)';
+  ctx.fillRect(0, 0, width, height);
+
+  // Camera shake on lightning climax
+  ctx.save();
+  if (screenShake > 0.1) {
+    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    screenShake *= 0.88;
+  }
+
+  // Ambient dust motes
+  ambientMotes.forEach(m => {
+    m.update(dt);
+    ctx.fillStyle = `rgba(192, 132, 252, ${m.alpha * 0.45})`;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Arcane summon geometric floor ring
+  drawArcaneSummonRings(ctx, simTime);
+
+  // Determine Core Glow Color & Radius across the 18s arc
+  let coreRadius = 18;
+  let outerCol = C_ORANGE;
+  let midCol   = C_GOLD;
+  let innerCol = C_WHITE;
+
+  if (simTime < 2.5) {
+    // Tiny lighter flame
+    coreRadius = 14 + Math.sin(simTime * 12) * 1.5;
+    outerCol = C_ORANGE;
+    midCol   = C_GOLD;
+    innerCol = C_CYAN; // Classic blue base of a lighter flame
+  } else if (simTime < 5.5) {
+    // Swelling into big fireball
+    const p = (simTime - 2.5) / 3.0;
+    coreRadius = 16 + p * 82;
+    outerCol = C_ORANGE;
+    midCol   = C_AMBER;
+    innerCol = C_GOLD;
+  } else if (simTime < 9.0) {
+    // Compressing under wind shear into blue ball
+    const p = (simTime - 5.5) / 3.5;
+    coreRadius = 98 - p * 56;
+    outerCol = lerpColor(C_ORANGE, C_COBALT, p);
+    midCol   = lerpColor(C_GOLD, C_CYAN, p);
+    innerCol = lerpColor(C_WHITE, C_ICE, p);
+  } else if (simTime < 12.0) {
+    // Blue core receiving mist sprinkle
+    coreRadius = 42 + Math.sin(simTime * 8) * 2;
+    outerCol = C_COBALT;
+    midCol   = C_CYAN;
+    innerCol = C_ICE;
+  } else if (simTime < 15.0) {
+    // Gradual compression + shift to Mushoku Tensei / JJK Purple Flame
+    const p = (simTime - 12.0) / 3.0;
+    coreRadius = 42 - p * 11 + Math.sin(simTime * 18) * (1 + p * 2.5);
+    outerCol = lerpColor(C_COBALT, C_PURPLE, p);
+    midCol   = lerpColor(C_CYAN, C_VIOLET, p);
+    innerCol = C_WHITE;
+  } else {
+    // Lightning climax
+    const p = (simTime - 15.0) / 3.0;
+    coreRadius = 31 + Math.sin(simTime * 32) * 5 + p * 8;
+    outerCol = C_PURPLE;
+    midCol   = C_VIOLET;
+    innerCol = C_WHITE;
+  }
+
+  // Additive Glow Pass
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Core volumetric halo
+  const haloR = coreRadius * 2.6;
+  const coreGrad = ctx.createRadialGradient(cx, cy, coreRadius * 0.1, cx, cy, haloR);
+  coreGrad.addColorStop(0, innerCol);
+  coreGrad.addColorStop(0.32, midCol);
+  coreGrad.addColorStop(0.68, outerCol.replace('rgb', 'rgba').replace(')', ', 0.35)'));
+  coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flame Particles
+  flameParticles.forEach(fp => {
+    fp.update(dt, simTime);
+    let pCol = outerCol;
+    if (simTime < 2.5) {
+      // Lighter flame gradient: blue bottom, gold middle, orange tip
+      pCol = fp.y > cy + 8 ? C_CYAN : (fp.y > cy - 12 ? C_GOLD : C_ORANGE);
+    } else if (simTime >= 12.0) {
+      pCol = Math.random() < 0.35 ? C_VIOLET : C_PURPLE;
+    }
+    const lifeRatio = 1 - fp.life / fp.maxLife;
+    const r = fp.size * lifeRatio * (simTime < 2.5 ? 0.65 : 1.0);
+    if (r <= 0.3) return;
+
+    const g = ctx.createRadialGradient(fp.x, fp.y, 0, fp.x, fp.y, r * 2);
+    g.addColorStop(0, innerCol);
+    g.addColorStop(0.45, pCol);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(fp.x, fp.y, r * 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Visible Wind Ribbons & Counter-Shear Slices (5.2s – 11.5s)
+  windRibbons.forEach(wr => {
+    wr.update(dt, simTime);
+    wr.draw(ctx);
+  });
+
+  // Visible Shear Boundary Shock Lines during peak compression (6.0s – 8.8s)
+  if (simTime >= 6.0 && simTime <= 8.8) {
+    const shearAlpha = Math.sin(((simTime - 6.0) / 2.8) * Math.PI) * 0.55;
+    ctx.strokeStyle = `rgba(224, 242, 254, ${shearAlpha})`;
+    ctx.lineWidth = 1.3;
+    for (let s = 0; s < 2; s++) {
+      const dir = s === 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreRadius + 10 + s * 12, simTime * 6 * dir, simTime * 6 * dir + Math.PI * 0.85);
+      ctx.stroke();
+    }
+  }
+
+  // Hovering Hand & Delayed Mist Sprinkle (8.8s – 11.8s)
+  const handTip = drawHoveringHand(ctx, simTime);
+  if (handTip && simTime >= 8.9 && simTime <= 11.6 && Math.random() < 0.65) {
+    const drop = mistDrops.find(d => !d.active);
+    if (drop) drop.spawn(handTip.x, handTip.y);
+  }
+  mistDrops.forEach(d => {
+    d.update(dt, simTime);
+    d.draw(ctx);
+  });
+
+  // Opposite-Angle Entry & Slow Wobbly Full-Axis Orbital Mist (11.4s – 18.0s)
+  orbitMist.forEach(om => om.updateAndDraw(ctx, simTime));
+
+  // Lightning Crackles & Full Summon Discharge (14.6s – 18.0s)
+  if (simTime >= 14.6) {
+    const pBolt = Math.min(1, (simTime - 14.6) / 1.8);
+    // Early surface crackles (14.6–15.5s), then full sky/radial summon bolts (15.5–18.0s)
+    const spawnChance = simTime < 15.5 ? 0.35 : 0.72;
+    if (Math.random() < spawnChance) {
+      const isRadial = simTime >= 15.4 && Math.random() < 0.75;
+      const angle = Math.random() * Math.PI * 2;
+      const startR = coreRadius * 0.5;
+      const endR = isRadial ? (150 + Math.random() * 190 * pBolt) : (coreRadius + 24);
+      const x1 = cx + Math.cos(angle) * startR;
+      const y1 = cy + Math.sin(angle) * startR;
+      const x2 = isRadial ? cx + Math.cos(angle) * endR : cx + Math.cos(angle + 0.9) * endR;
+      const y2 = isRadial ? cy + Math.sin(angle) * endR : cy + Math.sin(angle + 0.9) * endR;
+
+      const segs = generateLightningBolt(x1, y1, x2, y2, isRadial ? 48 : 18);
+      lightningBolts.push({ segs, alpha: 1.0, isRadial });
+
+      if (isRadial && Math.random() < 0.28) {
+        screenShake = 9;
+        flashAlpha = 0.22;
+        flashColor = '#e9d5ff';
+      }
+    }
+  }
+
+  // Render active lightning bolts
+  for (let i = lightningBolts.length - 1; i >= 0; i--) {
+    const b = lightningBolts[i];
+    b.alpha -= dt * 5.5;
+    if (b.alpha <= 0) {
+      lightningBolts.splice(i, 1);
+      continue;
+    }
+    // Outer purple-violet plasma sheath
+    ctx.strokeStyle = `rgba(192, 132, 252, ${b.alpha * 0.85})`;
+    ctx.lineWidth = b.isRadial ? 4.2 : 2.6;
+    ctx.beginPath();
+    b.segs.forEach(([p1, p2]) => {
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+    });
+    ctx.stroke();
+
+    // Inner blinding white-cyan arc core
+    ctx.strokeStyle = `rgba(248, 250, 252, ${b.alpha})`;
+    ctx.lineWidth = b.isRadial ? 1.5 : 1.0;
+    ctx.beginPath();
+    b.segs.forEach(([p1, p2]) => {
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+    });
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // Screen flash overlay
+  if (flashAlpha > 0.01) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(233, 213, 255, ${flashAlpha})`;
+    ctx.fillRect(0, 0, width, height);
+    flashAlpha *= 0.82;
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  renderFrame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Controls
+function togglePlay() {
+  if (simTime >= TOTAL_DURATION) simTime = 0;
+  isPlaying = !isPlaying;
+  document.getElementById('playPauseBtn').textContent = isPlaying ? 'Pause' : 'Play';
+}
+function restartSim() {
+  simTime = 0;
+  isPlaying = true;
+  lightningBolts.length = 0;
+  mistDrops.forEach(d => d.active = false);
+  windRibbons.forEach(w => w.history.length = 0);
+  document.getElementById('playPauseBtn').textContent = 'Pause';
+}
+function scrubTo(val) {
+  simTime = parseFloat(val);
+}
+function toggleHud() {
+  document.body.classList.toggle('hud-hidden');
+}
+
+// Built-in Canvas Video Recorder
+let mediaRecorder = null;
+let recordedChunks = [];
+
+function toggleRecord() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+function startRecording() {
+  if (!canvas.captureStream) {
+    alert('Video capture is supported in desktop Chrome/Edge.');
+    return;
+  }
+  recordedChunks = [];
+  const stream = canvas.captureStream(60);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Pragmatist_Purple_Flame_Summon_18s.webm';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  restartSim();
+  mediaRecorder.start();
+  const btn = document.getElementById('recBtn');
+  btn.textContent = '■ Stop & Save';
+  btn.classList.add('recording');
+}
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+  }
+  const btn = document.getElementById('recBtn');
+  btn.textContent = '● Record';
+  btn.classList.remove('recording');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Name,DisplayName,Omega_rad_s,TangentialSpeed_cm_s,DeltaP_Pa,KarmanFreq_Hz,PrimaryHex,Effect
+0-Spin,0-Spin (Neutral),0.0,0.0,0,6.0,#94A3B8,Gravity drop (-1.8 m/s heavy vapor sink)
+CC,1. CC (Inward Compression),-18.0,1450.0,-126,14.0,#F59E0B,Inward suction (1.4m core)
+CCW,2. CCW (Outward Radial),18.0,1450.0,126,14.0,#34D399,Radial outward push (4.5-6.5m)
+CC+CC,3. CC + CC (Thermal Split),-32.0|-32.0,2600.0,-407,18.0,#FB923C,Ranque-Hilsch Thermal Split (+150C wall / -40C core)
+CCW+CC,4. CCW + CC (Stabilized Counter-Shear),28.0|-28.0,3100.0,-580,20.0,#38BDF8,"Stabilized Counter-Shear (Phi=1.0 Cobalt Blue Flame, zero backdraft)"
+CCW+CCW,5. CCW + CCW (Double Outward Expansion),24.0|24.0,2400.0,347,16.0,#4ADE80,"Double Outward Expansion (7.5m curtain, +6.5 m/s lift)"
+CC+CCW,6. CC + CCW (Karman Flutter),-26.0|18.0,2200.0,240,12.0,#C084FC,Asymmetric Boundary Conflict (12 Hz Karman vortex flutter)

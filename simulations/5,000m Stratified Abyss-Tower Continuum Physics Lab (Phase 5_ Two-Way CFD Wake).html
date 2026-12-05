@@ -1,0 +1,820 @@
+<!-- ... existing code ... -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>5,000m Stratified Abyss-Tower Continuum Physics Lab — Phase 5 CFD</title>
+<style>
+<!-- ... existing code ... -->
+        <div class="section">
+          <h3>3D Gyroscopic Spin &amp; Sandbox</h3>
+          <div class="kv-grid">
+            <span class="k">Ang. Momentum ‖L‖</span><span class="v cyan" id="val-angmom">0.00 kg·m²/s</span>
+            <span class="k">Precession Rate Ω</span><span class="v warn" id="val-precess">0.00 rad/s</span>
+            <span class="k">View Spin Dir</span><span class="v" id="val-spindir">Static</span>
+            <span class="k">Active Sandbox Bodies</span><span class="v good" id="val-bodies">0 / 12</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Local 3D CFD Wake (14³ FSI)</h3>
+          <div class="kv-grid">
+            <span class="k">Grid Center (m)</span><span class="v" id="val-cfd-origin">0, 70, 0</span>
+            <span class="k">Peak Wake ‖u'‖</span><span class="v cyan" id="val-cfd-peak">0.0 m/s</span>
+            <span class="k">Max Vorticity ‖ω‖</span><span class="v warn" id="val-cfd-vort">0.00 s⁻¹</span>
+            <span class="k">Wake TKE / Force</span><span class="v good" id="val-cfd-tke">0.0 J/kg · 0.0 m/s</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+<!-- ... existing code ... -->
+          <div class="ctrl-row">
+            <label for="sl-thrust">Probe Thrust</label>
+            <input id="sl-thrust" type="range" min="15" max="90" step="1" value="44" style="flex:1" />
+            <output id="out-thrust">44 m/s²</output>
+          </div>
+          <div class="ctrl-row">
+            <label for="sl-cfd-gain">CFD Wake Gain</label>
+            <input id="sl-cfd-gain" type="range" min="0" max="2.5" step="0.05" value="1.20" style="flex:1" />
+            <output id="out-cfd-gain">1.20×</output>
+          </div>
+          <div class="ctrl-row">
+            <label for="sl-cfd-vort">Vorticity Conf.</label>
+            <input id="sl-cfd-vort" type="range" min="0" max="2.0" step="0.05" value="0.85" style="flex:1" />
+            <output id="out-cfd-vort">0.85</output>
+          </div>
+        </div>
+<!-- ... existing code ... -->
+        <div class="section">
+          <h3>Visual Diagnostics</h3>
+          <div class="check-grid">
+            <label><input id="chk-particles" type="checkbox" checked /> Fluid Particles</label>
+            <label><input id="chk-volumetric" type="checkbox" checked /> Volumetric Shafts</label>
+            <label><input id="chk-cfd" type="checkbox" checked /> Two-Way CFD Wake</label>
+            <label><input id="chk-cfd-box" type="checkbox" /> CFD 63m³ Cage</label>
+            <label><input id="chk-forces" type="checkbox" checked /> 3D Force Vectors</label>
+            <label><input id="chk-flow" type="checkbox" checked /> Wind Arrows</label>
+            <label><input id="chk-chunks" type="checkbox" /> 50m Chunk Grid</label>
+            <label><input id="chk-ideal" type="checkbox" checked /> Ideal vs Real Path</label>
+            <label><input id="chk-coanda" type="checkbox" checked /> Coandă Shells</label>
+            <label><input id="chk-labels" type="checkbox" checked /> Screen Labels</label>
+            <label><input id="chk-decks" type="checkbox" checked /> Solid Deck Collide</label>
+          </div>
+        </div>
+<!-- ... existing code ... -->
+        <div class="lab-btn-row">
+          <button id="btn-test-boyle" title="Run Boyle's Law Hydrostatic Immersion Test">Test 1: Boyle</button>
+          <button id="btn-test-coanda" title="Run Pantheon Coandă Deflection Test">Test 2: Coandă</button>
+          <button id="btn-test-roll" title="Run Mykonos 32° No-Slip Rolling Test">Test 3: 32° Roll</button>
+          <button id="btn-test-wake" title="Run Two-Way CFD Slipstream &amp; Vortex Shedding Test">Test 4: Wake</button>
+          <button id="btn-export-csv" class="primary-btn" style="margin-left:auto;" title="Download recorded telemetry time-series as CSV">Export CSV</button>
+        </div>
+<!-- ... existing code ... -->
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h2>Abyss-Tower Continuum Physics Guide (Phase 5 CFD)</h2>
+      <button id="btn-close-guide">Close</button>
+    </div>
+    <ul>
+<!-- ... existing code ... -->
+      <li><b>Rolling Contact, Thermal ODE &amp; Fracture:</b> Solid decks (with open shaft cutouts) and L5's 32° Mykonos ramp simulate no-slip rolling (<code>v = ωr</code>) vs. sliding friction, sensible + radiative heat transfer, and structural shatter into 36 instanced shards + shockwave when <code>σ_hoop + σ_impact &gt; σ_max</code>.</li>
+      <li><b>Two-Way Local 3D CFD Wake Grid (Phase 5):</b> A sliding <code>14³</code> (<code>63m³</code>) incompressible Eulerian fluid grid follows the probe with semi-Lagrangian advection, vorticity confinement (<code>∇×u'</code>), Jacobi divergence-free projection, and Strouhal Kármán vortex shedding. Moving bodies shed real momentum and swirling eddies that visibly churn fluid particles and pull trailing vessels into their slipstream (toggle with <code>Y</code> or run <code>Test 4: Wake</code>).</li>
+    </ul>
+  </div>
+</div>
+<!-- ... existing code ... -->
+    cycleVision:     'KeyI',
+    toggleCFD:       'KeyY',
+    toggleVectors:   'KeyV',
+    toggleLabels:    'KeyN',
+    levelCamera:     'KeyU',
+    toggleGuide:     'KeyH'
+  };
+
+  const KEYBIND_LABELS = {
+<!-- ... existing code ... -->
+    cycleVision:     'Cycle Scientific Vision Shader',
+    toggleCFD:       'Toggle Two-Way 3D CFD Wake Grid',
+    toggleVectors:   'Toggle 3D Force Vectors',
+<!-- ... existing code ... -->
+  let scene, camera, renderer, clock;
+  let worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup;
+  let volumetricGroup, missionGroup, sandboxGroup, cfdGroup;
+  let probeGroup, probeHullMat, probeVesselLiquid, probeLight, probeBeacon;
+<!-- ... existing code ... -->
+  // Live Telemetry Object
+  const telemetry = {
+    drag: new THREE.Vector3(),
+    buoy: new THREE.Vector3(),
+    magnus: new THREE.Vector3(),
+    coanda: new THREE.Vector3(),
+    tether: new THREE.Vector3(),
+    boyleVratio: 1.0,
+    boyleR: 0.85,
+    boylePVcheck: 1.0,
+    hoopStressKPa: 0.0,
+    sloshDeg: 0.0,
+    objTempK: 288.2,
+    qNetW: 0.0,
+    contactState: 'Free Flight',
+    rollMatchStr: '—',
+    lastImpactKE: 0.0,
+    lastImpactJ: 0.0,
+    stressRatio: 0.0,
+    fractured: false,
+    angMomMag: 0.0,
+    precessionRate: 0.0,
+    spinViewDir: 'Static',
+    cfdPeakSpeed: 0.0,
+    cfdMaxVort: 0.0,
+    cfdTKE: 0.0,
+    cfdFeedbackSpd: 0.0
+  };
+<!-- ... existing code ... -->
+  function sampleWind(pos, out, includeWake = true) {
+    const wMult = +$('sl-wind').value;
+    const heatMult = +$('sl-heat').value;
+<!-- ... existing code ... -->
+    out.set(wx * wMult, wy * wMult, wz * wMult);
+    if (includeWake && cfdState.ready && $('chk-cfd') && $('chk-cfd').checked) {
+      sampleCFDWake(pos, _v4);
+      out.add(_v4);
+    }
+    return out;
+  }
+<!-- ... existing code ... -->
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7B. PHASE 5: TWO-WAY LOCAL 3D EULERIAN CFD WAKE GRID (14³ FSI SOLVER)
+  // =========================================================================
+  const CFD_N = 14;
+  const CFD_DX = 4.5; // 14 * 4.5m = 63m x 63m x 63m sliding local wake domain
+  const CFD_SIZE = CFD_N * CFD_N * CFD_N;
+  const cfdIdx = (i, j, k) => i + CFD_N * (j + CFD_N * k);
+
+  const cfdState = {
+    ready: false,
+    origin: new THREE.Vector3(), // World coordinates of cell [0,0,0] corner
+    u: new Float32Array(CFD_SIZE),
+    v: new Float32Array(CFD_SIZE),
+    w: new Float32Array(CFD_SIZE),
+    uTmp: new Float32Array(CFD_SIZE),
+    vTmp: new Float32Array(CFD_SIZE),
+    wTmp: new Float32Array(CFD_SIZE),
+    div: new Float32Array(CFD_SIZE),
+    p: new Float32Array(CFD_SIZE),
+    pTmp: new Float32Array(CFD_SIZE),
+    curlX: new Float32Array(CFD_SIZE),
+    curlY: new Float32Array(CFD_SIZE),
+    curlZ: new Float32Array(CFD_SIZE),
+    curlMag: new Float32Array(CFD_SIZE),
+    dye: new Float32Array(CFD_SIZE),
+    dyeTmp: new Float32Array(CFD_SIZE),
+    // 3D Visualization primitives
+    lineGeo: null,
+    linePos: null,
+    lineCol: null,
+    lineMesh: null,
+    ptsGeo: null,
+    ptsPos: null,
+    ptsCol: null,
+    ptsMesh: null,
+    boxMesh: null
+  };
+
+  function buildCFDWakeGrid() {
+    cfdState.linePos = new Float32Array(CFD_SIZE * 2 * 3);
+    cfdState.lineCol = new Float32Array(CFD_SIZE * 2 * 3);
+    cfdState.lineGeo = new THREE.BufferGeometry();
+    cfdState.lineGeo.setAttribute('position', new THREE.BufferAttribute(cfdState.linePos, 3));
+    cfdState.lineGeo.setAttribute('color', new THREE.BufferAttribute(cfdState.lineCol, 3));
+    cfdState.lineGeo.setDrawRange(0, 0);
+    const lineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    cfdState.lineMesh = new THREE.LineSegments(cfdState.lineGeo, lineMat);
+    cfdState.lineMesh.frustumCulled = false;
+
+    cfdState.ptsPos = new Float32Array(CFD_SIZE * 3);
+    cfdState.ptsCol = new Float32Array(CFD_SIZE * 3);
+    cfdState.ptsGeo = new THREE.BufferGeometry();
+    cfdState.ptsGeo.setAttribute('position', new THREE.BufferAttribute(cfdState.ptsPos, 3));
+    cfdState.ptsGeo.setAttribute('color', new THREE.BufferAttribute(cfdState.ptsCol, 3));
+    cfdState.ptsGeo.setDrawRange(0, 0);
+    const ptsMat = new THREE.PointsMaterial({
+      size: 2.8,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    cfdState.ptsMesh = new THREE.Points(cfdState.ptsGeo, ptsMat);
+    cfdState.ptsMesh.frustumCulled = false;
+
+    const span = CFD_N * CFD_DX;
+    cfdState.boxMesh = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(span, span, span)),
+      new THREE.LineBasicMaterial({ color: 0x6ce5f5, transparent: true, opacity: 0.32 })
+    );
+    cfdState.boxMesh.visible = false;
+
+    cfdGroup.add(cfdState.lineMesh, cfdState.ptsMesh, cfdState.boxMesh);
+    cfdState.ready = true;
+    resetCFDWakeAt(probePos);
+  }
+
+  function resetCFDWakeAt(centerPos) {
+    if (!cfdState.ready) return;
+    const half = (CFD_N * CFD_DX) * 0.5;
+    cfdState.origin.set(
+      Math.floor((centerPos.x - half) / CFD_DX) * CFD_DX,
+      Math.floor((centerPos.y - half) / CFD_DX) * CFD_DX,
+      Math.floor((centerPos.z - half) / CFD_DX) * CFD_DX
+    );
+    cfdState.u.fill(0);
+    cfdState.v.fill(0);
+    cfdState.w.fill(0);
+    cfdState.dye.fill(0);
+    cfdState.curlMag.fill(0);
+    cfdState.lineGeo.setDrawRange(0, 0);
+    cfdState.ptsGeo.setDrawRange(0, 0);
+    telemetry.cfdPeakSpeed = 0;
+    telemetry.cfdMaxVort = 0;
+    telemetry.cfdTKE = 0;
+    telemetry.cfdFeedbackSpd = 0;
+  }
+
+  // Shift 3D Eulerian buffers by integer cells so wakes persist in world space while probe moves
+  function shiftCFDDomain(centerPos) {
+    const half = (CFD_N * CFD_DX) * 0.5;
+    const desiredOx = Math.round((centerPos.x - half) / CFD_DX) * CFD_DX;
+    const desiredOy = Math.round((centerPos.y - half) / CFD_DX) * CFD_DX;
+    const desiredOz = Math.round((centerPos.z - half) / CFD_DX) * CFD_DX;
+
+    const di = Math.round((desiredOx - cfdState.origin.x) / CFD_DX);
+    const dj = Math.round((desiredOy - cfdState.origin.y) / CFD_DX);
+    const dk = Math.round((desiredOz - cfdState.origin.z) / CFD_DX);
+    if (di === 0 && dj === 0 && dk === 0) return;
+
+    if (Math.abs(di) >= CFD_N - 2 || Math.abs(dj) >= CFD_N - 2 || Math.abs(dk) >= CFD_N - 2) {
+      resetCFDWakeAt(centerPos);
+      return;
+    }
+
+    const { u, v, w, dye, uTmp, vTmp, wTmp, dyeTmp } = cfdState;
+    uTmp.fill(0); vTmp.fill(0); wTmp.fill(0); dyeTmp.fill(0);
+
+    for (let k = 0; k < CFD_N; k++) {
+      const sk = k + dk;
+      if (sk < 0 || sk >= CFD_N) continue;
+      for (let j = 0; j < CFD_N; j++) {
+        const sj = j + dj;
+        if (sj < 0 || sj >= CFD_N) continue;
+        for (let i = 0; i < CFD_N; i++) {
+          const si = i + di;
+          if (si < 0 || si >= CFD_N) continue;
+          const dst = cfdIdx(i, j, k);
+          const src = cfdIdx(si, sj, sk);
+          uTmp[dst] = u[src];
+          vTmp[dst] = v[src];
+          wTmp[dst] = w[src];
+          dyeTmp[dst] = dye[src];
+        }
+      }
+    }
+
+    u.set(uTmp); v.set(vTmp); w.set(wTmp); dye.set(dyeTmp);
+    cfdState.origin.set(desiredOx, desiredOy, desiredOz);
+  }
+
+  // Trilinear sampling of wake velocity u'(x,y,z) for two-way Eulerian -> Lagrangian feedback
+  function sampleCFDWake(pos, out) {
+    out.set(0, 0, 0);
+    if (!cfdState.ready) return out;
+    const gx = (pos.x - cfdState.origin.x) / CFD_DX - 0.5;
+    const gy = (pos.y - cfdState.origin.y) / CFD_DX - 0.5;
+    const gz = (pos.z - cfdState.origin.z) / CFD_DX - 0.5;
+    if (gx < 0 || gy < 0 || gz < 0 || gx >= CFD_N - 1 || gy >= CFD_N - 1 || gz >= CFD_N - 1) return out;
+
+    const i0 = Math.floor(gx), j0 = Math.floor(gy), k0 = Math.floor(gz);
+    const fx = gx - i0, fy = gy - j0, fz = gz - k0;
+    const fx1 = 1 - fx, fy1 = 1 - fy, fz1 = 1 - fz;
+
+    const c000 = cfdIdx(i0,     j0,     k0);
+    const c100 = cfdIdx(i0 + 1, j0,     k0);
+    const c010 = cfdIdx(i0,     j0 + 1, k0);
+    const c110 = cfdIdx(i0 + 1, j0 + 1, k0);
+    const c001 = cfdIdx(i0,     j0,     k0 + 1);
+    const c101 = cfdIdx(i0 + 1, j0,     k0 + 1);
+    const c011 = cfdIdx(i0,     j0 + 1, k0 + 1);
+    const c111 = cfdIdx(i0 + 1, j0 + 1, k0 + 1);
+
+    const w000 = fx1 * fy1 * fz1, w100 = fx * fy1 * fz1;
+    const w010 = fx1 * fy  * fz1, w110 = fx * fy  * fz1;
+    const w001 = fx1 * fy1 * fz,  w101 = fx * fy1 * fz;
+    const w011 = fx1 * fy  * fz,  w111 = fx * fy  * fz;
+
+    const { u, v, w } = cfdState;
+    out.set(
+      u[c000]*w000 + u[c100]*w100 + u[c010]*w010 + u[c110]*w110 + u[c001]*w001 + u[c101]*w101 + u[c011]*w011 + u[c111]*w111,
+      v[c000]*w000 + v[c100]*w100 + v[c010]*w010 + v[c110]*w110 + v[c001]*w001 + v[c101]*w101 + v[c011]*w011 + v[c111]*w111,
+      w[c000]*w000 + w[c100]*w100 + w[c010]*w010 + w[c110]*w110 + w[c001]*w001 + w[c101]*w101 + w[c011]*w011 + w[c111]*w111
+    );
+    return out;
+  }
+
+  // Lagrangian -> Eulerian Momentum, Circulation & Strouhal Karman Vortex Shedding
+  function splatBodyToCFD(pos, vel, omega3D, radius, strengthMult, dt) {
+    const gx = (pos.x - cfdState.origin.x) / CFD_DX - 0.5;
+    const gy = (pos.y - cfdState.origin.y) / CFD_DX - 0.5;
+    const gz = (pos.z - cfdState.origin.z) / CFD_DX - 0.5;
+    if (gx < 1 || gy < 1 || gz < 1 || gx >= CFD_N - 2 || gy >= CFD_N - 2 || gz >= CFD_N - 2) return;
+
+    const bgWind = sampleWind(pos, _v2, false);
+    const relX = vel.x - bgWind.x;
+    const relY = vel.y - bgWind.y;
+    const relZ = vel.z - bgWind.z;
+    const relSpd = Math.hypot(relX, relY, relZ);
+    const spinMag = omega3D ? omega3D.length() : 0;
+    if (relSpd < 0.4 && spinMag < 0.5) return;
+
+    // Strouhal Karman shedding transverse oscillation (St ≈ 0.20)
+    const diam = Math.max(0.8, radius * 2.0);
+    const stFreq = 0.20 * relSpd / diam;
+    const shedOsc = Math.sin(simTime * stFreq * Math.PI * 2 + pos.x * 0.25);
+
+    // Construct a unit transverse axis perpendicular to relative slip velocity
+    let tx = -relZ, ty = 0, tz = relX;
+    let tLen = Math.hypot(tx, tz);
+    if (tLen < 0.05) { tx = 1; ty = 0; tz = 0; tLen = 1; }
+    tx /= tLen; tz /= tLen;
+
+    const ic = Math.round(gx), jc = Math.round(gy), kc = Math.round(gz);
+    const gain = (+$('sl-cfd-gain').value) * strengthMult;
+    const areaFactor = clamp((radius * radius) / 1.4, 0.35, 2.8);
+    const pushScale = clamp(gain * areaFactor * dt * 2.6, 0, 1.45);
+    const shedAmp = relSpd * 0.34 * shedOsc * pushScale;
+
+    const { u, v, w, dye } = cfdState;
+    for (let dk = -1; dk <= 1; dk++) {
+      const k = kc + dk;
+      if (k <= 0 || k >= CFD_N - 1) continue;
+      for (let dj = -1; dj <= 1; dj++) {
+        const j = jc + dj;
+        if (j <= 0 || j >= CFD_N - 1) continue;
+        for (let di = -1; di <= 1; di++) {
+          const i = ic + di;
+          if (i <= 0 || i >= CFD_N - 1) continue;
+          const rx = (cfdState.origin.x + (i + 0.5) * CFD_DX) - pos.x;
+          const ry = (cfdState.origin.y + (j + 0.5) * CFD_DX) - pos.y;
+          const rz = (cfdState.origin.z + (k + 0.5) * CFD_DX) - pos.z;
+          const r2 = rx * rx + ry * ry + rz * rz;
+          const kern = Math.exp(-r2 / (CFD_DX * CFD_DX * 0.95));
+          if (kern < 0.04) continue;
+
+          const id = cfdIdx(i, j, k);
+          // 1. Slipstream drag entrainment + Karman alternating vortex shed
+          let du = (relX * pushScale + tx * shedAmp) * kern;
+          let dv = (relY * pushScale + ty * shedAmp) * kern;
+          let dw = (relZ * pushScale + tz * shedAmp) * kern;
+
+          // 2. Bound vortex circulation from spinning rigid body (omega3D x r)
+          if (spinMag > 0.5) {
+            const cScale = 0.085 * gain * kern * dt;
+            du += (omega3D.y * rz - omega3D.z * ry) * cScale;
+            dv += (omega3D.z * rx - omega3D.x * rz) * cScale;
+            dw += (omega3D.x * ry - omega3D.y * rx) * cScale;
+          }
+
+          u[id] = clamp(u[id] + du, -28, 28);
+          v[id] = clamp(v[id] + dv, -28, 28);
+          w[id] = clamp(w[id] + dw, -28, 28);
+          dye[id] = clamp(dye[id] + (relSpd * 0.055 + spinMag * 0.02) * gain * kern * dt * 4.5, 0, 1.5);
+        }
+      }
+    }
+  }
+
+  function stepCFDWakeGrid(dt) {
+    if (!cfdState.ready) return;
+    const enabled = $('chk-cfd').checked;
+    cfdGroup.visible = enabled;
+    if (!enabled) {
+      telemetry.cfdPeakSpeed = 0;
+      telemetry.cfdMaxVort = 0;
+      telemetry.cfdTKE = 0;
+      telemetry.cfdFeedbackSpd = 0;
+      return;
+    }
+
+    // 1. Keep 63m³ Eulerian grid centered on the probe while preserving trailing wakes
+    shiftCFDDomain(probePos);
+
+    // 2. Splat momentum, spin circulation & Karman vortices from probe, test mass & sandbox bodies
+    splatBodyToCFD(probePos, probeVel, null, probeRadius * 1.15, 1.15, dt);
+    if (proj && !proj.fractured) {
+      splatBodyToCFD(proj.pos, proj.vel, proj.omega3D, proj.radius, 1.25, dt);
+    }
+    for (let i = 0; i < sandboxBodies.length; i++) {
+      const b = sandboxBodies[i];
+      if (!b.fractured) {
+        const massBoost = b.type === 'ballast' ? 1.85 : (b.type === 'balloon' ? 0.95 : 1.15);
+        splatBodyToCFD(b.pos, b.vel, b.omega3D, b.radius, massBoost, dt);
+      }
+    }
+
+    const { u, v, w, uTmp, vTmp, wTmp, div, p, pTmp, curlX, curlY, curlZ, curlMag, dye, dyeTmp } = cfdState;
+    const inv2Dx = 0.5 / CFD_DX;
+
+    // 3. Compute Vorticity ω = ∇ × u' & Apply Vorticity Confinement
+    const epsVort = (+$('sl-cfd-vort').value) * 1.85;
+    let maxVort = 0;
+    for (let k = 1; k < CFD_N - 1; k++) {
+      for (let j = 1; j < CFD_N - 1; j++) {
+        for (let i = 1; i < CFD_N - 1; i++) {
+          const id = cfdIdx(i, j, k);
+          const cx = (w[cfdIdx(i, j + 1, k)] - w[cfdIdx(i, j - 1, k)] - (v[cfdIdx(i, j, k + 1)] - v[cfdIdx(i, j, k - 1)])) * inv2Dx;
+          const cy = (u[cfdIdx(i, j, k + 1)] - u[cfdIdx(i, j, k - 1)] - (w[cfdIdx(i + 1, j, k)] - w[cfdIdx(i - 1, j, k)])) * inv2Dx;
+          const cz = (v[cfdIdx(i + 1, j, k)] - v[cfdIdx(i - 1, j, k)] - (u[cfdIdx(i, j + 1, k)] - u[cfdIdx(i, j - 1, k)])) * inv2Dx;
+          curlX[id] = cx; curlY[id] = cy; curlZ[id] = cz;
+          const cm = Math.hypot(cx, cy, cz);
+          curlMag[id] = cm;
+          if (cm > maxVort) maxVort = cm;
+        }
+      }
+    }
+
+    if (epsVort > 0.01) {
+      for (let k = 2; k < CFD_N - 2; k++) {
+        for (let j = 2; j < CFD_N - 2; j++) {
+          for (let i = 2; i < CFD_N - 2; i++) {
+            const id = cfdIdx(i, j, k);
+            const nx = (curlMag[cfdIdx(i + 1, j, k)] - curlMag[cfdIdx(i - 1, j, k)]) * inv2Dx;
+            const ny = (curlMag[cfdIdx(i, j + 1, k)] - curlMag[cfdIdx(i, j - 1, k)]) * inv2Dx;
+            const nz = (curlMag[cfdIdx(i, j, k + 1)] - curlMag[cfdIdx(i, j, k - 1)]) * inv2Dx;
+            const nLen = Math.hypot(nx, ny, nz) + 1e-5;
+            const fx = (ny * curlZ[id] - nz * curlY[id]) / nLen;
+            const fy = (nz * curlX[id] - nx * curlZ[id]) / nLen;
+            const fz = (nx * curlY[id] - ny * curlX[id]) / nLen;
+            const sc = epsVort * CFD_DX * dt;
+            u[id] = clamp(u[id] + fx * sc, -28, 28);
+            v[id] = clamp(v[id] + fy * sc, -28, 28);
+            w[id] = clamp(w[id] + fz * sc, -28, 28);
+          }
+        }
+      }
+    }
+
+    // 4. Semi-Lagrangian Advection (advected by ambient wind + self wake velocity) + Eddy Viscous Decay
+    const bgCenterWind = sampleWind(probePos, _v3, false);
+    const velDecay = Math.pow(0.986, dt * 60);
+    const dyeDecay = Math.pow(0.976, dt * 60);
+
+    for (let k = 1; k < CFD_N - 1; k++) {
+      for (let j = 1; j < CFD_N - 1; j++) {
+        for (let i = 1; i < CFD_N - 1; i++) {
+          const id = cfdIdx(i, j, k);
+          // Backtrace position in cell-index coordinates
+          const sx = clamp(i - ((u[id] + bgCenterWind.x * 0.45) * dt) / CFD_DX, 0.5, CFD_N - 1.501);
+          const sy = clamp(j - ((v[id] + bgCenterWind.y * 0.45) * dt) / CFD_DX, 0.5, CFD_N - 1.501);
+          const sz = clamp(k - ((w[id] + bgCenterWind.z * 0.45) * dt) / CFD_DX, 0.5, CFD_N - 1.501);
+
+          const i0 = Math.floor(sx), j0 = Math.floor(sy), k0 = Math.floor(sz);
+          const fx = sx - i0, fy = sy - j0, fz = sz - k0;
+          const fx1 = 1 - fx, fy1 = 1 - fy, fz1 = 1 - fz;
+
+          const c000 = cfdIdx(i0,     j0,     k0);
+          const c100 = cfdIdx(i0 + 1, j0,     k0);
+          const c010 = cfdIdx(i0,     j0 + 1, k0);
+          const c110 = cfdIdx(i0 + 1, j0 + 1, k0);
+          const c001 = cfdIdx(i0,     j0,     k0 + 1);
+          const c101 = cfdIdx(i0 + 1, j0,     k0 + 1);
+          const c011 = cfdIdx(i0,     j0 + 1, k0 + 1);
+          const c111 = cfdIdx(i0 + 1, j0 + 1, k0 + 1);
+
+          const w000 = fx1 * fy1 * fz1, w100 = fx * fy1 * fz1;
+          const w010 = fx1 * fy  * fz1, w110 = fx * fy  * fz1;
+          const w001 = fx1 * fy1 * fz,  w101 = fx * fy1 * fz;
+          const w011 = fx1 * fy  * fz,  w111 = fx * fy  * fz;
+
+          uTmp[id] = (u[c000]*w000 + u[c100]*w100 + u[c010]*w010 + u[c110]*w110 + u[c001]*w001 + u[c101]*w101 + u[c011]*w011 + u[c111]*w111) * velDecay;
+          vTmp[id] = (v[c000]*w000 + v[c100]*w100 + v[c010]*w010 + v[c110]*w110 + v[c001]*w001 + v[c101]*w101 + v[c011]*w011 + v[c111]*w111) * velDecay;
+          wTmp[id] = (w[c000]*w000 + w[c100]*w100 + w[c010]*w010 + w[c110]*w110 + w[c001]*w001 + w[c101]*w101 + w[c011]*w011 + w[c111]*w111) * velDecay;
+          dyeTmp[id] = (dye[c000]*w000 + dye[c100]*w100 + dye[c010]*w010 + dye[c110]*w110 + dye[c001]*w001 + dye[c101]*w101 + dye[c011]*w011 + dye[c111]*w111) * dyeDecay;
+        }
+      }
+    }
+
+    u.set(uTmp); v.set(vTmp); w.set(wTmp); dye.set(dyeTmp);
+
+    // 5. Incompressible Divergence-Free Pressure Projection (4 Jacobi iterations -> authentic vortex rings!)
+    p.fill(0);
+    for (let k = 1; k < CFD_N - 1; k++) {
+      for (let j = 1; j < CFD_N - 1; j++) {
+        for (let i = 1; i < CFD_N - 1; i++) {
+          const id = cfdIdx(i, j, k);
+          div[id] = -0.5 * CFD_DX * (
+            u[cfdIdx(i + 1, j, k)] - u[cfdIdx(i - 1, j, k)] +
+            v[cfdIdx(i, j + 1, k)] - v[cfdIdx(i, j - 1, k)] +
+            w[cfdIdx(i, j, k + 1)] - w[cfdIdx(i, j, k - 1)]
+          );
+        }
+      }
+    }
+
+    for (let iter = 0; iter < 4; iter++) {
+      for (let k = 1; k < CFD_N - 1; k++) {
+        for (let j = 1; j < CFD_N - 1; j++) {
+          for (let i = 1; i < CFD_N - 1; i++) {
+            const id = cfdIdx(i, j, k);
+            pTmp[id] = (
+              div[id] +
+              p[cfdIdx(i + 1, j, k)] + p[cfdIdx(i - 1, j, k)] +
+              p[cfdIdx(i, j + 1, k)] + p[cfdIdx(i, j - 1, k)] +
+              p[cfdIdx(i, j, k + 1)] + p[cfdIdx(i, j, k - 1)]
+            ) / 6.0;
+          }
+        }
+      }
+      p.set(pTmp);
+    }
+
+    let peakSpd = 0;
+    let sumEnergy = 0;
+    let activeCells = 0;
+
+    for (let k = 1; k < CFD_N - 1; k++) {
+      for (let j = 1; j < CFD_N - 1; j++) {
+        for (let i = 1; i < CFD_N - 1; i++) {
+          const id = cfdIdx(i, j, k);
+          u[id] -= (p[cfdIdx(i + 1, j, k)] - p[cfdIdx(i - 1, j, k)]) * inv2Dx;
+          v[id] -= (p[cfdIdx(i, j + 1, k)] - p[cfdIdx(i, j - 1, k)]) * inv2Dx;
+          w[id] -= (p[cfdIdx(i, j, k + 1)] - p[cfdIdx(i, j, k - 1)]) * inv2Dx;
+
+          const s2 = u[id] * u[id] + v[id] * v[id] + w[id] * w[id];
+          if (s2 > 0.04) {
+            sumEnergy += 0.5 * s2;
+            activeCells++;
+            const s = Math.sqrt(s2);
+            if (s > peakSpd) peakSpd = s;
+          }
+        }
+      }
+    }
+
+    telemetry.cfdPeakSpeed = peakSpd;
+    telemetry.cfdMaxVort = maxVort;
+    telemetry.cfdTKE = activeCells > 0 ? sumEnergy / activeCells : 0;
+
+    // Sample two-way wake velocity currently acting on the primary test mass (or probe)
+    const sampleTarget = (proj && !proj.fractured) ? proj.pos : probePos;
+    telemetry.cfdFeedbackSpd = sampleCFDWake(sampleTarget, _v4).length();
+
+    // 6. Update 3D Volumetric Wake Filaments, Vortex-Core Eddies & Optional 63m³ Grid Cage
+    updateCFDVisuals();
+  }
+
+  function updateCFDVisuals() {
+    const { u, v, w, curlMag, dye, origin: cOrg, linePos, lineCol, ptsPos, ptsCol } = cfdState;
+    let lVerts = 0;
+    let pCount = 0;
+
+    for (let k = 1; k < CFD_N - 1; k++) {
+      const wz = cOrg.z + (k + 0.5) * CFD_DX;
+      for (let j = 1; j < CFD_N - 1; j++) {
+        const wy = cOrg.y + (j + 0.5) * CFD_DX;
+        for (let i = 1; i < CFD_N - 1; i++) {
+          const id = cfdIdx(i, j, k);
+          const ux = u[id], uy = v[id], uz = w[id];
+          const spd = Math.hypot(ux, uy, uz);
+          const vort = curlMag[id];
+          const wx = cOrg.x + (i + 0.5) * CFD_DX;
+
+          if (spd > 0.42) {
+            const len = clamp(spd * 0.48, 0.7, CFD_DX * 1.18);
+            const invS = len / spd;
+            const o = lVerts * 3;
+            linePos[o]     = wx;
+            linePos[o + 1] = wy;
+            linePos[o + 2] = wz;
+            linePos[o + 3] = wx + ux * invS;
+            linePos[o + 4] = wy + uy * invS;
+            linePos[o + 5] = wz + uz * invS;
+
+            // Color gradient: laminar cyan -> gold shear -> fiery coral vortex core
+            const vt = clamp(vort / 1.4, 0, 1);
+            const r = 0.20 + 0.80 * vt;
+            const g = 0.88 - 0.36 * vt;
+            const b = 0.96 - 0.72 * vt;
+            lineCol[o]     = r * 0.38; lineCol[o + 1] = g * 0.38; lineCol[o + 2] = b * 0.38;
+            lineCol[o + 3] = r;        lineCol[o + 4] = g;        lineCol[o + 5] = b;
+            lVerts += 2;
+          }
+
+          if (dye[id] > 0.08 || vort > 0.32) {
+            const po = pCount * 3;
+            ptsPos[po]     = wx;
+            ptsPos[po + 1] = wy;
+            ptsPos[po + 2] = wz;
+            const intensity = clamp(dye[id] * 0.8 + vort * 0.45, 0.15, 1.0);
+            const vt = clamp(vort / 1.2, 0, 1);
+            ptsCol[po]     = (0.28 + 0.72 * vt) * intensity;
+            ptsCol[po + 1] = (0.85 - 0.28 * vt) * intensity;
+            ptsCol[po + 2] = (0.98 - 0.65 * vt) * intensity;
+            pCount++;
+          }
+        }
+      }
+    }
+
+    cfdState.lineGeo.setDrawRange(0, lVerts);
+    cfdState.lineGeo.attributes.position.needsUpdate = true;
+    cfdState.lineGeo.attributes.color.needsUpdate = true;
+
+    cfdState.ptsGeo.setDrawRange(0, pCount);
+    cfdState.ptsGeo.attributes.position.needsUpdate = true;
+    cfdState.ptsGeo.attributes.color.needsUpdate = true;
+
+    const showBox = $('chk-cfd-box').checked;
+    cfdState.boxMesh.visible = showBox;
+    if (showBox) {
+      const half = (CFD_N * CFD_DX) * 0.5;
+      cfdState.boxMesh.position.set(cOrg.x + half, cOrg.y + half, cOrg.z + half);
+    }
+  }
+
+  // =========================================================================
+  // 8. TETHERED TEST MASS DEPLOYMENT & COUPLED PHYSICS STEP
+<!-- ... existing code ... -->
+    // 3. Step Tethered Test Mass, Multi-Body Sandbox, Two-Way CFD Wake, Missions & Spatial Audio
+    stepTestMass(dt);
+    stepSandboxBodies(dt);
+    stepCFDWakeGrid(dt);
+    updateMissionLogic(dt);
+    audioEngine.updateContinuous(env, wind, probePos);
+    updateFractureFX(dt);
+    updateFluidParticles(dt);
+
+    // 4. Floating-Origin Coordinate Rebasing (100m threshold)
+    if (
+      Math.abs(probePos.x - origin.x) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.y - origin.y) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.z - origin.z) > ORIGIN_THRESHOLD
+    ) {
+      origin.set(
+        Math.round(probePos.x / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.y / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.z / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD
+      );
+      rebaseCount++;
+      const neg = origin.clone().negate();
+      worldGroup.position.copy(neg);
+      fluidGroup.position.copy(neg);
+      cloudGroup.position.copy(neg);
+      flowGroup.position.copy(neg);
+      coandaGroup.position.copy(neg);
+      chunkGridGroup.position.copy(neg);
+      fractureGroup.position.copy(neg);
+      volumetricGroup.position.copy(neg);
+      missionGroup.position.copy(neg);
+      sandboxGroup.position.copy(neg);
+      cfdGroup.position.copy(neg);
+      logEvent(`Floating-Origin Rebase #${rebaseCount} → [${origin.x}, ${origin.y}, ${origin.z}]m`);
+    }
+<!-- ... existing code ... -->
+      logEvent('TEST 3 [32° ALLEY ROLL]: Sphere released on Mykonos 32° slope. Watch Slip → No-Slip Rolling (v = ωr)!');
+    } else if (testNum === 4) {
+      // Test 4: Two-Way CFD Slipstream & Karman Vortex Wake Drafting
+      probePos.set(-50, 68, 10);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.25);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.18);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      $('chk-cfd').checked = true;
+      $('chk-cfd-box').checked = true;
+      resetCFDWakeAt(probePos);
+      clearSandboxBodies();
+
+      // Lead high-speed Ballast Cylinder punching a strong slipstream + Karman vortex trail
+      spawnSandboxBody('ballast', new THREE.Vector3(-56, 67, -2), new THREE.Vector3(0, -1.5, -24));
+      // Trailing low-mass Buoyancy Balloon & Hollow Sphere entering the shed wake
+      spawnSandboxBody('balloon', new THREE.Vector3(-56, 66.5, 6), new THREE.Vector3(0, 0, -6));
+      spawnSandboxBody('sphere',  new THREE.Vector3(-54, 67.2, 4), new THREE.Vector3(0, 0, -11));
+      logEvent('TEST 4 [TWO-WAY CFD WAKE]: Heavy Ballast Cylinder sheds a live 3D Kármán slipstream pulling the trailing Balloon & Sphere!');
+    }
+  }
+<!-- ... existing code ... -->
+    probePos.copy(m.startPos);
+    probeVel.set(0, 0, 0);
+    resetCFDWakeAt(probePos);
+    if (proj) deployTestMass();
+    revealFogAt(probePos);
+<!-- ... existing code ... -->
+    // Hide cloud sheets, bright volumetric cones & CFD wake briefly so 3D minimap stays crisp
+    const prevCloudVis = cloudGroup.visible;
+    const prevVolVis = volumetricGroup.visible;
+    const prevCfdVis = cfdGroup.visible;
+    cloudGroup.visible = false;
+    volumetricGroup.visible = false;
+    cfdGroup.visible = false;
+
+    renderer.setRenderTarget(minimapRT);
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.render(scene, minimapCamera);
+    renderer.readRenderTargetPixels(minimapRT, 0, 0, mw, mh, minimapPixels);
+    renderer.setRenderTarget(null);
+
+    cloudGroup.visible = prevCloudVis;
+    volumetricGroup.visible = prevVolVis;
+    cfdGroup.visible = prevCfdVis;
+<!-- ... existing code ... -->
+    // 3D Gyroscopic Spin & Sandbox HUD Readouts
+    $('val-angmom').textContent = `${telemetry.angMomMag.toFixed(2)} kg·m²/s`;
+    $('val-precess').textContent = `${telemetry.precessionRate.toFixed(2)} rad/s`;
+    $('val-spindir').textContent = (proj && !proj.fractured) ? telemetry.spinViewDir : 'Static';
+    $('val-bodies').textContent = `${sandboxBodies.length} / ${MAX_SANDBOX_BODIES}`;
+
+    // Phase 5: Two-Way Local 3D CFD Wake Readouts
+    const cHalf = (CFD_N * CFD_DX) * 0.5;
+    $('val-cfd-origin').textContent = `${(cfdState.origin.x + cHalf).toFixed(0)}, ${(cfdState.origin.y + cHalf).toFixed(0)}, ${(cfdState.origin.z + cHalf).toFixed(0)}`;
+    $('val-cfd-peak').textContent = `${telemetry.cfdPeakSpeed.toFixed(1)} m/s`;
+    $('val-cfd-vort').textContent = `${telemetry.cfdMaxVort.toFixed(2)} s⁻¹`;
+    $('val-cfd-tke').textContent = `${telemetry.cfdTKE.toFixed(1)} J/kg · ${telemetry.cfdFeedbackSpd.toFixed(1)} m/s`;
+  }
+<!-- ... existing code ... -->
+    $('btn-warp').addEventListener('click', () => {
+      const idx = +$('sel-warp').value;
+      const st = STRATA[idx];
+      if (!st) return;
+      probePos.set(st.warpPos[0], st.warpPos[1], st.warpPos[2]);
+      probeVel.set(0, 0, 0);
+      resetCFDWakeAt(probePos);
+      levelCameraHorizon();
+      revealFogAt(probePos);
+      logEvent(`Warped probe to ${st.name} (Y = ${st.warpPos[1]}m).`);
+    });
+<!-- ... existing code ... -->
+    $('sl-thrust').addEventListener('input', e => $('out-thrust').value = e.target.value + ' m/s²');
+    $('sl-cfd-gain').addEventListener('input', e => $('out-cfd-gain').value = (+e.target.value).toFixed(2) + '×');
+    $('sl-cfd-vort').addEventListener('input', e => $('out-cfd-vort').value = (+e.target.value).toFixed(2));
+
+    $('sel-vision-mode').addEventListener('change', e => setVisionMode(e.target.value));
+<!-- ... existing code ... -->
+    $('btn-test-boyle').addEventListener('click', () => runValidationTest(1));
+    $('btn-test-coanda').addEventListener('click', () => runValidationTest(2));
+    $('btn-test-roll').addEventListener('click', () => runValidationTest(3));
+    $('btn-test-wake').addEventListener('click', () => runValidationTest(4));
+    $('btn-export-csv').addEventListener('click', exportTelemetryCSV);
+<!-- ... existing code ... -->
+      cycleVision:     () => {
+        const modes = ['pbr', 'thermal', 'pressure', 'shear'];
+        const next = modes[(modes.indexOf(activeVisionMode) + 1) % modes.length];
+        $('sel-vision-mode').value = next;
+        setVisionMode(next);
+      },
+      toggleCFD:       () => {
+        $('chk-cfd').checked = !$('chk-cfd').checked;
+        logEvent($('chk-cfd').checked ? 'Two-Way 3D CFD Wake Grid enabled.' : 'Two-Way 3D CFD Wake Grid paused.');
+      },
+      toggleVectors:   () => { $('chk-forces').checked = !$('chk-forces').checked; },
+<!-- ... existing code ... -->
+      volumetricGroup = new THREE.Group();
+      missionGroup = new THREE.Group();
+      sandboxGroup = new THREE.Group();
+      cfdGroup = new THREE.Group();
+      scene.add(
+        worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup,
+        chunkGridGroup, fractureGroup, volumetricGroup, missionGroup, sandboxGroup, cfdGroup
+      );
+
+      labelCanvas = $('label-canvas');
+      labelCtx = labelCanvas.getContext('2d');
+      labelCanvas.width = window.innerWidth;
+      labelCanvas.height = window.innerHeight;
+
+      scopeCanvas = $('scope-canvas');
+      scopeCtx = scopeCanvas.getContext('2d');
+
+      buildStratifiedTower();
+      buildScientificVisionMaterials();
+      buildFluidParticles();
+      buildProbeAndTestObjects();
+      buildCFDWakeGrid();
+      buildMissionVisuals();
+      build3DMinimap();
+      buildDynamicUI();
+      bindEvents();
+<!-- ... existing code ... -->
+      applyPanelVisibility();
+      updateKeybindBadges();
+      revealFogAt(probePos);
+      logEvent('Phase 5 Continuum Lab ready — Two-Way 14³ CFD Wake Grid active [Y]. Try Test 4: Wake!');
+
+      requestAnimationFrame(animate);
+<!-- ... existing code ... -->

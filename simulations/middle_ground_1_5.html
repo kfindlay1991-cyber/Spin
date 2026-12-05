@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE PRAGMATIST 3D · MIDDLE GROUND 1.5 (SOLID COLLISIONS + 48m ARENA + DETAILED SHAPES)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131f30;
+      --panel2: #19283b;
+      --line: #30445d;
+      --ink: #e9f0f8;
+      --muted: #9eb0c5;
+      --gold: #e9bb72;
+      --gold-soft: #f2d5a4;
+      --cyan: #54c7df;
+      --green: #55d6a1;
+      --red: #ff8c75;
+      --violet: #c084fc;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(3, 8, 18, 0.45);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background-color: var(--bg);
+      background-image: radial-gradient(circle at 14% 0%, rgba(84, 199, 223, 0.08), transparent 42%),
+                        radial-gradient(circle at 86% 6%, rgba(233, 187, 114, 0.07), transparent 40%);
+      color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; overflow-x: hidden; min-height: 100vh;
+    }
+
+    body.hud-minimal .topbar .subtitle, body.hud-minimal .metrics-grid, body.hud-minimal .callout, body.hud-minimal .presets-header, body.hud-minimal .presets-grid, body.hud-minimal .lab-footer { display: none !important; }
+    body.hud-immersive .topbar, body.hud-immersive aside.col-stack, body.hud-immersive .metrics-grid, body.hud-immersive .actions-row, body.hud-immersive .callout, body.hud-immersive .presets-header, body.hud-immersive .presets-grid, body.hud-immersive .panel-head, body.hud-immersive .lab-footer { display: none !important; }
+    body.hud-immersive .shell { max-width: 100%; padding: 0; grid-template-columns: minmax(0, 1fr); }
+    body.hud-immersive .panel { border: none; border-radius: 0; padding: 0; background: transparent; }
+    body.hud-immersive .stage-wrap { height: 100dvh; aspect-ratio: auto; border-radius: 0; border: none; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(11, 18, 32, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 12px 18px; }
+    .topbar-inner { max-width: 1540px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+    .brand h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(1rem, 2.2vw, 1.32rem); font-weight: 700; letter-spacing: 0.06em; color: var(--gold-soft); text-transform: uppercase; }
+    .brand .subtitle { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.71rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+    .pill.gold { color: var(--gold-soft); border-color: rgba(233, 187, 114, 0.45); background: rgba(233, 187, 114, 0.1); }
+    .pill.cyan { color: var(--cyan); border-color: rgba(84, 199, 223, 0.45); background: rgba(84, 199, 223, 0.1); }
+    .pill.running { color: var(--green); border-color: rgba(85, 214, 161, 0.45); background: rgba(85, 214, 161, 0.1); }
+    .pill.paused { color: var(--red); border-color: rgba(255, 140, 117, 0.5); background: rgba(255, 140, 117, 0.12); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+    .shell { max-width: 1540px; margin: 0 auto; padding: 16px 18px 28px; display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(350px, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .shell { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 24px; } }
+    .col-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(48, 68, 93, 0.65); }
+    .panel-title { margin: 0; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-soft); }
+    .panel-subpills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .stage-wrap { position: relative; width: 100%; aspect-ratio: 1.48 / 1; min-height: 340px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #122036 0%, #090f1b 82%); touch-action: none; user-select: none; }
+    #view { display: block; width: 100%; height: 100%; cursor: grab; }
+    #view.grabbing { cursor: grabbing; }
+    #view.move-mode { cursor: move; }
+    #view.fingertip-mode { cursor: crosshair; }
+
+    .canvas-hud-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .hud-group { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+    .hud-chip { background: rgba(11, 18, 32, 0.86); backdrop-filter: blur(6px); border: 1px solid rgba(48, 68, 93, 0.9); color: var(--ink); font-size: 0.72rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .hud-chip.active-cyan { background: rgba(84, 199, 223, 0.22); border-color: var(--cyan); color: var(--cyan); }
+    .hud-chip.active-gold { background: rgba(233, 187, 114, 0.22); border-color: var(--gold); color: var(--gold-soft); }
+    .hud-chip.active-green { background: rgba(85, 214, 161, 0.22); border-color: var(--green); color: var(--green); }
+
+    .canvas-hud-bottom { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: none; }
+    .cam-hint { background: rgba(11, 18, 32, 0.84); border: 1px solid rgba(48, 68, 93, 0.75); border-radius: 8px; padding: 5px 9px; font-size: 0.7rem; color: var(--muted); }
+    .nav-pad { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 26px); gap: 3px; background: rgba(11, 18, 32, 0.84); border: 1px solid rgba(48, 68, 93, 0.8); border-radius: 8px; padding: 4px; }
+    .nav-key { background: #19283b; border: 1px solid #30445d; color: var(--ink); border-radius: 4px; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+
+    .metrics-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 720px) { .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .metric-card { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+    .metric-label { font-size: 0.69rem; color: var(--muted); }
+    .metric-value { font-family: var(--font-mono); font-size: 1.0rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-value.cyan { color: var(--cyan); }
+    .metric-value.gold { color: var(--gold); }
+    .metric-value.green { color: var(--green); }
+
+    .actions-row { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+    button.btn { font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: linear-gradient(180deg, #21344d 0%, #172639 100%); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 35px; }
+    button.btn.primary { background: linear-gradient(180deg, rgba(84, 199, 223, 0.25) 0%, rgba(40, 126, 152, 0.25) 100%); border-color: rgba(84, 199, 223, 0.65); color: #dff8ff; }
+    button.btn.gold { background: linear-gradient(180deg, rgba(233, 187, 114, 0.25) 0%, rgba(168, 120, 48, 0.25) 100%); border-color: rgba(233, 187, 114, 0.65); color: var(--gold-soft); }
+    button.btn.green { background: linear-gradient(180deg, rgba(85, 214, 161, 0.24) 0%, rgba(36, 128, 92, 0.24) 100%); border-color: rgba(85, 214, 161, 0.65); color: #dbfff0; }
+    button.btn.danger { background: linear-gradient(180deg, rgba(255, 140, 117, 0.24) 0%, rgba(158, 63, 47, 0.24) 100%); border-color: rgba(255, 140, 117, 0.65); color: #ffe2dc; }
+
+    .callout { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(25, 40, 59, 0.65); border-left: 3px solid var(--gold); border-top: 1px solid rgba(48, 68, 93, 0.55); border-right: 1px solid rgba(48, 68, 93, 0.55); border-bottom: 1px solid rgba(48, 68, 93, 0.55); font-size: 0.78rem; color: var(--muted); line-height: 1.48; }
+    .callout strong { color: var(--gold-soft); }
+
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+    .obj-row {
+      display: flex; flex-direction: column; gap: 3px;
+      background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; cursor: pointer;
+    }
+    .obj-row.selected { border-color: var(--gold); background: rgba(233, 187, 114, 0.12); }
+    .axis-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    .ctrl { display: flex; flex-direction: column; gap: 3px; }
+    .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.73rem; color: var(--muted); }
+    .ctrl-val { font-family: var(--font-mono); font-size: 0.73rem; color: var(--ink); font-weight: 600; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: #0d1626; border: 1px solid rgba(48, 68, 93, 0.85); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); border: 2px solid #0b1220; cursor: pointer; }
+    select.lab-select { width: 100%; background: #0e1829; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 9px; font-family: var(--font-sans); font-size: 0.78rem; outline: none; cursor: pointer; }
+
+    .axis-card { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .axis-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(48, 68, 93, 0.6); }
+
+    .presets-header { margin-top: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .presets-header h3 { margin: 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold-soft); }
+    .presets-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 540px) { .presets-grid { grid-template-columns: minmax(0, 1fr); } }
+    .preset-btn { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; gap: 3px; }
+    .preset-btn.active { border-color: var(--gold); background: rgba(233, 187, 114, 0.12); }
+    .preset-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+    .preset-tag { font-family: var(--font-mono); font-size: 0.66rem; padding: 2px 6px; border-radius: 999px; background: rgba(11, 18, 32, 0.7); border: 1px solid var(--line); color: var(--cyan); }
+    .preset-desc { font-size: 0.71rem; color: var(--muted); }
+
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 120; background: rgba(19, 31, 48, 0.96); border: 1px solid var(--gold); color: var(--gold-soft); padding: 9px 16px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.22s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer.lab-footer { max-width: 1540px; margin: 4px auto 24px; padding: 14px 18px; border-top: 1px solid rgba(48, 68, 93, 0.65); font-size: 0.74rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>THE PRAGMATIST 3D · MIDDLE GROUND 1.5</h1>
+        <p class="subtitle">48m × 48m Expanded Arena · Solid Rigid-Body Collisions (Zero Pass-Through) · Distinct 3D Spear, Beaker &amp; Sphere Geometry &amp; Functions · Full 360° &amp; Ekman/GFD</p>
+      </div>
+      <div class="header-pills">
+        <span class="pill gold">VERSION 1.5 · 48m SOLID ARENA</span>
+        <span id="collisionCountPill" class="pill cyan">IMPACTS: 0</span>
+        <span id="simStatusPill" class="pill running"><span class="status-dot"></span><span id="simStatusText">RUNNING</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- LEFT MAIN COLUMN -->
+    <div class="col-stack">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">48m × 48m 3D Arena · Solid Object Collisions &amp; Distinct Geometries</h2>
+          <div class="panel-subpills">
+            <span id="hemispherePill" class="pill cyan">Northern (+f · 90° R)</span>
+            <span id="selectedObjPill" class="pill gold">Selected: 4. Alchemist Sphere</span>
+          </div>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="view" aria-label="Interactive 48m 3D solid collision and Ekman dynamics visualization"></canvas>
+
+          <div class="canvas-hud-top">
+            <div class="hud-group">
+              <button type="button" id="hudOrbitBtn" class="hud-chip active-cyan">◎ 360° Camera</button>
+              <button type="button" id="hudMoveBtn" class="hud-chip">✥ Move Solid Objects</button>
+              <button type="button" id="hudFingerBtn" class="hud-chip">✦ Fingertip Impulse</button>
+              <button type="button" id="hudEkmanSpiralBtn" class="hud-chip active-gold">🌀 Ekman Spiral</button>
+              <button type="button" id="hudCycleHudBtn" class="hud-chip">◫ HUD: Full</button>
+              <button type="button" id="hudResetCamBtn" class="hud-chip">↺ Cam</button>
+            </div>
+          </div>
+
+          <div class="canvas-hud-bottom">
+            <div class="cam-hint" id="camHint">
+              48m × 48m Arena · Solid Collision ON (Objects push &amp; rebound; zero pass-through) · Move Mode: Drag X/Z (Alt+Drag Y)
+            </div>
+            <div class="nav-pad">
+              <button type="button" class="nav-key" data-nav="up">▲</button>
+              <button type="button" class="nav-key" data-nav="elevUp">Y+</button>
+              <button type="button" class="nav-key" data-nav="center">◎</button>
+              <button type="button" class="nav-key" data-nav="left">◀</button>
+              <button type="button" class="nav-key" data-nav="down">▼</button>
+              <button type="button" class="nav-key" data-nav="right">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Collision & GFD Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Last Solid Contact</span>
+            <span class="metric-value cyan" id="mLastContact">None Yet</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Selected Speed &amp; Mass</span>
+            <span class="metric-value gold" id="mObjKinematics">0.0 m/s · 1.2 kg</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Ekman Net Transport</span>
+            <span class="metric-value green" id="mEkmanNet">90° Right (+f)</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Arena &amp; Contact Law</span>
+            <span class="metric-value" id="mEmergent">48m Solid Rigid</span>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn primary" id="btnPause">⏸ Pause</button>
+          <button type="button" class="btn" id="btnReset">↺ Reset Arena Positions</button>
+          <button type="button" class="btn gold" id="btnLaunchConverge">⚡ Launch Collision Test</button>
+          <button type="button" class="btn green" id="btnAddAxis">+ Add Axis</button>
+          <button type="button" class="btn danger" id="btnRemoveAxis">− Remove Axis</button>
+          <button type="button" class="btn primary" id="btnModeToggle">◎ Mode: 360° Camera</button>
+          <button type="button" class="btn" id="btnCycleHud">◫ Change HUD</button>
+        </div>
+
+        <div class="callout">
+          <strong>Middle Ground 1.5 Solid Physics &amp; Distinct Object Functions:</strong> Expanded to a <strong>48 m × 48 m</strong> 3D arena (floor at <code>y = -3.0 m</code>, sunken pit at <code>y = -5.2 m</code>, elevated parapet deck at <code>y = +4.8 m</code>) so wide trajectories and Ekman spirals separate clearly. All objects are <strong>solid, impenetrable rigid bodies</strong> (both during dynamic motion AND manual dragging—objects push and rebound off each other, floors, pit walls, and parapets with visible shockwave rings). Each object has a distinct 3D silhouette and physical function:
+          <strong>1. Quartz Spear</strong> (aerodynamic tapered lance—high forward penetration &amp; Magnus lift),
+          <strong>2. Dense Matter Spear</strong> (heavy 3.4 kg warhead—high-momentum knockback &amp; gravity plunge),
+          <strong>3. Pipette-Beaker</strong> (wide base + narrow neck—bottom-heavy uprighting &amp; Venturi upward jet),
+          <strong>4. Alchemist Sphere</strong> (geodesic orb with gimbal rings—omnidirectional rolling, elastic bounce &amp; catalytic orbital aura),
+          <strong>5. Ionized Energy Field</strong> (repulsive/swirling E×B plasma torus), and
+          <strong>6. Solid Objective Ring</strong> (physical bumper ring that deflects incoming objects).
+        </div>
+
+        <div class="presets-header">
+          <h3>48m Arena Collision &amp; GFD Scenarios</h3>
+          <span class="pill">Zero pass-through · Solid impulse solver</span>
+        </div>
+        <div class="presets-grid" id="presetsGrid"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT SIDEBAR COLUMN -->
+    <aside class="col-stack">
+
+      <!-- PANEL 1: 5 DISTINCT SOLID OBJECTS + OBJECTIVE RING -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">5 Solid Objects &amp; Objective Ring (Distinct Functions)</h2>
+          <span class="pill green">🛡 Solid &amp; Indestructible</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;" id="fiveObjectsList"></div>
+
+        <!-- Selected Object Controls -->
+        <div style="background:var(--panel2); border:1px solid var(--gold); border-radius:var(--radius-sm); padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div class="axis-card-head">
+            <strong id="selObjTitle" style="font-size:0.8rem; color:var(--gold-soft);">4. Alchemist Sphere</strong>
+            <span id="selObjCoords" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--cyan);">(0.0, 1.2, 0.0) m</span>
+          </div>
+          <div id="selObjRoleDesc" style="font-size:0.72rem; color:var(--muted); line-height:1.35;">
+            Geodesic Catalytic Orb · High elasticity (e = 0.88), omni-rolling contact &amp; radial E×B field coupling.
+          </div>
+
+          <div class="grid2">
+            <div class="ctrl">
+              <label class="ctrl-row" for="selObjMotion"><span>Motion &amp; Function Mode</span></label>
+              <select id="selObjMotion" class="lab-select">
+                <option value="dynamic_func">Dynamic · Object Signature Function</option>
+                <option value="ekman_drift">Dynamic · Ekman Spiral Transport</option>
+                <option value="orbit">Dynamic · Wide Arena Orbit</option>
+                <option value="patrol">Dynamic · Linear Sweep</option>
+                <option value="static">Static · Solid Immovable Bumper</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Restitution (Bounce)</span><span class="ctrl-val" id="valBounce">0.85</span></div>
+              <input type="range" id="inBounce" min="0.1" max="1.0" step="0.05" value="0.85" />
+            </div>
+          </div>
+
+          <div class="grid3">
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Pos X (±22m)</span><span class="ctrl-val" id="valObjX">0.0 m</span></div>
+              <input type="range" id="inObjX" min="-22" max="22" step="0.2" value="0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Height Y (m)</span><span class="ctrl-val" id="valObjY">1.2 m</span></div>
+              <input type="range" id="inObjY" min="-4.6" max="8.0" step="0.1" value="1.2" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-row"><span>Pos Z (±22m)</span><span class="ctrl-val" id="valObjZ">0.0 m</span></div>
+              <input type="range" id="inObjZ" min="-22" max="22" step="0.2" value="0" />
+            </div>
+          </div>
+
+          <div class="grid2">
+            <button type="button" class="btn gold" id="btnImpulseSelected">⚡ Impulse Push Selected</button>
+            <button type="button" class="btn" id="btnFocusSelected">◎ Focus 360° Camera Here</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: EKMAN TRANSPORT & GEOPHYSICAL FLUID DYNAMICS -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Ekman Transport &amp; Geophysical Fluid Dynamics</h2>
+          <span class="pill cyan">90° Coriolis + Curl + Thermal Wind</span>
+        </div>
+
+        <div class="grid2">
+          <div class="ctrl">
+            <label class="ctrl-row" for="selHemisphere"><span>Coriolis Hemisphere ($f$)</span></label>
+            <select id="selHemisphere" class="lab-select">
+              <option value="1">Northern Hemisphere (+f · 90° Right)</option>
+              <option value="-1">Southern Hemisphere (−f · 90° Left)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label class="ctrl-row" for="selBoundaryRegime"><span>Boundary Layer Regime</span></label>
+            <select id="selBoundaryRegime" class="lab-select">
+              <option value="surface_ekman">Surface Ocean Ekman Spiral</option>
+              <option value="bottom_ekman">Bottom Seafloor Ekman Layer</option>
+              <option value="planetary_bl">Atmospheric Planetary Boundary Layer</option>
+              <option value="sverdrup_gyre">Sverdrup Balance &amp; Ocean Gyre (β)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:10px;">
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Wind Stress Azimuth</span><span class="ctrl-val" id="valWindAz">0°</span></div>
+            <input type="range" id="inWindAz" min="0" max="360" step="5" value="0" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Ekman Layer Depth ($D_E$)</span><span class="ctrl-val" id="valEkmanDepth">70 m</span></div>
+            <input type="range" id="inEkmanDepth" min="20" max="120" step="5" value="70" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Wind-Stress Curl (Pump/Suck)</span><span class="ctrl-val" id="valCurl">+0.45</span></div>
+            <input type="range" id="inCurl" min="-1.0" max="1.0" step="0.05" value="0.45" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row"><span>Horizontal ∇T (Thermal Wind)</span><span class="ctrl-val" id="valThermalGrad">+0.40</span></div>
+            <input type="range" id="inThermalGrad" min="-1.0" max="1.0" step="0.05" value="0.40" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: INDEPENDENT SPIN AXES (AXIAL GRADIENT ART RENDITION) -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Independent Spin Axes · Axial Gradient Art</h2>
+          <span class="pill cyan" id="activeAxesPill">Active axes: 2 / 3</span>
+        </div>
+        <div class="grid2" id="axesContainer"></div>
+      </section>
+
+    </aside>
+  </main>
+
+  <footer class="lab-footer">
+    Middle Ground 1.5 · 48m × 48m 3D Arena with solid rigid-body object-to-object &amp; architectural collisions (zero pass-through), distinct 3D spear/beaker/sphere geometries and physical behaviors, full 360° camera navigation, and Ekman/GFD physics.
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AXIS_COLORS = ['#54c7df', '#e9bb72', '#55d6a1'];
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+      const GRAVITY = 9.81;
+
+      // 48m x 48m Expanded Arena Geometry Constants
+      const ARENA = {
+        half: 24.0,          // -24m to +24m (48m x 48m floor)
+        floorY: -3.0,        // Main courtyard level
+        pitHalf: 6.5,        // Central sunken basin (-6.5m to +6.5m)
+        pitY: -5.2,          // Sunken basin floor
+        parapetX0: 8.5,      // Elevated terrace on East side
+        parapetZ1: 6.0,
+        parapetY: 3.4,       // Elevated deck height
+        topY: 14.0
+      };
+
+      const PRESETS = [
+        {
+          id: 'arena_collision_cross', name: '48m Cross-Arena Solid Collision', tag: 'Solid Rebound',
+          desc: 'Quartz Spear, Dense Spear, Pipette-Beaker & Alchemist Sphere converge at the center and rebound solidly.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 0, ekmanDepth: 70, curl: 0.35, thermalGrad: 0.3,
+          setup: {
+            obj_1: { x: -9.5, y: -1.6, z: -2.0, vx: 7.4, vy: 3.2, vz: 1.4, motion: 'dynamic_func' },
+            obj_2: { x:  9.5, y: -1.2, z:  2.0, vx: -7.2, vy: 3.0, vz: -1.4, motion: 'dynamic_func' },
+            obj_3: { x: -2.5, y: -2.2, z:  9.0, vx: 1.8, vy: 4.5, vz: -6.8, motion: 'dynamic_func' },
+            obj_4: { x:  2.5, y:  0.5, z: -8.5, vx: -1.6, vy: 1.2, vz: 6.4, motion: 'dynamic_func' },
+            obj_5: { x:  0.0, y: -1.8, z:  0.0, vx: 0.0, vy: 0.0, vz: 0.0, motion: 'static' },
+            obj_target: { x: 5.5, y: -1.5, z: -5.0, vx: 0, vy: 0, vz: 0, motion: 'patrol' }
+          }
+        },
+        {
+          id: 'spear_vs_sphere_volley', name: 'Spear Lance vs. Catalytic Sphere', tag: 'Mass Contrast',
+          desc: 'Heavy 3.4 kg Dense Spear impacts the elastic Alchemist Sphere, transferring momentum across the 48m floor.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 45, ekmanDepth: 65, curl: 0.45, thermalGrad: 0.4,
+          setup: {
+            obj_1: { x: -12.0, y: 0.2, z: -4.0, vx: 9.2, vy: 2.8, vz: 2.2, motion: 'dynamic_func' },
+            obj_2: { x: -11.0, y: 1.4, z:  0.0, vx: 8.8, vy: 2.2, vz: 0.0, motion: 'dynamic_func' },
+            obj_3: { x:   7.5, y: 4.2, z: -3.0, vx: -4.2, vy: 0.5, vz: 1.2, motion: 'dynamic_func' },
+            obj_4: { x:   0.0, y: -2.1, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, motion: 'dynamic_func' },
+            obj_5: { x:  -5.5, y: -1.5, z: 6.5, vx: 0.0, vy: 0.0, vz: 0.0, motion: 'orbit' },
+            obj_target: { x: 8.0, y: -1.2, z: 4.0, vx: 0, vy: 0, vz: 0, motion: 'static' }
+          }
+        },
+        {
+          id: 'nh_ekman_wide', name: '48m Ekman Spiral Drift (90° Right)', tag: '+f · Wide Spiral',
+          desc: 'Objects at different depths separate along the 90°-right Northern Hemisphere Ekman spiral across 48m.',
+          hemisphere: 1, regime: 'surface_ekman', windAz: 0, ekmanDepth: 80, curl: 0.55, thermalGrad: 0.45,
+          setup: {
+            obj_1: { x: -4.0, y:  2.2, z: -10.0, vx: 1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_2: { x: -2.0, y: -1.8, z: -10.0, vx: 1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_3: { x:  0.0, y:  0.4, z: -10.0, vx: 1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_4: { x:  2.0, y:  1.6, z: -10.0, vx: 1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_5: { x:  0.0, y:  0.0, z:   0.0, vx: 0.0, vy: 0, vz: 0.0, motion: 'static' },
+            obj_target: { x: 7.5, y: 0.5, z: -2.0, vx: 0, vy: 0, vz: 0, motion: 'static' }
+          }
+        },
+        {
+          id: 'sh_ekman_wide', name: '48m Ekman Spiral Drift (90° Left)', tag: '−f · Wide Spiral',
+          desc: 'Southern Hemisphere Coriolis deflects surface & deeper objects 90° to the left without passing through each other.',
+          hemisphere: -1, regime: 'surface_ekman', windAz: 0, ekmanDepth: 80, curl: -0.55, thermalGrad: -0.45,
+          setup: {
+            obj_1: { x: 4.0, y:  2.2, z: -10.0, vx: -1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_2: { x: 2.0, y: -1.8, z: -10.0, vx: -1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_3: { x: 0.0, y:  0.4, z: -10.0, vx: -1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_4: { x: -2.0, y: 1.6, z: -10.0, vx: -1.5, vy: 0, vz: 2.0, motion: 'ekman_drift' },
+            obj_5: { x: 0.0, y:  0.0, z:   0.0, vx: 0.0, vy: 0, vz: 0.0, motion: 'static' },
+            obj_target: { x: -7.5, y: 0.5, z: -2.0, vx: 0, vy: 0, vz: 0, motion: 'static' }
+          }
+        }
+      ];
+
+      const state = {
+        running: true,
+        time: 0,
+        activePresetId: 'arena_collision_cross',
+        interactionMode: 'orbit',
+        hudMode: 'full',
+        showHodograph: true,
+        impactCount: 0,
+        lastContactLabel: 'None Yet',
+
+        hemisphere: 1,
+        regime: 'surface_ekman',
+        windAz: 0,
+        ekmanDepth: 70,
+        curl: 0.45,
+        thermalGrad: 0.40,
+
+        globalAngle: 0,
+        radius: 5.5,
+
+        selectedId: 'obj_4',
+        // 5 Distinct Solid Objects + 1 Solid Movable Objective Ring (Zero Pass-Through!)
+        objects: [
+          {
+            id: 'obj_1', num: 1, name: '1. Hollow Quartz Spear', shape: 'spear_quartz',
+            roleDesc: 'Tapered aerodynamic glass lance · Low drag, high forward glide, Magnus curve & axial pitch alignment.',
+            color: '#54c7df', x: -9.5, y: -1.6, z: -2.0, ax: -9.5, ay: -1.6, az: -2.0,
+            vx: 7.4, vy: 3.2, vz: 1.4, yaw: 0.2, pitch: 0.3, roll: 0,
+            mass: 1.2, radius: 0.72, halfLen: 1.35, restitution: 0.78,
+            motion: 'dynamic_func', indestructible: true, flash: 0
+          },
+          {
+            id: 'obj_2', num: 2, name: '2. Dense Matter Spear', shape: 'spear_dense',
+            roleDesc: 'Heavy 3.4 kg flanged warhead spear · High momentum transfer on collision, steep ballistic drop & heavy knockback.',
+            color: '#e9bb72', x: 9.5, y: -1.2, z: 2.0, ax: 9.5, ay: -1.2, az: 2.0,
+            vx: -7.2, vy: 3.0, vz: -1.4, yaw: -2.9, pitch: 0.25, roll: 0,
+            mass: 3.4, radius: 0.76, halfLen: 1.45, restitution: 0.62,
+            motion: 'dynamic_func', indestructible: true, flash: 0
+          },
+          {
+            id: 'obj_3', num: 3, name: '3. Pipette-Beaker Vessel', shape: 'beaker_pipette',
+            roleDesc: 'Wide borosilicate base + narrow capillary neck · Self-righting upright posture & upward Venturi thrust pulses.',
+            color: '#55d6a1', x: -2.5, y: -2.2, z: 9.0, ax: -2.5, ay: -2.2, az: 9.0,
+            vx: 1.8, vy: 4.5, vz: -6.8, yaw: 0, pitch: 0, roll: 0,
+            mass: 1.5, radius: 0.78, halfLen: 0.95, restitution: 0.72,
+            motion: 'dynamic_func', indestructible: true, flash: 0
+          },
+          {
+            id: 'obj_4', num: 4, name: '4. Alchemist Sphere (Orb)', shape: 'sphere_orb',
+            roleDesc: 'Geodesic crystal sphere with dual gimbal rings · High elasticity (e=0.88), omni-rolling & catalytic orbital lift.',
+            color: '#c084fc', x: 2.5, y: 0.5, z: -8.5, ax: 2.5, ay: 0.5, az: -8.5,
+            vx: -1.6, vy: 1.2, vz: 6.4, yaw: 0, pitch: 0, roll: 0,
+            mass: 1.6, radius: 0.88, halfLen: 0.88, restitution: 0.88,
+            motion: 'dynamic_func', indestructible: true, flash: 0
+          },
+          {
+            id: 'obj_5', num: 5, name: '5. Ionized Energy Field', shape: 'energy_torus',
+            roleDesc: 'High-mass electromagnetic containment torus · Solid repulsive barrier that imparts tangential spin impulse on impact.',
+            color: '#ff8c75', x: 0.0, y: -1.8, z: 0.0, ax: 0.0, ay: -1.8, az: 0.0,
+            vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0,
+            mass: 5.5, radius: 1.15, halfLen: 0.85, restitution: 0.94,
+            motion: 'static', indestructible: true, flash: 0
+          },
+          {
+            id: 'obj_target', num: 6, name: 'Solid Objective Ring', shape: 'objective_ring',
+            roleDesc: 'Movable physical target ring · Solid rim collides with vessels and scores kinetic contact impulses.',
+            color: '#fde047', x: 5.5, y: -1.5, z: -5.0, ax: 5.5, ay: -1.5, az: -5.0,
+            vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0,
+            mass: 4.5, radius: 1.45, halfLen: 0.55, restitution: 0.85,
+            motion: 'patrol', indestructible: true, flash: 0
+          }
+        ],
+
+        collisionRings: [],
+        axes: [
+          { pitch: 84, yaw: 0, torque: 16, inertia: 2.0, friction: 0.42, omega: 7.2, phase: 0.2, ux: 0, uy: 1, uz: 0 },
+          { pitch: 20, yaw: 90, torque: -12, inertia: 2.4, friction: 0.45, omega: -5.0, phase: 1.8, ux: 1, uy: 0, uz: 0 }
+        ],
+        cam: {
+          yaw: 0.65, pitch: 0.44, dist: 26.0,
+          targetYaw: 0.65, targetPitch: 0.44, targetDist: 26.0,
+          lookX: 0, lookY: -1.2, lookZ: 0,
+          targetLookX: 0, targetLookY: -1.2, targetLookZ: 0
+        },
+        keysDown: {},
+        fingerTrail: []
+      };
+
+      /* 3D Math Helpers */
+      function computeAxisUnitVector(pitchDeg, yawDeg, globalAngleDeg) {
+        const p = pitchDeg * DEG2RAD, y = yawDeg * DEG2RAD;
+        let x = Math.cos(p) * Math.sin(y), yy = Math.sin(p), z = Math.cos(p) * Math.cos(y);
+        const ga = globalAngleDeg * DEG2RAD, cg = Math.cos(ga), sg = Math.sin(ga);
+        const rx = x * cg - yy * sg, ry = x * sg + yy * cg;
+        const len = Math.hypot(rx, ry, z) || 1;
+        return { x: rx / len, y: ry / len, z: z / len };
+      }
+      function cross(ax, ay, az, bx, by, bz) { return { x: ay * bz - az * by, y: az * bx - ax * bz, z: ax * by - ay * bx }; }
+      function dot(ax, ay, az, bx, by, bz) { return ax * bx + ay * by + az * bz; }
+      function buildBasis(ux, uy, uz) {
+        let rx = 0, ry = 1, rz = 0;
+        if (Math.abs(uy) > 0.92) { rx = 1; ry = 0; rz = 0; }
+        const t1 = cross(ux, uy, uz, rx, ry, rz);
+        const l1 = Math.hypot(t1.x, t1.y, t1.z) || 1;
+        const bx = t1.x / l1, by = t1.y / l1, bz = t1.z / l1;
+        const t2 = cross(ux, uy, uz, bx, by, bz);
+        return { b1: { x: bx, y: by, z: bz }, b2: { x: t2.x, y: t2.y, z: t2.z } };
+      }
+
+      let canvasW = 800, canvasH = 540;
+      function project3D(wx, wy, wz) {
+        const px = wx - state.cam.lookX, py = wy - state.cam.lookY, pz = wz - state.cam.lookZ;
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const x1 = px * cy - pz * sy, z1 = px * sy + pz * cy;
+        const y2 = py * cp - z1 * sp, z2 = py * sp + z1 * cp;
+        const camZ = z2 + state.cam.dist;
+        if (camZ <= 0.4) return null;
+        const scale = (Math.min(canvasW, canvasH) * 1.12) / camZ;
+        return { x: canvasW * 0.5 + x1 * scale, y: canvasH * 0.52 - y2 * scale, scale, depth: camZ };
+      }
+
+      function screenToHorizontalPlane(sx, sy, planeY) {
+        const focal = Math.min(canvasW, canvasH) * 1.12;
+        const nx = (sx - canvasW * 0.5) / focal, ny = -(sy - canvasH * 0.52) / focal;
+        const cy = Math.cos(state.cam.yaw), syaw = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const fwdX = -syaw * cp, fwdY = -sp, fwdZ = cy * cp;
+        const rightX = cy, rightZ = syaw;
+        const upX = -syaw * sp, upY = cp, upZ = cy * sp;
+        const eyeX = state.cam.lookX - fwdX * state.cam.dist;
+        const eyeY = state.cam.lookY - fwdY * state.cam.dist;
+        const eyeZ = state.cam.lookZ - fwdZ * state.cam.dist;
+        let dirX = fwdX + nx * rightX + ny * upX, dirY = fwdY + ny * upY, dirZ = fwdZ + nx * rightZ + ny * upZ;
+        const len = Math.hypot(dirX, dirY, dirZ) || 1;
+        dirX /= len; dirY /= len; dirZ /= len;
+        if (Math.abs(dirY) > 0.08) {
+          const t = (planeY - eyeY) / dirY;
+          if (t > 0.5 && t < 110) return { x: eyeX + dirX * t, y: planeY, z: eyeZ + dirZ * t };
+        }
+        return { x: eyeX + dirX * state.cam.dist, y: planeY, z: eyeZ + dirZ * state.cam.dist };
+      }
+
+      /* Geophysical Fluid Dynamics + Axial Velocity Field */
+      function sampleGFDVelocity(x, y, z, t) {
+        const hemi = state.hemisphere;
+        const windRad = state.windAz * DEG2RAD;
+        const wxDir = Math.sin(windRad), wzDir = Math.cos(windRad);
+        const ySurf = 3.2, yBot = ARENA.floorY;
+        const depthFromSurf = Math.max(0, ySurf - y);
+        const D_E = (state.ekmanDepth / 60) * 2.2;
+
+        const thermalShear = state.thermalGrad * ((y - yBot) / 6.2) * 2.2;
+        const geoMag = thermalShear * hemi;
+        let vx = -wzDir * geoMag, vy = 0, vz = wxDir * geoMag;
+
+        if (state.regime === 'surface_ekman' || state.regime === 'sverdrup_gyre') {
+          const zNorm = depthFromSurf / Math.max(0.5, D_E);
+          const decay = Math.exp(-zNorm);
+          const spiralAngle = windRad + hemi * (Math.PI * 0.25 + zNorm);
+          vx += Math.sin(spiralAngle) * 3.0 * decay;
+          vz += Math.cos(spiralAngle) * 3.0 * decay;
+        } else if (state.regime === 'bottom_ekman') {
+          const bNorm = Math.max(0, y - yBot) / Math.max(0.5, D_E);
+          const bDecay = Math.exp(-bNorm);
+          const crossAngle = windRad + hemi * (Math.PI * 0.25) * (1 - bDecay);
+          vx += Math.sin(crossAngle) * 2.4 * bDecay;
+          vz += Math.cos(crossAngle) * 2.4 * bDecay;
+        } else {
+          const hNorm = Math.max(0, y - yBot) / Math.max(0.5, D_E);
+          const pblDecay = Math.exp(-hNorm);
+          const pblAngle = windRad - hemi * (Math.PI * 0.24) * pblDecay;
+          vx += Math.sin(pblAngle) * 2.8 * pblDecay;
+          vz += Math.cos(pblAngle) * 2.8 * pblDecay;
+        }
+
+        const rCenter = Math.hypot(x, z);
+        vy += state.curl * hemi * 1.8 * Math.exp(-(rCenter * rCenter) / 65.0);
+
+        let axialProj = 0;
+        state.axes.forEach(a => {
+          const proj = dot(x, y, z, a.ux, a.uy, a.uz);
+          const px = x - proj * a.ux, py = y - proj * a.uy, pz = z - proj * a.uz;
+          const rPerp = Math.hypot(px, py, pz) + 0.15;
+          const falloff = Math.exp(-rPerp / Math.max(2.0, state.radius));
+          const swirl = cross(a.ux, a.uy, a.uz, px, py, pz);
+          vx += swirl.x * a.omega * 0.18 * falloff;
+          vy += swirl.y * a.omega * 0.18 * falloff;
+          vz += swirl.z * a.omega * 0.18 * falloff;
+          axialProj += (proj / Math.max(1.5, state.radius)) * Math.sign(a.omega || 1);
+        });
+
+        return { vx, vy, vz, axialProj };
+      }
+
+      /* =========================================================================
+         SOLID RIGID-BODY COLLISION & LEVEL SURFACE SOLVER (ZERO PASS-THROUGH!)
+         ========================================================================= */
+      function spawnCollisionShockwave(x, y, z, color, label) {
+        state.impactCount++;
+        state.lastContactLabel = label;
+        state.collisionRings.push({ x, y, z, r: 0.25, maxR: 2.6, color, alpha: 1.0 });
+        if (state.collisionRings.length > 18) state.collisionRings.shift();
+      }
+
+      function resolveArenaLevelContacts(obj) {
+        const r = obj.radius;
+        const e = obj.restitution;
+
+        // 1) Elevated East Parapet Terrace (x >= 8.5, z <= 6.0, deck at y = +3.4m)
+        const onParapetXZ = (obj.x + r > ARENA.parapetX0 && obj.z - r < ARENA.parapetZ1);
+        if (onParapetXZ) {
+          if (obj.y - r < ARENA.parapetY && obj.y > ARENA.parapetY - 0.8 && obj.vy <= 0) {
+            obj.y = ARENA.parapetY + r;
+            if (Math.abs(obj.vy) > 1.2) spawnCollisionShockwave(obj.x, ARENA.parapetY, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ Terrace`);
+            obj.vy = Math.abs(obj.vy) * e;
+            if (obj.vy < 0.25) obj.vy = 0;
+            obj.vx *= 0.985; obj.vz *= 0.985;
+          } else if (obj.y < ARENA.parapetY - 0.3) {
+            // Solid side walls of elevated terrace so objects cannot pass through the terrace block!
+            const penX = (obj.x + r) - ARENA.parapetX0;
+            const penZ = ARENA.parapetZ1 - (obj.z - r);
+            if (penX < penZ && penX > 0) {
+              obj.x = ARENA.parapetX0 - r;
+              obj.vx = -Math.abs(obj.vx) * e;
+            } else if (penZ > 0) {
+              obj.z = ARENA.parapetZ1 + r;
+              obj.vz = Math.abs(obj.vz) * e;
+            }
+          }
+        }
+
+        // 2) Central Sunken Pit (-6.5m to +6.5m, floor at y = -5.2m) vs Main 48m Floor (y = -3.0m)
+        const inPitXZ = (Math.abs(obj.x) < ARENA.pitHalf - r * 0.35 && Math.abs(obj.z) < ARENA.pitHalf - r * 0.35);
+        const groundY = inPitXZ ? ARENA.pitY : ARENA.floorY;
+
+        if (obj.y - r < groundY) {
+          obj.y = groundY + r;
+          if (Math.abs(obj.vy) > 1.3) {
+            spawnCollisionShockwave(obj.x, groundY, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ ${inPitXZ ? 'Pit Floor' : '48m Floor'}`);
+          }
+          obj.vy = Math.abs(obj.vy) * e;
+          if (obj.vy < 0.22) obj.vy = 0;
+          obj.vx *= 0.988;
+          obj.vz *= 0.988;
+        }
+
+        // Solid Sunken Pit Vertical Walls when object is below Main Floor (-3.0m)
+        if (obj.y - r < ARENA.floorY - 0.15) {
+          const limit = ARENA.pitHalf - r;
+          if (obj.x > limit) { obj.x = limit; obj.vx = -Math.abs(obj.vx) * e; }
+          if (obj.x < -limit) { obj.x = -limit; obj.vx = Math.abs(obj.vx) * e; }
+          if (obj.z > limit) { obj.z = limit; obj.vz = -Math.abs(obj.vz) * e; }
+          if (obj.z < -limit) { obj.z = -limit; obj.vz = Math.abs(obj.vz) * e; }
+        }
+
+        // 3) Outer 48m x 48m Arena Perimeter Walls (±24m) & Ceiling
+        const wallLim = ARENA.half - r;
+        if (obj.x > wallLim) { obj.x = wallLim; obj.vx = -Math.abs(obj.vx) * e; spawnCollisionShockwave(obj.x, obj.y, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ +X Wall`); }
+        if (obj.x < -wallLim) { obj.x = -wallLim; obj.vx = Math.abs(obj.vx) * e; spawnCollisionShockwave(obj.x, obj.y, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ −X Wall`); }
+        if (obj.z > wallLim) { obj.z = wallLim; obj.vz = -Math.abs(obj.vz) * e; spawnCollisionShockwave(obj.x, obj.y, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ +Z Wall`); }
+        if (obj.z < -wallLim) { obj.z = -wallLim; obj.vz = Math.abs(obj.vz) * e; spawnCollisionShockwave(obj.x, obj.y, obj.z, obj.color, `${obj.name.split('.')[1]} ↔ −Z Wall`); }
+        if (obj.y + r > ARENA.topY) { obj.y = ARENA.topY - r; obj.vy = -Math.abs(obj.vy) * e; }
+      }
+
+      // Multi-pass Pairwise Solid Object-to-Object Collision Solver (Guarantees Zero Pass-Through)
+      function resolveAllSolidCollisions(draggedId) {
+        const objs = state.objects;
+        const passes = 3; // 3 iterative solver passes prevent multi-body penetration
+        for (let pass = 0; pass < passes; pass++) {
+          for (let i = 0; i < objs.length; i++) {
+            const a = objs[i];
+            for (let j = i + 1; j < objs.length; j++) {
+              const b = objs[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dz = b.z - a.z;
+              const dist = Math.hypot(dx, dy, dz) || 0.0001;
+              const minDist = a.radius + b.radius;
+
+              if (dist < minDist) {
+                const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+                const overlap = minDist - dist;
+
+                // Positional separation (respecting static/dragged anchors so objects physically push each other!)
+                const aFixed = (a.motion === 'static' && a.id !== draggedId);
+                const bFixed = (b.motion === 'static' && b.id !== draggedId);
+
+                if (a.id === draggedId) {
+                  // Dragged object pushes the other solid object out of the way
+                  b.x += nx * overlap; b.y += ny * overlap; b.z += nz * overlap;
+                  b.vx += nx * 2.5; b.vy += Math.max(0.4, ny * 2.5); b.vz += nz * 2.5;
+                } else if (b.id === draggedId) {
+                  a.x -= nx * overlap; a.y -= ny * overlap; a.z -= nz * overlap;
+                  a.vx -= nx * 2.5; a.vy += Math.max(0.4, -ny * 2.5); a.vz -= nz * 2.5;
+                } else if (aFixed && !bFixed) {
+                  b.x += nx * overlap; b.y += ny * overlap; b.z += nz * overlap;
+                } else if (bFixed && !aFixed) {
+                  a.x -= nx * overlap; a.y -= ny * overlap; a.z -= nz * overlap;
+                } else {
+                  const invMA = 1 / a.mass, invMB = 1 / b.mass;
+                  const invSum = invMA + invMB;
+                  a.x -= nx * overlap * (invMA / invSum);
+                  a.y -= ny * overlap * (invMA / invSum);
+                  a.z -= nz * overlap * (invMA / invSum);
+                  b.x += nx * overlap * (invMB / invSum);
+                  b.y += ny * overlap * (invMB / invSum);
+                  b.z += nz * overlap * (invMB / invSum);
+                }
+
+                // Elastic Velocity Impulse Exchange on first pass
+                if (pass === 0) {
+                  const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+                  const velAlongNormal = rvx * nx + rvy * ny + rvz * nz;
+                  if (velAlongNormal < 0) {
+                    const e = Math.min(a.restitution, b.restitution);
+                    const invMA = aFixed ? 0 : (1 / a.mass);
+                    const invMB = bFixed ? 0 : (1 / b.mass);
+                    const denom = invMA + invMB;
+                    if (denom > 0) {
+                      const jImp = -(1 + e) * velAlongNormal / denom;
+                      if (!aFixed) { a.vx -= jImp * invMA * nx; a.vy -= jImp * invMA * ny; a.vz -= jImp * invMA * nz; }
+                      if (!bFixed) { b.vx += jImp * invMB * nx; b.vy += jImp * invMB * ny; b.vz += jImp * invMB * nz; }
+                      a.flash = 1.0; b.flash = 1.0;
+                      if (Math.abs(velAlongNormal) > 0.8) {
+                        spawnCollisionShockwave(
+                          (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5,
+                          '#ffffff',
+                          `${a.name.split('.')[1]} ↔ ${b.name.split('.')[1]}`
+                        );
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            resolveArenaLevelContacts(a);
+          }
+        }
+      }
+
+      /* Particle Pool */
+      const particles = [];
+      const PARTICLE_COUNT = 750;
+      function resetParticle(p, spread) {
+        p.x = (Math.random() - 0.5) * 34;
+        p.y = ARENA.floorY + 0.15 + Math.random() * 6.4;
+        p.z = (Math.random() - 0.5) * 34;
+        p.px = p.x; p.py = p.y; p.pz = p.z;
+        p.life = spread ? Math.random() * 4.0 : 2.5 + Math.random() * 2.5;
+        p.axialProj = 0;
+      }
+      for (let i = 0; i < PARTICLE_COUNT; i++) { const p = {}; resetParticle(p, true); particles.push(p); }
+
+      function stepPhysics(dt) {
+        state.axes.forEach(a => {
+          const u = computeAxisUnitVector(a.pitch, a.yaw, state.globalAngle);
+          a.ux = u.x; a.uy = u.y; a.uz = u.z;
+          const alpha = (a.torque - a.friction * a.omega) / Math.max(0.5, a.inertia);
+          a.omega = Math.max(-42, Math.min(42, a.omega + alpha * dt));
+          a.phase = (a.phase + a.omega * dt) % (Math.PI * 2);
+        });
+
+        // Distinct Object Kinematics & Functions
+        state.objects.forEach((obj, idx) => {
+          if (obj.flash > 0) obj.flash = Math.max(0, obj.flash - dt * 3.0);
+          if (obj.id === draggingObjId) return;
+
+          const air = sampleGFDVelocity(obj.x, obj.y, obj.z, state.time);
+          const ang = state.time * 0.7 + idx * 1.15;
+
+          if (obj.motion === 'static') {
+            obj.vx = 0; obj.vy = 0; obj.vz = 0;
+          } else if (obj.motion === 'orbit') {
+            const tx = obj.ax + Math.cos(ang) * 5.2;
+            const tz = obj.az + Math.sin(ang) * 5.2;
+            obj.vx = (tx - obj.x) * 2.5;
+            obj.vz = (tz - obj.z) * 2.5;
+            obj.x += obj.vx * dt; obj.z += obj.vz * dt;
+          } else if (obj.motion === 'patrol') {
+            const tx = obj.ax + Math.sin(ang * 0.85) * 6.5;
+            obj.vx = (tx - obj.x) * 2.2;
+            obj.x += obj.vx * dt;
+          } else if (obj.motion === 'ekman_drift') {
+            obj.vx += (air.vx * 1.35 - obj.vx) * dt * 2.0;
+            obj.vy += (air.vy * 1.1 - obj.vy) * dt * 2.0;
+            obj.vz += (air.vz * 1.35 - obj.vz) * dt * 2.0;
+            obj.x += obj.vx * dt; obj.y += obj.vy * dt; obj.z += obj.vz * dt;
+          } else {
+            // 'dynamic_func' — Each of the 5 objects exhibits its unique physical role!
+            if (obj.shape === 'spear_quartz') {
+              // Hollow Quartz Spear: low-drag aerodynamic glide + Magnus lift + velocity-aligned pitch/yaw
+              obj.vy += (-GRAVITY * 0.42 + air.vy * 0.45) * dt;
+              obj.vx += (air.vx - obj.vx) * 0.25 * dt;
+              obj.vz += (air.vz - obj.vz) * 0.25 * dt;
+              obj.roll += 7.5 * dt;
+            } else if (obj.shape === 'spear_dense') {
+              // Dense Matter Spear: heavy gravity acceleration + high momentum penetration
+              obj.vy += (-GRAVITY * 0.88) * dt;
+              obj.vx += (air.vx - obj.vx) * 0.08 * dt;
+              obj.vz += (air.vz - obj.vz) * 0.08 * dt;
+              obj.roll -= 4.2 * dt;
+            } else if (obj.shape === 'beaker_pipette') {
+              // Pipette-Beaker: bottom-heavy upright orientation + periodic Venturi upward thrust jet
+              const jetPulse = Math.max(0, Math.sin(state.time * 2.6)) * 6.8;
+              obj.vy += (-GRAVITY * 0.65 + jetPulse + air.vy * 0.4) * dt;
+              obj.vx += (air.vx * 0.85 - obj.vx * 0.35) * dt;
+              obj.vz += (air.vz * 0.85 - obj.vz * 0.35) * dt;
+              obj.yaw += 1.6 * dt;
+            } else if (obj.shape === 'sphere_orb') {
+              // Alchemist Sphere: buoyant catalytic levitation + tangential E×B orbit + omni-spin
+              const radXZ = Math.hypot(obj.x, obj.z) || 1;
+              const tangX = -obj.z / radXZ, tangZ = obj.x / radXZ;
+              obj.vx += (tangX * 3.4 - (obj.x / radXZ) * 0.65 + air.vx * 0.3) * dt;
+              obj.vz += (tangZ * 3.4 - (obj.z / radXZ) * 0.65 + air.vz * 0.3) * dt;
+              obj.vy += ((-0.8 - obj.y) * 2.2 - obj.vy * 1.4) * dt;
+              obj.yaw += 2.8 * dt; obj.pitch += 1.9 * dt;
+            } else if (obj.shape === 'energy_torus') {
+              obj.yaw += 2.2 * dt;
+            }
+
+            obj.x += obj.vx * dt;
+            obj.y += obj.vy * dt;
+            obj.z += obj.vz * dt;
+
+            if (obj.shape === 'spear_quartz' || obj.shape === 'spear_dense') {
+              const hSpd = Math.hypot(obj.vx, obj.vz);
+              if (hSpd > 0.35) {
+                obj.yaw = Math.atan2(obj.vx, obj.vz);
+                obj.pitch = Math.atan2(obj.vy, hSpd);
+              }
+            }
+          }
+        });
+
+        // Resolve Solid Object-to-Object & Level Surface Collisions (Zero Pass-Through!)
+        resolveAllSolidCollisions(draggingObjId);
+
+        // Update Shockwave Rings
+        for (let i = state.collisionRings.length - 1; i >= 0; i--) {
+          const cr = state.collisionRings[i];
+          cr.r += dt * 4.5;
+          cr.alpha -= dt * 1.6;
+          if (cr.alpha <= 0) state.collisionRings.splice(i, 1);
+        }
+
+        // Advect Axial-Gradient Fluid Streamlines
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.px = p.x; p.py = p.y; p.pz = p.z;
+          const f = sampleGFDVelocity(p.x, p.y, p.z, state.time);
+          p.x += f.vx * dt; p.y += f.vy * dt; p.z += f.vz * dt;
+          p.axialProj = f.axialProj;
+          if (p.y < ARENA.floorY) p.y = 3.1;
+          if (p.y > 3.3) p.y = ARENA.floorY + 0.1;
+          p.life -= dt;
+          if (p.life <= 0 || Math.abs(p.x) > 22 || Math.abs(p.z) > 22) resetParticle(p, false);
+        }
+      }
+
+      /* Axial Gradient Color Rendition */
+      function getAxialGradientColor(axialProj, depthNorm, alpha) {
+        const t = Math.max(0, Math.min(1, 0.5 + axialProj * 0.42 - depthNorm * 0.22));
+        let r, g, b;
+        if (t < 0.33) {
+          const u = t / 0.33;
+          r = Math.round(84 + (233 - 84) * u); g = Math.round(199 + (187 - 199) * u); b = Math.round(223 + (114 - 223) * u);
+        } else if (t < 0.66) {
+          const u = (t - 0.33) / 0.33;
+          r = Math.round(233 + (85 - 233) * u); g = Math.round(187 + (214 - 187) * u); b = Math.round(114 + (161 - 114) * u);
+        } else {
+          const u = (t - 0.66) / 0.34;
+          r = Math.round(85 + (192 - 85) * u); g = Math.round(214 + (132 - 214) * u); b = Math.round(161 + (252 - 161) * u);
+        }
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+      }
+
+      /* =========================================================================
+         DISTINCT 3D WIREFRAME / LIT OBJECT MESH RENDERERS
+         (Spears, Pipette-Beaker, Geodesic Sphere, Energy Torus, Objective Ring)
+         ========================================================================= */
+      const canvas = document.getElementById('view');
+      const ctx = canvas.getContext('2d');
+      function resizeMainCanvas() {
+        const rect = document.getElementById('stageWrap').getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(280, rect.width); canvasH = Math.max(220, rect.height);
+        canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawLine3D(x1, y1, z1, x2, y2, z2, color, width, dash) {
+        const p1 = project3D(x1, y1, z1), p2 = project3D(x2, y2, z2);
+        if (!p1 || !p2) return;
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width || 1;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); ctx.restore();
+      }
+
+      function drawCircle3D(cx, cy, cz, u, radius, color, lineWidth, dash) {
+        const basis = buildBasis(u.x, u.y, u.z);
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineWidth || 1.2;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= 40; i++) {
+          const ang = (i / 40) * Math.PI * 2;
+          const ca = Math.cos(ang) * radius, sa = Math.sin(ang) * radius;
+          const pt = project3D(cx + basis.b1.x * ca + basis.b2.x * sa, cy + basis.b1.y * ca + basis.b2.y * sa, cz + basis.b1.z * ca + basis.b2.z * sa);
+          if (!pt) { started = false; continue; }
+          if (!started) { ctx.moveTo(pt.x, pt.y); started = true; } else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+
+      function renderDistinctObject3D(obj, isSel) {
+        const col = obj.flash > 0.1 ? '#ffffff' : (isSel ? '#ffffff' : obj.color);
+        const lw = isSel ? 2.2 : 1.55;
+
+        // Ground shadow drop-line & solid collision footprint ring
+        const inPit = (Math.abs(obj.x) < ARENA.pitHalf && Math.abs(obj.z) < ARENA.pitHalf);
+        const gY = inPit ? ARENA.pitY : ARENA.floorY;
+        drawLine3D(obj.x, gY, obj.z, obj.x, obj.y, obj.z, 'rgba(158, 176, 197, 0.28)', 1.0, [2, 3]);
+        drawCircle3D(obj.x, gY + 0.02, obj.z, { x: 0, y: 1, z: 0 }, obj.radius, obj.color, 1.0, [3, 3]);
+
+        // Solid Collision Envelope Sphere Wireframe (shows exact physical contact boundary)
+        drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 1, z: 0 }, obj.radius, 'rgba(85, 214, 161, 0.26)', 0.9, [2, 4]);
+
+        if (obj.shape === 'spear_quartz' || obj.shape === 'spear_dense') {
+          // Tapered 3D Spear Geometry (Shaft + Flanged Collar + Conical Spearhead + Tail Fins)
+          const cp = Math.cos(obj.pitch), sp = Math.sin(obj.pitch);
+          const sy = Math.sin(obj.yaw), cy = Math.cos(obj.yaw);
+          const dir = { x: sy * cp, y: sp, z: cy * cp };
+          const basis = buildBasis(dir.x, dir.y, dir.z);
+          const L = obj.halfLen;
+          const tip = { x: obj.x + dir.x * L, y: obj.y + dir.y * L, z: obj.z + dir.z * L };
+          const collar = { x: obj.x + dir.x * (L * 0.35), y: obj.y + dir.y * (L * 0.35), z: obj.z + dir.z * (L * 0.35) };
+          const tail = { x: obj.x - dir.x * L, y: obj.y - dir.y * L, z: obj.z - dir.z * L };
+
+          // Central shaft
+          drawLine3D(tail.x, tail.y, tail.z, tip.x, tip.y, tip.z, col, lw + 0.6);
+          // Collar ring & conical spearhead ribs
+          const headR = obj.shape === 'spear_dense' ? 0.34 : 0.24;
+          drawCircle3D(collar.x, collar.y, collar.z, dir, headR, col, lw);
+          drawCircle3D(tail.x, tail.y, tail.z, dir, headR * 0.7, col, 1.2);
+          for (let k = 0; k < 4; k++) {
+            const a = obj.roll + (k * Math.PI) / 2;
+            const rx = (basis.b1.x * Math.cos(a) + basis.b2.x * Math.sin(a)) * headR;
+            const ry = (basis.b1.y * Math.cos(a) + basis.b2.y * Math.sin(a)) * headR;
+            const rz = (basis.b1.z * Math.cos(a) + basis.b2.z * Math.sin(a)) * headR;
+            drawLine3D(collar.x + rx, collar.y + ry, collar.z + rz, tip.x, tip.y, tip.z, col, lw);
+            if (obj.shape === 'spear_dense') {
+              drawLine3D(collar.x + rx, collar.y + ry, collar.z + rz, tail.x + rx * 0.7, tail.y + ry * 0.7, tail.z + rz * 0.7, col, 1.1);
+            }
+          }
+        } else if (obj.shape === 'beaker_pipette') {
+          // Wide Borosilicate Beaker Base Tapering into Narrow Capillary Pipette Neck
+          const up = { x: 0, y: 1, z: 0 };
+          drawCircle3D(obj.x, obj.y - 0.55, obj.z, up, 0.52, col, lw); // Wide base
+          drawCircle3D(obj.x, obj.y - 0.15, obj.z, up, 0.44, col, 1.2); // Liquid meniscus
+          drawCircle3D(obj.x, obj.y + 0.22, obj.z, up, 0.18, col, lw); // Taper shoulder
+          drawCircle3D(obj.x, obj.y + 0.72, obj.z, up, 0.11, col, lw); // Narrow pipette tip
+          for (let k = 0; k < 4; k++) {
+            const a = obj.yaw + (k * Math.PI) / 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            drawLine3D(obj.x + ca * 0.52, obj.y - 0.55, obj.z + sa * 0.52, obj.x + ca * 0.18, obj.y + 0.22, obj.z + sa * 0.18, col, 1.2);
+            drawLine3D(obj.x + ca * 0.18, obj.y + 0.22, obj.z + sa * 0.18, obj.x + ca * 0.11, obj.y + 0.72, obj.z + sa * 0.11, col, 1.2);
+          }
+        } else if (obj.shape === 'sphere_orb') {
+          // Geodesic Alchemist Sphere with Dual Rotating Gimbal Rings & Inner Catalytic Core
+          const r = obj.radius;
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 1, z: 0 }, r, col, lw);
+          drawCircle3D(obj.x, obj.y, obj.z, { x: Math.cos(obj.yaw), y: 0, z: Math.sin(obj.yaw) }, r, col, lw);
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: Math.cos(obj.pitch), z: Math.sin(obj.pitch) }, r * 0.96, '#e9bb72', 1.3);
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 1, z: 0 }, r * 0.42, '#ffffff', 1.6);
+        } else if (obj.shape === 'energy_torus') {
+          // Ionized Electromagnetic Torus Field
+          const r = obj.radius;
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 1, z: 0 }, r, col, 2.2);
+          drawCircle3D(obj.x, obj.y + 0.25, obj.z, { x: 0, y: 1, z: 0 }, r * 0.72, '#fde047', 1.5, [4, 3]);
+          drawCircle3D(obj.x, obj.y - 0.25, obj.z, { x: 0, y: 1, z: 0 }, r * 0.72, '#54c7df', 1.5, [4, 3]);
+        } else {
+          // Solid Objective Ring
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 0, z: 1 }, obj.radius, col, 2.6);
+          drawCircle3D(obj.x, obj.y, obj.z, { x: 0, y: 0, z: 1 }, obj.radius * 0.85, '#54c7df', 1.2, [4, 4]);
+        }
+
+        const pt = project3D(obj.x, obj.y, obj.z);
+        if (pt) {
+          ctx.save();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel ? 5.5 : 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '700 10px monospace';
+          ctx.fillText(`${obj.name} (${obj.mass}kg)`, pt.x + 10, pt.y - 6);
+          ctx.restore();
+        }
+      }
+
+      function render3DScene() {
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        const bgGrad = ctx.createRadialGradient(canvasW * 0.5, canvasH * 0.45, 20, canvasW * 0.5, canvasH * 0.5, Math.max(canvasW, canvasH) * 0.75);
+        bgGrad.addColorStop(0, '#132238'); bgGrad.addColorStop(0.65, '#0c1525'); bgGrad.addColorStop(1, '#070d18');
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // 48m x 48m Arena Floor (-24m to +24m, 2m major grid lines)
+        const H = ARENA.half, fY = ARENA.floorY, pH = ARENA.pitHalf, pY = ARENA.pitY;
+        for (let i = -24; i <= 24; i += 2) {
+          const isMajor = i % 6 === 0;
+          const col = i === 0 ? 'rgba(84, 199, 223, 0.35)' : (isMajor ? 'rgba(84, 199, 223, 0.22)' : 'rgba(48, 68, 93, 0.28)');
+          drawLine3D(i, fY, -H, i, fY, H, col, i === 0 ? 1.4 : 0.85);
+          drawLine3D(-H, fY, i, H, fY, i, col, i === 0 ? 1.4 : 0.85);
+        }
+
+        // Arena Perimeter Frame (±24m)
+        drawLine3D(-H, fY, -H, H, fY, -H, 'rgba(233, 187, 114, 0.55)', 1.6);
+        drawLine3D(H, fY, -H, H, fY, H, 'rgba(233, 187, 114, 0.55)', 1.6);
+        drawLine3D(H, fY, H, -H, fY, H, 'rgba(233, 187, 114, 0.55)', 1.6);
+        drawLine3D(-H, fY, H, -H, fY, -H, 'rgba(233, 187, 114, 0.55)', 1.6);
+
+        // Central Sunken Basin (-6.5m to +6.5m, y = -5.2m)
+        [[-pH, -pH], [pH, -pH], [pH, pH], [-pH, pH]].forEach(([px, pz]) => {
+          drawLine3D(px, fY, pz, px, pY, pz, 'rgba(233, 187, 114, 0.5)', 1.3);
+        });
+        drawLine3D(-pH, pY, -pH, pH, pY, -pH, 'rgba(233, 187, 114, 0.45)', 1.2);
+        drawLine3D(pH, pY, -pH, pH, pY, pH, 'rgba(233, 187, 114, 0.45)', 1.2);
+        drawLine3D(pH, pY, pH, -pH, pY, pH, 'rgba(233, 187, 114, 0.45)', 1.2);
+        drawLine3D(-pH, pY, pH, -pH, pY, -pH, 'rgba(233, 187, 114, 0.45)', 1.2);
+
+        // Elevated East Terrace (x >= 8.5, z <= 6.0, y = +3.4m)
+        const tX0 = ARENA.parapetX0, tZ1 = ARENA.parapetZ1, tY = ARENA.parapetY;
+        drawLine3D(tX0, tY, -H, H, tY, -H, 'rgba(84, 199, 223, 0.55)', 1.4);
+        drawLine3D(tX0, tY, tZ1, H, tY, tZ1, 'rgba(84, 199, 223, 0.55)', 1.4);
+        drawLine3D(tX0, tY, -H, tX0, tY, tZ1, 'rgba(84, 199, 223, 0.55)', 1.4);
+        drawLine3D(tX0, fY, tZ1, tX0, tY, tZ1, 'rgba(84, 199, 223, 0.4)', 1.2);
+        drawLine3D(tX0, fY, -H, tX0, tY, -H, 'rgba(84, 199, 223, 0.4)', 1.2);
+
+        // 3D Ekman Spiral Hodograph Tower
+        if (state.showHodograph) {
+          let prevTip = null;
+          for (let k = 0; k <= 12; k++) {
+            const frac = k / 12, yLvl = 3.2 - frac * 6.2;
+            const f = sampleGFDVelocity(0.01, yLvl, 0.01, state.time);
+            const tipX = f.vx * 1.1, tipZ = f.vz * 1.1;
+            drawLine3D(0, yLvl, 0, tipX, yLvl, tipZ, getAxialGradientColor(1 - frac * 2, frac, 0.8), 1.8);
+            if (prevTip) drawLine3D(prevTip.x, prevTip.y, prevTip.z, tipX, yLvl, tipZ, '#f2d5a4', 1.4);
+            prevTip = { x: tipX, y: yLvl, z: tipZ };
+          }
+        }
+
+        // Axial-Gradient Colored Fluid Streamlines
+        ctx.lineCap = 'round';
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const curr = project3D(p.x, p.y, p.z), prev = project3D(p.px, p.py, p.pz);
+          if (!curr || !prev) continue;
+          const depthNorm = Math.max(0, Math.min(1, (3.2 - p.y) / 6.2));
+          const alpha = Math.max(0.2, Math.min(0.88, 1.35 - curr.depth / 48));
+          ctx.strokeStyle = getAxialGradientColor(p.axialProj, depthNorm, alpha);
+          ctx.lineWidth = Math.max(1.0, Math.min(2.8, curr.scale * 0.032));
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(curr.x, curr.y); ctx.stroke();
+        }
+
+        // Collision Impact Shockwave Rings
+        state.collisionRings.forEach(cr => {
+          drawCircle3D(cr.x, cr.y, cr.z, { x: 0, y: 1, z: 0 }, cr.r, `rgba(255, 255, 255, ${cr.alpha.toFixed(2)})`, 2.2);
+          drawCircle3D(cr.x, cr.y, cr.z, { x: 1, y: 0, z: 0 }, cr.r * 0.85, `rgba(84, 199, 223, ${cr.alpha.toFixed(2)})`, 1.5);
+        });
+
+        // Render All 6 Distinct Solid Objects (Depth-sorted)
+        const sortedObjs = [...state.objects].sort((a, b) => {
+          const pa = project3D(a.x, a.y, a.z), pb = project3D(b.x, b.y, b.z);
+          return (pb ? pb.depth : 0) - (pa ? pa.depth : 0);
+        });
+        sortedObjs.forEach(obj => renderDistinctObject3D(obj, obj.id === state.selectedId));
+      }
+
+      /* UI & Pointer Interaction */
+      function rebuildObjectsList() {
+        const list = document.getElementById('fiveObjectsList');
+        list.innerHTML = '';
+        state.objects.forEach(obj => {
+          const row = document.createElement('div');
+          row.className = 'obj-row' + (state.selectedId === obj.id ? ' selected' : '');
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:7px;">
+                <span class="axis-dot" style="background:${obj.color};"></span>
+                <strong style="font-size:0.78rem;">${obj.name}</strong>
+              </div>
+              <span style="font-family:var(--font-mono); font-size:0.67rem; color:var(--green);">SOLID · ${obj.mass}kg</span>
+            </div>
+            <div style="font-size:0.68rem; color:var(--muted); padding-left:16px;">${obj.roleDesc}</div>
+          `;
+          row.addEventListener('click', () => { state.selectedId = obj.id; rebuildObjectsList(); syncObjInspector(); });
+          list.appendChild(row);
+        });
+      }
+
+      function syncObjInspector() {
+        const obj = state.objects.find(o => o.id === state.selectedId) || state.objects[3];
+        document.getElementById('selectedObjPill').textContent = `Selected: ${obj.name}`;
+        document.getElementById('selObjTitle').textContent = obj.name;
+        document.getElementById('selObjCoords').textContent = `(${obj.x.toFixed(1)}, ${obj.y.toFixed(1)}, ${obj.z.toFixed(1)}) m`;
+        document.getElementById('selObjRoleDesc').textContent = obj.roleDesc;
+        document.getElementById('selObjMotion').value = obj.motion;
+        document.getElementById('inBounce').value = obj.restitution;
+        document.getElementById('valBounce').textContent = obj.restitution.toFixed(2);
+        document.getElementById('inObjX').value = obj.x; document.getElementById('valObjX').textContent = `${obj.x.toFixed(1)} m`;
+        document.getElementById('inObjY').value = obj.y; document.getElementById('valObjY').textContent = `${obj.y.toFixed(1)} m`;
+        document.getElementById('inObjZ').value = obj.z; document.getElementById('valObjZ').textContent = `${obj.z.toFixed(1)} m`;
+      }
+
+      function rebuildAxisCards() {
+        const box = document.getElementById('axesContainer');
+        box.innerHTML = '';
+        state.axes.forEach((a, i) => {
+          const card = document.createElement('div');
+          card.className = 'axis-card';
+          card.innerHTML = `
+            <div class="axis-card-head"><strong>Axis ${i + 1}</strong><span style="font-family:monospace; font-size:0.7rem; color:${AXIS_COLORS[i % 3]};">ω ${a.omega.toFixed(1)} r/s</span></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Pitch</span><span class="ctrl-val">${a.pitch}°</span></div><input type="range" min="-90" max="90" step="1" value="${a.pitch}" data-i="${i}" data-k="pitch" /></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Yaw</span><span class="ctrl-val">${a.yaw}°</span></div><input type="range" min="-180" max="180" step="1" value="${a.yaw}" data-i="${i}" data-k="yaw" /></div>
+            <div class="ctrl"><div class="ctrl-row"><span>Torque</span><span class="ctrl-val">${a.torque}</span></div><input type="range" min="-30" max="30" step="0.5" value="${a.torque}" data-i="${i}" data-k="torque" /></div>
+          `;
+          box.appendChild(card);
+        });
+        box.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('input', e => {
+            state.axes[Number(e.target.dataset.i)][e.target.dataset.k] = Number(e.target.value);
+            rebuildAxisCards();
+          });
+        });
+        document.getElementById('activeAxesPill').textContent = `Active axes: ${state.axes.length} / 3`;
+      }
+
+      function applyPreset(id) {
+        const pr = PRESETS.find(p => p.id === id) || PRESETS[0];
+        state.activePresetId = pr.id; state.hemisphere = pr.hemisphere; state.regime = pr.regime;
+        state.windAz = pr.windAz; state.ekmanDepth = pr.ekmanDepth; state.curl = pr.curl; state.thermalGrad = pr.thermalGrad;
+        state.impactCount = 0; state.lastContactLabel = 'None Yet'; state.collisionRings = [];
+
+        state.objects.forEach(o => {
+          const cfg = pr.setup[o.id];
+          if (!cfg) return;
+          o.x = cfg.x; o.y = cfg.y; o.z = cfg.z; o.ax = cfg.x; o.ay = cfg.y; o.az = cfg.z;
+          o.vx = cfg.vx; o.vy = cfg.vy; o.vz = cfg.vz; o.motion = cfg.motion;
+        });
+
+        document.getElementById('selHemisphere').value = String(state.hemisphere);
+        document.getElementById('hemispherePill').textContent = state.hemisphere > 0 ? 'Northern (+f · 90° R)' : 'Southern (−f · 90° L)';
+        document.getElementById('selBoundaryRegime').value = state.regime;
+        document.getElementById('inWindAz').value = state.windAz; document.getElementById('valWindAz').textContent = `${state.windAz}°`;
+        document.getElementById('inEkmanDepth').value = state.ekmanDepth; document.getElementById('valEkmanDepth').textContent = `${state.ekmanDepth} m`;
+        document.getElementById('inCurl').value = state.curl; document.getElementById('valCurl').textContent = `${state.curl >= 0 ? '+' : ''}${state.curl.toFixed(2)}`;
+        document.getElementById('inThermalGrad').value = state.thermalGrad; document.getElementById('valThermalGrad').textContent = `${state.thermalGrad >= 0 ? '+' : ''}${state.thermalGrad.toFixed(2)}`;
+
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.id === pr.id));
+        rebuildObjectsList(); syncObjInspector();
+      }
+
+      let isDragging = false, dragAction = 'orbit', draggingObjId = null, lastX = 0, lastY = 0;
+      canvas.addEventListener('pointerdown', e => {
+        isDragging = true; canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        lastX = e.clientX - rect.left; lastY = e.clientY - rect.top;
+        if (state.interactionMode === 'move') {
+          let best = null, bd = 42;
+          state.objects.forEach(o => {
+            const pt = project3D(o.x, o.y, o.z);
+            if (pt) { const d = Math.hypot(pt.x - lastX, pt.y - lastY); if (d < bd) { bd = d; best = o; } }
+          });
+          if (best) {
+            draggingObjId = best.id; state.selectedId = best.id;
+            best.vx = 0; best.vy = 0; best.vz = 0;
+            rebuildObjectsList(); syncObjInspector(); dragAction = 'move'; return;
+          }
+        }
+        dragAction = 'orbit';
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+        const dx = sx - lastX, dy = sy - lastY;
+        lastX = sx; lastY = sy;
+        if (dragAction === 'move' && draggingObjId) {
+          const obj = state.objects.find(o => o.id === draggingObjId);
+          if (obj) {
+            if (e.altKey) { obj.y = Math.max(-4.6, Math.min(8.0, obj.y - dy * 0.03)); obj.ay = obj.y; }
+            else {
+              const wp = screenToHorizontalPlane(sx, sy, obj.y);
+              obj.x = Math.max(-22, Math.min(22, wp.x));
+              obj.z = Math.max(-22, Math.min(22, wp.z));
+              obj.ax = obj.x; obj.az = obj.z;
+            }
+            // Enforce solid collision immediately during manual dragging so dragged object pushes others!
+            resolveAllSolidCollisions(draggingObjId);
+            syncObjInspector();
+          }
+        } else {
+          state.cam.targetYaw -= dx * 0.008;
+          state.cam.targetPitch = Math.max(-1.45, Math.min(1.48, state.cam.targetPitch + dy * 0.008));
+        }
+      });
+      canvas.addEventListener('pointerup', () => { isDragging = false; draggingObjId = null; });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); state.cam.targetDist = Math.max(6, Math.min(52, state.cam.targetDist + e.deltaY * 0.018)); }, { passive: false });
+
+      function bindEvents() {
+        const pGrid = document.getElementById('presetsGrid');
+        PRESETS.forEach(pr => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'preset-btn'; b.dataset.id = pr.id;
+          b.innerHTML = `<div class="preset-top"><span>${pr.name}</span><span class="preset-tag">${pr.tag}</span></div><div class="preset-desc">${pr.desc}</div>`;
+          b.addEventListener('click', () => applyPreset(pr.id));
+          pGrid.appendChild(b);
+        });
+
+        document.getElementById('btnPause').addEventListener('click', () => {
+          state.running = !state.running;
+          document.getElementById('simStatusPill').className = state.running ? 'pill running' : 'pill paused';
+          document.getElementById('simStatusText').textContent = state.running ? 'RUNNING' : 'PAUSED';
+          document.getElementById('btnPause').textContent = state.running ? '⏸ Pause' : '▶ Resume';
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => applyPreset(state.activePresetId));
+        document.getElementById('btnLaunchConverge').addEventListener('click', () => applyPreset('arena_collision_cross'));
+
+        document.getElementById('hudOrbitBtn').addEventListener('click', () => { state.interactionMode = 'orbit'; document.getElementById('hudOrbitBtn').classList.add('active-cyan'); document.getElementById('hudMoveBtn').classList.remove('active-green'); });
+        document.getElementById('hudMoveBtn').addEventListener('click', () => { state.interactionMode = 'move'; document.getElementById('hudMoveBtn').classList.add('active-green'); document.getElementById('hudOrbitBtn').classList.remove('active-cyan'); });
+        document.getElementById('btnModeToggle').addEventListener('click', () => {
+          state.interactionMode = state.interactionMode === 'orbit' ? 'move' : 'orbit';
+          document.getElementById('btnModeToggle').textContent = state.interactionMode === 'orbit' ? '◎ Mode: 360° Camera' : '✥ Mode: Move Solid Objects';
+        });
+
+        document.getElementById('hudEkmanSpiralBtn').addEventListener('click', e => { state.showHodograph = !state.showHodograph; e.target.classList.toggle('active-gold', state.showHodograph); });
+        document.getElementById('hudResetCamBtn').addEventListener('click', () => { state.cam.targetYaw = 0.65; state.cam.targetPitch = 0.44; state.cam.targetDist = 26.0; state.cam.targetLookX = 0; state.cam.targetLookY = -1.2; state.cam.targetLookZ = 0; });
+
+        const hudModes = ['full', 'minimal', 'immersive'];
+        function cycleHud() {
+          state.hudMode = hudModes[(hudModes.indexOf(state.hudMode) + 1) % hudModes.length];
+          document.body.classList.remove('hud-minimal', 'hud-immersive');
+          if (state.hudMode !== 'full') document.body.classList.add(`hud-${state.hudMode}`);
+          resizeMainCanvas();
+        }
+        document.getElementById('hudCycleHudBtn').addEventListener('click', cycleHud);
+        document.getElementById('btnCycleHud').addEventListener('click', cycleHud);
+
+        document.getElementById('selObjMotion').addEventListener('change', e => {
+          const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+          o.motion = e.target.value; o.ax = o.x; o.ay = o.y; o.az = o.z;
+        });
+        document.getElementById('inBounce').addEventListener('input', e => {
+          const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+          o.restitution = Number(e.target.value); syncObjInspector();
+        });
+        ['X', 'Y', 'Z'].forEach(ax => {
+          const k = ax.toLowerCase();
+          document.getElementById(`inObj${ax}`).addEventListener('input', e => {
+            const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+            o[k] = Number(e.target.value); o[`a${k}`] = o[k];
+            resolveAllSolidCollisions(o.id);
+            syncObjInspector();
+          });
+        });
+
+        document.getElementById('btnImpulseSelected').addEventListener('click', () => {
+          const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+          if (o.motion === 'static') o.motion = 'dynamic_func';
+          o.vx += (Math.random() - 0.5) * 12;
+          o.vy += 5.5;
+          o.vz += (Math.random() - 0.5) * 12;
+          syncObjInspector();
+        });
+        document.getElementById('btnFocusSelected').addEventListener('click', () => {
+          const o = state.objects.find(x => x.id === state.selectedId); if (!o) return;
+          state.cam.targetLookX = o.x; state.cam.targetLookY = o.y; state.cam.targetLookZ = o.z;
+        });
+
+        document.getElementById('btnAddAxis').addEventListener('click', () => {
+          if (state.axes.length < 3) { state.axes.push({ pitch: -25, yaw: -110, torque: 14, inertia: 2.2, friction: 0.42, omega: 5.5, phase: 3.1, ux: 0, uy: 1, uz: 0 }); rebuildAxisCards(); }
+        });
+        document.getElementById('btnRemoveAxis').addEventListener('click', () => {
+          if (state.axes.length > 1) { state.axes.pop(); rebuildAxisCards(); }
+        });
+
+        document.getElementById('selHemisphere').addEventListener('change', e => {
+          state.hemisphere = Number(e.target.value);
+          document.getElementById('hemispherePill').textContent = state.hemisphere > 0 ? 'Northern (+f · 90° R)' : 'Southern (−f · 90° L)';
+        });
+        document.getElementById('selBoundaryRegime').addEventListener('change', e => { state.regime = e.target.value; });
+        document.getElementById('inWindAz').addEventListener('input', e => { state.windAz = Number(e.target.value); document.getElementById('valWindAz').textContent = `${state.windAz}°`; });
+        document.getElementById('inEkmanDepth').addEventListener('input', e => { state.ekmanDepth = Number(e.target.value); document.getElementById('valEkmanDepth').textContent = `${state.ekmanDepth} m`; });
+        document.getElementById('inCurl').addEventListener('input', e => { state.curl = Number(e.target.value); document.getElementById('valCurl').textContent = `${state.curl >= 0 ? '+' : ''}${state.curl.toFixed(2)}`; });
+        document.getElementById('inThermalGrad').addEventListener('input', e => { state.thermalGrad = Number(e.target.value); document.getElementById('valThermalGrad').textContent = `${state.thermalGrad >= 0 ? '+' : ''}${state.thermalGrad.toFixed(2)}`; });
+
+        document.querySelectorAll('.nav-key').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.nav, cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+            if (act === 'up') { state.cam.targetLookX -= 2.4 * sy; state.cam.targetLookZ += 2.4 * cy; }
+            if (act === 'down') { state.cam.targetLookX += 2.4 * sy; state.cam.targetLookZ -= 2.4 * cy; }
+            if (act === 'left') { state.cam.targetLookX -= 2.4 * cy; state.cam.targetLookZ -= 2.4 * sy; }
+            if (act === 'right') { state.cam.targetLookX += 2.4 * cy; state.cam.targetLookZ += 2.4 * sy; }
+            if (act === 'elevUp') state.cam.targetLookY = state.cam.targetLookY > 2 ? -1.2 : state.cam.targetLookY + 1.5;
+            if (act === 'center') { const o = state.objects.find(x => x.id === state.selectedId); if (o) { state.cam.targetLookX = o.x; state.cam.targetLookY = o.y; state.cam.targetLookZ = o.z; } }
+          });
+        });
+      }
+
+      let lastT = 0, hudAcc = 0;
+      function animate(now) {
+        if (!lastT) lastT = now;
+        const dt = Math.min(0.04, Math.max(0.001, (now - lastT) / 1000));
+        lastT = now;
+        const damp = Math.min(1, dt * 12);
+        state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * damp;
+        state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * damp;
+        state.cam.dist += (state.cam.targetDist - state.cam.dist) * damp;
+        state.cam.lookX += (state.cam.targetLookX - state.cam.lookX) * damp;
+        state.cam.lookY += (state.cam.targetLookY - state.cam.lookY) * damp;
+        state.cam.lookZ += (state.cam.targetLookZ - state.cam.lookZ) * damp;
+
+        if (state.running) { state.time += dt; stepPhysics(dt); }
+        render3DScene();
+
+        hudAcc += dt;
+        if (hudAcc >= 0.08) {
+          hudAcc = 0;
+          const sel = state.objects.find(o => o.id === state.selectedId) || state.objects[3];
+          const spd = Math.hypot(sel.vx, sel.vy, sel.vz);
+          document.getElementById('collisionCountPill').textContent = `IMPACTS: ${state.impactCount}`;
+          document.getElementById('mLastContact').textContent = state.lastContactLabel;
+          document.getElementById('mObjKinematics').textContent = `${spd.toFixed(1)} m/s · ${sel.mass} kg`;
+          document.getElementById('mEkmanNet').textContent = state.hemisphere > 0 ? '90° Right (+f)' : '90° Left (−f)';
+          syncObjInspector();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        bindEvents();
+        rebuildAxisCards();
+        applyPreset('arena_collision_cross');
+        resizeMainCanvas();
+        window.addEventListener('resize', resizeMainCanvas);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

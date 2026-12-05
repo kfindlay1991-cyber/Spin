@@ -1,0 +1,67 @@
+{
+  "id": "single_wind_spin",
+  "name": "Single Wind-Spin",
+  "description": "Primary vertical spin axis (A1) paired with reactive secondary shear axes (A3–A6) driving directional advection and visible velocity/density gradients around stationary vessels.",
+  "units": {
+    "length": "m",
+    "unit_scale_m": 1.0,
+    "angular_velocity": "rad_per_s",
+    "temperature": "K",
+    "time": "s"
+  },
+  "environment": {
+    "ambient_temperature_k": 293.15,
+    "stage_3_fuse_s": 1.15,
+    "grid": {
+      "cols": 20,
+      "rows": 14,
+      "slices": 20,
+      "cell_size_m": 1.0
+    }
+  },
+  "axes": {
+    "primary_axis": "A1",
+    "active_secondary_axes": ["A3", "A4", "A5", "A6"],
+    "max_simultaneous_shear_axes": 3,
+    "spin_decay_per_s": 0.12,
+    "axis_targets_rad_per_s": {
+      "A1": 18.0,
+      "A2": 0.0,
+      "A3": 45.0,
+      "A4": 43.4,
+      "A5": -23.9,
+      "A6": -45.0,
+      "A7": 0.0,
+      "A8": 0.0
+    }
+  },
+  "vessels": {
+    "stationary_in_test": true,
+    "anchors": [
+      {
+        "id": "quartz_spear",
+        "label": "Quartz Spear",
+        "position_m": [-2.0, 0.0, 0.0],
+        "collision_radius_m": 0.45
+      },
+      {
+        "id": "alchemist_sphere",
+        "label": "Alchemist Sphere",
+        "position_m": [0.0, 0.0, 0.0],
+        "collision_radius_m": 0.9
+      },
+      {
+        "id": "pipette_beaker",
+        "label": "Pipette Beaker",
+        "position_m": [2.2, 0.0, 0.0],
+        "collision_radius_m": 0.65
+      }
+    ]
+  },
+  "visuals": {
+    "gradient_mode": "velocity_and_curl",
+    "primary_streak_color": "#22d3ee",
+    "tracer_particle_color": "#f59e0b",
+    "player_summary": "A single primary spin core (A1) with reactive secondary shear axes (A3–A6) forms inclined orbital bands and helical wind streaks that tighten, tilt, and reverse across the visible flow gradient around stationary vessels."
+  }
+}

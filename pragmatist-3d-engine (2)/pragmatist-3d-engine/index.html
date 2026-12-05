@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Pragmatist 3D — Repository &amp; Simulation Hub</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.5rem 1.25rem;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.25rem; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.5rem; letter-spacing: 0.02em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    main { padding: 1.5rem 0 3rem; }
+    section { margin-bottom: 1.75rem; }
+    h2 {
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin: 0 0 0.75rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card h3 { margin: 0; font-size: 1rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      width: fit-content;
+    }
+    .btn {
+      display: inline-block;
+      margin-top: auto;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0b1120;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      text-align: center;
+    }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+    .metric .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+    .metric .val { font-size: 1.1rem; font-weight: 700; color: var(--accent-2); }
+    .spin-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.45rem;
+      font-size: 0.85rem;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    code {
+      background: var(--surface-2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.84em;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+<div style="margin:16px 0;padding:14px 18px;background:#0f172a;border:1px solid #38bdf8;border-radius:10px;"><a href="interactive_codex.html" style="color:#38bdf8;font-weight:bold;text-decoration:none;font-size:16px;">⚡ Launch Interactive 3D Lore Codex (340 Nodes • 15,750 Permutations • M0–M60 Storyboard) →</a></div>
+  <header>
+    <div class="wrap">
+      <h1>THE PRAGMATIST 3D — Simulation &amp; Plugin Hub</h1>
+      <p class="subtitle">Unified SI Physics Repository &middot; Mobile GitHub Pages &middot; Godot 4 Add-on &middot; Unreal Engine 5 Plugin</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section>
+      <h2>Compound Lore Book (Reader View)</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="badge">Illustrated Canon</span>
+          <h3>The Pragmatist 3D — Compound Lore Book</h3>
+          <p>Read all organized world-building rules, magic systems, character debts, and Sector 01 visual plates in a clean, book-style layout.</p>
+          <a class="btn" href="lore_book.html">Read Lore Book</a>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Interactive 3D Simulators</h2>
+      <div id="sim-grid" class="grid">
+        <div class="card">
+          <span class="badge">Core 3D Studio</span>
+          <h3>The Pragmatist 3D Studio</h3>
+          <p>Interactive 3D viewport with spin polarity vortices, voxel fluid grid, acoustic caps, and tactical chain testing.</p>
+          <a class="btn" href="simulations/pragmatist_3d_studio.html">Launch 3D Studio</a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Canonical Engine Standards (Live JSON)</h2>
+      <div id="constants-grid" class="kv">
+        <div class="metric"><div class="label">Unit Scale</div><div class="val">1.0 m = 100 cm</div></div>
+        <div class="metric"><div class="label">Voxel Grid</div><div class="val">1.5 m&sup3; / 0.1 s</div></div>
+        <div class="metric"><div class="label">MP Cap</div><div class="val">14.5 / 16.0 MP</div></div>
+        <div class="metric"><div class="label">Acoustic Caps</div><div class="val">108 / 118 / 135 dB</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Spin Polarity Matrix</h2>
+      <div id="spin-list">
+        <p style="color: var(--muted); font-size: 0.88rem;">Loading canonical spin polarities from <code>config/spin_polarity_matrix.json</code>...</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Engine Plugins &amp; Raw Data</h2>
+      <div class="grid">
+        <div class="card">
+          <span class="badge">Godot 4 (Android &amp; Desktop)</span>
+          <h3><code>godot_addon/addons/pragmatist_3d/</code></h3>
+          <p>Drop-in GDScript plugin with <code>PragmatistCore</code> autoload, <code>PragmatistSpinVortex3D</code>, <code>PragmatistVoxelGrid3D</code>, and native Blackbody shader.</p>
+          <a class="btn secondary" href="godot_addon/addons/pragmatist_3d/README_GODOT_IMPORT.md">Godot Setup Guide</a>
+        </div>
+        <div class="card">
+          <span class="badge">Unreal Engine 5 (UE 5.4+)</span>
+          <h3><code>unreal_engine/Plugins/Pragmatist3D/</code></h3>
+          <p>UE5 plugin descriptor, C++ <code>FTableRowBase</code> structs, cm-scaled DataTable CSVs, and HLSL Blackbody Custom Node.</p>
+          <a class="btn secondary" href="unreal_engine/README_UE5_IMPORT.md">Unreal Setup Guide</a>
+        </div>
+        <div class="card">
+          <span class="badge">Canonical JSON</span>
+          <h3><code>config/</code> &amp; <code>entities/</code></h3>
+          <p>Single source of truth synced to Godot and Unreal via <code>scripts/sync_all_targets.py</code>.</p>
+          <a class="btn secondary" href="config/world_constants.json">Inspect world_constants.json</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Hosted on GitHub Pages &middot; Run <code>python3 scripts/sync_all_targets.py</code> after editing any JSON file in <code>config/</code> or <code>entities/</code>.
+  </footer>
+
+  <script>
+    async function hydrate() {
+      try {
+        const [manifestRes, constRes, spinRes, gatesRes] = await Promise.all([
+          fetch("simulations/manifest.json"),
+          fetch("config/world_constants.json"),
+          fetch("config/spin_polarity_matrix.json"),
+          fetch("config/progression_gates.json")
+        ]);
+
+        if (manifestRes.ok) {
+          const manifest = await manifestRes.json();
+          const grid = document.getElementById("sim-grid");
+          if (manifest.simulators && manifest.simulators.length) {
+            grid.innerHTML = manifest.simulators.map(s => `
+              <div class="card">
+                <span class="badge">${s.category || "Simulator"}</span>
+                <h3>${s.title}</h3>
+                <p>${s.description || ""}</p>
+                <a class="btn" href="${s.file}">Launch Simulator</a>
+              </div>
+            `).join("");
+          }
+        }
+
+        if (constRes.ok && gatesRes.ok) {
+          const wc = await constRes.json();
+          const pg = await gatesRes.json();
+          const std = wc.engine_standards;
+          const caps = std.acoustic_caps_db;
+          document.getElementById("constants-grid").innerHTML = `
+            <div class="metric"><div class="label">Unit Scale</div><div class="val">${std.unit_scale_m} m = ${std.ue5_cm_per_m} cm</div></div>
+            <div class="metric"><div class="label">Voxel / Tick</div><div class="val">${std.voxel_size_m[0]} m&sup3; / ${std.fluid_tick_s} s</div></div>
+            <div class="metric"><div class="label">Disciplined / Max MP</div><div class="val">${pg.mc_hard_caps.disciplined_max_mp} / ${pg.mc_hard_caps.overload_ceiling_mp} MP</div></div>
+            <div class="metric"><div class="label">Acoustic Caps</div><div class="val">${caps.safe_subsonic_max} / ${caps.corridor_max} / ${caps.courtyard_max} dB</div></div>
+          `;
+        }
+
+        if (spinRes.ok) {
+          const sm = await spinRes.json();
+          const list = document.getElementById("spin-list");
+          list.innerHTML = Object.entries(sm.spin_polarities).map(([key, sp]) => `
+            <div class="spin-row">
+              <span class="swatch" style="background:${sp.hex[0]}"></span>
+              <strong>${sp.name}</strong>
+              <span style="color:var(--muted)">v<sub>&theta;</sub>=${sp.v_theta_m_s} m/s &middot; f<sub>K</sub>=${sp.karman_freq_hz} Hz &middot; ${sp.effect}</span>
+            </div>
+          `).join("");
+        }
+      } catch (e) {
+        console.warn("Live JSON hydration requires HTTP/HTTPS (GitHub Pages or local web server):", e);
+      }
+    }
+    hydrate();
+  </script>
+</body>
+</html>

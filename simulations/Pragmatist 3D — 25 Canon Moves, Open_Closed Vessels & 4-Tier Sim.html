@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pragmatist 3D — 25 Canon Moves, Open/Closed Vessels &amp; 4-Tier Sim</title>
+<style>
+  :root {
+    --bg: #080d16;
+    --card: #0e1624;
+    --sub: #131e30;
+    --sub-dark: #0a111d;
+    --border: rgba(216, 195, 158, 0.24);
+    --border-c: rgba(56, 189, 248, 0.36);
+    --parchment: #f0ead6;
+    --ochre: #e5b567;
+    --champagne: #d8c39e;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --violet: #c084fc;
+    --green: #4ade80;
+    --rose: #fb7185;
+    --cryo: #7dd3fc;
+    --teal: #2dd4bf;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--parchment);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Responsive Split Shell: Mobile 64dvh Top Viewport + Bottom Drawer | Desktop Left Viewport + 430px Right Drawer */
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100%;
+    height: 64dvh;
+    flex-shrink: 0;
+    background: radial-gradient(circle at 50% 45%, #111d30 0%, #070b13 100%);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #drawer {
+    flex: 1;
+    min-height: 0;
+    background: var(--card);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (min-width: 980px) {
+    .app {
+      flex-direction: row;
+    }
+    #viewport {
+      height: 100dvh;
+      flex: 1;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+    #drawer {
+      width: 430px;
+      flex: none;
+      height: 100dvh;
+    }
+  }
+
+  /* Clean HUD Mode: Fullscreen Unobstructed 3D Canvas */
+  body.clean-hud #drawer,
+  body.clean-hud #hudTopBar,
+  body.clean-hud #hudBotBar {
+    display: none !important;
+  }
+  body.clean-hud #viewport {
+    width: 100vw;
+    height: 100dvh;
+    border: none;
+  }
+
+  #simCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  #simCanvas:active { cursor: grabbing; }
+  #simCanvas.spin-mode { cursor: crosshair; }
+
+  /* Slim Top & Bottom Micro-Bars Inside Viewport */
+  #hudTopBar {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    right: 8px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  #hudBotBar {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    right: 8px;
+    padding-right: 86px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .bar-group {
+    pointer-events: auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    background: rgba(8, 13, 22, 0.84);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 3px 4px;
+    border-radius: 8px;
+    align-items: center;
+  }
+
+  .m-btn {
+    background: transparent;
+    color: var(--parchment);
+    border: 1px solid transparent;
+    padding: 3px 6px;
+    border-radius: 5px;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .m-btn:hover { border-color: var(--cyan); color: #fff; }
+  .m-btn.active { background: var(--ochre); color: #080d16; }
+  .m-btn.cyan { background: #0284c7; color: #fff; border-color: var(--cyan); }
+  .m-btn.rec-live { background: #e11d48; color: #fff; border-color: #fda4af; animation: recPulse 1s infinite; }
+
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  .tel-chip {
+    pointer-events: auto;
+    background: rgba(8, 13, 22, 0.86);
+    border: 1px solid var(--border-c);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+  }
+  .tel-chip b { color: var(--ochre); }
+  .tel-chip .c-cyan { color: var(--cyan); font-weight: 700; }
+
+  #btnCleanFloat {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    z-index: 16;
+    background: rgba(8, 13, 22, 0.92);
+    color: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  #btnCleanFloat:hover { border-color: var(--ochre); color: var(--ochre); }
+
+  /* Drawer Top Header & 4-Tab Bar */
+  .drawer-head {
+    background: var(--sub-dark);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 9px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .drawer-kicker {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.2px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+  .drawer-kicker span:last-child { color: var(--cyan); }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .tab-btn {
+    background: var(--sub);
+    color: var(--muted);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    padding: 5px 4px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s ease;
+  }
+  .tab-btn:hover { color: var(--parchment); border-color: var(--cyan); }
+  .tab-btn.active { background: #1c283e; color: var(--ochre); border-color: var(--ochre); }
+
+  .tab-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 9px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tab-body.active { display: flex; }
+  .tab-body::-webkit-scrollbar { width: 5px; }
+  .tab-body::-webkit-scrollbar-thumb { background: rgba(216, 195, 158, 0.28); border-radius: 4px; }
+
+  /* Shared Card & Control Styling */
+  .sec-hdr {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--champagne);
+    border-bottom: 1px solid rgba(216, 195, 158, 0.22);
+    padding-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .card {
+    background: var(--sub);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 8px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+
+  button.act {
+    background: #1a263b;
+    color: var(--parchment);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 5px 7px;
+    border-radius: 6px;
+    font-size: 9.8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button.act:hover { border-color: var(--cyan); background: #23334e; }
+  button.act:active { transform: scale(0.98); }
+  button.act.on { background: #0284c7; border-color: var(--cyan); color: #fff; }
+  button.act.ochre { background: #78350f; border-color: var(--ochre); color: #fef3c7; }
+  button.act.green { background: #14532d; border-color: var(--green); color: #dcfce7; }
+  button.act.violet { background: #4c1d95; border-color: var(--violet); color: #f3e8ff; }
+  button.act.danger { background: #7f1d1d; border-color: var(--rose); color: #ffe4e6; }
+  button.act.cryo { background: #0c4a6e; border-color: var(--cryo); color: #e0f2fe; }
+  button.act.mini { padding: 3px 6px; font-size: 9px; }
+
+  .sl-row { display: flex; flex-direction: column; gap: 2px; }
+  .sl-head { display: flex; justify-content: space-between; font-size: 9.8px; color: #cbd5e1; }
+  .sl-head span:last-child { font-family: ui-monospace, monospace; color: var(--cyan); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--ochre); cursor: pointer; height: 14px; }
+
+  /* Filter Pills & 25 Canon Moves List */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .f-pill {
+    background: var(--sub-dark);
+    color: var(--muted);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 9.2px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: ui-monospace, monospace;
+  }
+  .f-pill:hover { border-color: var(--ochre); color: var(--parchment); }
+  .f-pill.active { background: var(--ochre); color: #080d16; border-color: var(--ochre); }
+
+  .perm-group-hdr {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.1);
+    border-left: 3px solid var(--cyan);
+    padding: 4px 7px;
+    border-radius: 4px;
+    margin-top: 4px;
+  }
+
+  .move-item {
+    background: var(--sub-dark);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 7px;
+    padding: 6px 8px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--parchment);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: all 0.12s ease;
+  }
+  .move-item:hover { border-color: var(--cyan); background: #132035; }
+  .move-item.active-move { border-color: var(--ochre); background: #18253a; box-shadow: inset 3px 0 0 var(--ochre); }
+  .move-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .move-name { font-size: 10.2px; font-weight: 700; color: var(--parchment); }
+  .move-star { color: var(--ochre); margin-right: 3px; }
+  .move-badges { display: inline-flex; gap: 4px; flex-shrink: 0; align-items: center; }
+  .tag-pill {
+    font-family: ui-monospace, monospace;
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .tag-open { background: rgba(74, 222, 128, 0.18); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.45); }
+  .tag-closed { background: rgba(251, 113, 133, 0.18); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.45); }
+  .tag-both { background: rgba(56, 189, 248, 0.18); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.45); }
+  .tag-pol { background: rgba(229, 181, 103, 0.16); color: var(--ochre); border: 1px solid rgba(229, 181, 103, 0.35); }
+  .move-desc { font-size: 9px; color: var(--muted); line-height: 1.3; }
+
+  /* Vessel & Core Cards */
+  .vessel-card {
+    background: var(--sub-dark);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .v-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .v-title { font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .v-tel { font-family: ui-monospace, monospace; font-size: 8.8px; color: #cbd5e1; }
+
+  /* Axis Mini Cards */
+  .axis-card {
+    background: var(--sub-dark);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 7px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .axis-top { display: flex; justify-content: space-between; align-items: center; font-size: 9.8px; font-weight: 700; }
+  .axis-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    font-family: ui-monospace, monospace;
+    font-size: 8.3px;
+    color: #cbd5e1;
+  }
+  .axis-grid-5 label { display: flex; flex-direction: column; gap: 1px; }
+  .axis-grid-5 input[type="range"] { height: 11px; }
+
+  /* Plasma Readiness & 7-Beat Sequence */
+  .readiness-box {
+    background: var(--sub-dark);
+    border: 1px solid var(--border-c);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: ui-monospace, monospace;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .r-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; }
+  .r-bar { width: 100%; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+  .r-fill { height: 100%; width: 0%; background: var(--orange); transition: width 0.14s linear, background 0.2s; }
+  .r-note { font-size: 9px; color: #cbd5e1; line-height: 1.3; }
+
+  .beat-btn {
+    background: var(--sub-dark);
+    border: 1px solid rgba(216, 195, 158, 0.22);
+    border-radius: 7px;
+    padding: 6px 8px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--parchment);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .beat-btn:hover { border-color: var(--ochre); background: #152236; }
+  .beat-btn.active-beat { border-color: var(--cyan); background: #13253e; box-shadow: inset 3px 0 0 var(--ochre); }
+  .beat-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .beat-hdr strong { font-size: 10px; color: var(--ochre); }
+  .beat-time { font-family: ui-monospace, monospace; font-size: 8.8px; color: var(--cyan); }
+  .beat-btn small { font-size: 8.8px; color: var(--muted); line-height: 1.25; }
+
+  .log-box {
+    background: #060a12;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    max-height: 145px;
+    overflow-y: auto;
+    line-height: 1.4;
+    color: #cbd5e1;
+  }
+  .log-warn { color: #fda4af; }
+  .log-ok { color: #86efac; }
+  .log-info { color: #7dd3fc; }
+
+  /* Recording Modal & Toast */
+  #recModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 16, 0.85);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+  }
+  #recModal.show { display: flex; }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--ochre);
+    border-radius: 10px;
+    padding: 13px;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+  }
+  .modal-card video {
+    width: 100%;
+    border-radius: 7px;
+    background: #000;
+    max-height: 48dvh;
+    border: 1px solid var(--border);
+  }
+
+  #toast {
+    position: fixed;
+    top: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: rgba(14, 22, 36, 0.96);
+    border: 1px solid var(--ochre);
+    color: var(--parchment);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- =======================================================================
+       TOP / LEFT: UNOBSTRUCTED 3D VIEWPORT (>= 64% CLEAR)
+       ======================================================================= -->
+  <div id="viewport">
+    <canvas id="simCanvas"></canvas>
+
+    <!-- Slim Top Micro-Bar -->
+    <div id="hudTopBar">
+      <div class="bar-group">
+        <button class="m-btn active" data-pov="gimbal">Gimbal</button>
+        <button class="m-btn" data-pov="balcony">Balcony</button>
+        <button class="m-btn" data-pov="stairwell">Stairwell</button>
+        <button class="m-btn" data-pov="sump">Sump</button>
+        <button class="m-btn" id="btnSpinTouch">Spin Touch</button>
+        <button class="m-btn" id="btnSplitCmp">Split Cmp</button>
+        <button class="m-btn active" id="btnGhostWalls">Ghost Walls</button>
+        <button class="m-btn active" id="btn10Laws">10-Laws</button>
+        <button class="m-btn active" id="btnPauseTop" title="Pause / Resume">&#10074;&#10074;</button>
+        <button class="m-btn" id="btnRecord">&#9679; Rec</button>
+        <button class="m-btn" id="btnSnap">PNG</button>
+      </div>
+      <div class="tel-chip">
+        <span>Move: <b id="hudMove">#6 Cobalt Core</b></span>
+        <span>Beat: <b id="hudBeat">1/7</b></span>
+        <span>Pit S: <b id="hudPitS">1.00</b></span>
+        <span>T_core: <b id="hudTemp">1,300 K</b></span>
+        <span>Axes: <b id="hudAxes">3/10</b></span>
+      </div>
+    </div>
+
+    <!-- Slim Bottom Micro-Bar -->
+    <div id="hudBotBar">
+      <div class="bar-group">
+        <button class="m-btn" id="btnAuto7">Auto 7</button>
+        <button class="m-btn active" data-qb="0">B1</button>
+        <button class="m-btn" data-qb="1">B2</button>
+        <button class="m-btn" data-qb="2">B3</button>
+        <button class="m-btn" data-qb="3">B4</button>
+        <button class="m-btn" data-qb="4">B5</button>
+        <button class="m-btn" data-qb="5">B6</button>
+        <button class="m-btn" data-qb="6">B7</button>
+      </div>
+      <div class="bar-group">
+        <button class="m-btn" id="btnZoomOut" title="Zoom Out">&minus;</button>
+        <button class="m-btn" id="btnZoomIn" title="Zoom In">+</button>
+        <button class="m-btn" id="btnRollL" title="Roll Left">&#8634;R</button>
+        <button class="m-btn" id="btnRollR" title="Roll Right">&#8635;R</button>
+        <button class="m-btn" id="btnAuto360" title="Auto 360 Orbit">&#10226; 360&deg;</button>
+      </div>
+      <div class="tel-chip">
+        <span><b id="hudBodies">1 Core &middot; 3 Sph &middot; 3 Cyl</b></span>
+        <span class="c-cyan">Persistent &middot; No Destroy</span>
+      </div>
+    </div>
+
+    <button id="btnCleanFloat">Clean HUD</button>
+  </div>
+
+  <!-- =======================================================================
+       BOTTOM / RIGHT: 4-TAB SCIENTIFIC DRAWER
+       ======================================================================= -->
+  <div id="drawer">
+    <div class="drawer-head">
+      <div class="drawer-kicker">
+        <span>PRAGMATIST 3D &middot; 25 CANON MOVES &amp; VESSELS</span>
+        <span id="drawerCoreTag">CORE: AMBER FIRE</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab1">1. 25 Moves &amp; Sling</button>
+        <button class="tab-btn" data-tab="tab2">2. Vessels &amp; Forms</button>
+        <button class="tab-btn" data-tab="tab3">3. 10 Axes &amp; Polarity</button>
+        <button class="tab-btn" data-tab="tab4">4. 7-Beats, Env &amp; Export</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: SLINGSHOT LAUNCHER + FILTERABLE 25 CANON MOVES -->
+    <div class="tab-body active" id="tab1">
+      <div class="sec-hdr">
+        <span>Slingshot / Catapult Launcher</span>
+        <button class="act mini on" id="btnSlingSeal">Launch: CLOSED</button>
+      </div>
+      <div class="card">
+        <div class="sl-row">
+          <div class="sl-head"><span>Pull Speed</span><span id="lblSlingSpd">18.0 m/s</span></div>
+          <input type="range" id="slSlingSpd" min="4" max="36" step="0.5" value="18.0" />
+        </div>
+        <div class="btn-grid-2">
+          <div class="sl-row">
+            <div class="sl-head"><span>Elevation</span><span id="lblSlingElev">24&deg;</span></div>
+            <input type="range" id="slSlingElev" min="-35" max="75" step="1" value="24" />
+          </div>
+          <div class="sl-row">
+            <div class="sl-head"><span>Magnus Spin</span><span id="lblSlingSpin">+24 r/s</span></div>
+            <input type="range" id="slSlingSpin" min="-55" max="55" step="1" value="24" />
+          </div>
+        </div>
+        <div class="btn-grid-3">
+          <button class="act ochre" id="btnSlingSphere">Sling Sphere</button>
+          <button class="act on" id="btnSlingCyl">Sling Cylinder</button>
+          <button class="act violet" id="btnPulseCore">Pulse Core</button>
+        </div>
+      </div>
+
+      <div class="sec-hdr">
+        <span>25 Canon Moves (6 Permutations)</span>
+        <span id="lblMoveCount">25 / 25</span>
+      </div>
+      <div class="filter-bar" id="moveFilterBar">
+        <button class="f-pill active" data-flt="ALL">All</button>
+        <button class="f-pill" data-flt="STAR">&#9733; Move Only</button>
+        <button class="f-pill" data-flt="OPEN">Open</button>
+        <button class="f-pill" data-flt="CLOSED">Closed</button>
+        <button class="f-pill" data-flt="P1">P1</button>
+        <button class="f-pill" data-flt="P2">P2</button>
+        <button class="f-pill" data-flt="P3">P3</button>
+        <button class="f-pill" data-flt="P4">P4</button>
+        <button class="f-pill" data-flt="P5">P5</button>
+        <button class="f-pill" data-flt="P6">P6</button>
+      </div>
+      <div id="movesContainer" style="display:flex; flex-direction:column; gap:5px;"></div>
+    </div>
+
+    <!-- TAB 2: PERSISTENT VESSELS & ROTATION FORMS -->
+    <div class="tab-body" id="tab2">
+      <div class="sec-hdr"><span>Rotation Form (3D Streamline Shape)</span><span>4 Forms</span></div>
+      <div class="btn-grid-4" id="formGrid">
+        <button class="act on" data-form="vortex">Vortex</button>
+        <button class="act" data-form="sheet">Sheet</button>
+        <button class="act" data-form="shell">Shell</button>
+        <button class="act" data-form="helix">Helix</button>
+      </div>
+
+      <div class="sec-hdr"><span>Persistent Vessels (Never Destroyed)</span><span id="lblVesselSummary">7 Bodies</span></div>
+      <div class="btn-grid-2">
+        <button class="act green" id="btnAddSphere">+ Add Sphere</button>
+        <button class="act on" id="btnAddCyl">+ Add Cylinder</button>
+        <button class="act ochre" id="btnStagePos">Stage Positions</button>
+        <button class="act violet" id="btnToggleTrails">Trails: ON</button>
+      </div>
+
+      <div id="vesselsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
+    </div>
+
+    <!-- TAB 3: 10 INDEPENDENT AXES & 6-SPIN POLARITY MATRIX -->
+    <div class="tab-body" id="tab3">
+      <div class="sec-hdr"><span>6-Spin Polarity Matrix</span><span id="lblActivePol">CCW+CC</span></div>
+      <div class="card">
+        <div class="btn-row" id="polarityBar">
+          <button class="act mini" data-pol="0-Spin">0-Spin</button>
+          <button class="act mini" data-pol="CC">CC</button>
+          <button class="act mini" data-pol="CCW">CCW</button>
+          <button class="act mini" data-pol="CC+CC">CC+CC</button>
+          <button class="act mini on" data-pol="CCW+CC">CCW+CC</button>
+          <button class="act mini" data-pol="CCW+CCW">CCW+CCW</button>
+          <button class="act mini" data-pol="CC+CCW">CC+CCW</button>
+        </div>
+        <div style="font-size:9px; color:var(--muted);" id="lblPolDesc">Counter-shear opposing layers cancel recoil and lock stoichiometric mixing (Φ=1.0).</div>
+      </div>
+
+      <div class="sec-hdr"><span>Independent 3D Rotation Axes</span><span id="lblAxesCount">3 / 10</span></div>
+      <div class="btn-grid-4">
+        <button class="act green" id="btnAxAdd">+1 Axis</button>
+        <button class="act on" id="btnAxAll10">All 10 Axes</button>
+        <button class="act ochre" id="btnAxFlip">Flip Spin</button>
+        <button class="act danger" id="btnAxRem">-1 Axis</button>
+      </div>
+      <div id="axesContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+
+    <!-- TAB 4: 7-BEATS, 4-STATE THERMAL LADDER, ENV & JSON EXPORT -->
+    <div class="tab-body" id="tab4">
+      <div class="sec-hdr"><span>4-State Thermal Ladder &amp; Environment</span><span>Cryo &lt; Amber &lt; Blue &lt; Plasma</span></div>
+      <div class="card">
+        <div class="btn-grid-4">
+          <button class="act cryo" id="btnThCryo">260 K Cryo</button>
+          <button class="act ochre" id="btnThAmber">1,300 K Amber</button>
+          <button class="act on" id="btnThBlue">1,920 K Blue</button>
+          <button class="act violet" id="btnThPlasma">11.5k K Plasma</button>
+        </div>
+        <div class="sl-row">
+          <div class="sl-head"><span>Core Thermal Drive (T)</span><span id="lblEnvTemp">1,300 K</span></div>
+          <input type="range" id="slEnvTemp" min="250" max="11500" step="10" value="1300" />
+        </div>
+        <div class="sl-row">
+          <div class="sl-head"><span>Equivalence Ratio (&Phi; Fuel/Air)</span><span id="lblEnvPhi">1.05</span></div>
+          <input type="range" id="slEnvPhi" min="0.10" max="2.50" step="0.05" value="1.05" />
+        </div>
+        <div class="sl-row">
+          <div class="sl-head"><span>Wind Gust (m/s)</span><span id="lblEnvWind">4.5 m/s</span></div>
+          <input type="range" id="slEnvWind" min="0" max="42" step="0.5" value="4.5" />
+        </div>
+        <div class="sl-row">
+          <div class="sl-head"><span>Ionized Mist Seeding (M)</span><span id="lblEnvIon">0.45 M</span></div>
+          <input type="range" id="slEnvIon" min="0" max="2.50" step="0.05" value="0.45" />
+        </div>
+        <div class="btn-grid-3">
+          <div class="sl-row">
+            <div class="sl-head"><span>Coand&#259;</span><span id="lblEnvCoanda">0.75</span></div>
+            <input type="range" id="slEnvCoanda" min="0" max="1" step="0.05" value="0.75" />
+          </div>
+          <div class="sl-row">
+            <div class="sl-head"><span>Pit Vapor S</span><span id="lblEnvPitS">1.00</span></div>
+            <input type="range" id="slEnvPitS" min="0" max="1" step="0.02" value="1.00" />
+          </div>
+          <div class="sl-row">
+            <div class="sl-head"><span>Time Scale</span><span id="lblEnvTime">1.00x</span></div>
+            <input type="range" id="slEnvTime" min="0.15" max="1.50" step="0.05" value="1.00" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Plasma Readiness Bar & Bottleneck Readout -->
+      <div class="readiness-box">
+        <div class="r-head">
+          <span id="rStateTxt" style="color:var(--orange)">AMBER FIREBALL (1,300 K)</span>
+          <span id="rPctTxt">38%</span>
+        </div>
+        <div class="r-bar"><div class="r-fill" id="rFillBar"></div></div>
+        <div class="r-note" id="rNoteTxt">Bottleneck: Increase opposing counter-shear &amp; ionized mist seeding.</div>
+      </div>
+
+      <div class="sec-hdr">
+        <span>7-Beat Ambush Sequence</span>
+        <button class="act mini" id="btnAutoBeatsTab">Auto 7</button>
+      </div>
+      <div id="beatsContainer" style="display:flex; flex-direction:column; gap:4px;"></div>
+
+      <div class="sec-hdr">
+        <span>Live 3-Tier Event Log</span>
+        <button class="act mini" id="btnClearLog">Clear</button>
+      </div>
+      <div class="log-box" id="eventLog"></div>
+
+      <div class="sec-hdr"><span>Software Dev State Export</span><span>JSON</span></div>
+      <div class="btn-grid-2">
+        <button class="act on" id="btnCopyJson">Copy JSON</button>
+        <button class="act ochre" id="btnDownJson">Download JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- In-App Recording Ready Playback & Download Modal -->
+<div id="recModal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+  <div class="modal-card">
+    <div class="sec-hdr">
+      <span id="recModalTitle">Recording Ready</span>
+      <span id="recMeta" style="color:var(--cyan); font-family:ui-monospace,monospace;">.webm</span>
+    </div>
+    <video id="recVideo" controls playsinline></video>
+    <div class="btn-grid-3">
+      <a id="recDownload" download="pragmatist_3d_25moves.webm" style="text-decoration:none;">
+        <button class="act green" type="button" style="width:100%;">Download Video</button>
+      </a>
+      <button class="act on" id="btnModalSnap" type="button">Save PNG</button>
+      <button class="act danger" id="btnCloseModal" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. CANVAS SETUP, MATH HELPERS, TOAST & 3-TIER LOG
+     ========================================================================== */
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(100, rect.width);
+    H = Math.max(100, rect.height);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(canvas.parentElement);
+  }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rad = d => (d * Math.PI) / 180;
+  const deg = r => (r * 180) / Math.PI;
+  const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return { x: x / l, y: y / l, z: z / l }; };
+
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    if (typeof c.roundRect === 'function') c.roundRect(x, y, w, h, r);
+    else {
+      c.moveTo(x + r, y); c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+    }
+  }
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+
+  const eventLogEl = document.getElementById('eventLog');
+  const logQueue = [];
+  function logEvent(msg, cls = 'log-info') {
+    const ts = state.simTime.toFixed(1).padStart(5, '0') + 's';
+    logQueue.unshift({ ts, msg, cls });
+    if (logQueue.length > 75) logQueue.pop();
+    eventLogEl.innerHTML = logQueue.map(e => `<div class="${e.cls}">[${e.ts}] ${e.msg}</div>`).join('');
+  }
+
+  /* ==========================================================================
+     2. 3x3 ORTHONORMAL ROTATION MATRIX & 360° CAMERA SYSTEM
+     ========================================================================== */
+  function matMul(A, B) {
+    return [
+      A[0]*B[0]+A[1]*B[3]+A[2]*B[6], A[0]*B[1]+A[1]*B[4]+A[2]*B[7], A[0]*B[2]+A[1]*B[5]+A[2]*B[8],
+      A[3]*B[0]+A[4]*B[3]+A[5]*B[6], A[3]*B[1]+A[4]*B[4]+A[5]*B[7], A[3]*B[2]+A[4]*B[5]+A[5]*B[8],
+      A[6]*B[0]+A[7]*B[3]+A[8]*B[6], A[6]*B[1]+A[7]*B[4]+A[8]*B[7], A[6]*B[2]+A[7]*B[5]+A[8]*B[8]
+    ];
+  }
+  function rotX(a) { const c = Math.cos(a), s = Math.sin(a); return [1,0,0, 0,c,-s, 0,s,c]; }
+  function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return [c,0,s, 0,1,0, -s,0,c]; }
+  function rotZ(a) { const c = Math.cos(a), s = Math.sin(a); return [c,-s,0, s,c,0, 0,0,1]; }
+  function orthonormalize(M) {
+    let x0=M[0], x1=M[3], x2=M[6];
+    const lx = Math.hypot(x0,x1,x2) || 1; x0/=lx; x1/=lx; x2/=lx;
+    let y0=M[1], y1=M[4], y2=M[7];
+    const d = x0*y0 + x1*y1 + x2*y2;
+    y0 -= d*x0; y1 -= d*x1; y2 -= d*x2;
+    const ly = Math.hypot(y0,y1,y2) || 1; y0/=ly; y1/=ly; y2/=ly;
+    return [x0, y0, x1*y2-x2*y1, x1, y1, x2*y0-x0*y2, x2, y2, x0*y1-x1*y0];
+  }
+  function lerpMat(A, B, t) {
+    const C = new Array(9);
+    for (let i = 0; i < 9; i++) C[i] = lerp(A[i], B[i], t);
+    return orthonormalize(C);
+  }
+
+  const POVS = {
+    gimbal:    { target: { x: 0.2, y: 1.5, z: -0.2 }, dist: 20.5, R: orthonormalize(matMul(rotX(0.34), rotY(-0.56))) },
+    balcony:   { target: { x: -3.2, y: 5.7, z: -1.0 }, dist: 11.8, R: orthonormalize(matMul(rotX(0.24), rotY(-0.92))) },
+    stairwell: { target: { x: 0.8, y: 2.8, z: -3.2 }, dist: 13.0, R: orthonormalize(matMul(rotX(0.28), rotY(-0.30))) },
+    sump:      { target: { x: 0.2, y: -2.0, z: 0.8 }, dist: 12.0, R: orthonormalize(matMul(rotX(0.46), rotY(-0.62))) }
+  };
+
+  const cam = {
+    R: POVS.gimbal.R.slice(),
+    goalR: null,
+    target: { ...POVS.gimbal.target },
+    goalTarget: { ...POVS.gimbal.target },
+    dist: POVS.gimbal.dist,
+    goalDist: POVS.gimbal.dist,
+    pov: 'gimbal',
+    auto360: false,
+    spinTouch: false,
+    splitCmp: false,
+    ghostWalls: true,
+    show10Laws: true
+  };
+
+  function setPOV(name, silent = false) {
+    const p = POVS[name] || POVS.gimbal;
+    cam.pov = name;
+    cam.goalTarget = { ...p.target };
+    cam.goalDist = p.dist;
+    cam.goalR = p.R.slice();
+    document.querySelectorAll('[data-pov]').forEach(b => b.classList.toggle('active', b.dataset.pov === name));
+    if (!silent) showToast(`POV: ${name.toUpperCase()}`);
+  }
+
+  /* ==========================================================================
+     3. 4-LEVEL SUNKEN COURTYARD ARCHITECTURE & SLINGSHOT RIG
+     ========================================================================== */
+  const ARCH = {
+    minX: -6.0, maxX: 6.0, minZ: -5.0, maxZ: 5.0,
+    sumpMinX: -2.6, sumpMaxX: 2.8, sumpMinZ: -1.4, sumpMaxZ: 3.4, sumpY: -3.6, // Lvl 1 (-3.6m)
+    baseY: 0.0,                                                                  // Lvl 2 (0.0m)
+    stairMinZ: -4.8, stairMaxZ: -2.2,                                            // Lvl 3 (+3.0m)
+    upperStartX: -2.4, upperEndX: 0.6, mezzY: 3.0, mezzEndX: 3.2, lowerEndX: 5.6,
+    balcMaxX: -2.4, balcMaxZ: 2.0, balcY: 6.0,                                   // Lvl 4 (+6.0m)
+    slingPos: { x: -2.55, y: 6.25, z: 0.45 }
+  };
+
+  /* ==========================================================================
+     4. 6-SPIN POLARITIES, 25 EXACT CANON MOVES & 7-BEAT SEQUENCE
+     ========================================================================== */
+  const POLARITIES = {
+    '0-Spin':  { desc: 'Gravity-only drop; zero rotational push keeps rolling spheres low and heavy vapor sinking.', setup: [{ p: 0, y: 0, t: 0, w: 0 }] },
+    'CC':      { desc: 'Inward convergence (-ΔP suction); pulls surrounding mist/vapor tightly inward or down open bores.', setup: [{ p: 82, y: 0, t: 18, w: 26 }] },
+    'CCW':     { desc: 'Outward radial dispersion (+ΔP); flings surface mist outward and boosts Venturi spray.', setup: [{ p: 82, y: 0, t: -18, w: -26 }] },
+    'CC+CC':   { desc: 'Twin high-torque inward compression; gyroscopic stability & Ranque-Hilsch vortex tube split.', setup: [{ p: 84, y: 0, t: 24, w: 36 }, { p: 16, y: 90, t: 22, w: 32 }] },
+    'CCW+CC':  { desc: 'Counter-shear opposing layers cancel recoil and lock stoichiometric mixing (Φ=1.0 Cobalt Blue).', setup: [{ p: 84, y: 0, t: 26, w: 38 }, { p: 84, y: 180, t: -26, w: -38 }] },
+    'CCW+CCW': { desc: 'Double-outward expansion curtain; strong vertical chimney lift and rapid wide aerosol spread.', setup: [{ p: 72, y: 30, t: -24, w: -34 }, { p: 45, y: -120, t: -22, w: -30 }] },
+    'CC+CCW':  { desc: 'Oscillating ±ΔP Kármán boundary conflict; knuckleball flutter, blowout (Da<1) & acoustic hammer.', setup: [{ p: 65, y: 15, t: 22, w: 32 }, { p: -25, y: -155, t: -24, w: -34 }] }
+  };
+
+  const PERM_TITLES = {
+    1: 'Permutation 1 — Pure Wind (Stage 1)',
+    2: 'Permutation 2 — Wind + Fire',
+    3: 'Permutation 3 — Wind + Earth',
+    4: 'Permutation 4 — Wind + Fire + Earth (Stage 2)',
+    5: 'Permutation 5 — Wind + Vapor / Cryodynamics',
+    6: 'Permutation 6 — Stage 3 Vessel & Media Infusions'
+  };
+
+  // Exact 25 Canon Moves grouped strictly by 6 Permutations
+  const CANON_MOVES = [
+    // Permutation 1 — Pure Wind (Stage 1)
+    { id: 1,  p: 1, star: true,  req: 'BOTH',        pol: 'CC',      form: 'sheet',  temp: 320,   phi: 0.90, wind: 6,  ion: 0.10, coanda: 0.98, name: 'Coandă Wall-Hug',             desc: 'Lowers wall-side pressure to bend open/closed vessels smoothly toward stone masonry.' },
+    { id: 2,  p: 1, star: true,  req: 'CLOSED',      pol: 'CC+CC',   form: 'vortex', temp: 300,   phi: 0.80, wind: 11, ion: 0.05, coanda: 0.45, name: 'Magnus Gyro Whip',            desc: 'High-RPM spin curves closed spheres/cylinders against back-wind + bounce spin-kick.' },
+    { id: 3,  p: 1, star: true,  req: 'BOTH',        pol: 'CC',      form: 'vortex', temp: 295,   phi: 0.80, wind: 3,  ion: 0.10, coanda: 0.35, name: 'Siphon Pull-Back / Aero Yo-Yo', desc: 'Negative ΔP suction trough brakes, hovers, and pulls stalled light spheres back.' },
+    { id: 4,  p: 1, star: true,  req: 'OPEN',        pol: 'CC+CCW',  form: 'sheet',  temp: 340,   phi: 0.60, wind: 34, ion: 0.05, coanda: 0.30, name: 'Kármán Flutter / Blowout',    desc: 'Knuckleball oscillation on light vessels + Damköhler blowout (Da<1) snuffs open flame.' },
+    { id: 5,  p: 1, star: true,  req: 'OPEN',        pol: 'CC',      form: 'vortex', temp: 293,   phi: 0.80, wind: 5,  ion: 0.10, coanda: 0.40, name: 'Bore-Intake Vacuum',          desc: 'Open Cylinder ONLY: draws air down open bore for axial intake pull; inert if closed.' },
+
+    // Permutation 2 — Wind + Fire
+    { id: 6,  p: 2, star: true,  req: 'OPEN',        pol: 'CCW+CC',  form: 'vortex', temp: 1920,  phi: 1.00, wind: 4,  ion: 0.30, coanda: 0.70, name: 'Stoichiometric Cobalt Core',  desc: '1,920 K hotter Cobalt Blue lock (Φ=1.0), cancels rotational nozzle recoil on open burners.' },
+    { id: 7,  p: 2, star: true,  req: 'BOTH',        pol: 'CCW+CCW', form: 'helix',  temp: 1480,  phi: 1.05, wind: 7,  ion: 0.20, coanda: 0.60, name: 'Stack-Effect Stairwell Surge', desc: 'Buoyant hot chimney column lifts light vessels and pulls fire up the stairwell.' },
+    { id: 8,  p: 2, star: true,  req: 'OPEN',        pol: 'CC+CC',   form: 'helix',  temp: 1620,  phi: 1.00, wind: 5,  ion: 0.20, coanda: 0.50, name: 'Ranque-Hilsch Vortex Tube',   desc: 'Open Cylinder ONLY: splits hot outer exhaust & cold core for steady axial jet thrust.' },
+    { id: 9,  p: 2, star: true,  req: 'OPEN',        pol: 'CC+CCW',  form: 'shell',  temp: 1550,  phi: 1.05, wind: 6,  ion: 0.25, coanda: 0.45, name: 'Rijke Pulse-Jet Hammer',      desc: 'Open Cylinder ONLY: 120+ dB thermoacoustic standing wave kicks open cylinders back.' },
+
+    // Permutation 3 — Wind + Earth
+    { id: 10, p: 3, star: true,  req: 'CLOSED',      pol: 'CC+CC',   form: 'vortex', temp: 310,   phi: 0.80, wind: 16, ion: 0.05, coanda: 0.30, name: 'Ballistic Gyro-Core',         desc: 'Closed Dense Sphere: high Stokes inertia ignores crosswinds across multi-bounce arcs.' },
+    { id: 11, p: 3, star: false, req: 'OPEN',        pol: 'CCW+CC',  form: 'sheet',  temp: 360,   phi: 0.85, wind: 12, ion: 0.15, coanda: 0.75, name: 'Abrasive Grit-Shear Edge',    desc: 'High-shear particulate cutting plane suspending fine stone grit along wind sheet.' },
+    { id: 12, p: 3, star: true,  req: 'BOTH',        pol: 'CCW',     form: 'sheet',  temp: 340,   phi: 0.85, wind: 10, ion: 0.10, coanda: 0.90, name: 'Tamped Pressure Baffle',      desc: 'Masonry wall reflection doubles launch impulse kicking open/closed vessels off stone.' },
+    { id: 13, p: 3, star: false, req: 'OPEN',        pol: 'CCW+CCW', form: 'shell',  temp: 295,   phi: 0.75, wind: 8,  ion: 0.10, coanda: 0.35, name: 'Silt Blind & Gravity Drop',   desc: 'Blasts ash upward to balcony sightlines, then drops spin to zero for vertical settling.' },
+
+    // Permutation 4 — Wind + Fire + Earth (Stage 2)
+    { id: 14, p: 4, star: true,  req: 'BOTH',        pol: 'CCW+CC',  form: 'sheet',  temp: 2100,  phi: 1.00, wind: 8,  ion: 0.30, coanda: 0.88, name: 'Tamped Mach-Stem Breacher',   desc: 'Merged wall shockwaves violently kick vessels away from the stone baffle.' },
+    { id: 15, p: 4, star: true,  req: 'BOTH',        pol: 'CCW+CCW', form: 'shell',  temp: 2450,  phi: 1.02, wind: 5,  ion: 0.35, coanda: 0.45, name: 'Thermobaric Dust-Cloud Blast', desc: 'Delayed fuel-dust ignition hurls all nearby open/closed vessels outward (Pit S→0.0).', pitS: 0.0 },
+    { id: 16, p: 4, star: false, req: 'UNCONTAINED', pol: 'CC+CC',   form: 'shell',  temp: 1750,  phi: 1.15, wind: 4,  ion: 0.25, coanda: 0.40, name: 'Incandescent Slag Ring',      desc: 'Centrifugal superheated outer grit perimeter with a clear calm center.' },
+    { id: 17, p: 4, star: false, req: 'OPEN',        pol: 'CCW+CC',  form: 'vortex', temp: 1920,  phi: 1.00, wind: 3,  ion: 0.20, coanda: 0.65, name: 'Thermal-Shock Pre-Heat',      desc: 'Open Burner Cylinder superheats target surfaces rapidly to prime for Cryo Quench.' },
+
+    // Permutation 5 — Wind + Vapor / Cryodynamics
+    { id: 18, p: 5, star: true,  req: 'BOTH',        pol: '0-Spin',  form: 'shell',  temp: 280,   phi: 1.15, wind: 1.5,ion: 0.15, coanda: 0.50, name: 'Heavy Vapor Gravity Sink',    desc: 'Dense vapor (ρ>1.204) drains into Lvl 1 sump; zero spin keeps rolling spheres low.', pitS: 1.0 },
+    { id: 19, p: 5, star: false, req: 'OPEN',        pol: 'CC',      form: 'shell',  temp: 260,   phi: 0.65, wind: 3,  ion: 0.10, coanda: 0.55, name: 'KNO₃ Cryo Quench 260 K',     desc: 'Endothermic contraction collapses hot gas pressure and extinguishes open fire.' },
+    { id: 20, p: 5, star: true,  req: 'CLOSED',      pol: 'CC',      form: 'vortex', temp: 1250,  phi: 0.90, wind: 4,  ion: 0.35, coanda: 0.45, name: 'Steam-Flash Piston Launch',   desc: 'Closed → Open Cylinder: flashing trapped water (1,600×) pops cap & launches kinetic kick.' },
+    { id: 21, p: 5, star: true,  req: 'CLOSED',      pol: 'CC+CC',   form: 'sheet',  temp: 295,   phi: 0.85, wind: 6,  ion: 0.15, coanda: 0.60, name: 'Hydroplane Surface Skim',     desc: 'Closed Sphere: high backspin skips & curves across wet floor/sump surface.' },
+
+    // Permutation 6 — Stage 3 Vessel & Media Infusions
+    { id: 22, p: 6, star: true,  req: 'CLOSED',      pol: '0-Spin',  form: 'vortex', temp: 293,   phi: 1.10, wind: 2,  ion: 0.10, coanda: 0.55, name: 'Slosh-Damped Stair Roller',   desc: 'Closed Hollow Sphere: partial-fill liquid slosh damps stair bounce into sump.', pitS: 1.0 },
+    { id: 23, p: 6, star: true,  req: 'CLOSED',      pol: 'CCW+CC',  form: 'shell',  temp: 2200,  phi: 1.05, wind: 3,  ion: 0.30, coanda: 0.45, name: 'Overpressure Thermal Burst',  desc: 'Closed Filled Vessel: internal PV=nRT burst vents payload + recoil (persists as Open).' },
+    { id: 24, p: 6, star: true,  req: 'OPEN',        pol: 'CCW',     form: 'helix',  temp: 330,   phi: 0.95, wind: 4,  ion: 1.40, coanda: 0.65, name: 'Venturi Mist-Jet Thruster',   desc: 'Open Pipette / Dip-Tube: narrow spout sprays mist & drives reactive opposite jet thrust.' },
+    { id: 25, p: 6, star: true,  req: 'OPEN',        pol: 'CCW+CC',  form: 'shell',  temp: 11500, phi: 1.00, wind: 3,  ion: 2.00, coanda: 0.50, name: 'Saltwater + Fire + Metal Plasma', desc: '11,500 K violet plasma + dielectric lightning + post-arc inward collapse pull on light vessels.' }
+  ];
+
+  const BEATS = [
+    { id: 1, code: '1/7', time: '-05:00', title: '1/7: Oil-Mist Seeding (+6.0m)',      desc: 'Balcony mist globes stage fuel along stairwell & sump.', temp: 293,   pitS: 1.0, coanda: 0.78, pov: 'balcony',   moveId: 18 },
+    { id: 2, code: '2/7', time: '-01:30', title: '2/7: Wall Hug & Spin Seed (+3.0m)',  desc: 'Coandă boundary pin curves vessels along corridor wall.', temp: 420,   pitS: 1.0, coanda: 0.96, pov: 'stairwell', moveId: 1  },
+    { id: 3, code: '3/7', time: '00:00',  title: '3/7: Blue Flame Shear (0.0m)',       desc: 'CCW+CC counter-shear locks 1,920 K Cobalt Blue core.',    temp: 1920,  pitS: 1.0, coanda: 0.72, pov: 'stairwell', moveId: 6  },
+    { id: 4, code: '4/7', time: '00:12',  title: '4/7: KNO₃ Cryo Quench (260 K)',      desc: 'Endothermic cold quench induces thermal contraction.',    temp: 260,   pitS: 1.0, coanda: 0.65, pov: 'gimbal',    moveId: 19 },
+    { id: 5, code: '5/7', time: '00:24',  title: '5/7: Flame Meets Pit Vapor → S=0.0', desc: 'Flame front reaches sump (-3.6m); pit vapor S → 0.00.',   temp: 2450,  pitS: 0.0, coanda: 0.52, pov: 'sump',      moveId: 15 },
+    { id: 6, code: '6/7', time: '00:36',  title: '6/7: Vacuum Implosion & Burst',      desc: 'Overpressure burst & inward suction pull in sump.',       temp: 6800,  pitS: 0.0, coanda: 0.42, pov: 'sump',      moveId: 23 },
+    { id: 7, code: '7/7', time: '00:48',  title: '7/7: Apex Plasma Discharge (11.5k K)',desc: 'Saltwater + Fire + Metal dielectric arcs & exfil.',       temp: 11500, pitS: 0.0, coanda: 0.35, pov: 'gimbal',    moveId: 25 }
+  ];
+
+  const AXIS_COLORS = ['#38bdf8', '#f59e0b', '#c084fc', '#4ade80', '#fb7185', '#7dd3fc', '#a3e635', '#f97316', '#e5b567', '#93c5fd'];
+
+  /* ==========================================================================
+     5. PERSISTENT BASE OBJECTS (NEVER DESTROYED) & SIMULATION STATE
+     ========================================================================== */
+  let sphCounter = 0;
+  let cylCounter = 0;
+
+  function makeVessel(shape, subType, opts = {}) {
+    if (shape === 'sphere') sphCounter++;
+    else cylCounter++;
+
+    const defaults = {
+      hollow_sphere:  { name: 'Hollow Liquid Sphere',     color: '#38bdf8', r: 0.44, len: 0,    mass: 1.15, open: false, filled: true,  partial: true,  mat: 'Volatile Oil-Mist',  beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, pos: { x: -4.2, y: 6.45, z: -1.4 }, vel: { x: 4.8, y: 1.5, z: 0.9 } },
+      dense_sphere:   { name: 'Dense Matter Sphere',      color: '#e5b567', r: 0.46, len: 0,    mass: 2.90, open: false, filled: true,  partial: false, mat: 'Condensed Core',     beh: { thrown: false, rolled: true,  gyro: true,  yoyo: true  }, pos: { x: -3.2, y: 6.45, z: 1.0 },  vel: { x: 3.4, y: 0.4, z: -0.9 } },
+      mist_flask:     { name: 'Side-Spout Mist Flask',    color: '#4ade80', r: 0.42, len: 0,    mass: 0.85, open: true,  filled: true,  partial: true,  mat: '2.0M Ionized Mist',  beh: { thrown: true,  rolled: false, gyro: false, yoyo: false }, pos: { x: 2.2,  y: 3.45, z: -3.4 }, vel: { x: -2.2, y: 1.2, z: 1.8 } },
+      burner_cyl:     { name: 'Open Burner Cylinder',     color: '#38bdf8', r: 0.30, len: 1.05, mass: 1.35, open: true,  filled: true,  partial: false, mat: 'Stoich Fuel-Jet',    beh: { thrown: false, rolled: false, gyro: true,  yoyo: false }, pos: { x: -0.8, y: 4.4,  z: -3.6 }, vel: { x: 2.2, y: 0.5, z: 0.8 } },
+      diptube_cyl:    { name: 'Dip-Tube Steam Cylinder',  color: '#2dd4bf', r: 0.28, len: 0.98, mass: 1.25, open: false, filled: true,  partial: true,  mat: 'Pressurized Water',  beh: { thrown: true,  rolled: false, gyro: false, yoyo: false }, pos: { x: 1.6,  y: 3.45, z: -3.2 }, vel: { x: -1.6, y: 1.4, z: 2.2 } },
+      tamped_cyl:     { name: 'Heavy Tamped Canister',    color: '#f97316', r: 0.32, len: 1.08, mass: 2.40, open: false, filled: true,  partial: false, mat: 'Tamped Charge',      beh: { thrown: false, rolled: true,  gyro: true,  yoyo: false }, pos: { x: -0.6, y: -2.4, z: 1.2 },  vel: { x: 1.5, y: 1.8, z: -1.0 } }
+    };
+    const d = defaults[subType] || (shape === 'sphere' ? defaults.hollow_sphere : defaults.diptube_cyl);
+    const id = `${shape}_${shape === 'sphere' ? sphCounter : cylCounter}`;
+    const label = opts.label || (sphCounter > 3 && shape === 'sphere' ? `Sphere #${sphCounter}` : cylCounter > 3 && shape === 'cyl' ? `Cylinder #${cylCounter}` : d.name);
+
+    const pos = opts.pos ? { ...opts.pos } : { ...d.pos };
+    const vel = opts.vel ? { ...opts.vel } : { ...d.vel };
+    const v = {
+      id,
+      shape, // 'sphere' | 'cyl'
+      subType,
+      name: label,
+      color: opts.color || d.color,
+      r: d.r,
+      len: d.len,
+      mass: d.mass,
+      open: opts.open !== undefined ? opts.open : d.open,
+      filled: opts.filled !== undefined ? opts.filled : d.filled,
+      partial: d.partial,
+      ventedCount: 0,
+      mat: d.mat,
+      tempK: 300,
+      pressureKPa: 101.3,
+      matterState: 'Liquid',
+      sloshAngle: 0,
+      sloshVel: 0,
+      behaviors: { ...d.beh, ...(opts.beh || {}) },
+      pos,
+      vel,
+      launchPos: { ...pos },
+      launchVel: { ...vel },
+      omega: opts.omega !== undefined ? opts.omega : (shape === 'sphere' ? 24 : -20),
+      spinPhase: (sphCounter + cylCounter) * 0.7,
+      precessPhase: 0,
+      ori: norm3(0.25, 0.92, 0.28),
+      anchor: { x: pos.x - 0.8, y: Math.max(2.5, pos.y + 0.4), z: pos.z + 0.5 },
+      tetherLen: 4.5,
+      trail: [],
+      idealTrail: [],
+      ghosts: [],
+      pulseTimer: 0
+    };
+    computeIdealBallistic(v);
+    return v;
+  }
+
+  function computeIdealBallistic(v) {
+    v.idealTrail = [];
+    let x = v.launchPos.x, y = v.launchPos.y, z = v.launchPos.z;
+    let vx = v.launchVel.x, vy = v.launchVel.y, vz = v.launchVel.z;
+    const step = 0.08;
+    for (let i = 0; i < 42; i++) {
+      v.idealTrail.push({ x, y, z });
+      vy -= 9.81 * 0.55 * step;
+      x += vx * step; y += vy * step; z += vz * step;
+      if (y < ARCH.sumpY) break;
+    }
+  }
+
+  function createInitialVessels() {
+    sphCounter = 0;
+    cylCounter = 0;
+    return [
+      makeVessel('sphere', 'hollow_sphere'),
+      makeVessel('sphere', 'dense_sphere'),
+      makeVessel('sphere', 'mist_flask'),
+      makeVessel('cyl', 'burner_cyl'),
+      makeVessel('cyl', 'diptube_cyl'),
+      makeVessel('cyl', 'tamped_cyl')
+    ];
+  }
+
+  function makeAxis(idx, p = 70, y = 0, tq = 18, inr = 1.6, fr = 0.40, w = 24) {
+    return {
+      id: idx + 1,
+      color: AXIS_COLORS[idx % AXIS_COLORS.length],
+      pitch: p, yaw: y, torque: tq, inertia: inr, friction: fr, omega: w, phase: idx * 1.15
+    };
+  }
+
+  function resetStream(s) {
+    const roll = Math.random();
+    if (roll < 0.25) {
+      s.x = lerp(ARCH.sumpMinX, ARCH.sumpMaxX, Math.random());
+      s.y = lerp(ARCH.sumpY + 0.1, 0.2, Math.random());
+      s.z = lerp(ARCH.sumpMinZ, ARCH.sumpMaxZ, Math.random());
+    } else if (roll < 0.56) {
+      s.x = lerp(-5.6, 5.6, Math.random());
+      s.y = lerp(0.2, 6.8, Math.random());
+      s.z = lerp(-4.8, -1.8, Math.random());
+    } else {
+      s.x = lerp(-5.6, 5.6, Math.random());
+      s.y = lerp(0.1, 5.6, Math.random());
+      s.z = lerp(-4.6, 4.6, Math.random());
+    }
+    s.px = s.x; s.py = s.y; s.pz = s.z;
+    s.life = 0.5 + Math.random() * 1.3;
+    s.maxLife = s.life;
+    return s;
+  }
+
+  function resetVaporDot(d) {
+    d.x = lerp(ARCH.sumpMinX + 0.15, ARCH.sumpMaxX - 0.15, Math.random());
+    d.y = lerp(ARCH.sumpY + 0.15, -0.2, Math.random());
+    d.z = lerp(ARCH.sumpMinZ + 0.15, ARCH.sumpMaxZ - 0.15, Math.random());
+    d.size = 1.4 + Math.random() * 2.0;
+    return d;
+  }
+
+  const state = {
+    paused: false,
+    simTime: 0,
+    timeScale: 1.0,
+    autoBeats: false,
+    autoBeatTimer: 0,
+    beatIdx: 0,
+    activeMoveId: 6,
+    activeFilter: 'ALL',
+    activePol: 'CCW+CC',
+    form: 'vortex', // vortex | sheet | shell | helix
+    showTrails: true,
+    sling: { spd: 18.0, elev: 24, spin: 24, open: false },
+    env: {
+      tempK: 1300,
+      phi: 1.05,
+      wind: 4.5,
+      ion: 0.45,
+      coanda: 0.75,
+      pitS: 1.0
+    },
+    core: {
+      pos: { x: 0.2, y: 1.6, z: 0.4 },
+      openEnabled: true,
+      compEnabled: true,
+      openRegime: 'AMBER_FIRE',
+      openTempK: 1300,
+      openRad: 1.35,
+      compStatus: 'AMBER',
+      compTempK: 1300,
+      compRad: 0.85,
+      readiness: 0.38,
+      bottleneck: 'Needs opposing counter-shear & 2.0M ionized mist for Plasma.',
+      damkohler: 2.2
+    },
+    axes: [
+      makeAxis(0, 82, 0,   24, 1.5, 0.38,  32),
+      makeAxis(1, 82, 180, -24, 1.5, 0.38, -32),
+      makeAxis(2, -18, -120, 14, 1.8, 0.40, 18)
+    ],
+    vessels: createInitialVessels(),
+    streamlines: Array.from({ length: 280 }, () => resetStream({})),
+    vaporDots: Array.from({ length: 130 }, () => resetVaporDot({})),
+    shockwaves: [],
+    plasmaArcs: [],
+    sprayParticles: [],
+    slagDots: [],
+    swirlTrails: [],
+    pitFlash: 0,
+    metrics: { netOmega: 0, counterShear: 0, dpPa: 0 }
+  };
+
+  /* ==========================================================================
+     6. VISUAL EFFECT SPAWNERS (SHOCKWAVES, SPRAYS, ARCS, SLAG)
+     ========================================================================== */
+  function spawnShockwave(x, y, z, maxR, color, inward = false) {
+    state.shockwaves.push({ x, y, z, r: inward ? maxR : 0.25, maxR, color, inward, age: 0, dur: 0.82 });
+  }
+
+  function spawnSpray(x, y, z, vx, vy, vz, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      state.sprayParticles.push({
+        x, y, z,
+        vx: vx + (Math.random() - 0.5) * 2.2,
+        vy: vy + (Math.random() - 0.5) * 2.2,
+        vz: vz + (Math.random() - 0.5) * 2.2,
+        color,
+        life: 0.5 + Math.random() * 0.6,
+        maxLife: 1.1,
+        size: 1.8 + Math.random() * 2.2
+      });
+    }
+  }
+
+  function spawnPlasmaArc(cx, cy, cz, radius, plasma = true) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = (Math.random() - 0.5) * 2.1;
+    const pts = [];
+    for (let i = 0; i <= 7; i++) {
+      const f = i / 7;
+      const jit = Math.sin(f * Math.PI) * 0.42;
+      pts.push({
+        x: cx + Math.cos(th)*Math.cos(ph)*radius*f + (Math.random()-0.5)*jit,
+        y: cy + Math.sin(ph)*radius*f + (Math.random()-0.5)*jit,
+        z: cz + Math.sin(th)*Math.cos(ph)*radius*f + (Math.random()-0.5)*jit
+      });
+    }
+    state.plasmaArcs.push({ pts, life: 0.18, maxLife: 0.18, plasma });
+  }
+
+  /* ==========================================================================
+     7. 6-SPIN POLARITY ENGINE & 25 CANON MOVES REAL PHYSICS EXECUTOR
+     ========================================================================== */
+  function applyPolarity(polName, silent = false) {
+    const pol = POLARITIES[polName];
+    if (!pol) return;
+    state.activePol = polName;
+    state.axes = pol.setup.map((s, idx) => makeAxis(idx, s.p, s.y, s.t, 1.5, 0.38, s.w));
+    document.querySelectorAll('#polarityBar button').forEach(b => b.classList.toggle('on', b.dataset.pol === polName));
+    document.getElementById('lblActivePol').textContent = polName;
+    document.getElementById('lblPolDesc').textContent = pol.desc;
+    renderAxesUI();
+    if (!silent) logEvent(`Polarity set to ${polName}: ${pol.desc}`, 'log-info');
+  }
+
+  function executeCanonMove(moveId) {
+    const m = CANON_MOVES.find(x => x.id === moveId);
+    if (!m) return;
+
+    state.activeMoveId = m.id;
+    state.form = m.form;
+    state.env.tempK = m.temp;
+    state.env.phi = m.phi;
+    state.env.wind = m.wind;
+    state.env.ion = m.ion;
+    state.env.coanda = m.coanda;
+    if (m.pitS !== undefined) {
+      const prevS = state.env.pitS;
+      state.env.pitS = m.pitS;
+      if (prevS > 0.1 && m.pitS <= 0.02) {
+        state.pitFlash = 1.0;
+        spawnShockwave(0.1, -1.8, 1.0, 5.4, '#f97316', false);
+      }
+    }
+    applyPolarity(m.pol, true);
+
+    const acted = [];
+    const skipped = [];
+    const cPos = state.core.pos;
+
+    for (const v of state.vessels) {
+      const isSph = v.shape === 'sphere';
+      const isCyl = v.shape === 'cyl';
+
+      switch (m.id) {
+        case 1: // ★ Coandă Wall-Hug (Both)
+          v.vel.z -= 4.2 / Math.sqrt(v.mass);
+          v.vel.x += 2.8 / Math.sqrt(v.mass);
+          v.omega += 16;
+          acted.push(v.name);
+          break;
+
+        case 2: // ★ Magnus Gyro Whip (Closed)
+          if (!v.open) {
+            v.behaviors.gyro = true;
+            v.omega = (v.omega >= 0 ? 1 : -1) * 46;
+            v.vel.x += 3.8 / Math.sqrt(v.mass);
+            v.vel.y += 2.2;
+            v.vel.z += 2.6;
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (OPEN — closed shell needed for clean Magnus)`);
+          }
+          break;
+
+        case 3: // ★ Siphon Pull-Back / Aero Yo-Yo (Both, light spheres)
+          if (isSph && v.mass < 1.8) {
+            const dx = cPos.x - v.pos.x, dy = cPos.y - v.pos.y, dz = cPos.z - v.pos.z;
+            const d = Math.hypot(dx, dy, dz) || 1;
+            v.vel.x = (dx / d) * 6.5; v.vel.y = (dy / d) * 4.5 + 1.5; v.vel.z = (dz / d) * 6.5;
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (${isCyl ? 'cylinder' : 'too heavy: ' + v.mass + 'kg'} resists aero siphon)`);
+          }
+          break;
+
+        case 4: // ★ Kármán Flutter / Blowout (Open / Uncontained)
+          if (v.open || v.mass < 1.4) {
+            v.vel.x += (Math.random() - 0.5) * 6.5;
+            v.vel.y += (Math.random() - 0.5) * 3.5;
+            v.vel.z += (Math.random() - 0.5) * 6.5;
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (CLOSED heavy body resists flutter)`);
+          }
+          break;
+
+        case 5: // ★ Bore-Intake Vacuum (Open Cylinder ONLY)
+          if (isCyl && v.open) {
+            v.vel.x += v.ori.x * 5.2; v.vel.y += v.ori.y * 5.2; v.vel.z += v.ori.z * 5.2;
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, -v.ori.x * 3, -v.ori.y * 3, -v.ori.z * 3, '#7dd3fc', 10);
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (${isSph ? 'sphere' : 'CLOSED — open bore required'})`);
+          }
+          break;
+
+        case 6: // ★ Stoichiometric Cobalt Core (Open Burner / Core)
+          if (isCyl && v.open) {
+            v.vel.x *= 0.25; v.vel.y *= 0.25; v.vel.z *= 0.25; // Cancels rotational recoil!
+            v.tempK = 1920;
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, v.ori.x * 4, v.ori.y * 4, v.ori.z * 4, '#38bdf8', 16);
+            acted.push(`${v.name} (recoil locked)`);
+          } else if (isCyl && !v.open) {
+            skipped.push(`${v.name} (CLOSED — burner bore sealed)`);
+          }
+          break;
+
+        case 7: // ★ Stack-Effect Stairwell Surge (Both/Open)
+          v.vel.y += (v.open ? 5.6 : 3.4) / Math.sqrt(v.mass);
+          v.vel.x += 1.8;
+          acted.push(v.name);
+          break;
+
+        case 8: // ★ Ranque-Hilsch Vortex Tube (Open Cylinder ONLY)
+          if (isCyl && v.open) {
+            v.vel.x += v.ori.x * 6.4; v.vel.y += v.ori.y * 5.0 + 1.2; v.vel.z += v.ori.z * 6.4;
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, -v.ori.x * 4, -v.ori.y * 4, -v.ori.z * 4, '#f97316', 10);
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, v.ori.x * 4, v.ori.y * 4, v.ori.z * 4, '#7dd3fc', 8);
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (${isSph ? 'not a tube' : 'CLOSED — vortex tube sealed'})`);
+          }
+          break;
+
+        case 9: // ★ Rijke Pulse-Jet Hammer (Open Cylinder ONLY)
+          if (isCyl && v.open) {
+            v.pulseTimer = 2.6;
+            v.vel.x -= v.ori.x * 5.8; v.vel.y += 2.6; v.vel.z -= v.ori.z * 5.8;
+            spawnShockwave(v.pos.x, v.pos.y, v.pos.z, 3.2, '#c084fc', false);
+            acted.push(`${v.name} (120+ dB recoil kick)`);
+          } else {
+            skipped.push(`${v.name} (${isSph ? 'sphere' : 'CLOSED — acoustic tube sealed'})`);
+          }
+          break;
+
+        case 10: // ★ Ballistic Gyro-Core (Closed Dense Sphere)
+          if (isSph && !v.open && v.mass >= 2.0) {
+            v.behaviors.gyro = true;
+            v.omega = 52;
+            v.vel.x = 8.4; v.vel.y = 2.6; v.vel.z = -1.8;
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (${v.open ? 'OPEN' : isCyl ? 'cylinder' : 'low mass'})`);
+          }
+          break;
+
+        case 11: // Abrasive Grit-Shear Edge
+          spawnSpray(cPos.x, cPos.y, cPos.z, 5.5, 0.4, -2.5, '#d8c39e', 24);
+          acted.push('Grit-Shear Plane');
+          break;
+
+        case 12: // ★ Tamped Pressure Baffle (Both + Wall)
+          v.vel.x += 5.4 / Math.sqrt(v.mass);
+          v.vel.z += 5.2 / Math.sqrt(v.mass);
+          v.vel.y += 2.2;
+          acted.push(v.name);
+          break;
+
+        case 13: // Silt Blind & Gravity Drop (Open Sphere)
+          if (isSph && v.open) {
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, 0, 6.2, 0, '#d8c39e', 22);
+            acted.push(`${v.name} (silt plume)`);
+          } else if (isSph) {
+            skipped.push(`${v.name} (CLOSED — cannot vent silt)`);
+          }
+          break;
+
+        case 14: // ★ Tamped Mach-Stem Breacher (Both + Wall)
+          v.vel.x += 7.5 / Math.sqrt(v.mass);
+          v.vel.z += 6.2 / Math.sqrt(v.mass);
+          v.vel.y += 3.0;
+          acted.push(v.name);
+          break;
+
+        case 15: // ★ Thermobaric Dust-Cloud Blast (Both)
+          {
+            const dx = v.pos.x - cPos.x, dy = v.pos.y - cPos.y, dz = v.pos.z - cPos.z;
+            const d = Math.hypot(dx, dy, dz) || 1;
+            const imp = 9.2 / Math.sqrt(v.mass);
+            v.vel.x += (dx / d) * imp; v.vel.y += Math.abs(dy / d) * imp + 3.4; v.vel.z += (dz / d) * imp;
+            acted.push(v.name);
+          }
+          break;
+
+        case 16: // Incandescent Slag Ring
+          state.slagDots = Array.from({ length: 42 }, (_, k) => ({ a: (k / 42) * Math.PI * 2, r: 2.8 + (k % 3) * 0.25, life: 4.5 }));
+          acted.push('Slag Perimeter Ring');
+          break;
+
+        case 17: // Thermal-Shock Pre-Heat (Open Burner Cylinder)
+          if (isCyl && v.open) {
+            v.tempK = 1920;
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, v.ori.x * 5, v.ori.y * 5, v.ori.z * 5, '#38bdf8', 18);
+            acted.push(v.name);
+          } else if (isCyl) {
+            skipped.push(`${v.name} (CLOSED — flame nozzle sealed)`);
+          }
+          break;
+
+        case 18: // ★ Heavy Vapor Gravity Sink (0-Spin | Open/Both)
+          v.behaviors.rolled = true;
+          v.omega = 0;
+          v.vel.y -= 2.2;
+          v.vel.x *= 0.65; v.vel.z *= 0.65;
+          if (v.open && v.filled) spawnSpray(v.pos.x, v.pos.y, v.pos.z, 0, -2.5, 0, '#7dd3fc', 12);
+          acted.push(v.name);
+          break;
+
+        case 19: // KNO₃ Cryo Quench 260 K (Open)
+          v.tempK = 260;
+          if (v.open) {
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, 0, -2.2, 0, '#7dd3fc', 16);
+            acted.push(`${v.name} (quenched 260K)`);
+          }
+          break;
+
+        case 20: // ★ Steam-Flash Piston Launch (Closed → Open Cylinder)
+          if (isCyl && !v.open && v.filled) {
+            v.open = true; // Cap blows open!
+            v.ventedCount++;
+            v.vel.x -= v.ori.x * 7.8; v.vel.y += 5.4; v.vel.z -= v.ori.z * 7.8;
+            spawnShockwave(v.pos.x, v.pos.y, v.pos.z, 3.6, '#e0f2fe', false);
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, v.ori.x * 7, v.ori.y * 7, v.ori.z * 7, '#e0f2fe', 22);
+            acted.push(`${v.name} (popped CLOSED→OPEN!)`);
+          } else if (isCyl) {
+            skipped.push(`${v.name} (${v.open ? 'already OPEN — no steam trap' : 'EMPTY — no water'})`);
+          }
+          break;
+
+        case 21: // ★ Hydroplane Surface Skim (Closed Sphere)
+          if (isSph && !v.open) {
+            v.behaviors.gyro = true;
+            v.omega = -48;
+            v.pos.y = Math.min(v.pos.y, 0.8);
+            v.vel.x = 7.6; v.vel.y = 2.6; v.vel.z = 2.4;
+            spawnSpray(v.pos.x, 0.05, v.pos.z, -2, 2.8, 0, '#7dd3fc', 14);
+            acted.push(v.name);
+          } else if (isSph) {
+            skipped.push(`${v.name} (OPEN — swamps on skim)`);
+          }
+          break;
+
+        case 22: // ★ Slosh-Damped Stair Roller (Closed Hollow Sphere)
+          if (isSph && !v.open && v.partial && v.filled) {
+            v.behaviors.rolled = true; v.behaviors.thrown = false;
+            v.pos = { x: -2.2, y: 6.1, z: -3.5 };
+            v.vel = { x: 2.2, y: -0.2, z: 0.2 };
+            v.omega = 6;
+            acted.push(`${v.name} (slosh-damped roll)`);
+          } else if (isSph) {
+            skipped.push(`${v.name} (${v.open ? 'OPEN' : !v.partial ? 'solid/full — bounces wildly' : 'EMPTY'})`);
+          }
+          break;
+
+        case 23: // ★ Overpressure Thermal Burst (Closed Filled Vessel — persists as Open!)
+          if (!v.open && v.filled) {
+            v.open = true; // Persistent! Transitions to vented Open state
+            v.ventedCount++;
+            v.tempK = 2200;
+            v.pressureKPa = 101.3;
+            v.vel.x += (Math.random() - 0.5) * 9; v.vel.y += 5.2; v.vel.z += (Math.random() - 0.5) * 9;
+            spawnShockwave(v.pos.x, v.pos.y, v.pos.z, 4.4, '#f97316', false);
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, 0, 2, 0, '#fbbf24', 20);
+            acted.push(`${v.name} (burst → vented OPEN)`);
+          } else {
+            skipped.push(`${v.name} (${v.open ? 'already OPEN — cannot overpressurize' : 'EMPTY'})`);
+          }
+          break;
+
+        case 24: // ★ Venturi Mist-Jet Thruster (Open Pipette / Dip-Tube)
+          if (v.open && v.filled) {
+            v.vel.x -= v.ori.x * 5.8 / Math.sqrt(v.mass);
+            v.vel.y += 3.2;
+            v.vel.z -= v.ori.z * 5.8 / Math.sqrt(v.mass);
+            spawnSpray(v.pos.x, v.pos.y, v.pos.z, v.ori.x * 6, v.ori.y * 6, v.ori.z * 6, '#7dd3fc', 18);
+            acted.push(v.name);
+          } else {
+            skipped.push(`${v.name} (${!v.open ? 'CLOSED — nozzle blocked' : 'EMPTY'})`);
+          }
+          break;
+
+        case 25: // ★ Saltwater + Fire + Metal Plasma (Post-arc inward collapse pull on light vessels)
+          if (v.mass < 1.8) {
+            const dx = cPos.x - v.pos.x, dy = cPos.y - v.pos.y, dz = cPos.z - v.pos.z;
+            const d = Math.hypot(dx, dy, dz) || 1;
+            v.vel.x += (dx / d) * 6.0; v.vel.y += (dy / d) * 4.2 + 1.0; v.vel.z += (dz / d) * 6.0;
+            acted.push(`${v.name} (post-arc inward pull)`);
+          } else {
+            skipped.push(`${v.name} (heavy mass resists post-arc pull)`);
+          }
+          break;
+      }
+      v.launchPos = { ...v.pos };
+      v.launchVel = { ...v.vel };
+      computeIdealBallistic(v);
+    }
+
+    // Core shockwave & plasma arcs for key moves
+    if (m.id === 14 || m.id === 15) spawnShockwave(cPos.x, cPos.y, cPos.z, 5.6, '#f97316', false);
+    else if (m.id === 19) spawnShockwave(cPos.x, cPos.y, cPos.z, 4.6, '#7dd3fc', true);
+    else if (m.id === 25) {
+      spawnShockwave(cPos.x, cPos.y, cPos.z, 4.8, '#c084fc', true);
+      for (let k = 0; k < 4; k++) spawnPlasmaArc(cPos.x, cPos.y, cPos.z, 3.6, true);
+    } else if (m.id === 6) {
+      spawnShockwave(cPos.x, cPos.y, cPos.z, 3.4, '#38bdf8', true);
+    }
+
+    document.getElementById('hudMove').textContent = `#${m.id} ${m.name}`;
+    syncEnvSliders();
+    renderMovesUI();
+    renderVesselsUI();
+
+    logEvent(`MOVE #${m.id} [${m.name}] (${m.pol} · ${m.req}) → Acted: ${acted.length ? acted.join(', ') : 'Core Field'}`, 'log-ok');
+    if (skipped.length) {
+      logEvent(`Mismatch / Inert: ${skipped.slice(0, 3).join('; ')}${skipped.length > 3 ? ` (+${skipped.length - 3} more)` : ''}`, 'log-warn');
+    }
+    showToast(`#${m.id} ${m.name}`);
+  }
+
+  /* ==========================================================================
+     8. REAL-TIME PHYSICS STEP (AXES, CORE SYNERGY, VESSELS & 4-TIER COLLISIONS)
+     ========================================================================== */
+  function axisUnit(ax) {
+    const p = rad(ax.pitch), y = rad(ax.yaw);
+    return { x: Math.cos(p)*Math.cos(y), y: Math.sin(p), z: Math.cos(p)*Math.sin(y) };
+  }
+
+  function thermalColor(T) {
+    if (T <= 285) return '#7dd3fc';  // State 1: Cryo Quench
+    if (T < 1650) return '#f97316';  // State 2: Fuel-Rich Amber/Orange
+    if (T < 7500) return '#38bdf8';  // State 3: Stoichiometric Cobalt Blue (Hotter!)
+    return '#c084fc';                // State 4: Ionized Violet Plasma
+  }
+
+  function sampleField3D(x, y, z, t) {
+    let vx = 0, vy = 0, vz = 0;
+    const c = state.core.pos;
+    const rx = x - c.x, ry = y - c.y, rz = z - c.z;
+    const dist = Math.hypot(rx, ry, rz) || 0.001;
+    const norm = 1 / Math.sqrt(Math.max(1, state.axes.length * 0.65));
+
+    // 1..10 Independent Axes modulated by Rotation Form
+    for (let i = 0; i < state.axes.length; i++) {
+      const ax = state.axes[i];
+      const u = axisUnit(ax);
+      let tx = u.y * rz - u.z * ry;
+      let ty = u.z * rx - u.x * rz;
+      let tz = u.x * ry - u.y * rx;
+
+      let mod = 1.0;
+      if (state.form === 'sheet') {
+        const prj = rx*u.x + ry*u.y + rz*u.z;
+        mod = Math.exp(-prj*prj*0.25);
+      } else if (state.form === 'shell') {
+        mod = 0.25 + 1.15 * Math.exp(-Math.pow(dist - 2.9, 2) * 0.35);
+      } else if (state.form === 'helix') {
+        const axial = ax.omega * 0.045 * (0.65 + 0.35 * Math.cos(dist * 1.1 - t * 3.5 + ax.phase));
+        tx += u.x * axial; ty += u.y * axial; tz += u.z * axial;
+      }
+
+      const w = (ax.omega * 0.042 * mod * norm) / Math.pow(dist*dist*0.12 + 1.0, 0.35);
+      vx += tx * w; vy += ty * w; vz += tz * w;
+    }
+
+    if (state.form === 'shell') {
+      const pull = (2.9 - dist) * 0.4;
+      vx += (rx / dist) * pull; vy += (ry / dist) * pull; vz += (rz / dist) * pull;
+    }
+
+    // Elevation-reactive 4-Level Wind & Stack Draft
+    if (y > 4.5) {
+      vx += state.env.wind * 0.35;
+    } else if (z < -2.2 && y >= 0 && y <= 4.5) {
+      const stack = Math.max(0.2, (state.env.tempK - 293) / 1400);
+      vx += 1.4 * stack; vy += 2.2 * stack;
+    } else if (y < 0) {
+      vy -= 0.3;
+    } else {
+      vx += state.env.wind * 0.14;
+    }
+
+    // Coandă Wall Attachment along back/left stone masonry
+    if (state.env.coanda > 0.05) {
+      if (z < -2.6) { const wf = Math.min(1, (-2.6 - z) / 2.4) * state.env.coanda; vz -= 1.4 * wf; vx += 2.2 * wf; }
+      if (x < -3.6) { const wf = Math.min(1, (-3.6 - x) / 2.4) * state.env.coanda; vx -= 1.4 * wf; vz += 1.5 * wf; }
+    }
+
+    // Buoyancy from Ideal Gas density
+    const gasRho = 1.204 * (293 / Math.max(240, state.env.tempK));
+    vy += clamp(((1.204 - gasRho) / Math.max(0.14, gasRho)) * 0.52, -2.2, 3.6);
+    if (state.pitFlash > 0.02 && y < 3.0) vy += state.pitFlash * 5.8;
+
+    return { vx, vy, vz };
+  }
+
+  function collide4Tier(v) {
+    const r = v.r;
+    // Slosh-damped partial-fill hollow sphere gets extra low bounce on stairs!
+    const sloshDamp = (v.shape === 'sphere' && v.partial && v.filled && !v.open && v.matterState === 'Liquid') ? 0.42 : 1.0;
+    const bounce = (v.behaviors.rolled ? 0.28 : 0.68) * sloshDamp;
+
+    // Lvl 4 Balcony (+6.0m)
+    if (v.pos.x <= ARCH.balcMaxX && v.pos.z <= ARCH.balcMaxZ) {
+      if (v.pos.y - r < ARCH.balcY && v.pos.y > ARCH.balcY - 0.85 && v.vel.y < 0) {
+        v.pos.y = ARCH.balcY + r; v.vel.y = Math.abs(v.vel.y) * bounce;
+        v.vel.x *= 0.94; v.vel.z *= 0.94;
+      }
+    }
+
+    // Lvl 3 Stairwell & Mezzanine (+3.0m)
+    if (v.pos.z >= ARCH.stairMinZ && v.pos.z <= ARCH.stairMaxZ) {
+      if (v.pos.x >= ARCH.upperStartX && v.pos.x <= ARCH.upperEndX) {
+        const f = (v.pos.x - ARCH.upperStartX) / (ARCH.upperEndX - ARCH.upperStartX);
+        const stepY = ARCH.balcY - ((Math.min(5, Math.floor(f * 6)) + 1) / 6) * (ARCH.balcY - ARCH.mezzY);
+        if (v.pos.y - r < stepY && v.pos.y > stepY - 0.9 && v.vel.y < 0) {
+          v.pos.y = stepY + r; v.vel.y = Math.abs(v.vel.y) * bounce + (sloshDamp < 1 ? 0.05 : 0.25);
+          v.vel.x += 0.55 + (v.behaviors.gyro ? v.omega * 0.015 : 0);
+        }
+      } else if (v.pos.x > ARCH.upperEndX && v.pos.x <= ARCH.mezzEndX) {
+        if (v.pos.y - r < ARCH.mezzY && v.pos.y > ARCH.mezzY - 0.8 && v.vel.y < 0) {
+          v.pos.y = ARCH.mezzY + r; v.vel.y = Math.abs(v.vel.y) * bounce;
+        }
+      } else if (v.pos.x > ARCH.mezzEndX && v.pos.x <= ARCH.lowerEndX) {
+        const f = (v.pos.x - ARCH.mezzEndX) / (ARCH.lowerEndX - ARCH.mezzEndX);
+        const stepY = ARCH.mezzY - ((Math.min(5, Math.floor(f * 6)) + 1) / 6) * ARCH.mezzY;
+        if (v.pos.y - r < stepY && v.pos.y > stepY - 0.9 && v.vel.y < 0) {
+          v.pos.y = stepY + r; v.vel.y = Math.abs(v.vel.y) * bounce;
+          v.vel.x += 0.35; v.vel.z += 0.35;
+        }
+      }
+    }
+
+    // Lvl 2 Courtyard Floor (0.0m) vs Lvl 1 Sump Pit (-3.6m)
+    const inSump = v.pos.x >= ARCH.sumpMinX && v.pos.x <= ARCH.sumpMaxX && v.pos.z >= ARCH.sumpMinZ && v.pos.z <= ARCH.sumpMaxZ;
+    const floorY = inSump ? ARCH.sumpY : ARCH.baseY;
+    if (v.pos.y - r < floorY) {
+      v.pos.y = floorY + r;
+      // Hydroplane surface skim lift if high backspin closed sphere
+      if (v.shape === 'sphere' && !v.open && v.omega < -30 && Math.hypot(v.vel.x, v.vel.z) > 4.0) {
+        v.vel.y = Math.max(2.2, Math.abs(v.vel.y) * 0.85);
+        spawnSpray(v.pos.x, floorY + 0.05, v.pos.z, -v.vel.x * 0.3, 2.2, -v.vel.z * 0.3, '#7dd3fc', 6);
+      } else {
+        v.vel.y = Math.abs(v.vel.y) * bounce;
+        if (Math.abs(v.vel.y) < 0.22) v.vel.y = 0;
+      }
+      if (v.behaviors.gyro) {
+        v.vel.x += v.ori.z * v.omega * 0.012;
+        v.vel.z -= v.ori.x * v.omega * 0.012;
+      }
+      v.vel.x *= 0.95; v.vel.z *= 0.95;
+    }
+
+    // Sump vertical walls
+    if (v.pos.y < -0.1) {
+      if (v.pos.x - r < ARCH.sumpMinX) { v.pos.x = ARCH.sumpMinX + r; v.vel.x = Math.abs(v.vel.x) * bounce; }
+      if (v.pos.x + r > ARCH.sumpMaxX) { v.pos.x = ARCH.sumpMaxX - r; v.vel.x = -Math.abs(v.vel.x) * bounce; }
+      if (v.pos.z - r < ARCH.sumpMinZ) { v.pos.z = ARCH.sumpMinZ + r; v.vel.z = Math.abs(v.vel.z) * bounce; }
+      if (v.pos.z + r > ARCH.sumpMaxZ) { v.pos.z = ARCH.sumpMaxZ - r; v.vel.z = -Math.abs(v.vel.z) * bounce; }
+    }
+
+    // Outer Arena Walls (Persistent: Zero Deletion!)
+    if (v.pos.x - r < ARCH.minX) { v.pos.x = ARCH.minX + r; v.vel.x = Math.abs(v.vel.x) * bounce; }
+    if (v.pos.x + r > ARCH.maxX) { v.pos.x = ARCH.maxX - r; v.vel.x = -Math.abs(v.vel.x) * bounce; }
+    if (v.pos.z - r < ARCH.minZ) { v.pos.z = ARCH.minZ + r; v.vel.z = Math.abs(v.vel.z) * bounce; }
+    if (v.pos.z + r > ARCH.maxZ) { v.pos.z = ARCH.maxZ - r; v.vel.z = -Math.abs(v.vel.z) * bounce; }
+    if (v.pos.y + r > 8.6)       { v.pos.y = 8.6 - r;       v.vel.y = -Math.abs(v.vel.y) * bounce; }
+  }
+
+  function stepPhysics(dt, t) {
+    if (state.paused) return;
+    state.simTime += dt;
+
+    if (state.autoBeats) {
+      state.autoBeatTimer += dt;
+      if (state.autoBeatTimer >= 4.5) {
+        state.autoBeatTimer = 0;
+        applyBeat((state.beatIdx + 1) % BEATS.length, true);
+      }
+    }
+    if (state.pitFlash > 0) state.pitFlash = Math.max(0, state.pitFlash - dt * 1.4);
+
+    // 1. Update 1..10 Independent Axes
+    let wSq = 0, posW = 0, negW = 0;
+    for (const ax of state.axes) {
+      const alpha = (ax.torque - ax.friction * ax.omega) / Math.max(0.25, ax.inertia);
+      ax.omega = clamp(ax.omega + alpha * dt * 1.8, -85, 85);
+      ax.phase = (ax.phase + ax.omega * dt * 0.22) % (Math.PI * 2);
+      if (ax.phase < 0) ax.phase += Math.PI * 2;
+      wSq += ax.omega * ax.omega;
+      if (ax.omega > 0) posW += ax.omega; else negW += Math.abs(ax.omega);
+    }
+    const netOmega = Math.sqrt(wSq);
+    const counterShear = Math.min(posW, negW);
+    const dpPa = -Math.round(counterShear * 14.5 + netOmega * 2.2);
+    state.metrics = { netOmega, counterShear, dpPa };
+
+    // 2. Step Persistent Vessels (Spheres & Cylinders) + Measure Open Vessel Coupling
+    let mistVesselBoost = 0;
+    let cryoVesselDrag = 0;
+    for (const v of state.vessels) {
+      // Thermal coupling with core & environment
+      const dCore = Math.hypot(v.pos.x - state.core.pos.x, v.pos.y - state.core.pos.y, v.pos.z - state.core.pos.z);
+      const localT = lerp(state.env.tempK * 0.35 + 293 * 0.65, state.env.tempK, clamp(1 - dCore / 6.5, 0, 1));
+      v.tempK = lerp(v.tempK, localT, dt * 0.65);
+
+      if (!v.filled) v.matterState = 'Empty';
+      else if (v.tempK >= 8500) v.matterState = 'Plasma';
+      else if (v.subType === 'dense_sphere' || v.subType === 'tamped_cyl') v.matterState = v.tempK < 900 ? 'Solid' : 'Gas';
+      else v.matterState = v.tempK < 272 ? 'Solid' : (v.tempK < 385 ? 'Liquid' : 'Gas');
+
+      // Closed PV=nRT Pressure vs Open Venting (Overpressure bursts persist as Open!)
+      if (v.filled && !v.open) {
+        v.pressureKPa = 101.3 * (v.tempK / 293) * (v.matterState === 'Gas' ? 1.7 : v.matterState === 'Plasma' ? 3.0 : 1.0);
+        if (v.pressureKPa > 580) {
+          v.open = true;
+          v.ventedCount++;
+          v.vel.y += 4.2;
+          spawnShockwave(v.pos.x, v.pos.y, v.pos.z, 3.8, '#f97316', false);
+          spawnSpray(v.pos.x, v.pos.y, v.pos.z, 0, 2, 0, '#fbbf24', 14);
+          logEvent(`AUTO-VENT: ${v.name} hit ${v.pressureKPa.toFixed(0)} kPa → vented Open (persistent)`, 'log-warn');
+          renderVesselsUI();
+        }
+      } else {
+        v.pressureKPa = lerp(v.pressureKPa, 101.3, dt * 3.0);
+        if (v.filled && v.open) {
+          if (v.subType === 'mist_flask' || v.subType === 'diptube_cyl') mistVesselBoost += 0.35;
+          if (v.tempK < 280) cryoVesselDrag += 0.45;
+        }
+      }
+
+      // Active Rijke pulse-jet hammer ticks
+      if (v.pulseTimer > 0 && v.shape === 'cyl' && v.open) {
+        v.pulseTimer -= dt;
+        if (Math.random() < dt * 3.2) {
+          v.vel.x -= v.ori.x * 2.4; v.vel.y += 1.2; v.vel.z -= v.ori.z * 2.4;
+          spawnShockwave(v.pos.x, v.pos.y, v.pos.z, 1.8, '#c084fc', false);
+        }
+      }
+
+      // 3D Force Integration
+      const field = sampleField3D(v.pos.x, v.pos.y, v.pos.z, t);
+      const rvx = v.vel.x - field.vx, rvy = v.vel.y - field.vy, rvz = v.vel.z - field.vz;
+      const dragK = 0.25 / v.mass;
+      let ax = -rvx * dragK;
+      let ay = -rvy * dragK - 9.81 * 0.55;
+      let az = -rvz * dragK;
+
+      if (v.behaviors.gyro) {
+        const mK = 0.024 / v.mass;
+        ax += (v.ori.y * rvz - v.ori.z * rvy) * v.omega * mK;
+        ay += (v.ori.z * rvx - v.ori.x * rvz) * v.omega * mK;
+        az += (v.ori.x * rvy - v.ori.y * rvx) * v.omega * mK;
+        v.precessPhase += dt * 2.4;
+      }
+
+      if (v.behaviors.yoyo) {
+        const dx = v.pos.x - v.anchor.x, dy = v.pos.y - v.anchor.y, dz = v.pos.z - v.anchor.z;
+        const d = Math.hypot(dx, dy, dz) || 0.001;
+        if (d > v.tetherLen) {
+          const pull = (d - v.tetherLen) * 14.0 / v.mass;
+          ax -= (dx / d) * pull; ay -= (dy / d) * pull; az -= (dz / d) * pull;
+          v.omega = clamp(v.omega + 12 * dt, -70, 70);
+        }
+      }
+
+      if (v.behaviors.rolled && !v.behaviors.thrown) ay -= 2.4;
+
+      // Internal liquid free-surface sloshing
+      if (v.partial && v.filled && v.matterState === 'Liquid') {
+        const tgt = clamp(ax * 0.09, -0.75, 0.75);
+        v.sloshVel += (tgt - v.sloshAngle) * 22 * dt - v.sloshVel * 3.8 * dt;
+        v.sloshAngle += v.sloshVel * dt;
+        ax -= v.sloshAngle * 0.5;
+      }
+
+      v.vel.x += ax * dt; v.vel.y += ay * dt; v.vel.z += az * dt;
+      const spd = Math.hypot(v.vel.x, v.vel.y, v.vel.z);
+      if (spd > 20) { v.vel.x *= 20 / spd; v.vel.y *= 20 / spd; v.vel.z *= 20 / spd; }
+
+      v.pos.x += v.vel.x * dt; v.pos.y += v.vel.y * dt; v.pos.z += v.vel.z * dt;
+      v.spinPhase += v.omega * dt * 0.3;
+
+      if (v.shape === 'cyl') {
+        const ang = (v.omega * 0.06 + spd * 0.18) * dt;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        v.ori = norm3(v.ori.x*c - v.ori.z*s, v.ori.y, v.ori.x*s + v.ori.z*c);
+      }
+
+      collide4Tier(v);
+
+      if (state.showTrails) {
+        if (v.trail.length === 0 || Math.hypot(v.pos.x-v.trail[v.trail.length-1].x, v.pos.y-v.trail[v.trail.length-1].y, v.pos.z-v.trail[v.trail.length-1].z) > 0.16) {
+          v.trail.push({ x: v.pos.x, y: v.pos.y, z: v.pos.z });
+          if (v.trail.length > 42) v.trail.shift();
+          if (v.behaviors.gyro) {
+            v.ghosts.push({ x: v.pos.x, y: v.pos.y, z: v.pos.z });
+            if (v.ghosts.length > 3) v.ghosts.shift();
+          } else v.ghosts.length = 0;
+        }
+      }
+    }
+
+    // 3. Evaluate Alchemist Core: Open Energy Fireball + Compressed Energy Core Synergy
+    const effIon = clamp(state.env.ion + mistVesselBoost, 0, 3.0);
+    const inFlammable = state.env.phi >= 0.45 && state.env.phi <= 1.85;
+    const stoichScore = Math.max(0, 1 - Math.abs(state.env.phi - 1.0) * 1.45);
+    const shearScore = clamp(counterShear / 26.0, 0, 1);
+    const ionScore = clamp(effIon / 1.6, 0, 1);
+    const tempScore = clamp((state.env.tempK - 1200) / 7300, 0, 1);
+
+    const chemRate = inFlammable ? (state.env.tempK / 600) * (0.6 + stoichScore * 0.9) : 0.08;
+    const strain = Math.max(0.25, state.env.wind * 0.14 - shearScore * 0.75 + cryoVesselDrag * 2.0);
+    const da = chemRate / strain;
+    state.core.damkohler = da;
+
+    // Over-quenching check: too much mist at low temperature snuffs flame
+    const overQuench = effIon > 2.25 && state.env.tempK < 1850;
+    const cryoKill = state.env.tempK < 420 || cryoVesselDrag > 0.4;
+    const windBlowout = da < 0.85 && state.env.wind > 16;
+
+    if (cryoKill || windBlowout || !inFlammable || overQuench) {
+      state.core.openRegime = cryoKill ? 'CRYO' : 'EXTINGUISHED';
+      state.core.openTempK = lerp(state.core.openTempK, Math.min(state.env.tempK, 310), dt * 2.4);
+      state.core.compStatus = 'EXTINGUISHED';
+      state.core.compTempK = lerp(state.core.compTempK, Math.min(state.env.tempK, 310), dt * 2.4);
+      state.core.readiness = 0.05;
+      state.core.bottleneck = cryoKill ? 'Extinguished: Cryo Quench (<420 K) collapsed ignition.'
+        : overQuench ? 'Extinguished: Excess saltwater mist over-quenched low-T flame!'
+        : windBlowout ? `Extinguished: Unidirectional wind (${state.env.wind.toFixed(1)} m/s) drove Da < 0.85.`
+        : `Extinguished: Φ=${state.env.phi.toFixed(2)} outside LEL–UEL flammability band.`;
+    } else {
+      const readiness = clamp(0.32*shearScore + 0.24*stoichScore + 0.22*ionScore + 0.22*tempScore - Math.max(0, (state.env.wind - 22)*0.015), 0, 1);
+      state.core.readiness = readiness;
+
+      // Open Energy State
+      if (shearScore > 0.5 && stoichScore > 0.6) {
+        state.core.openRegime = 'BLUE_SYNERGY';
+        state.core.openTempK = lerp(state.core.openTempK, Math.max(1920, Math.min(state.env.tempK, 2500)), dt * 2.0);
+        state.core.openRad = lerp(state.core.openRad, 1.08, dt * 2.0);
+      } else {
+        state.core.openRegime = 'AMBER_FIRE';
+        state.core.openTempK = lerp(state.core.openTempK, clamp(state.env.tempK, 1100, 1550), dt * 1.8);
+        state.core.openRad = lerp(state.core.openRad, 1.48, dt * 1.8);
+      }
+
+      const factors = [
+        { k: 'Opposing Counter-Shear ΔP', v: shearScore },
+        { k: 'Stoichiometric Φ≈1.0 Lock', v: stoichScore },
+        { k: 'Ionized Mist Seeding (M)', v: ionScore },
+        { k: 'Thermal Drive (K)', v: tempScore }
+      ].sort((a, b) => a.v - b.v);
+
+      if (readiness >= 0.94) {
+        state.core.compStatus = 'FULL_PLASMA';
+        state.core.compTempK = lerp(state.core.compTempK, Math.max(9200, state.env.tempK), dt * 2.2);
+        state.core.compRad = lerp(state.core.compRad, 0.72 + Math.sin(t * 24) * 0.05, dt * 4);
+        state.core.bottleneck = 'Sustained 8.5k–11.5k K Violet Plasma — Dielectric E×B Active!';
+        if (Math.random() < 0.42) spawnPlasmaArc(state.core.pos.x, state.core.pos.y, state.core.pos.z, 2.8, true);
+      } else if (readiness >= 0.70) {
+        state.core.compStatus = 'NEAR_MISS';
+        state.core.compTempK = lerp(state.core.compTempK, 4800 + (readiness - 0.7) * 9000, dt * 2.0);
+        state.core.compRad = lerp(state.core.compRad, 0.82, dt * 3);
+        state.core.bottleneck = `NEAR-MISS (${Math.round(readiness*100)}%): Stalled by weak ${factors[0].k}`;
+        if (Math.random() < 0.14) spawnPlasmaArc(state.core.pos.x, state.core.pos.y, state.core.pos.z, 1.5, false);
+      } else if (shearScore >= 0.45 && stoichScore >= 0.55) {
+        state.core.compStatus = 'BLUE_SYNERGY';
+        state.core.compTempK = lerp(state.core.compTempK, 1920 + shearScore * 400, dt * 2.0);
+        state.core.compRad = lerp(state.core.compRad, 0.88, dt * 2.2);
+        state.core.bottleneck = `Cobalt Blue Synergy locked (~1,920 K) — boost ${factors[0].k} toward Plasma.`;
+      } else {
+        state.core.compStatus = 'AMBER';
+        state.core.compTempK = lerp(state.core.compTempK, clamp(state.env.tempK, 1100, 1500), dt * 1.8);
+        state.core.compRad = lerp(state.core.compRad, 1.05, dt * 2.0);
+        state.core.bottleneck = `Amber Fireball — needs ${factors[0].k}.`;
+      }
+    }
+
+    // 4. Advect 280 Streamlines, 130 Vapor Dots & Particles
+    for (const s of state.streamlines) {
+      s.px = s.x; s.py = s.y; s.pz = s.z;
+      const f = sampleField3D(s.x, s.y, s.z, t);
+      s.x += f.vx * dt * 0.68; s.y += f.vy * dt * 0.68; s.z += f.vz * dt * 0.68;
+      s.life -= dt;
+      if (s.life <= 0 || Math.abs(s.x) > 6.4 || Math.abs(s.z) > 5.4 || s.y < ARCH.sumpY || s.y > 8.6) resetStream(s);
+    }
+    const gRho = 1.204 * (293 / Math.max(240, state.env.tempK));
+    const buoy = clamp(((1.204 - gRho) / Math.max(0.14, gRho)) * 0.8, -2.0, 3.2);
+    for (const d of state.vaporDots) {
+      const f = sampleField3D(d.x, d.y, d.z, t);
+      d.x += f.vx * dt * 0.28;
+      d.y += (f.vy * 0.22 + (state.env.pitS > 0.15 ? buoy * 0.35 - 0.5 : buoy + 2.0)) * dt;
+      d.z += f.vz * dt * 0.28;
+      if (d.y < ARCH.sumpY + 0.1) d.y = ARCH.sumpY + 0.1;
+      if (d.y > (state.env.pitS > 0.15 ? 1.8 : 7.4) || Math.abs(d.x) > 5.8 || Math.abs(d.z) > 4.8) resetVaporDot(d);
+    }
+
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.age += dt;
+      if (sw.age >= sw.dur) { state.shockwaves.splice(i, 1); continue; }
+      const p = sw.age / sw.dur;
+      sw.r = sw.inward ? sw.maxR * (1 - p) : 0.25 + sw.maxR * p;
+    }
+    for (let i = state.plasmaArcs.length - 1; i >= 0; i--) {
+      state.plasmaArcs[i].life -= dt;
+      if (state.plasmaArcs[i].life <= 0) state.plasmaArcs.splice(i, 1);
+    }
+    for (let i = state.sprayParticles.length - 1; i >= 0; i--) {
+      const sp = state.sprayParticles[i];
+      sp.life -= dt;
+      if (sp.life <= 0) { state.sprayParticles.splice(i, 1); continue; }
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.z += sp.vz * dt;
+      sp.vy -= 1.5 * dt;
+    }
+    for (let i = state.slagDots.length - 1; i >= 0; i--) {
+      const sd = state.slagDots[i];
+      sd.a += dt * 3.8; sd.life -= dt;
+      if (sd.life <= 0) state.slagDots.splice(i, 1);
+    }
+  }
+
+  function stepCamera(dt) {
+    const k = Math.min(1, dt * 5.2);
+    cam.target.x = lerp(cam.target.x, cam.goalTarget.x, k);
+    cam.target.y = lerp(cam.target.y, cam.goalTarget.y, k);
+    cam.target.z = lerp(cam.target.z, cam.goalTarget.z, k);
+    cam.dist = lerp(cam.dist, cam.goalDist, k);
+    if (cam.goalR) {
+      cam.R = lerpMat(cam.R, cam.goalR, k);
+      let diff = 0;
+      for (let i = 0; i < 9; i++) diff += Math.abs(cam.R[i] - cam.goalR[i]);
+      if (diff < 0.02) cam.goalR = null;
+    }
+    if (cam.auto360 && !state.paused) {
+      cam.R = orthonormalize(matMul(cam.R, rotY(dt * 0.42)));
+    }
+  }
+
+  /* ==========================================================================
+     9. SLINGSHOT TRAJECTORY & 4-LAYER SCIENTIFIC 3D RENDERER
+     ========================================================================== */
+  function getSlingVel() {
+    const el = rad(state.sling.elev), az = -0.14;
+    return {
+      x: Math.cos(el)*Math.cos(az)*state.sling.spd*0.68,
+      y: Math.sin(el)*state.sling.spd*0.68,
+      z: Math.cos(el)*Math.sin(az)*state.sling.spd*0.68
+    };
+  }
+
+  function slingLaunch(kind) {
+    const v0 = getSlingVel();
+    if (kind === 'core') {
+      spawnShockwave(state.core.pos.x, state.core.pos.y, state.core.pos.z, 3.8, thermalColor(state.env.tempK), false);
+      state.axes.forEach(ax => { ax.omega = clamp(ax.omega + Math.sign(ax.omega || 1) * 14, -85, 85); });
+      logEvent('Pulsed Alchemist Energy Core & boosted active axes.', 'log-ok');
+      return showToast('Energy Core Pulsed!');
+    }
+    const sub = kind === 'sphere' ? (state.sling.open ? 'mist_flask' : 'hollow_sphere') : (state.sling.open ? 'burner_cyl' : 'diptube_cyl');
+    const b = makeVessel(kind, sub, {
+      pos: { ...ARCH.slingPos },
+      vel: v0,
+      omega: state.sling.spin,
+      open: state.sling.open,
+      beh: { thrown: true, rolled: false, gyro: Math.abs(state.sling.spin) > 8, yoyo: false }
+    });
+    state.vessels.push(b);
+    renderVesselsUI();
+    updateBodyBadges();
+    logEvent(`Slung ${b.name} (${b.open ? 'OPEN' : 'CLOSED'}, ${state.sling.spd} m/s, spin ${state.sling.spin} r/s)`, 'log-ok');
+    showToast(`Slung ${b.name}`);
+  }
+
+  function project(x, y, z, vCx, vCy, fov) {
+    const dx = x - cam.target.x, dy = y - cam.target.y, dz = z - cam.target.z;
+    const M = cam.R;
+    const cx = M[0]*dx + M[1]*dy + M[2]*dz;
+    const cy = M[3]*dx + M[4]*dy + M[5]*dz;
+    const cz = M[6]*dx + M[7]*dy + M[8]*dz;
+    const depth = cam.dist - cz;
+    if (depth < 1.0) return { sx: -9999, sy: -9999, scale: 0, depth, visible: false };
+    const scale = fov / depth;
+    return { sx: vCx + cx * scale, sy: vCy - cy * scale, scale, depth, visible: true };
+  }
+
+  function drawLine3D(a, b, col, lw, vCx, vCy, fov, dash = null, alpha = 1) {
+    const p1 = project(a[0], a[1], a[2], vCx, vCy, fov);
+    const p2 = project(b[0], b[1], b[2], vCx, vCy, fov);
+    if (!p1.visible || !p2.visible) return;
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = lw;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawQuad3D(pts, fillCol, strokeCol, vCx, vCy, fov) {
+    const pr = pts.map(p => project(p[0], p[1], p[2], vCx, vCy, fov));
+    if (pr.some(p => !p.visible)) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pr[0].sx, pr[0].sy);
+    for (let i = 1; i < pr.length; i++) ctx.lineTo(pr[i].sx, pr[i].sy);
+    ctx.closePath();
+    if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+    if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.85; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawArrow3D(origin, vec, col, label, vCx, vCy, fov, lw = 1.5, alpha = 0.92) {
+    const p0 = project(origin[0], origin[1], origin[2], vCx, vCy, fov);
+    const p1 = project(origin[0]+vec[0], origin[1]+vec[1], origin[2]+vec[2], vCx, vCy, fov);
+    if (!p0.visible || !p1.visible) return;
+    const dx = p1.sx - p0.sx, dy = p1.sy - p0.sy;
+    if (Math.hypot(dx, dy) < 4) return;
+    const ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p1.sx - Math.cos(ang - 0.42)*6.5, p1.sy - Math.sin(ang - 0.42)*6.5);
+    ctx.lineTo(p1.sx - Math.cos(ang + 0.42)*6.5, p1.sy - Math.sin(ang + 0.42)*6.5);
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = '700 9px ui-monospace, monospace';
+      ctx.fillText(label, p1.sx + (dx >= 0 ? 5 : -36), p1.sy - 3);
+    }
+    ctx.restore();
+  }
+
+  function renderSubView(vCx, vCy, fov, isRefMode, t) {
+    const ghost = cam.ghostWalls && !isRefMode;
+    const tCol = thermalColor(state.env.tempK);
+
+    /* ---------- LAYER 1: 4-LEVEL SUNKEN COURTYARD WIREFRAME ---------- */
+    for (let x = -6; x <= 6; x++) drawLine3D([x,0,-5],[x,0,5], x===0?'rgba(229,181,103,0.22)':'rgba(240,234,214,0.08)', 0.7, vCx, vCy, fov);
+    for (let z = -5; z <= 5; z++) drawLine3D([-6,0,z],[6,0,z], z===0?'rgba(229,181,103,0.22)':'rgba(240,234,214,0.08)', 0.7, vCx, vCy, fov);
+
+    if (ghost) {
+      drawQuad3D([[-6,0,-5],[6,0,-5],[6,6.2,-5],[-6,6.2,-5]], 'rgba(22,36,58,0.22)', 'rgba(216,195,158,0.26)', vCx, vCy, fov);
+      drawQuad3D([[-6,0,-5],[-6,0,5],[-6,6.2,5],[-6,6.2,-5]], 'rgba(18,30,50,0.20)', 'rgba(216,195,158,0.22)', vCx, vCy, fov);
+    } else {
+      drawLine3D([-6,0,-5],[6,0,-5],'rgba(216,195,158,0.26)',0.85,vCx,vCy,fov);
+      drawLine3D([-6,6.2,-5],[6,6.2,-5],'rgba(216,195,158,0.26)',0.85,vCx,vCy,fov);
+      drawLine3D([-6,0,-5],[-6,6.2,-5],'rgba(216,195,158,0.26)',0.85,vCx,vCy,fov);
+      drawLine3D([6,0,-5],[6,6.2,-5],'rgba(216,195,158,0.26)',0.85,vCx,vCy,fov);
+      drawLine3D([-6,0,5],[-6,6.2,5],'rgba(216,195,158,0.22)',0.85,vCx,vCy,fov);
+      drawLine3D([-6,6.2,-5],[-6,6.2,5],'rgba(216,195,158,0.22)',0.85,vCx,vCy,fov);
+    }
+
+    // Lvl 4 Balcony (+6.0m)
+    drawQuad3D([[-6,6,-5],[-2.4,6,-5],[-2.4,6,2],[-6,6,2]], ghost?'rgba(56,189,248,0.11)':null, 'rgba(229,181,103,0.52)', vCx, vCy, fov);
+    drawLine3D([-2.4,0,2],[-2.4,6,2],'rgba(229,181,103,0.28)',0.9,vCx,vCy,fov,[4,4]);
+
+    // Lvl 3 Stairs & Mezzanine (+3.0m)
+    for (let i = 0; i < 6; i++) {
+      const x0 = lerp(ARCH.upperStartX, ARCH.upperEndX, i/6), x1 = lerp(ARCH.upperStartX, ARCH.upperEndX, (i+1)/6);
+      const yT = ARCH.balcY - ((i+1)/6)*(ARCH.balcY - ARCH.mezzY);
+      drawQuad3D([[x0,yT,-4.8],[x1,yT,-4.8],[x1,yT,-2.2],[x0,yT,-2.2]], ghost?'rgba(229,181,103,0.09)':null, 'rgba(229,181,103,0.44)', vCx, vCy, fov);
+    }
+    drawQuad3D([[0.6,3,-4.8],[3.2,3,-4.8],[3.2,3,-2.2],[0.6,3,-2.2]], ghost?'rgba(229,181,103,0.13)':null, 'rgba(229,181,103,0.52)', vCx, vCy, fov);
+    for (let i = 0; i < 6; i++) {
+      const x0 = lerp(ARCH.mezzEndX, ARCH.lowerEndX, i/6), x1 = lerp(ARCH.mezzEndX, ARCH.lowerEndX, (i+1)/6);
+      const yT = ARCH.mezzY - ((i+1)/6)*ARCH.mezzY;
+      drawQuad3D([[x0,yT,-4.8],[x1,yT,-4.8],[x1,yT,-2.2],[x0,yT,-2.2]], ghost?'rgba(229,181,103,0.09)':null, 'rgba(229,181,103,0.44)', vCx, vCy, fov);
+    }
+
+    // Lvl 1 Sunken Sump Pit (-3.6m)
+    const sx0=ARCH.sumpMinX, sx1=ARCH.sumpMaxX, sz0=ARCH.sumpMinZ, sz1=ARCH.sumpMaxZ, sy=ARCH.sumpY;
+    [0, sy].forEach(yy => {
+      drawLine3D([sx0,yy,sz0],[sx1,yy,sz0],'rgba(125,211,252,0.42)',0.95,vCx,vCy,fov);
+      drawLine3D([sx1,yy,sz0],[sx1,yy,sz1],'rgba(125,211,252,0.42)',0.95,vCx,vCy,fov);
+      drawLine3D([sx1,yy,sz1],[sx0,yy,sz1],'rgba(125,211,252,0.42)',0.95,vCx,vCy,fov);
+      drawLine3D([sx0,yy,sz1],[sx0,yy,sz0],'rgba(125,211,252,0.42)',0.95,vCx,vCy,fov);
+    });
+    [[sx0,sz0],[sx1,sz0],[sx1,sz1],[sx0,sz1]].forEach(([px,pz]) => drawLine3D([px,0,pz],[px,sy,pz],'rgba(125,211,252,0.36)',0.85,vCx,vCy,fov,[3,4]));
+
+    // Slingshot Rig & Live Aim Arc Preview
+    const sp = ARCH.slingPos;
+    drawLine3D([sp.x,sp.y-0.2,sp.z],[sp.x,sp.y+0.1,sp.z],'#e5b567',2.0,vCx,vCy,fov);
+    drawLine3D([sp.x,sp.y+0.1,sp.z],[sp.x,sp.y+0.5,sp.z-0.32],'#e5b567',1.8,vCx,vCy,fov);
+    drawLine3D([sp.x,sp.y+0.1,sp.z],[sp.x,sp.y+0.5,sp.z+0.32],'#e5b567',1.8,vCx,vCy,fov);
+    {
+      const v0 = getSlingVel();
+      let x = sp.x, y = sp.y, z = sp.z, vx = v0.x, vy = v0.y, vz = v0.z;
+      ctx.save(); ctx.strokeStyle = 'rgba(229,181,103,0.62)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.beginPath();
+      let st = false;
+      for (let i = 0; i < 30; i++) {
+        const pr = project(x, y, z, vCx, vCy, fov);
+        if (pr.visible) { if (!st) { ctx.moveTo(pr.sx, pr.sy); st = true; } else ctx.lineTo(pr.sx, pr.sy); }
+        vy -= 9.81*0.55*0.065; vz += vx*state.sling.spin*0.0025*0.065;
+        x += vx*0.065; y += vy*0.065; z += vz*0.065;
+        if (y < ARCH.sumpY) break;
+      }
+      ctx.stroke(); ctx.restore();
+    }
+
+    /* ---------- LAYER 2: NON-MUDDY GAS & VAPOR FIELD (LIVE MODE) ---------- */
+    if (!isRefMode) {
+      // 3 Depth-Stepped Vapor Planes
+      [-2.5, 0.3, 3.3].forEach((py, idx) => {
+        const p = project(0.1, py, 0.5, vCx, vCy, fov);
+        if (!p.visible) return;
+        ctx.save();
+        ctx.globalAlpha = (idx === 0 ? 0.08 + state.env.pitS * 0.16 : 0.06 + idx * 0.02);
+        ctx.fillStyle = idx === 0 ? (state.env.tempK <= 285 ? '#7dd3fc' : '#a3e635') : tCol;
+        ctx.beginPath(); ctx.ellipse(p.sx, p.sy, Math.max(12, 3.8 * p.scale), Math.max(4, 1.15 * p.scale), 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      // 130 Stippled Vapor Density Dots
+      ctx.save();
+      ctx.fillStyle = state.env.pitS > 0.15 ? (state.env.tempK <= 285 ? '#7dd3fc' : '#a3e635') : tCol;
+      for (const d of state.vaporDots) {
+        const pr = project(d.x, d.y, d.z, vCx, vCy, fov);
+        if (!pr.visible) continue;
+        ctx.globalAlpha = 0.18 + state.env.pitS * 0.25;
+        ctx.beginPath(); ctx.arc(pr.sx, pr.sy, Math.max(1.2, d.size * pr.scale * 0.03), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // 280 Tapered 3D Velocity Streamlines
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const s of state.streamlines) {
+        const p0 = project(s.px, s.py, s.pz, vCx, vCy, fov);
+        const p1 = project(s.x, s.y, s.z, vCx, vCy, fov);
+        if (!p0.visible || !p1.visible) continue;
+        const dx = p1.sx - p0.sx, dy = p1.sy - p0.sy;
+        const tx = p1.sx - dx * 3.8, ty = p1.sy - dy * 3.8;
+        if (Math.hypot(p1.sx - tx, p1.sy - ty) > 95) continue;
+        ctx.strokeStyle = tCol;
+        ctx.globalAlpha = Math.sin((s.life / s.maxLife) * Math.PI) * 0.42;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(p1.sx, p1.sy); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Pit Ignition Flash Glow
+      if (state.pitFlash > 0.02) {
+        const fp = project(0.1, -1.8, 1.0, vCx, vCy, fov);
+        if (fp.visible) {
+          const r = Math.max(20, 3.8 * fp.scale);
+          const g = ctx.createRadialGradient(fp.sx, fp.sy, 4, fp.sx, fp.sy, r);
+          g.addColorStop(0, `rgba(254,240,138,${state.pitFlash*0.85})`);
+          g.addColorStop(0.5, `rgba(249,115,22,${state.pitFlash*0.45})`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(fp.sx, fp.sy, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    /* ---------- LAYER 3: AXES, DUAL-SPLINES, DROP-LINES & 10-LAW VECTORS ---------- */
+    const c = state.core.pos;
+    state.axes.forEach((ax, idx) => {
+      const u = axisUnit(ax);
+      const len = 2.8 + (idx % 3) * 0.3;
+      drawArrow3D([c.x - u.x*len*0.4, c.y - u.y*len*0.4, c.z - u.z*len*0.4], [u.x*len*1.4, u.y*len*1.4, u.z*len*1.4], ax.color, `A${ax.id}`, vCx, vCy, fov, 1.35, 0.85);
+    });
+
+    if (cam.show10Laws) {
+      const oc = [c.x, c.y, c.z];
+      const buoy = clamp((1.204 - 1.204*(293/Math.max(250, state.env.tempK)))*1.8, -1.5, 2.2);
+      const pvMag = clamp(state.env.tempK / 2200, 0.4, 2.2);
+      drawArrow3D(oc, [0, -1.4, 0], '#94a3b8', 'V1 Fg', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [0, buoy, 0], '#4ade80', 'V2 Fb', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [pvMag, 0.35, 0], '#f97316', 'V3 PV=nRT', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [0, 0.4, clamp(state.metrics.counterShear*0.05, 0.3, 2.1)], '#38bdf8', 'V4 Shear', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [-clamp(Math.abs(state.metrics.dpPa)/250, 0.3, 1.8), 0, 0], '#f59e0b', 'V5 ΔP', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [-state.env.coanda*1.5, 0, -state.env.coanda*1.5], '#2dd4bf', 'V6 Coandă', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [0.9, 1.0, -0.7], '#facc15', 'V7 Magnus', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [0.4, 1.4, 0.5], '#818cf8', 'V8 Precess', vCx, vCy, fov, 1.2);
+      drawArrow3D(oc, [clamp(state.env.wind*0.07, 0.2, 2.0), -0.2, 0], '#cbd5e1', 'V9 Drag', vCx, vCy, fov, 1.2);
+      const eb = state.core.compStatus === 'FULL_PLASMA' ? 2.1 : 0.6;
+      drawArrow3D(oc, [0, eb, -eb*0.6], '#c084fc', 'V10 Ac/E×B', vCx, vCy, fov, 1.2);
+    }
+
+    // Dual-Splines & 3D Floor Drop-Lines
+    for (const v of state.vessels) {
+      // Ideal Dashed Path
+      if (v.idealTrail.length > 1) {
+        ctx.save(); ctx.strokeStyle = 'rgba(240,234,214,0.28)'; ctx.lineWidth = 1.0; ctx.setLineDash([4, 4]); ctx.beginPath();
+        let st = false;
+        for (const pt of v.idealTrail) {
+          const pr = project(pt.x, pt.y, pt.z, vCx, vCy, fov);
+          if (pr.visible) { if (!st) { ctx.moveTo(pr.sx, pr.sy); st = true; } else ctx.lineTo(pr.sx, pr.sy); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      // Solid Actual Deflected Path (Live side)
+      if (!isRefMode && state.showTrails && v.trail.length > 1) {
+        ctx.save(); ctx.strokeStyle = v.color; ctx.lineWidth = 1.5; ctx.beginPath();
+        let st = false;
+        for (const pt of v.trail) {
+          const pr = project(pt.x, pt.y, pt.z, vCx, vCy, fov);
+          if (pr.visible) { if (!st) { ctx.moveTo(pr.sx, pr.sy); st = true; } else ctx.lineTo(pr.sx, pr.sy); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      // 3D Vertical Drop-Line + Shadow Dot
+      const inS = v.pos.x >= ARCH.sumpMinX && v.pos.x <= ARCH.sumpMaxX && v.pos.z >= ARCH.sumpMinZ && v.pos.z <= ARCH.sumpMaxZ;
+      const fy = inS ? ARCH.sumpY : 0;
+      drawLine3D([v.pos.x, v.pos.y, v.pos.z], [v.pos.x, fy, v.pos.z], 'rgba(240,234,214,0.2)', 0.85, vCx, vCy, fov, [2, 3]);
+      const sh = project(v.pos.x, fy, v.pos.z, vCx, vCy, fov);
+      if (sh.visible) {
+        ctx.fillStyle = v.color; ctx.globalAlpha = 0.4;
+        ctx.beginPath(); ctx.ellipse(sh.sx, sh.sy, Math.max(3, 0.24*sh.scale), Math.max(1.5, 0.09*sh.scale), 0, 0, Math.PI*2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      // Yo-Yo Dynamic Tether Vector
+      if (v.behaviors.yoyo) {
+        const dist = Math.hypot(v.pos.x-v.anchor.x, v.pos.y-v.anchor.y, v.pos.z-v.anchor.z);
+        const taut = dist >= v.tetherLen * 0.96;
+        const pa = project(v.anchor.x, v.anchor.y, v.anchor.z, vCx, vCy, fov);
+        const pv = project(v.pos.x, v.pos.y, v.pos.z, vCx, vCy, fov);
+        if (pa.visible && pv.visible) {
+          ctx.save(); ctx.strokeStyle = taut ? '#fb7185' : '#e5b567'; ctx.lineWidth = taut ? 1.8 : 1.1;
+          if (!taut) ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy);
+          if (taut) ctx.lineTo(pv.sx, pv.sy);
+          else ctx.quadraticCurveTo((pa.sx+pv.sx)*0.5, (pa.sy+pv.sy)*0.5 + 20, pv.sx, pv.sy);
+          ctx.stroke(); ctx.restore();
+        }
+      }
+    }
+
+    /* ---------- LAYER 4: DEPTH-SORTED PERSISTENT VESSELS & ENERGY CORE ---------- */
+    const drawList = [];
+    const pCore = project(c.x, c.y, c.z, vCx, vCy, fov);
+    if (pCore.visible) drawList.push({ kind: 'core', p: pCore, depth: pCore.depth });
+    for (const v of state.vessels) {
+      const pv = project(v.pos.x, v.pos.y, v.pos.z, vCx, vCy, fov);
+      if (pv.visible) drawList.push({ kind: 'vessel', v, p: pv, depth: pv.depth });
+    }
+    drawList.sort((a, b) => b.depth - a.depth);
+
+    for (const item of drawList) {
+      if (item.kind === 'core') {
+        drawEnergyCore(item.p, isRefMode, t);
+      } else {
+        drawVessel3D(item.v, item.p, vCx, vCy, fov, isRefMode);
+      }
+    }
+
+    // Incandescent Slag Ring, Sprays, Shockwaves & Plasma Arcs
+    if (!isRefMode) {
+      for (const sd of state.slagDots) {
+        const pr = project(c.x + Math.cos(sd.a)*sd.r, c.y + Math.sin(sd.a*2)*0.3, c.z + Math.sin(sd.a)*sd.r, vCx, vCy, fov);
+        if (!pr.visible) continue;
+        ctx.fillStyle = '#fb923c'; ctx.globalAlpha = clamp(sd.life / 2, 0, 1);
+        ctx.beginPath(); ctx.arc(pr.sx, pr.sy, Math.max(1.8, 0.08*pr.scale), 0, Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const sp of state.sprayParticles) {
+        const pr = project(sp.x, sp.y, sp.z, vCx, vCy, fov);
+        if (!pr.visible) continue;
+        ctx.fillStyle = sp.color; ctx.globalAlpha = clamp(sp.life / sp.maxLife, 0, 0.85);
+        ctx.beginPath(); ctx.arc(pr.sx, pr.sy, Math.max(1.4, sp.size * pr.scale * 0.032), 0, Math.PI*2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const sw of state.shockwaves) {
+        const pr = project(sw.x, sw.y, sw.z, vCx, vCy, fov);
+        if (!pr.visible) continue;
+        ctx.save(); ctx.strokeStyle = sw.color; ctx.globalAlpha = Math.max(0, 1 - sw.age / sw.dur) * 0.85; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(pr.sx, pr.sy, Math.max(4, sw.r * pr.scale), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (const arc of state.plasmaArcs) {
+        ctx.save();
+        ctx.strokeStyle = arc.plasma ? '#e879f9' : '#38bdf8';
+        ctx.globalAlpha = (arc.life / arc.maxLife) * 0.9;
+        ctx.lineWidth = arc.plasma ? 2.4 : 1.5;
+        ctx.beginPath();
+        arc.pts.forEach((pt, idx) => {
+          const pr = project(pt.x, pt.y, pt.z, vCx, vCy, fov);
+          if (idx === 0) ctx.moveTo(pr.sx, pr.sy); else ctx.lineTo(pr.sx, pr.sy);
+        });
+        ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+
+  function drawEnergyCore(p, isRefMode, t) {
+    const cr = state.core;
+    // Open Energy Fireball Envelope
+    if (cr.openEnabled && !isRefMode) {
+      const rO = Math.max(12, cr.openRad * p.scale);
+      const col = cr.openRegime === 'EXTINGUISHED' ? '#64748b' : cr.openRegime === 'CRYO' ? '#7dd3fc' : cr.openRegime === 'BLUE_SYNERGY' ? '#38bdf8' : '#f97316';
+      const g = ctx.createRadialGradient(p.sx, p.sy, rO*0.1, p.sx, p.sy, rO*1.3);
+      g.addColorStop(0, cr.openRegime === 'EXTINGUISHED' ? '#94a3b8' : '#fef08a');
+      g.addColorStop(0.45, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = cr.openRegime === 'EXTINGUISHED' ? 0.32 : 0.62;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, rO*1.3, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    // Compressed Energy Shear / Plasma Core
+    if (cr.compEnabled) {
+      const rC = Math.max(9, cr.compRad * p.scale);
+      const col = cr.compStatus === 'EXTINGUISHED' ? '#64748b' : cr.compStatus === 'FULL_PLASMA' ? '#c084fc' : cr.compStatus === 'NEAR_MISS' ? '#a855f7' : cr.compStatus === 'BLUE_SYNERGY' ? '#38bdf8' : '#f59e0b';
+      ctx.save();
+      if (!isRefMode) {
+        const g = ctx.createRadialGradient(p.sx, p.sy, rC*0.1, p.sx, p.sy, rC*1.6);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rC*1.6, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy, rC*1.25, rC*0.42, t*1.5, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy, rC*1.25, rC*0.42, -t*1.8+1.1, 0, Math.PI*2); ctx.stroke();
+      ctx.font = '700 9px ui-monospace, monospace'; ctx.fillStyle = col; ctx.textAlign = 'center';
+      ctx.fillText(`CORE: ${cr.compStatus} (${Math.round(cr.compTempK)}K)`, p.sx, p.sy - rC*1.35 - 5);
+      ctx.restore();
+    }
+  }
+
+  function drawVessel3D(v, p, vCx, vCy, fov, isRefMode) {
+    const r = Math.max(6, v.r * p.scale);
+
+    // Stroboscopic ghosts when Gyroscopic
+    if (!isRefMode && v.ghosts.length) {
+      v.ghosts.forEach((gp, idx) => {
+        const pr = project(gp.x, gp.y, gp.z, vCx, vCy, fov);
+        if (!pr.visible) return;
+        ctx.save(); ctx.strokeStyle = v.color; ctx.globalAlpha = 0.14 + idx * 0.08; ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(pr.sx, pr.sy, r * 0.92, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+    }
+
+    ctx.save();
+    if (v.behaviors.gyro) {
+      const px = Math.cos(v.precessPhase)*0.3, pz = Math.sin(v.precessPhase)*0.3;
+      drawLine3D([v.pos.x-px, v.pos.y-0.9, v.pos.z-pz], [v.pos.x+px, v.pos.y+0.9, v.pos.z+pz], '#f8fafc', 1.3, vCx, vCy, fov);
+      ctx.strokeStyle = v.color; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy, r*1.45, r*0.42, Math.sin(v.precessPhase)*0.2, v.spinPhase, v.spinPhase+Math.PI*1.4); ctx.stroke();
+    }
+
+    if (v.shape === 'sphere') {
+      if (v.subType === 'hollow_sphere') {
+        const g = ctx.createRadialGradient(p.sx-r*0.3, p.sy-r*0.3, r*0.1, p.sx, p.sy, r);
+        g.addColorStop(0, 'rgba(224,242,254,0.68)'); g.addColorStop(0.6, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(15,23,42,0.86)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.fill();
+        if (v.filled) {
+          ctx.save(); ctx.beginPath(); ctx.arc(p.sx, p.sy, r*0.86, 0, Math.PI*2); ctx.clip();
+          ctx.translate(p.sx, p.sy); ctx.rotate(v.sloshAngle);
+          ctx.fillStyle = v.matterState === 'Solid' ? 'rgba(186,230,253,0.75)' : v.matterState === 'Gas' ? 'rgba(251,191,36,0.45)' : 'rgba(56,189,248,0.65)';
+          ctx.fillRect(-r, 0, r*2, r*1.2); ctx.restore();
+        }
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.stroke();
+        ctx.strokeRect(p.sx-r*0.22, p.sy-r*1.28, r*0.44, r*0.3);
+        if (!v.open) { ctx.fillStyle = '#e5b567'; ctx.fillRect(p.sx-r*0.18, p.sy-r*1.42, r*0.36, r*0.16); }
+      } else if (v.subType === 'dense_sphere') {
+        const g = ctx.createRadialGradient(p.sx-r*0.3, p.sy-r*0.3, r*0.1, p.sx, p.sy, r);
+        g.addColorStop(0, '#fef3c7'); g.addColorStop(0.55, '#b45309'); g.addColorStop(1, '#1e293b');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#f0ead6'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(p.sx, p.sy, r, r*0.3, v.spinPhase*0.2, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(p.sx, p.sy, r*0.3, r, v.spinPhase*0.2, 0, Math.PI*2); ctx.stroke();
+      } else {
+        // Side-Spout Mist Flask Sphere
+        ctx.fillStyle = 'rgba(16,42,32,0.78)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p.sx+r*0.65, p.sy-r*0.65); ctx.lineTo(p.sx+r*1.35, p.sy-r*1.25); ctx.stroke();
+        if (v.filled) { ctx.fillStyle = 'rgba(125,211,252,0.65)'; ctx.beginPath(); ctx.arc(p.sx, p.sy+r*0.18, r*0.6, 0, Math.PI); ctx.fill(); }
+        if (!v.open) { ctx.fillStyle = '#e5b567'; ctx.beginPath(); ctx.arc(p.sx+r*1.35, p.sy-r*1.25, 2.6, 0, Math.PI*2); ctx.fill(); }
+      }
+    } else {
+      // 3D Projected Cylinder (Open Burner, Dip-Tube Steam, or Heavy Tamped Canister)
+      const hL = v.len * 0.5;
+      const pT = project(v.pos.x + v.ori.x*hL, v.pos.y + v.ori.y*hL, v.pos.z + v.ori.z*hL, vCx, vCy, fov);
+      const pB = project(v.pos.x - v.ori.x*hL, v.pos.y - v.ori.y*hL, v.pos.z - v.ori.z*hL, vCx, vCy, fov);
+      if (pT.visible && pB.visible) {
+        const dx = pT.sx - pB.sx, dy = pT.sy - pB.sy, al = Math.hypot(dx, dy) || 1;
+        const nx = (-dy / al) * r, ny = (dx / al) * r;
+        const ang = Math.atan2(dy, dx);
+        ctx.fillStyle = v.color + '44'; ctx.strokeStyle = v.color; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pB.sx+nx, pB.sy+ny); ctx.lineTo(pT.sx+nx, pT.sy+ny);
+        ctx.lineTo(pT.sx-nx, pT.sy-ny); ctx.lineTo(pB.sx-nx, pB.sy-ny);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Top cap (filled solid if CLOSED, open bore ring if OPEN)
+        ctx.fillStyle = v.open ? '#080d16' : '#e5b567';
+        ctx.beginPath(); ctx.ellipse(pT.sx, pT.sy, r, r*0.42, ang+Math.PI/2, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(pB.sx, pB.sy, r, r*0.42, ang+Math.PI/2, 0, Math.PI*2); ctx.stroke();
+
+        // Internal blue flame jet for Open Burner Cylinder
+        if (v.subType === 'burner_cyl' && v.open && v.filled && state.env.tempK >= 1100) {
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(pB.sx*0.4+pT.sx*0.6, pB.sy*0.4+pT.sy*0.6); ctx.lineTo(pT.sx + (dx/al)*r*1.8, pT.sy + (dy/al)*r*1.8); ctx.stroke();
+        }
+        // Internal dip-tube schematic line
+        if (v.subType === 'diptube_cyl') {
+          ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(pT.sx, pT.sy); ctx.lineTo(pB.sx*0.85+pT.sx*0.15, pB.sy*0.85+pT.sy*0.15); ctx.stroke();
+        }
+      }
+    }
+
+    ctx.font = '700 8.5px ui-monospace, monospace';
+    ctx.fillStyle = v.color; ctx.textAlign = 'center';
+    ctx.fillText(`${v.name.split(' ')[0]} [${v.open ? 'O' : 'C'}]`, p.sx, p.sy + r + 11);
+    ctx.restore();
+  }
+
+  function renderFrame(t, dt) {
+    ctx.fillStyle = '#080d16';
+    ctx.fillRect(0, 0, W, H);
+
+    if (cam.splitCmp) {
+      const hw = W * 0.5, fov = Math.min(hw, H) * 1.12;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, hw, H); ctx.clip();
+      renderSubView(hw*0.5, H*0.54, fov, false, t);
+      ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillStyle = '#38bdf8';
+      ctx.fillText('LIVE: MULTI-AXIS + THERMAL + OPEN/CLOSED VESSELS', 10, 42);
+      ctx.restore();
+
+      ctx.save(); ctx.beginPath(); ctx.rect(hw, 0, hw, H); ctx.clip();
+      ctx.fillStyle = '#070b14'; ctx.fillRect(hw, 0, hw, H);
+      renderSubView(hw*1.5, H*0.54, fov, true, t);
+      ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillStyle = '#e5b567';
+      ctx.fillText('REF: IDEAL BALLISTIC + VECTOR SCHEMATIC', hw + 10, 42);
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(229,181,103,0.75)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(hw, 0); ctx.lineTo(hw, H); ctx.stroke();
+    } else {
+      renderSubView(W*0.5, H*0.54, Math.min(W, H)*1.08, false, t);
+    }
+
+    // Spin Touch trails
+    for (let i = state.swirlTrails.length - 1; i >= 0; i--) {
+      const tr = state.swirlTrails[i];
+      tr.life -= dt * 2.6;
+      if (tr.life <= 0) { state.swirlTrails.splice(i, 1); continue; }
+      ctx.save(); ctx.strokeStyle = `rgba(56,189,248,${tr.life*0.85})`; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke(); ctx.restore();
+    }
+
+    // Burned-in Live REC 00:00 timer
+    if (recState.recording) {
+      const sec = Math.floor((performance.now() - recState.startMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      ctx.save();
+      ctx.fillStyle = 'rgba(159, 18, 57, 0.92)'; ctx.strokeStyle = '#fda4af'; ctx.lineWidth = 1.2;
+      roundRectPath(ctx, 10, 44, 96, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 10.5px ui-monospace, monospace';
+      ctx.fillText(`\u25cf REC ${mm}:${ss}`, 18, 59);
+      ctx.restore();
+    }
+  }
+
+  /* ==========================================================================
+     10. UI BUILDERS (25 MOVES, VESSELS, 10 AXES, 7 BEATS)
+     ========================================================================== */
+  function renderMovesUI() {
+    const wrap = document.getElementById('movesContainer');
+    wrap.innerHTML = '';
+    const flt = state.activeFilter;
+    const filtered = CANON_MOVES.filter(m => {
+      if (flt === 'ALL') return true;
+      if (flt === 'STAR') return m.star;
+      if (flt === 'OPEN') return m.req === 'OPEN' || m.req === 'BOTH';
+      if (flt === 'CLOSED') return m.req === 'CLOSED' || m.req === 'BOTH';
+      if (flt.startsWith('P')) return m.p === +flt.slice(1);
+      return true;
+    });
+    document.getElementById('lblMoveCount').textContent = `${filtered.length} / 25`;
+
+    let lastP = 0;
+    for (const m of filtered) {
+      if (m.p !== lastP) {
+        lastP = m.p;
+        const hdr = document.createElement('div');
+        hdr.className = 'perm-group-hdr';
+        hdr.textContent = PERM_TITLES[m.p];
+        wrap.appendChild(hdr);
+      }
+      const reqCls = m.req === 'OPEN' ? 'tag-open' : m.req === 'CLOSED' ? 'tag-closed' : 'tag-both';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'move-item' + (state.activeMoveId === m.id ? ' active-move' : '');
+      btn.innerHTML = `
+        <div class="move-top">
+          <span class="move-name">${m.star ? '<span class="move-star">\u2605</span>' : ''}#${m.id} ${m.name}</span>
+          <span class="move-badges">
+            <span class="tag-pill tag-pol">${m.pol}</span>
+            <span class="tag-pill ${reqCls}">${m.req}</span>
+          </span>
+        </div>
+        <div class="move-desc">${m.desc}</div>
+      `;
+      btn.onclick = () => executeCanonMove(m.id);
+      wrap.appendChild(btn);
+    }
+  }
+
+  function updateBodyBadges() {
+    const sph = state.vessels.filter(v => v.shape === 'sphere').length;
+    const cyl = state.vessels.filter(v => v.shape === 'cyl').length;
+    document.getElementById('hudBodies').textContent = `1 Core \u00b7 ${sph} Sph \u00b7 ${cyl} Cyl`;
+    document.getElementById('lblVesselSummary').textContent = `${1 + sph + cyl} Bodies`;
+  }
+
+  function renderVesselsUI() {
+    const wrap = document.getElementById('vesselsContainer');
+    wrap.innerHTML = '';
+
+    // Alchemist Core Card (Open + Compressed Energy toggles)
+    const coreCard = document.createElement('div');
+    coreCard.className = 'vessel-card';
+    coreCard.innerHTML = `
+      <div class="v-head">
+        <span class="v-title"><span class="dot" style="background:var(--violet)"></span>Alchemist Energy Core</span>
+        <span class="v-tel" id="coreCardTel">${state.core.compStatus} &middot; ${Math.round(state.core.compTempK)}K</span>
+      </div>
+      <div class="btn-row">
+        <button class="act mini ${state.core.openEnabled ? 'ochre' : ''}" id="togOpenE">Open Fire: ${state.core.openEnabled ? 'ON' : 'OFF'}</button>
+        <button class="act mini ${state.core.compEnabled ? 'violet' : ''}" id="togCompE">Compressed Core: ${state.core.compEnabled ? 'ON' : 'OFF'}</button>
+      </div>
+    `;
+    coreCard.querySelector('#togOpenE').onclick = () => { state.core.openEnabled = !state.core.openEnabled; renderVesselsUI(); };
+    coreCard.querySelector('#togCompE').onclick = () => { state.core.compEnabled = !state.core.compEnabled; renderVesselsUI(); };
+    wrap.appendChild(coreCard);
+
+    // Every Persistent Sphere & Cylinder Card
+    state.vessels.forEach(v => {
+      const c = document.createElement('div');
+      c.className = 'vessel-card';
+      c.innerHTML = `
+        <div class="v-head">
+          <span class="v-title"><span class="dot" style="background:${v.color}"></span>${v.name}</span>
+          <span class="v-tel" id="vtel-${v.id}">${v.matterState} &middot; ${v.pressureKPa.toFixed(0)}kPa</span>
+        </div>
+        <div class="btn-row">
+          <button class="act mini ${v.open ? 'green' : 'danger'}" data-a="open">${v.open ? 'OPEN' : 'CLOSED'}</button>
+          <button class="act mini ${v.filled ? 'on' : ''}" data-a="fill">${v.filled ? 'Filled' : 'Empty'}</button>
+          <button class="act mini ${v.behaviors.thrown ? 'on' : ''}" data-b="thrown">Thrown</button>
+          <button class="act mini ${v.behaviors.rolled ? 'on' : ''}" data-b="rolled">Rolled</button>
+          <button class="act mini ${v.behaviors.gyro ? 'on' : ''}" data-b="gyro">Gyro</button>
+          <button class="act mini ${v.behaviors.yoyo ? 'on' : ''}" data-b="yoyo">Yo-Yo</button>
+          <button class="act mini ochre" data-a="imp">Pulse</button>
+        </div>
+      `;
+      c.querySelector('[data-a="open"]').onclick = () => { v.open = !v.open; renderVesselsUI(); };
+      c.querySelector('[data-a="fill"]').onclick = () => { v.filled = !v.filled; renderVesselsUI(); };
+      c.querySelector('[data-a="imp"]').onclick = () => {
+        v.vel.x += (Math.random()-0.5)*6 + 2; v.vel.y += 4.2; v.vel.z += (Math.random()-0.5)*6;
+        v.launchPos = { ...v.pos }; v.launchVel = { ...v.vel }; computeIdealBallistic(v);
+        showToast(`Pulsed ${v.name}`);
+      };
+      c.querySelectorAll('[data-b]').forEach(btn => {
+        btn.onclick = () => { v.behaviors[btn.dataset.b] = !v.behaviors[btn.dataset.b]; renderVesselsUI(); };
+      });
+      wrap.appendChild(c);
+    });
+    updateBodyBadges();
+  }
+
+  function renderAxesUI() {
+    document.getElementById('lblAxesCount').textContent = `${state.axes.length} / 10`;
+    document.getElementById('hudAxes').textContent = `${state.axes.length}/10`;
+    const wrap = document.getElementById('axesContainer');
+    wrap.innerHTML = '';
+    state.axes.forEach((ax, idx) => {
+      const c = document.createElement('div');
+      c.className = 'axis-card';
+      c.innerHTML = `
+        <div class="axis-top">
+          <span style="color:${ax.color}">&#9679; Axis A${ax.id}</span>
+          <span id="axRead-${idx}" style="font-family:ui-monospace,monospace; color:${ax.color}">&omega; ${ax.omega.toFixed(1)} r/s</span>
+        </div>
+        <div class="axis-grid-5">
+          <label><span>Pit <b>${ax.pitch}&deg;</b></span><input type="range" min="-90" max="90" step="1" value="${ax.pitch}" data-k="pitch" /></label>
+          <label><span>Yaw <b>${ax.yaw}&deg;</b></span><input type="range" min="-180" max="180" step="1" value="${ax.yaw}" data-k="yaw" /></label>
+          <label><span>Trq <b>${ax.torque}</b></span><input type="range" min="-45" max="45" step="1" value="${ax.torque}" data-k="torque" /></label>
+          <label><span>Inr <b>${ax.inertia.toFixed(1)}</b></span><input type="range" min="0.5" max="4.5" step="0.1" value="${ax.inertia}" data-k="inertia" /></label>
+          <label><span>Frc <b>${ax.friction.toFixed(2)}</b></span><input type="range" min="0.10" max="0.90" step="0.02" value="${ax.friction}" data-k="friction" /></label>
+        </div>
+      `;
+      c.querySelectorAll('input').forEach(inp => {
+        inp.oninput = () => {
+          const k = inp.dataset.k, val = +inp.value;
+          ax[k] = val;
+          const b = inp.previousElementSibling.querySelector('b');
+          b.textContent = (k === 'pitch' || k === 'yaw') ? `${val}\u00b0` : k === 'inertia' ? val.toFixed(1) : k === 'friction' ? val.toFixed(2) : val;
+        };
+      });
+      wrap.appendChild(c);
+    });
+  }
+
+  function renderBeatsUI() {
+    const wrap = document.getElementById('beatsContainer');
+    wrap.innerHTML = '';
+    BEATS.forEach((b, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'beat-btn' + (state.beatIdx === idx ? ' active-beat' : '');
+      btn.innerHTML = `<div class="beat-hdr"><strong>${b.title}</strong><span class="beat-time">${b.time}</span></div><small>${b.desc}</small>`;
+      btn.onclick = () => applyBeat(idx, false);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function applyBeat(idx, fromAuto = false) {
+    const b = BEATS[idx];
+    if (!b) return;
+    state.beatIdx = idx;
+    const prevS = state.env.pitS;
+    state.env.tempK = b.temp;
+    state.env.pitS = b.pitS;
+    state.env.coanda = b.coanda;
+    setPOV(b.pov, fromAuto);
+    if (prevS > 0.1 && b.pitS <= 0.02) {
+      state.pitFlash = 1.0;
+      spawnShockwave(0.1, -1.8, 1.0, 5.4, '#f97316', false);
+    }
+    executeCanonMove(b.moveId);
+    document.querySelectorAll('[data-qb]').forEach(btn => btn.classList.toggle('active', +btn.dataset.qb === idx));
+    document.getElementById('hudBeat').textContent = `${b.code}`;
+    renderBeatsUI();
+    syncEnvSliders();
+  }
+
+  /* ==========================================================================
+     11. CONTROLS, SLIDERS, POINTER INPUT, RECORDING & JSON EXPORT
+     ========================================================================== */
+  function syncEnvSliders() {
+    document.getElementById('slEnvTemp').value = state.env.tempK;
+    document.getElementById('lblEnvTemp').textContent = `${Math.round(state.env.tempK).toLocaleString()} K`;
+    document.getElementById('slEnvPhi').value = state.env.phi;
+    document.getElementById('lblEnvPhi').textContent = state.env.phi.toFixed(2);
+    document.getElementById('slEnvWind').value = state.env.wind;
+    document.getElementById('lblEnvWind').textContent = `${state.env.wind.toFixed(1)} m/s`;
+    document.getElementById('slEnvIon').value = state.env.ion;
+    document.getElementById('lblEnvIon').textContent = `${state.env.ion.toFixed(2)} M`;
+    document.getElementById('slEnvCoanda').value = state.env.coanda;
+    document.getElementById('lblEnvCoanda').textContent = state.env.coanda.toFixed(2);
+    document.getElementById('slEnvPitS').value = state.env.pitS;
+    document.getElementById('lblEnvPitS').textContent = state.env.pitS.toFixed(2);
+    document.getElementById('slEnvTime').value = state.timeScale;
+    document.getElementById('lblEnvTime').textContent = `${state.timeScale.toFixed(2)}x`;
+
+    document.getElementById('hudPitS').textContent = state.env.pitS.toFixed(2);
+    document.getElementById('hudTemp').textContent = `${Math.round(state.env.tempK).toLocaleString()} K`;
+    document.querySelectorAll('#formGrid button').forEach(b => b.classList.toggle('on', b.dataset.form === state.form));
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-body').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    };
+  });
+
+  // Top & Bottom Micro-Bar Buttons
+  document.querySelectorAll('[data-pov]').forEach(b => { b.onclick = () => setPOV(b.dataset.pov); });
+  document.querySelectorAll('[data-qb]').forEach(b => { b.onclick = () => applyBeat(+b.dataset.qb, false); });
+
+  document.getElementById('btnSpinTouch').onclick = e => {
+    cam.spinTouch = !cam.spinTouch;
+    e.target.classList.toggle('cyan', cam.spinTouch);
+    canvas.classList.toggle('spin-mode', cam.spinTouch);
+    showToast(cam.spinTouch ? 'Spin Touch ON: Drag to inject Axis 1 torque' : '360\u00b0 Camera Orbit ON');
+  };
+  document.getElementById('btnSplitCmp').onclick = e => {
+    cam.splitCmp = !cam.splitCmp;
+    e.target.classList.toggle('cyan', cam.splitCmp);
+    showToast(cam.splitCmp ? 'Split Comparison ON (Live vs Ballistic Ref)' : 'Single 3D Viewport');
+  };
+  document.getElementById('btnGhostWalls').onclick = e => { cam.ghostWalls = !cam.ghostWalls; e.target.classList.toggle('active', cam.ghostWalls); };
+  document.getElementById('btn10Laws').onclick = e => { cam.show10Laws = !cam.show10Laws; e.target.classList.toggle('active', cam.show10Laws); };
+  document.getElementById('btnPauseTop').onclick = e => {
+    state.paused = !state.paused;
+    e.target.innerHTML = state.paused ? '&#9654;' : '&#10074;&#10074;';
+    e.target.classList.toggle('active', !state.paused);
+  };
+  document.getElementById('btnCleanFloat').onclick = e => {
+    const clean = document.body.classList.toggle('clean-hud');
+    e.target.textContent = clean ? 'Show HUD' : 'Clean HUD';
+    resize();
+  };
+
+  function toggleAuto7() {
+    state.autoBeats = !state.autoBeats; state.autoBeatTimer = 0;
+    document.getElementById('btnAuto7').classList.toggle('cyan', state.autoBeats);
+    document.getElementById('btnAutoBeatsTab').classList.toggle('on', state.autoBeats);
+    showToast(state.autoBeats ? 'Auto 7-Beat Sequence ON' : 'Auto 7-Beat Sequence OFF');
+  }
+  document.getElementById('btnAuto7').onclick = toggleAuto7;
+  document.getElementById('btnAutoBeatsTab').onclick = toggleAuto7;
+
+  // Quick Camera Micro-Buttons
+  document.getElementById('btnZoomIn').onclick = () => { cam.goalDist = clamp(cam.goalDist - 2.4, 7, 42); cam.dist = cam.goalDist; };
+  document.getElementById('btnZoomOut').onclick = () => { cam.goalDist = clamp(cam.goalDist + 2.4, 7, 42); cam.dist = cam.goalDist; };
+  document.getElementById('btnRollL').onclick = () => { cam.goalR = null; cam.R = orthonormalize(matMul(rotZ(-0.22), cam.R)); };
+  document.getElementById('btnRollR').onclick = () => { cam.goalR = null; cam.R = orthonormalize(matMul(rotZ(0.22), cam.R)); };
+  document.getElementById('btnAuto360').onclick = e => { cam.auto360 = !cam.auto360; e.target.classList.toggle('cyan', cam.auto360); };
+
+  // Tab 1: Slingshot & Move Filters
+  document.getElementById('slSlingSpd').oninput = e => { state.sling.spd = +e.target.value; document.getElementById('lblSlingSpd').textContent = `${state.sling.spd.toFixed(1)} m/s`; };
+  document.getElementById('slSlingElev').oninput = e => { state.sling.elev = +e.target.value; document.getElementById('lblSlingElev').textContent = `${state.sling.elev}\u00b0`; };
+  document.getElementById('slSlingSpin').oninput = e => { state.sling.spin = +e.target.value; document.getElementById('lblSlingSpin').textContent = `${state.sling.spin>=0?'+':''}${state.sling.spin} r/s`; };
+  document.getElementById('btnSlingSeal').onclick = e => {
+    state.sling.open = !state.sling.open;
+    e.target.textContent = `Launch: ${state.sling.open ? 'OPEN' : 'CLOSED'}`;
+    e.target.classList.toggle('green', state.sling.open);
+    e.target.classList.toggle('on', !state.sling.open);
+  };
+  document.getElementById('btnSlingSphere').onclick = () => slingLaunch('sphere');
+  document.getElementById('btnSlingCyl').onclick = () => slingLaunch('cyl');
+  document.getElementById('btnPulseCore').onclick = () => slingLaunch('core');
+
+  document.querySelectorAll('#moveFilterBar .f-pill').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#moveFilterBar .f-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeFilter = btn.dataset.flt;
+      renderMovesUI();
+    };
+  });
+
+  // Tab 2: Vessels & Rotation Forms
+  document.querySelectorAll('#formGrid button').forEach(btn => {
+    btn.onclick = () => { state.form = btn.dataset.form; syncEnvSliders(); showToast(`Form: ${state.form.toUpperCase()}`); };
+  });
+  document.getElementById('btnAddSphere').onclick = () => {
+    const v = makeVessel('sphere', 'hollow_sphere', { open: state.sling.open });
+    state.vessels.push(v); renderVesselsUI(); showToast(`Added ${v.name}`);
+  };
+  document.getElementById('btnAddCyl').onclick = () => {
+    const v = makeVessel('cyl', 'diptube_cyl', { open: state.sling.open });
+    state.vessels.push(v); renderVesselsUI(); showToast(`Added ${v.name}`);
+  };
+  document.getElementById('btnStagePos').onclick = () => {
+    state.vessels.forEach((v, i) => {
+      if (v.shape === 'sphere') {
+        v.pos = { x: -4.2 + (i % 3)*1.1, y: 6.45, z: -1.4 + (i % 3)*1.1 };
+        v.vel = { x: 4.0, y: 1.0, z: 0.4 };
+      } else {
+        v.pos = { x: -0.6 + (i % 3)*1.2, y: 3.5, z: -3.5 };
+        v.vel = { x: 1.6, y: 0.6, z: 1.8 };
+      }
+      v.launchPos = { ...v.pos }; v.launchVel = { ...v.vel }; v.trail = []; computeIdealBallistic(v);
+    });
+    showToast(`Staged all ${state.vessels.length} persistent vessels`);
+  };
+  document.getElementById('btnToggleTrails').onclick = e => {
+    state.showTrails = !state.showTrails;
+    e.target.textContent = `Trails: ${state.showTrails ? 'ON' : 'OFF'}`;
+    if (!state.showTrails) state.vessels.forEach(v => v.trail = []);
+  };
+
+  // Tab 3: Polarities & 10 Axes
+  document.querySelectorAll('#polarityBar button').forEach(btn => {
+    btn.onclick = () => applyPolarity(btn.dataset.pol, false);
+  });
+  document.getElementById('btnAxAdd').onclick = () => {
+    if (state.axes.length >= 10) return showToast('Max 10 independent axes active');
+    const i = state.axes.length;
+    state.axes.push(makeAxis(i, -65 + i*16, -150 + i*35, i%2===0?20:-20, 1.5, 0.38, i%2===0?24:-24));
+    renderAxesUI();
+  };
+  document.getElementById('btnAxAll10').onclick = () => {
+    while (state.axes.length < 10) {
+      const i = state.axes.length;
+      state.axes.push(makeAxis(i, -65 + i*16, -150 + i*35, i%2===0?20:-20, 1.5, 0.38, i%2===0?24:-24));
+    }
+    renderAxesUI(); showToast('All 10 Independent Axes Enabled');
+  };
+  document.getElementById('btnAxFlip').onclick = () => {
+    state.axes.forEach(ax => { ax.torque = -ax.torque; ax.omega = -ax.omega; });
+    renderAxesUI(); showToast('Flipped Spin Polarity');
+  };
+  document.getElementById('btnAxRem').onclick = () => {
+    if (state.axes.length <= 1) return showToast('Minimum 1 axis required');
+    state.axes.pop(); renderAxesUI();
+  };
+
+  // Tab 4: Thermal Ladder, Env Sliders, Log & JSON Export
+  document.getElementById('btnThCryo').onclick = () => { state.env.tempK = 260; syncEnvSliders(); spawnShockwave(0.2,1.6,0.4,4.2,'#7dd3fc',true); showToast('State 1: 260 K Cryo Quench'); };
+  document.getElementById('btnThAmber').onclick = () => { state.env.tempK = 1300; syncEnvSliders(); showToast('State 2: 1,300 K Amber Fire'); };
+  document.getElementById('btnThBlue').onclick = () => { state.env.tempK = 1920; state.env.phi = 1.0; syncEnvSliders(); spawnShockwave(0.2,1.6,0.4,3.4,'#38bdf8',true); showToast('State 3: 1,920 K Cobalt Blue'); };
+  document.getElementById('btnThPlasma').onclick = () => { state.env.tempK = 11500; state.env.phi = 1.0; state.env.ion = 2.0; syncEnvSliders(); spawnShockwave(0.2,1.6,0.4,4.6,'#c084fc',false); showToast('State 4: 11.5k K Violet Plasma'); };
+
+  document.getElementById('slEnvTemp').oninput = e => { state.env.tempK = +e.target.value; syncEnvSliders(); };
+  document.getElementById('slEnvPhi').oninput = e => { state.env.phi = +e.target.value; syncEnvSliders(); };
+  document.getElementById('slEnvWind').oninput = e => { state.env.wind = +e.target.value; syncEnvSliders(); };
+  document.getElementById('slEnvIon').oninput = e => { state.env.ion = +e.target.value; syncEnvSliders(); };
+  document.getElementById('slEnvCoanda').oninput = e => { state.env.coanda = +e.target.value; syncEnvSliders(); };
+  document.getElementById('slEnvPitS').oninput = e => {
+    const prev = state.env.pitS; state.env.pitS = +e.target.value; syncEnvSliders();
+    if (prev > 0.1 && state.env.pitS <= 0.02) { state.pitFlash = 1.0; spawnShockwave(0.1,-1.8,1.0,5.2,'#f97316',false); }
+  };
+  document.getElementById('slEnvTime').oninput = e => { state.timeScale = +e.target.value; syncEnvSliders(); };
+  document.getElementById('btnClearLog').onclick = () => { logQueue.length = 0; eventLogEl.innerHTML = ''; };
+
+  function buildStateJson() {
+    return JSON.stringify({
+      title: 'Pragmatist 3D — 25 Canon Moves, Open/Closed Vessels & 4-Tier Sim',
+      simTime: +state.simTime.toFixed(2),
+      activeMoveId: state.activeMoveId,
+      beatIdx: state.beatIdx + 1,
+      form: state.form,
+      polarity: state.activePol,
+      env: state.env,
+      core: {
+        openRegime: state.core.openRegime,
+        compStatus: state.core.compStatus,
+        readiness: +state.core.readiness.toFixed(2),
+        damkohler: +state.core.damkohler.toFixed(2),
+        bottleneck: state.core.bottleneck
+      },
+      axes: state.axes,
+      vessels: state.vessels.map(v => ({
+        id: v.id, name: v.name, shape: v.shape, open: v.open, filled: v.filled,
+        matterState: v.matterState, tempK: Math.round(v.tempK), pressureKPa: +v.pressureKPa.toFixed(1),
+        behaviors: v.behaviors, pos: v.pos
+      }))
+    }, null, 2);
+  }
+
+  document.getElementById('btnCopyJson').onclick = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = buildStateJson();
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('JSON State copied to clipboard');
+    } catch (_) {
+      showToast('Use Download JSON to save snapshot');
+    }
+  };
+  document.getElementById('btnDownJson').onclick = () => {
+    const blob = new Blob([buildStateJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `pragmatist_25moves_${Date.now()}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    showToast('JSON State downloaded');
+  };
+
+  // Multi-touch / Pointer Orbit + Pinch Zoom + Spin Touch
+  const ptrs = new Map();
+  let lastPinch = 0;
+  canvas.addEventListener('pointerdown', e => {
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  window.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const prev = ptrs.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (ptrs.size === 2) {
+      const [a, b] = Array.from(ptrs.values());
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinch > 0) { cam.goalDist = clamp(cam.goalDist - (d - lastPinch)*0.06, 7, 42); cam.dist = cam.goalDist; }
+      lastPinch = d;
+      return;
+    }
+    lastPinch = 0;
+
+    if (cam.spinTouch) {
+      const rect = canvas.getBoundingClientRect();
+      state.swirlTrails.push({ x1: prev.x - rect.left, y1: prev.y - rect.top, x2: e.clientX - rect.left, y2: e.clientY - rect.top, life: 1.0 });
+      const rx = (e.clientX - rect.left - W*0.5) / Math.max(60, W*0.35);
+      const ry = (e.clientY - rect.top - H*0.5) / Math.max(60, H*0.35);
+      const cross = rx * dy - ry * dx;
+      if (state.axes[0]) state.axes[0].omega = clamp(state.axes[0].omega + cross * 0.22, -85, 85);
+    } else {
+      cam.goalR = null;
+      if (e.shiftKey || e.buttons === 2) cam.R = orthonormalize(matMul(rotZ(dx*0.009), cam.R));
+      else cam.R = orthonormalize(matMul(rotX(dy*0.008), matMul(cam.R, rotY(dx*0.008))));
+    }
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) lastPinch = 0; };
+  window.addEventListener('pointerup', endPtr);
+  window.addEventListener('pointercancel', endPtr);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.shiftKey) { cam.goalR = null; cam.R = orthonormalize(matMul(rotZ(e.deltaY > 0 ? 0.12 : -0.12), cam.R)); }
+    else { cam.goalDist = clamp(cam.goalDist + e.deltaY*0.015, 7, 42); cam.dist = cam.goalDist; }
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Working Canvas Video Recorder (.webm / .mp4) & PNG Export
+  const recState = { recording: false, recorder: null, chunks: [], startMs: 0, url: null };
+  const btnRecord = document.getElementById('btnRecord');
+
+  function savePng() {
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `pragmatist_25moves_${Date.now()}.png`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('PNG Snapshot saved');
+    } catch (_) {
+      showToast('Snapshot blocked by browser sandbox');
+    }
+  }
+
+  btnRecord.onclick = () => {
+    if (recState.recording && recState.recorder && recState.recorder.state === 'recording') {
+      recState.recorder.stop();
+      return;
+    }
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+      showToast('MediaRecorder unsupported — exporting PNG still instead');
+      return savePng();
+    }
+    const candidates = [
+      { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+      { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' },
+      { mime: 'video/mp4', ext: 'mp4' }
+    ];
+    const chosen = candidates.find(c => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mime)) || { mime: '', ext: 'webm' };
+    try {
+      const stream = canvas.captureStream(30);
+      const mr = chosen.mime ? new MediaRecorder(stream, { mimeType: chosen.mime, videoBitsPerSecond: 5000000 }) : new MediaRecorder(stream);
+      recState.chunks = [];
+      mr.ondataavailable = ev => { if (ev.data && ev.data.size > 0) recState.chunks.push(ev.data); };
+      mr.onstop = () => {
+        recState.recording = false;
+        btnRecord.classList.remove('rec-live');
+        btnRecord.innerHTML = '&#9679; Rec';
+        const blob = new Blob(recState.chunks, { type: chosen.mime || 'video/webm' });
+        if (recState.url) URL.revokeObjectURL(recState.url);
+        recState.url = URL.createObjectURL(blob);
+        document.getElementById('recVideo').src = recState.url;
+        const dl = document.getElementById('recDownload');
+        dl.href = recState.url;
+        dl.download = `pragmatist_25moves_${Date.now()}.${chosen.ext}`;
+        document.getElementById('recMeta').textContent = `.${chosen.ext} \u00b7 ${(blob.size / (1024*1024)).toFixed(2)} MB`;
+        document.getElementById('recModal').classList.add('show');
+        showToast('Recording ready — preview & download opened');
+      };
+      mr.start(250);
+      recState.recorder = mr;
+      recState.recording = true;
+      recState.startMs = performance.now();
+      btnRecord.classList.add('rec-live');
+      btnRecord.innerHTML = '&#9632; Stop';
+      showToast('Recording 3D canvas at 30 FPS...');
+    } catch (_) {
+      showToast('Recording blocked — exporting PNG still instead');
+      savePng();
+    }
+  };
+  document.getElementById('btnSnap').onclick = savePng;
+  document.getElementById('btnModalSnap').onclick = savePng;
+  document.getElementById('btnCloseModal').onclick = () => {
+    document.getElementById('recVideo').pause();
+    document.getElementById('recModal').classList.remove('show');
+  };
+
+  /* ==========================================================================
+     12. LIVE TELEMETRY & WINDOW ONLOAD ANIMATION LOOP
+     ========================================================================== */
+  function syncTelemetry() {
+    const cr = state.core;
+    const pct = Math.round(cr.readiness * 100);
+    const meta = {
+      EXTINGUISHED: ['EXTINGUISHED (COLD SMOKE)', '#94a3b8'],
+      AMBER:        [`AMBER FIREBALL (${Math.round(cr.compTempK)} K)`, '#f97316'],
+      BLUE_SYNERGY: [`COBALT BLUE SYNERGY (${Math.round(cr.compTempK)} K)`, '#38bdf8'],
+      NEAR_MISS:    [`PLASMA NEAR-MISS (${Math.round(cr.compTempK)} K)`, '#a855f7'],
+      FULL_PLASMA:  [`FULL VIOLET PLASMA (${Math.round(cr.compTempK)} K)`, '#c084fc']
+    }[cr.compStatus] || ['ACTIVE', '#38bdf8'];
+
+    const rState = document.getElementById('rStateTxt');
+    rState.textContent = meta[0]; rState.style.color = meta[1];
+    document.getElementById('rPctTxt').textContent = `${pct}%`;
+    const fill = document.getElementById('rFillBar');
+    fill.style.width = `${pct}%`; fill.style.background = meta[1];
+    document.getElementById('rNoteTxt').textContent = cr.bottleneck;
+    document.getElementById('drawerCoreTag').textContent = `CORE: ${cr.compStatus}`;
+    document.getElementById('drawerCoreTag').style.color = meta[1];
+
+    const cTel = document.getElementById('coreCardTel');
+    if (cTel) cTel.textContent = `${cr.compStatus} \u00b7 ${Math.round(cr.compTempK)}K`;
+
+    state.vessels.forEach(v => {
+      const el = document.getElementById(`vtel-${v.id}`);
+      if (el) el.textContent = `${v.matterState} \u00b7 ${Math.round(v.tempK)}K \u00b7 ${v.pressureKPa.toFixed(0)}kPa`;
+    });
+    state.axes.forEach((ax, idx) => {
+      const el = document.getElementById(`axRead-${idx}`);
+      if (el) el.textContent = `\u03c9 ${ax.omega.toFixed(1)} r/s \u00b7 ${Math.round((deg(ax.phase)+360)%360)}\u00b0`;
+    });
+  }
+
+  let lastTs = performance.now();
+  let uiAcc = 0;
+
+  function loop(now) {
+    const rawDt = Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const t = now * 0.001;
+    stepPhysics(rawDt * state.timeScale, t);
+    stepCamera(rawDt);
+    renderFrame(t, rawDt);
+
+    uiAcc += rawDt;
+    if (uiAcc >= 0.1) { uiAcc = 0; syncTelemetry(); }
+    requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    resize();
+    renderMovesUI();
+    renderVesselsUI();
+    renderAxesUI();
+    renderBeatsUI();
+    syncEnvSliders();
+    logEvent('Simulator online — 25 Canon Moves, 3 Spheres + 3 Cylinders (Open/Closed), 10 Axes & 4-Tier Courtyard.', 'log-ok');
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
+})();
+</script>
+</body>
+</html>

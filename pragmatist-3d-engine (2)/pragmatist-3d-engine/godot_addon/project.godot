@@ -1,0 +1,21 @@
+; Engine configuration file.
+; Open this folder directly in the Godot 4 Android Editor or Godot 4.3+ Desktop.
+
+config_version=5
+
+[application]
+
+config/name="The Pragmatist 3D — Plugin Sandbox"
+config/features=PackedStringArray("4.3", "Mobile")
+
+[autoload]
+
+PragmatistCore="*res://addons/pragmatist_3d/core/pragmatist_core.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/pragmatist_3d/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="mobile"

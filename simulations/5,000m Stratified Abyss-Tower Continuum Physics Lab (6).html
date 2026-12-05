@@ -1,0 +1,1559 @@
+<!-- ... existing code ... -->
+  .lab-btn-row button {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+
+  /* Independently Collapsible Playable Mission Panel (Zero Overlap) */
+  #mission-panel {
+    width: min(306px, 100%);
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  #mission-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10px;
+  }
+  #mission-hdr .ms-title {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  #mission-score {
+    font-family: var(--mono);
+    color: var(--green);
+    font-size: 9.5px;
+  }
+  #mission-desc {
+    font-size: 10.5px;
+    color: #cde3ec;
+    line-height: 1.3;
+  }
+  #mission-bar-wrap {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    border: 1px solid rgba(108, 229, 245, 0.25);
+  }
+  #mission-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    transition: width 0.15s linear;
+  }
+  #mission-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+
+  #footer-panel {
+<!-- ... existing code ... -->
+      <button id="btn-toggle-minimap" title="Collapse / Expand 3D Minimap">3D Map<span class="kbd" data-kb="toggleMinimap">M</span></button>
+      <button id="btn-toggle-lab" title="Collapse / Expand Oscilloscope &amp; Test Bench">Lab<span class="kbd" data-kb="toggleLab">O</span></button>
+      <button id="btn-toggle-mission" title="Collapse / Expand Missions Panel">Missions<span class="kbd" data-kb="toggleMission">J</span></button>
+      <button id="btn-toggle-footer" title="Toggle Bottom Log Bar">Log<span class="kbd" data-kb="toggleFooter">L</span></button>
+      <button id="btn-deploy-top" class="primary-btn" title="Deploy Tethered Test Mass">Deploy<span class="kbd" data-kb="deployProbe">E</span></button>
+      <button id="btn-audio" title="Toggle Live Procedural Continuum Spatial Audio">🔇 Audio<span class="kbd" data-kb="toggleAudio">X</span></button>
+      <button id="btn-record" title="Start / Stop Local Video Recording">● Rec<span class="kbd" data-kb="toggleRecord">G</span></button>
+<!-- ... existing code ... -->
+          <span class="k">Last Impact KE / J</span><span class="v" id="val-impact">0 J · 0 N·s</span>
+          <span class="k">Stress Load σ/σ_max</span><span class="v good" id="val-stress-ratio">0.0% (Intact)</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>3D Gyroscopic Spin &amp; Sandbox</h3>
+        <div class="kv-grid">
+          <span class="k">Ang. Momentum ‖L‖</span><span class="v cyan" id="val-angmom">0.00 kg·m²/s</span>
+          <span class="k">Precession Rate Ω</span><span class="v warn" id="val-precess">0.00 rad/s</span>
+          <span class="k">View Spin Dir</span><span class="v" id="val-spindir">Static</span>
+          <span class="k">Active Sandbox Bodies</span><span class="v good" id="val-bodies">0 / 12</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+<!-- ... existing code ... -->
+      <div class="section">
+        <h3>Vision, Material &amp; Energy FX</h3>
+        <div class="ctrl-row">
+          <label for="sel-vision-mode">Vision Shader<span class="kbd" data-kb="cycleVision">I</span></label>
+          <select id="sel-vision-mode" style="width:148px;">
+            <option value="pbr">Standard PBR</option>
+            <option value="thermal">Thermal FLIR T(x,y,z)</option>
+            <option value="pressure">Isobaric Pressure P(y)</option>
+            <option value="shear">Wind Shear / Coandă</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label for="sel-material">Vessel Shell</label>
+          <select id="sel-material" style="width:148px;">
+<!-- ... existing code ... -->
+            <option value="plasma">Plasma FX (11,500 K Ref)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Multi-Body Sandbox (A1–A8 + Collisions)</h3>
+        <div class="ctrl-row">
+          <label for="sel-spawn-type">Body Class</label>
+          <select id="sel-spawn-type" style="width:148px;">
+            <option value="sphere">Hollow Sphere (3.2 kg)</option>
+            <option value="spear">Gyro Spin Spear (2.6 kg)</option>
+            <option value="ballast">Ballast Cylinder (18 kg)</option>
+            <option value="balloon">Buoyancy Balloon (0.9 kg)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:5px;margin-top:4px;">
+          <button id="btn-spawn-body" class="primary-btn" style="flex:1">Spawn Body<span class="kbd" data-kb="spawnBody">B</span></button>
+          <button id="btn-clear-bodies">Clear All</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>8-Axis Rotational Basis (A1–A8)</h3>
+        <div id="axes-container"></div>
+      </div>
+
+      <div class="section">
+        <h3>Visual Diagnostics</h3>
+        <div class="check-grid">
+          <label><input id="chk-particles" type="checkbox" checked /> Fluid Particles</label>
+          <label><input id="chk-volumetric" type="checkbox" checked /> Volumetric Shafts</label>
+          <label><input id="chk-forces" type="checkbox" checked /> 3D Force Vectors</label>
+          <label><input id="chk-flow" type="checkbox" checked /> Wind Arrows</label>
+          <label><input id="chk-chunks" type="checkbox" /> 50m Chunk Grid</label>
+          <label><input id="chk-ideal" type="checkbox" checked /> Ideal vs Real Path</label>
+          <label><input id="chk-coanda" type="checkbox" checked /> Coandă Shells</label>
+          <label><input id="chk-labels" type="checkbox" checked /> Screen Labels</label>
+          <label><input id="chk-decks" type="checkbox" checked /> Solid Deck Collide</label>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM-LEFT EDGE: Oscilloscope Lab Bench, Missions, Event Log & Mobile Touch Pad -->
+  <div id="slot-bottom-left" class="hud-slot">
+    <div class="bottom-subrow">
+      <button id="chip-lab" class="panel collapsed-chip" title="Expand Oscilloscope &amp; Validation Bench">
+        📈 Lab Bench <span class="kbd" data-kb="toggleLab">O</span>
+      </button>
+
+      <section id="lab-panel" class="panel" aria-label="Live Physics Oscilloscope and Validation Bench">
+<!-- ... existing code ... -->
+          <button id="btn-export-csv" class="primary-btn" style="margin-left:auto;" title="Download recorded telemetry time-series as CSV">Export CSV</button>
+        </div>
+      </section>
+
+      <button id="chip-mission" class="panel collapsed-chip" title="Expand Atmospheric Research Missions">
+        🎯 Missions <span class="kbd" data-kb="toggleMission">J</span>
+      </button>
+
+      <section id="mission-panel" class="panel" aria-label="Playable Atmospheric Research Missions">
+        <div id="mission-hdr">
+          <span class="ms-title">Research Missions</span>
+          <span id="mission-score">0 / 4 Done</span>
+          <button id="btn-collapse-mission" class="mini-collapse-btn" title="Collapse Missions">−<span class="kbd" data-kb="toggleMission">J</span></button>
+        </div>
+        <div class="ctrl-row" style="margin:0;">
+          <select id="sel-mission" style="flex:1;">
+            <option value="shaft_drop">1. Shaft Express Drop (L1→L8)</option>
+            <option value="coanda_ring">2. Coandă Dome Slingshot (L1)</option>
+            <option value="abyssal_sample">3. Abyssal Brine Sample (L8)</option>
+            <option value="mykonos_roll">4. Mykonos 32° Precision Roll (L5)</option>
+          </select>
+          <button id="btn-start-mission" class="primary-btn">Start</button>
+          <button id="btn-stop-mission" title="Abandon Active Mission">Stop</button>
+        </div>
+        <div id="mission-desc">Select a playable mission and press <b>Start</b> to deploy a 3D objective ring and live telemetry grading.</div>
+        <div id="mission-bar-wrap"><div id="mission-bar-fill"></div></div>
+        <div id="mission-meta">
+          <span id="mission-status">IDLE</span>
+          <span id="mission-dist">Target: —</span>
+        </div>
+      </section>
+    </div>
+<!-- ... existing code ... -->
+      <li><b>Boyle's Law &amp; Hydrostatic Immersion:</b> Press <code>E</code> to launch a hollow test sphere (<code>F</code> switches to Spin Spear). Dive into L6 Venetian Canal (3.5m) or L8 Basilica Cistern (2.2m) to observe real-time volume shrinkage (<code>P·V/T = const</code>) and thin-wall hoop stress.</li>
+      <li><b>3D Gyroscopic Spin &amp; Multi-Body Sandbox:</b> Press <code>B</code> to spawn up to 12 simultaneous rigid bodies (Hollow Spheres, Asymmetric Gyro Spears, Ballast Cylinders, Buoyancy Balloons) with full 3D inertia tensors (<code>L = Iω</code>), gyroscopic precession, CW/CCW camera-relative spin readouts, and elastic body-to-body collisions.</li>
+      <li><b>Scientific Shaders, Missions &amp; Spatial Audio:</b> Press <code>I</code> to cycle <code>Standard PBR / Thermal FLIR / Isobaric Pressure / Wind Shear &amp; Coandă</code> shaders, <code>J</code> to toggle playable atmospheric missions, and <code>X</code> to enable live procedural continuum soundscapes.</li>
+      <li><b>Rolling Contact, Thermal ODE &amp; Fracture:</b> Solid decks (with open shaft cutouts) and L5's 32° Mykonos ramp simulate no-slip rolling (<code>v = ωr</code>) vs. sliding friction, sensible + radiative heat transfer, and structural shatter into 36 instanced shards + shockwave when <code>σ_hoop + σ_impact &gt; σ_max</code>.</li>
+    </ul>
+  </div>
+</div>
+<!-- ... existing code ... -->
+  const DEFAULT_KEYBINDS = {
+    toggleTelemetry: 'KeyT',
+    toggleControls:  'KeyC',
+    toggleMinimap:   'KeyM',
+    toggleLab:       'KeyO',
+    toggleMission:   'KeyJ',
+    toggleFooter:    'KeyL',
+    toggleRecord:    'KeyG',
+    toggleAudio:     'KeyX',
+    toggleSettings:  'KeyK',
+    togglePause:     'KeyP',
+    deployProbe:     'KeyE',
+    spawnBody:       'KeyB',
+    switchProjMode:  'KeyF',
+    cycleVision:     'KeyI',
+    toggleVectors:   'KeyV',
+    toggleLabels:    'KeyN',
+    levelCamera:     'KeyU',
+    toggleGuide:     'KeyH'
+  };
+
+  const KEYBIND_LABELS = {
+    toggleTelemetry: 'Toggle Telemetry Panel',
+    toggleControls:  'Toggle Controls Panel',
+    toggleMinimap:   'Collapse / Expand 3D Minimap',
+    toggleLab:       'Toggle Oscilloscope & Lab Bench',
+    toggleMission:   'Toggle Research Missions Panel',
+    toggleFooter:    'Toggle Bottom Status Bar',
+    toggleRecord:    'Start / Stop Recording',
+    toggleAudio:     'Toggle Live Spatial Audio',
+    toggleSettings:  'Open / Close Settings',
+    togglePause:     'Pause / Resume Physics',
+    deployProbe:     'Deploy Tethered Test Mass',
+    spawnBody:       'Spawn Multi-Body Sandbox Object',
+    switchProjMode:  'Switch Sphere / Spin Spear',
+    cycleVision:     'Cycle Scientific Vision Shader',
+    toggleVectors:   'Toggle 3D Force Vectors',
+    toggleLabels:    'Toggle Screen Landmark Tags',
+    levelCamera:     'Level 360° Camera Horizon',
+    toggleGuide:     'Open / Close Physics Guide'
+  };
+
+  const SANDBOX_TYPES = {
+    sphere:   { label: 'Hollow Sphere',    mass: 3.2,  r0: 0.85, hollow: true,  cd: 0.47, areaMult: 1.0,  color: 0xf2c86b },
+    spear:    { label: 'Gyro Spin Spear',  mass: 2.6,  r0: 0.65, hollow: false, cd: 0.18, areaMult: 0.32, color: 0xff7b7b },
+    ballast:  { label: 'Ballast Cylinder', mass: 18.0, r0: 0.78, hollow: false, cd: 0.62, areaMult: 0.85, color: 0x8ea9b8 },
+    balloon:  { label: 'Buoyancy Balloon', mass: 0.88, r0: 1.48, hollow: true,  cd: 0.50, areaMult: 1.05, color: 0x6ce5f5 }
+  };
+
+  const MISSIONS = {
+    shaft_drop: {
+      id: 'shaft_drop',
+      title: 'Shaft Express Drop',
+      desc: 'Free-fall down the Central Zenith Light-Well from L1 (+65m) into L8 (-305m) without striking any deck.',
+      startPos: new THREE.Vector3(55, 68, 55),
+      targetPos: new THREE.Vector3(55, -310, 55),
+      targetRadius: 28
+    },
+    coanda_ring: {
+      id: 'coanda_ring',
+      title: 'Coandă Dome Slingshot',
+      desc: 'Launch a sphere [E/B] past the Pantheon Dome so Coandă suction curves it into the glowing target ring behind the dome.',
+      startPos: new THREE.Vector3(-130, 75, -16),
+      targetPos: new THREE.Vector3(-174, 67, -64),
+      targetRadius: 12.5
+    },
+    abyssal_sample: {
+      id: 'abyssal_sample',
+      title: 'Abyssal Brine Sample',
+      desc: 'Dive into the L8 Basilica Cistern brine (Y < -332.8m) and hold for 4.0s while keeping shell stress below 85%.',
+      startPos: new THREE.Vector3(0, -318, 16),
+      targetPos: new THREE.Vector3(0, -333.8, 0),
+      targetRadius: 20
+    },
+    mykonos_roll: {
+      id: 'mykonos_roll',
+      title: 'Mykonos 32° Precision Roll',
+      desc: 'Spawn or deploy a sphere on L5 Mykonos 32° alley and roll it cleanly through the lower gate without fracturing.',
+      startPos: new THREE.Vector3(114, -156, -46),
+      targetPos: new THREE.Vector3(84, -191.5, -80),
+      targetRadius: 10.5
+    }
+  };
+
+  let keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+<!-- ... existing code ... -->
+  const panelOpen = {
+    telemetry: true,
+    controls:  true,
+    minimap:   true,
+    lab:       true,
+    mission:   true,
+    footer:    true
+  };
+
+  let activeMaterialKey = 'aluminum';
+  let activeEnergyMode = 'natural';
+  let activeVisionMode = 'pbr';
+
+  // =========================================================================
+  // 2. ENGINE STATE & 360° QUATERNION CAMERA
+  // =========================================================================
+  let scene, camera, renderer, clock;
+  let worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup;
+  let volumetricGroup, missionGroup, sandboxGroup;
+  let probeGroup, probeHullMat, probeVesselLiquid, probeLight, probeBeacon;
+  let projGroup, projSphereMesh, projSphereBodyMat, projSpearMesh;
+  let tetherLine, realTrailLine, idealTrailLine;
+  let labelCanvas, labelCtx, scopeCanvas, scopeCtx;
+
+  const forceArrows = {};
+  const windmillBlades = [];
+  const waterMeshes = [];
+  const waterShaderMats = [];
+  const volumetricMats = [];
+  const inversionCloudSheets = [];
+  const windArrowPool = [];
+
+  // Track B: Scientific Vision Override Shaders (Normal + Instanced)
+  let sciMatStandard = null;
+  let sciMatInstanced = null;
+
+  // Track A.1: Multi-Body Rigid-Body Sandbox (up to 12 simultaneous vessels)
+  const MAX_SANDBOX_BODIES = 12;
+  const sandboxBodies = [];
+
+  // Track D: Playable Mission State & 3D Objective Beacon
+  let missionRingMesh = null;
+  let missionBeamMesh = null;
+  const completedMissions = new Set();
+  const missionState = {
+    activeId: null,
+    progress: 0,
+    timer: 0,
+    failed: false,
+    deckHitCount: 0,
+    coandaPeak: 0,
+    statusText: 'IDLE'
+  };
+<!-- ... existing code ... -->
+  // Live Telemetry Object
+  const telemetry = {
+    drag: new THREE.Vector3(),
+    buoy: new THREE.Vector3(),
+    magnus: new THREE.Vector3(),
+    coanda: new THREE.Vector3(),
+    tether: new THREE.Vector3(),
+    boyleVratio: 1.0,
+    boyleR: 0.85,
+    boylePVcheck: 1.0,
+    hoopStressKPa: 0.0,
+    sloshDeg: 0.0,
+    objTempK: 288.2,
+    qNetW: 0.0,
+    contactState: 'Free Flight',
+    rollMatchStr: '—',
+    lastImpactKE: 0.0,
+    lastImpactJ: 0.0,
+    stressRatio: 0.0,
+    fractured: false,
+    angMomMag: 0.0,
+    precessionRate: 0.0,
+    spinViewDir: 'Static'
+  };
+<!-- ... existing code ... -->
+      for (let a = 0; a < 4; a++) {
+        const ang = a * Math.PI * 0.5;
+        addCyl(worldGroup, sh.x + Math.cos(ang) * sh.r, midY, sh.z + Math.sin(ang) * sh.r, 0.55, 0.55, h, steel, 6);
+      }
+
+      // Track B: Additive Volumetric Light-Shaft ("God Ray") Cone streaming down each vertical shaft
+      const isGeoShaft = sh.name.includes('Geothermal');
+      const vMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColorTop: { value: new THREE.Color(isGeoShaft ? 0xffaa64 : 0x9ef0ff) },
+          uColorBot: { value: new THREE.Color(isGeoShaft ? 0xff5a20 : 0x267996) },
+          uOpacity:  { value: isGeoShaft ? 0.24 : 0.19 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormalV;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormalV = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColorTop;
+          uniform vec3 uColorBot;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying vec3 vNormalV;
+          varying vec3 vViewDir;
+          void main() {
+            float fresnel = pow(abs(dot(normalize(vNormalV), normalize(vViewDir))), 1.75);
+            float verticalFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+            float streak = 0.72 + 0.28 * sin(vUv.x * 37.699 + uTime * 0.45) * cos(vUv.y * 14.0 - uTime * 1.15);
+            vec3 col = mix(uColorBot, uColorTop, pow(vUv.y, 0.85));
+            float alpha = fresnel * verticalFade * streak * uOpacity;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+      const shaftBeam = new THREE.Mesh(new THREE.CylinderGeometry(sh.r * 0.82, sh.r * 1.16, h, 28, 1, true), vMat);
+      shaftBeam.position.set(sh.x, midY, sh.z);
+      volumetricGroup.add(shaftBeam);
+      volumetricMats.push(vMat);
+    });
+<!-- ... existing code ... -->
+      } else if (lm.type === 'canal') {
+        // Venetian Grand Canal (3.5m Custom GLSL Fresnel & Caustic Sloshing Saltwater) + Rialto Bridge
+        const wGeo = new THREE.PlaneGeometry(230, 36, 52, 16);
+        wGeo.rotateX(-Math.PI / 2);
+        const wMat = createGLSLWaterMaterial(0x136a84, 0x62e1f5, 0.35, 0.86);
+        const wMesh = new THREE.Mesh(wGeo, wMat);
+        wMesh.position.set(0, 3.5, 0);
+        wMesh.userData = { baseY: 3.5, amp: 0.35, ox: lm.x, oz: lm.z };
+        g.add(wMesh);
+        waterMeshes.push(wMesh);
+<!-- ... existing code ... -->
+        // 2.2m Custom GLSL Fresnel & Caustic Standing Brine Water
+        const wGeo = new THREE.PlaneGeometry(144, 64, 40, 20);
+        wGeo.rotateX(-Math.PI / 2);
+        const wMat = createGLSLWaterMaterial(0x0d4554, 0x4ad0dc, 0.22, 0.84);
+        const wMesh = new THREE.Mesh(wGeo, wMat);
+        wMesh.position.set(0, 2.2, 0);
+        wMesh.userData = { baseY: 2.2, amp: 0.22, ox: lm.x, oz: lm.z };
+        g.add(wMesh);
+        waterMeshes.push(wMesh);
+      }
+    });
+<!-- ... existing code ... -->
+    COANDA_DOMES.forEach(d => {
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(d.radius + 9, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), coandaShellMat);
+      shell.position.copy(d.center);
+      coandaGroup.add(shell);
+    });
+  }
+
+  // Track B: Custom GLSL Fresnel + Animated Caustic Free-Surface Water Material
+  function createGLSLWaterMaterial(deepHex, shallowHex, baseAmp, opacity) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:      { value: 0 },
+        uAmp:       { value: baseAmp },
+        uSloshMult: { value: 1.0 },
+        uOrigin:    { value: new THREE.Vector3() },
+        uDeepCol:   { value: new THREE.Color(deepHex) },
+        uShallowCol:{ value: new THREE.Color(shallowHex) },
+        uOpacity:   { value: opacity }
+      },
+      vertexShader: `
+        uniform float uTime;
+        uniform float uAmp;
+        uniform float uSloshMult;
+        uniform vec3 uOrigin;
+        varying vec3 vTrueWorld;
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+
+        void main() {
+          vec4 baseScene = modelMatrix * vec4(position, 1.0);
+          vec3 tw = baseScene.xyz + uOrigin;
+          float a = uAmp * uSloshMult;
+
+          float w1 = sin(tw.x * 0.085 + uTime * 2.1) * cos(tw.z * 0.075 - uTime * 1.4) * a;
+          float w2 = sin((tw.x + tw.z) * 0.14 - uTime * 2.9) * a * 0.35;
+          float dispY = w1 + w2;
+
+          // Analytical wave slope for crisp Fresnel normals
+          float dX = 0.085 * cos(tw.x * 0.085 + uTime * 2.1) * cos(tw.z * 0.075 - uTime * 1.4) * a
+                   + 0.14  * cos((tw.x + tw.z) * 0.14 - uTime * 2.9) * a * 0.35;
+          float dZ = -0.075 * sin(tw.x * 0.085 + uTime * 2.1) * sin(tw.z * 0.075 - uTime * 1.4) * a
+                   + 0.14  * cos((tw.x + tw.z) * 0.14 - uTime * 2.9) * a * 0.35;
+
+          vec3 displaced = position + vec3(0.0, dispY, 0.0);
+          vec4 finalScene = modelMatrix * vec4(displaced, 1.0);
+          vTrueWorld = finalScene.xyz + uOrigin;
+          vNormalW = normalize(vec3(-dX * 2.8, 1.0, -dZ * 2.8));
+          vViewDir = normalize(cameraPosition - finalScene.xyz);
+          gl_Position = projectionMatrix * viewMatrix * finalScene;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uDeepCol;
+        uniform vec3 uShallowCol;
+        uniform float uOpacity;
+        varying vec3 vTrueWorld;
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+
+        // Dual-layer procedural underwater caustic shimmer
+        float causticPattern(vec2 p, float t) {
+          vec2 p1 = p * 0.28 + vec2(t * 0.45, -t * 0.32);
+          vec2 p2 = p * 0.39 - vec2(t * 0.36,  t * 0.51);
+          float c1 = abs(sin(p1.x + sin(p1.y * 1.3 + t)) + cos(p1.y + cos(p1.x * 1.2 - t)));
+          float c2 = abs(sin(p2.x - cos(p2.y * 1.4 - t)) + cos(p2.y + sin(p2.x * 1.1 + t)));
+          return pow(clamp(1.0 - min(c1, c2) * 0.65, 0.0, 1.0), 3.0);
+        }
+
+        void main() {
+          vec3 N = normalize(vNormalW);
+          vec3 V = normalize(vViewDir);
+          vec3 L = normalize(vec3(0.45, 0.85, 0.35));
+
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          float spec = pow(max(dot(reflect(-L, N), V), 0.0), 48.0);
+          float caustics = causticPattern(vTrueWorld.xz, uTime);
+
+          vec3 col = mix(uDeepCol, uShallowCol, 0.25 + fresnel * 0.72);
+          col += vec3(0.42, 0.92, 0.98) * caustics * 0.48;
+          col += vec3(1.0, 0.96, 0.86) * spec * 0.9;
+
+          gl_FragColor = vec4(col, clamp(uOpacity + fresnel * 0.14, 0.0, 0.96));
+        }
+      `,
+      transparent: true,
+      side: THREE.DoubleSide
+    });
+    waterShaderMats.push(mat);
+    return mat;
+  }
+
+  // Track B: Scientific Vision Shaders (Thermal FLIR, Isobaric Pressure, Wind Shear / Coandă)
+  function buildScientificVisionMaterials() {
+    const sharedUniforms = () => ({
+      uMode:     { value: 0 },
+      uTime:     { value: 0 },
+      uOrigin:   { value: new THREE.Vector3() },
+      uHeatMult: { value: 1.0 },
+      uWindMult: { value: 1.0 }
+    });
+
+    const fragSci = `
+      uniform int uMode;
+      uniform float uTime;
+      uniform float uHeatMult;
+      uniform float uWindMult;
+      varying vec3 vTrueWorld;
+      varying vec3 vNormalW;
+
+      vec3 ironbow(float t) {
+        t = clamp(t, 0.0, 1.0);
+        vec3 c0 = vec3(0.05, 0.04, 0.16);
+        vec3 c1 = vec3(0.32, 0.06, 0.52);
+        vec3 c2 = vec3(0.84, 0.16, 0.24);
+        vec3 c3 = vec3(0.98, 0.62, 0.10);
+        vec3 c4 = vec3(1.00, 0.98, 0.85);
+        if (t < 0.25) return mix(c0, c1, t * 4.0);
+        if (t < 0.50) return mix(c1, c2, (t - 0.25) * 4.0);
+        if (t < 0.78) return mix(c2, c3, (t - 0.50) / 0.28);
+        return mix(c3, c4, (t - 0.78) / 0.22);
+      }
+
+      void main() {
+        vec3 N = normalize(vNormalW);
+        float shade = 0.55 + 0.45 * max(dot(N, normalize(vec3(0.4, 0.85, 0.35))), 0.0);
+        vec3 p = vTrueWorld;
+        vec3 col = vec3(0.2);
+
+        if (uMode == 1) {
+          // Mode 1: Real-time Thermal FLIR T(x,y,z)
+          float T = 288.2 - 0.0065 * (p.y - 45.0);
+          T += 5.0 * exp(-pow((p.y + 5.0) / 6.5, 2.0));
+          T += 6.5 * exp(-pow((p.y + 60.0) / 7.5, 2.0));
+          float rVent = length(p.xz - vec2(-90.0, -90.0));
+          float vZone = step(-64.0, p.y) * step(p.y, -4.0);
+          T += 126.0 * uHeatMult * exp(-(rVent * rVent) / 1350.0) * exp(-pow((p.y + 42.0) / 28.0, 2.0)) * vZone;
+          T -= 21.0 * exp(-pow((p.y + 92.0) / 24.0, 2.0));
+          float rHagia = length(p.xz - vec2(-75.0, -40.0));
+          T += 12.0 * exp(-(rHagia * rHagia) / 1100.0) * step(-302.0, p.y) * step(p.y, -264.0);
+          float normT = clamp((T - 262.0) / 118.0, 0.0, 1.0);
+          col = ironbow(normT) * (0.72 + 0.35 * shade);
+        } else if (uMode == 2) {
+          // Mode 2: Isobaric Pressure P(y) with glowing contour lines every 2.5 kPa
+          float depth = 90.0 - p.y;
+          float P = 101.325 * exp(depth / 6800.0) + 0.024 * depth;
+          float normP = clamp((P - 101.0) / 18.5, 0.0, 1.0);
+          vec3 base = mix(vec3(0.14, 0.72, 0.92), vec3(0.95, 0.28, 0.42), normP);
+          float isoLine = smoothstep(0.90, 0.99, abs(sin(P * 1.2566)));
+          col = base * shade + vec3(0.85, 0.98, 1.0) * isoLine * 0.55;
+        } else {
+          // Mode 3: Wind Shear & Coandă Boundary Suction Heatmap
+          float shear = exp(-pow((p.y - 18.0) / 15.0, 2.0)) * uWindMult;
+          float dPan = length(p - vec3(-160.0, 64.0, -40.0)) - 24.0;
+          float dDal = length(p - vec3(-240.0, 14.0, 190.0)) - 38.0;
+          float dHag = length(p - vec3(-75.0, -280.0, -40.0)) - 22.0;
+          float dMin = min(abs(dPan), min(abs(dDal), abs(dHag)));
+          float coandaGlow = exp(-dMin / 14.0);
+          float pulse = 0.65 + 0.35 * sin(dMin * 0.7 - uTime * 4.0);
+          vec3 base = mix(vec3(0.08, 0.16, 0.24), vec3(0.98, 0.62, 0.18), clamp(shear * 0.75, 0.0, 1.0));
+          col = base * shade + vec3(0.18, 0.96, 1.0) * coandaGlow * pulse * 0.95;
+        }
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    sciMatStandard = new THREE.ShaderMaterial({
+      uniforms: sharedUniforms(),
+      vertexShader: `
+        uniform vec3 uOrigin;
+        varying vec3 vTrueWorld;
+        varying vec3 vNormalW;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vTrueWorld = wp.xyz + uOrigin;
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: fragSci
+    });
+
+    sciMatInstanced = new THREE.ShaderMaterial({
+      uniforms: sharedUniforms(),
+      vertexShader: `
+        attribute mat4 instanceMatrix;
+        uniform vec3 uOrigin;
+        varying vec3 vTrueWorld;
+        varying vec3 vNormalW;
+        void main() {
+          mat4 instM = modelMatrix * instanceMatrix;
+          vec4 wp = instM * vec4(position, 1.0);
+          vTrueWorld = wp.xyz + uOrigin;
+          vNormalW = normalize(mat3(instM) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: fragSci
+    });
+  }
+
+  function setVisionMode(mode) {
+    activeVisionMode = mode;
+    const modeIdx = mode === 'thermal' ? 1 : (mode === 'pressure' ? 2 : (mode === 'shear' ? 3 : 0));
+    if (sciMatStandard) sciMatStandard.uniforms.uMode.value = modeIdx;
+    if (sciMatInstanced) sciMatInstanced.uniforms.uMode.value = modeIdx;
+
+    worldGroup.traverse(obj => {
+      if (!obj.isMesh || waterMeshes.includes(obj)) return;
+      if (!obj.userData.origMat) obj.userData.origMat = obj.material;
+      if (modeIdx === 0) {
+        obj.material = obj.userData.origMat;
+      } else {
+        obj.material = obj.isInstancedMesh ? sciMatInstanced : sciMatStandard;
+      }
+    });
+
+    const labels = { pbr: 'Standard PBR', thermal: 'Thermal FLIR T(x,y,z)', pressure: 'Isobaric Pressure P(y)', shear: 'Wind Shear / Coandă' };
+    logEvent(`Vision Shader → ${labels[mode] || mode}`);
+  }
+<!-- ... existing code ... -->
+  function updateFreeSurfaceWater() {
+    const a7 = AXIS_DEFS[6].on ? AXIS_DEFS[6].val : 0;
+    const sloshMult = 0.25 + 1.2 * a7;
+    for (let i = 0; i < waterShaderMats.length; i++) {
+      waterShaderMats[i].uniforms.uTime.value = simTime;
+      waterShaderMats[i].uniforms.uSloshMult.value = sloshMult;
+      waterShaderMats[i].uniforms.uOrigin.value.copy(origin);
+    }
+    const showVol = $('chk-volumetric').checked;
+    volumetricGroup.visible = showVol;
+    if (showVol) {
+      for (let i = 0; i < volumetricMats.length; i++) {
+        volumetricMats[i].uniforms.uTime.value = simTime;
+      }
+    }
+    if (activeVisionMode !== 'pbr' && sciMatStandard && sciMatInstanced) {
+      const hm = +$('sl-heat').value;
+      const wm = +$('sl-wind').value;
+      [sciMatStandard, sciMatInstanced].forEach(m => {
+        m.uniforms.uTime.value = simTime;
+        m.uniforms.uOrigin.value.copy(origin);
+        m.uniforms.uHeatMult.value = hm;
+        m.uniforms.uWindMult.value = wm;
+      });
+    }
+  }
+<!-- ... existing code ... -->
+      const closingSpd = -vn;
+      impactKE = 0.5 * mass * closingSpd * closingSpd;
+      impulseJ = mass * (1 + e) * closingSpd;
+      const fAvg = impulseJ / 0.018;
+      const aContact = Math.max(0.035, Math.PI * radius * radius * 0.14);
+      impactStressKPa = (fAvg / aContact) / 1000.0;
+      const bounceMult = closingSpd < 1.2 ? 1.0 : (1.0 + e);
+      vel.addScaledVector(normal, closingSpd * bounceMult);
+      if (impactKE > 18) audioEngine.playImpact(impactKE, activeMaterialKey);
+      if (!isTestMass && missionState.activeId === 'shaft_drop' && surfaceName.includes('Deck')) {
+        missionState.deckHitCount++;
+      }
+    }
+
+    // Distinct No-Slip Rolling (v = ωr) vs. Coulomb Sliding Friction for Test Sphere / Sandbox Body
+    const rollBody = (typeof isTestMass === 'object' && isTestMass) ? isTestMass : (isTestMass === true ? proj : null);
+    if (rollBody && normal.y > 0.35) {
+      const vNorm = normal.clone().multiplyScalar(vel.dot(normal));
+      const vTang = vel.clone().sub(vNorm);
+      const tSpd = vTang.length();
+      const rVec = normal.clone().multiplyScalar(-radius);
+      const vSpin = new THREE.Vector3().crossVectors(rollBody.omega3D, rVec);
+      const vSlip = vTang.clone().sub(vSpin);
+      const slipSpd = vSlip.length();
+
+      const inertia = (2 / 3) * mass * radius * radius;
+      const fMaxFric = mat.muK * mass * G_STD * normal.y;
+
+      if (slipSpd > 0.05) {
+        const slipDir = vSlip.clone().divideScalar(slipSpd);
+        const fFricMag = Math.min(fMaxFric, (slipSpd * mass * 0.42) / Math.max(0.005, dt));
+        const fFric = slipDir.multiplyScalar(-fFricMag);
+        vel.addScaledVector(fFric, dt / mass);
+        const torque = new THREE.Vector3().crossVectors(rVec, fFric);
+        rollBody.omega3D.addScaledVector(torque, dt / Math.max(0.05, inertia));
+      }
+
+      if (tSpd > 0.02) {
+        const decel = Math.min(tSpd, 0.022 * G_STD * normal.y * dt);
+        vel.addScaledVector(vTang.divideScalar(tSpd), -decel);
+      }
+
+      const wr = Math.hypot(rollBody.omega3D.x, rollBody.omega3D.z) * radius;
+      rollBody.isNoSlipRolling = (slipSpd < 0.55 && tSpd > 0.4);
+      if (rollBody === proj) {
+        telemetry.contactState = slipSpd < 0.45 ? `Rolling (${surfaceName})` : `Sliding Slip (${surfaceName})`;
+        telemetry.rollMatchStr = `${tSpd.toFixed(1)} / ${wr.toFixed(1)} m/s`;
+      }
+    }
+
+    return { hit: true, impactStressKPa, impactKE, impulseJ, surfaceName };
+  }
+
+  function triggerFracture(worldPos, baseVel, causeLabel, stressKPa, matStrengthKPa, targetBody) {
+    const body = targetBody || proj;
+    if (!body || body.fractured) return;
+    body.fractured = true;
+    if (body === proj) {
+      telemetry.fractured = true;
+      telemetry.contactState = `FRACTURED (${causeLabel})`;
+      projGroup.visible = false;
+      tetherLine.visible = false;
+      $('modeBadge').textContent = 'VESSEL RUPTURED · PRESS E';
+    }
+    audioEngine.playFracture(activeMaterialKey);
+
+    shardInstMesh.material.color.setHex(MATERIALS[activeMaterialKey].color);
+<!-- ... existing code ... -->
+  // =========================================================================
+  // 9. TRACK A.1: 3D GYROSCOPIC RIGID-BODY INTEGRATOR & MULTI-BODY SANDBOX
+  // =========================================================================
+  function computeInertiaTensor(type, mass, r) {
+    if (type === 'spear') {
+      const L = 3.8;
+      return new THREE.Vector3((mass * L * L) / 12, (mass * L * L) / 12, 0.5 * mass * 0.18 * 0.18);
+    }
+    if (type === 'ballast') {
+      const h = 2.4;
+      const it = (mass * (3 * r * r + h * h)) / 12;
+      return new THREE.Vector3(it, 0.5 * mass * r * r, it);
+    }
+    // Hollow Sphere or Balloon thin spherical shell: I = 2/3 m r^2
+    const is = (2 / 3) * mass * r * r;
+    return new THREE.Vector3(is, is, is);
+  }
+
+  // Full 3D Euler Rigid-Body Equations: I * alpha + omega x (I * omega) = tau
+  function integrateGyroRigidBody(body, torqueWorld, dt) {
+    const I = body.inertiaBody;
+    const qInv = body.quat.clone().conjugate();
+    const wB = body.omega3D.clone().applyQuaternion(qInv);
+    const tauB = torqueWorld.clone().applyQuaternion(qInv);
+    const LB = new THREE.Vector3(I.x * wB.x, I.y * wB.y, I.z * wB.z);
+    const wCrossL = new THREE.Vector3().crossVectors(wB, LB);
+    const alphaB = new THREE.Vector3(
+      (tauB.x - wCrossL.x) / Math.max(0.02, I.x),
+      (tauB.y - wCrossL.y) / Math.max(0.02, I.y),
+      (tauB.z - wCrossL.z) / Math.max(0.02, I.z)
+    );
+    if (alphaB.length() > 240) alphaB.setLength(240);
+    wB.addScaledVector(alphaB, dt);
+    wB.multiplyScalar(Math.pow(0.993, dt * 60));
+    if (wB.length() > 80) wB.setLength(80);
+    body.omega3D.copy(wB).applyQuaternion(body.quat);
+
+    // Quaternion derivative integration: q_dot = 0.5 * (0, omega) * q
+    const hdt = 0.5 * dt;
+    const dq = new THREE.Quaternion(body.omega3D.x * hdt, body.omega3D.y * hdt, body.omega3D.z * hdt, 0).multiply(body.quat);
+    body.quat.x += dq.x;
+    body.quat.y += dq.y;
+    body.quat.z += dq.z;
+    body.quat.w += dq.w;
+    body.quat.normalize();
+
+    // Exact Angular Momentum magnitude ||L|| and Gyroscopic Precession Rate Omega = ||tau_perp|| / ||L||
+    const LWorld = LB.applyQuaternion(body.quat);
+    const LMag = LWorld.length();
+    let precession = 0;
+    if (LMag > 0.12) {
+      const lHat = LWorld.clone().divideScalar(LMag);
+      const tauPerp = torqueWorld.clone().addScaledVector(lHat, -torqueWorld.dot(lHat));
+      precession = tauPerp.length() / LMag;
+    }
+    return { LMag, precession };
+  }
+
+  function computeSpinViewDirection(worldPos, omega3D) {
+    if (omega3D.lengthSq() < 0.25) return 'Static';
+    const toCam = _v3.copy(camera.position).add(origin).sub(worldPos).normalize();
+    const projDot = omega3D.dot(toCam);
+    if (projDot > 0.45) return `CCW (${Math.abs(projDot).toFixed(1)} r/s)`;
+    if (projDot < -0.45) return `CW (${Math.abs(projDot).toFixed(1)} r/s)`;
+    return `Transverse (${omega3D.length().toFixed(1)} r/s)`;
+  }
+
+  function buildSandboxMesh(type) {
+    const def = SANDBOX_TYPES[type] || SANDBOX_TYPES.sphere;
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.3, metalness: type === 'balloon' ? 0.15 : 0.6 });
+    if (type === 'spear') {
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.8, 10), bodyMat);
+      s.rotation.x = Math.PI / 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.0, 10), new THREE.MeshStandardMaterial({ color: 0xf5c96b, metalness: 0.7, roughness: 0.25 }));
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 2.2;
+      g.add(s, tip);
+    } else if (type === 'ballast') {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(def.r0, def.r0, 2.4, 16), bodyMat);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(def.r0 + 0.03, 0.06, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffa94d }));
+      band.rotation.x = Math.PI / 2;
+      g.add(c, band);
+    } else {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(def.r0, 18, 14), bodyMat);
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(def.r0 + 0.02, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0x092030 }));
+      const r2 = new THREE.Mesh(new THREE.TorusGeometry(def.r0 + 0.02, 0.05, 6, 20), new THREE.MeshBasicMaterial({ color: 0xff6b6b }));
+      r2.rotation.y = Math.PI / 2;
+      g.add(sp, r1, r2);
+    }
+    return g;
+  }
+
+  function spawnSandboxBody(overrideType, customPos, customVel) {
+    const type = overrideType || $('sel-spawn-type').value;
+    const def = SANDBOX_TYPES[type] || SANDBOX_TYPES.sphere;
+    if (sandboxBodies.length >= MAX_SANDBOX_BODIES) {
+      const oldest = sandboxBodies.shift();
+      sandboxGroup.remove(oldest.mesh);
+    }
+
+    const forward = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(camQuat).normalize();
+    const pos = customPos ? customPos.clone() : probePos.clone().addScaledVector(forward, 3.6);
+    const vel = customVel ? customVel.clone() : probeVel.clone().addScaledVector(forward, type === 'balloon' ? 8.0 : 20.0);
+    const spinVal = +$('sl-spin').value;
+    const env = sampleEnvironment(pos);
+
+    const mesh = buildSandboxMesh(type);
+    mesh.position.copy(pos);
+    sandboxGroup.add(mesh);
+
+    const body = {
+      type,
+      mesh,
+      pos,
+      vel,
+      quat: new THREE.Quaternion(),
+      omega3D: new THREE.Vector3(type === 'spear' ? 2.5 : 0, spinVal, type === 'spear' ? spinVal : 0),
+      r0: def.r0,
+      radius: def.r0,
+      V0: (4 / 3) * Math.PI * Math.pow(def.r0, 3),
+      mass: def.mass,
+      hollow: def.hollow,
+      cd: def.cd,
+      areaMult: def.areaMult,
+      wallT: 0.012,
+      temp: env.T,
+      inertiaBody: computeInertiaTensor(type, def.mass, def.r0),
+      fractured: false,
+      isNoSlipRolling: false,
+      coandaMag: 0
+    };
+    sandboxBodies.push(body);
+    logEvent(`Spawned ${def.label} #${sandboxBodies.length} (${def.mass} kg, ω = ${spinVal} rad/s).`);
+    return body;
+  }
+
+  function clearSandboxBodies() {
+    while (sandboxBodies.length) {
+      const b = sandboxBodies.pop();
+      sandboxGroup.remove(b.mesh);
+    }
+    logEvent('Cleared all multi-body sandbox vessels.');
+  }
+
+  function stepSandboxBodies(dt) {
+    const mat = MATERIALS[activeMaterialKey];
+    const a4 = AXIS_DEFS[3].on ? AXIS_DEFS[3].val : 0;
+
+    for (let i = sandboxBodies.length - 1; i >= 0; i--) {
+      const b = sandboxBodies[i];
+      if (b.fractured) {
+        sandboxGroup.remove(b.mesh);
+        sandboxBodies.splice(i, 1);
+        continue;
+      }
+
+      const env = sampleEnvironment(b.pos);
+      const wind = sampleWind(b.pos, _v1);
+      const rhoFluid = env.sub.submerged ? env.sub.rhoFluid : env.rhoGas;
+      const rel = b.vel.clone().sub(wind);
+      const relSpd = rel.length();
+
+      // Boyle's Law compression for hollow bodies & balloons
+      const vRatio = b.hollow ? clamp((P0_KPA / Math.max(25, env.P)) * (b.temp / 288.2), 0.35, 1.45) : 1.0;
+      const vol = b.V0 * vRatio;
+      b.radius = b.r0 * Math.cbrt(vRatio);
+      b.mesh.scale.setScalar(b.radius / b.r0);
+      const area = Math.PI * b.radius * b.radius * b.areaMult;
+
+      // Coupled forces: Gravity, Drag, Buoyancy (balloons float strongly in dense lower strata!), Robins-Magnus, Coandă
+      const fGrav = new THREE.Vector3(0, -b.mass * G_STD, 0);
+      const fDrag = rel.clone().multiplyScalar(-0.5 * rhoFluid * b.cd * area * relSpd);
+      const fBuoy = new THREE.Vector3(0, rhoFluid * vol * G_STD, 0);
+      const fMagnus = new THREE.Vector3().crossVectors(b.omega3D, rel).multiplyScalar(0.18 * rhoFluid * Math.pow(b.radius, 3));
+      const fCoanda = sampleCoandaForce(b.pos, rel, rhoFluid, area, new THREE.Vector3());
+      b.coandaMag = fCoanda.length();
+
+      const fNet = fGrav.add(fDrag).add(fBuoy).add(fMagnus).add(fCoanda);
+      b.vel.addScaledVector(fNet, dt / b.mass);
+      if (b.vel.length() > 95) b.vel.setLength(95);
+      b.pos.addScaledVector(b.vel, dt);
+
+      // Aerodynamic + Nutation Torque for 3D Gyroscopic Precession
+      const torqueW = new THREE.Vector3(Math.sin(simTime * 2.2 + i) * a4 * 1.4, 0, Math.cos(simTime * 1.8 + i) * a4 * 1.4);
+      if (b.type === 'spear' && relSpd > 0.5) {
+        const noseDir = new THREE.Vector3(0, 0, 1).applyQuaternion(b.quat);
+        torqueW.add(new THREE.Vector3().crossVectors(noseDir, rel).multiplyScalar(-0.14 * rhoFluid));
+      }
+      integrateGyroRigidBody(b, torqueW, dt);
+
+      // Surface contact + Rolling + Fracture
+      const contact = resolveSurfaceContact(b.pos, b.vel, b.radius, b.mass, b, dt);
+      const hoop = b.hollow ? (Math.abs(P0_KPA - env.P) * b.radius) / (2 * b.wallT) : 0;
+      const totStress = hoop + contact.impactStressKPa;
+      if (b.type !== 'ballast' && totStress > mat.strengthKPa * 1.25) {
+        triggerFracture(b.pos, b.vel, `${SANDBOX_TYPES[b.type].label} Shatter`, totStress, mat.strengthKPa, b);
+        sandboxGroup.remove(b.mesh);
+        sandboxBodies.splice(i, 1);
+        continue;
+      }
+
+      b.mesh.position.copy(b.pos);
+      b.mesh.quaternion.copy(b.quat);
+    }
+
+    // Pairwise Elastic/Inelastic Impulse Collisions (J = delta p) across all active rigid bodies
+    const allBodies = [];
+    if (proj && !proj.fractured) allBodies.push(proj);
+    for (let i = 0; i < sandboxBodies.length; i++) allBodies.push(sandboxBodies[i]);
+
+    const restit = MATERIALS[activeMaterialKey].restitution;
+    for (let i = 0; i < allBodies.length; i++) {
+      for (let j = i + 1; j < allBodies.length; j++) {
+        const a = allBodies[i], b = allBodies[j];
+        const delta = _v2.copy(b.pos).sub(a.pos);
+        const dist = delta.length();
+        const minDist = (a.radius || a.r0) + (b.radius || b.r0);
+        if (dist > 0.0001 && dist < minDist) {
+          const n = delta.divideScalar(dist);
+          const overlap = minDist - dist;
+          const invMa = 1 / a.mass, invMb = 1 / b.mass;
+          const invSum = invMa + invMb;
+          a.pos.addScaledVector(n, -overlap * (invMa / invSum));
+          b.pos.addScaledVector(n,  overlap * (invMb / invSum));
+
+          const rv = _v3.copy(b.vel).sub(a.vel);
+          const velAlongN = rv.dot(n);
+          if (velAlongN < 0) {
+            const J = -(1 + restit) * velAlongN / invSum;
+            a.vel.addScaledVector(n, -J * invMa);
+            b.vel.addScaledVector(n,  J * invMb);
+            // Tangential spin exchange on oblique collision
+            const spinKick = new THREE.Vector3().crossVectors(n, rv).multiplyScalar(0.35);
+            if (a.omega3D) a.omega3D.addScaledVector(spinKick, invMa);
+            if (b.omega3D) b.omega3D.addScaledVector(spinKick, -invMb);
+            const ke = 0.5 * (1 / invSum) * velAlongN * velAlongN;
+            if (ke > 12) audioEngine.playImpact(ke, activeMaterialKey);
+          }
+        }
+      }
+    }
+  }
+
+  function deployTestMass() {
+<!-- ... existing code ... -->
+    proj = {
+      pos: launchPos.clone(),
+      vel: launchVel.clone(),
+      idealPos: launchPos.clone(),
+      idealVel: launchVel.clone(),
+      r0: 0.85,
+      radius: 0.85,
+      V0: (4 / 3) * Math.PI * Math.pow(0.85, 3),
+      mass: projMode === 'sphere' ? 3.2 : 2.6,
+      wallT: 0.012,
+      temp: initEnv.T,
+      omega: spinVal,
+      quat: new THREE.Quaternion(),
+      omega3D: new THREE.Vector3(projMode === 'spear' ? 2.2 : 0, spinVal, projMode === 'spear' ? spinVal : 0),
+      inertiaBody: computeInertiaTensor(projMode, projMode === 'sphere' ? 3.2 : 2.6, 0.85),
+      tetherLen: 26.0,
+      tetherK: 42.0,
+      tetherC: 7.5,
+      realTrail: [],
+      idealTrail: [],
+      fractured: false,
+      isNoSlipRolling: false,
+      coandaMag: 0
+    };
+<!-- ... existing code ... -->
+    // 2. Combined Boyle's Law & Ideal Gas Compression (P·V/T = const)
+    const vRatio = clamp((P0_KPA / Math.max(25, env.P)) * (proj.temp / 288.2), 0.35, 1.38);
+    const vol = proj.V0 * vRatio;
+    const radius = proj.r0 * Math.cbrt(vRatio);
+    proj.radius = radius;
+    proj.inertiaBody.copy(computeInertiaTensor(projMode, proj.mass, radius));
+    const area = Math.PI * radius * radius * (projMode === 'spear' ? 0.28 : 1.0);
+    const Cd = projMode === 'spear' ? 0.18 : 0.47;
+<!-- ... existing code ... -->
+    // Robins-Magnus Lift: Full 3D F_m = S * rho * (omega3D x v_rel)
+    const fMagnus = new THREE.Vector3().crossVectors(proj.omega3D, rel).multiplyScalar(0.18 * rhoFluid * radius * radius * radius);
+
+    const fCoanda = sampleCoandaForce(proj.pos, rel, rhoFluid, area, new THREE.Vector3());
+    proj.coandaMag = fCoanda.length();
+
+    // Tension-Only Spring-Damper Tether + A8 Lorentz/Torquer coupling
+    const fTether = new THREE.Vector3();
+    const deltaT = proj.pos.clone().sub(probePos);
+    const distT = deltaT.length();
+    if (distT > proj.tetherLen) {
+      const n = deltaT.divideScalar(distT);
+      const ext = distT - proj.tetherLen;
+      const vRad = proj.vel.clone().sub(probeVel).dot(n);
+      const a8 = AXIS_DEFS[7].on ? AXIS_DEFS[7].val : 0;
+      const tension = Math.max(0, (proj.tetherK * (0.4 + 1.4 * a8)) * ext + proj.tetherC * vRad);
+      fTether.addScaledVector(n, -tension);
+      // Tangential Lorentz/tether precession torque from A8
+      if (a8 > 0) {
+        const tang = new THREE.Vector3(-n.z, 0, n.x);
+        fTether.addScaledVector(tang, a8 * 16.0);
+      }
+      // Equal & opposite pull on probe
+      probeVel.addScaledVector(n, (tension / probeMass) * dt);
+    }
+
+    const fTotal = fGrav.add(fDrag).add(fBuoy).add(fMagnus).add(fCoanda).add(fTether);
+    proj.vel.addScaledVector(fTotal, dt / proj.mass);
+    if (proj.vel.length() > 95) proj.vel.setLength(95);
+    proj.pos.addScaledVector(proj.vel, dt);
+
+    // Full 3D Gyroscopic Precession & Euler Rigid-Body Torque (Tether lever + Aero weathercock + A4 Nutation)
+    const torqueW = new THREE.Vector3();
+    if (fTether.lengthSq() > 0.1) {
+      const attachLever = new THREE.Vector3(0, radius * 0.65, 0).applyQuaternion(proj.quat);
+      torqueW.add(new THREE.Vector3().crossVectors(attachLever, fTether).multiplyScalar(0.12));
+    }
+    if (projMode === 'spear' && relSpd > 0.5) {
+      const noseDir = new THREE.Vector3(0, 0, 1).applyQuaternion(proj.quat);
+      torqueW.add(new THREE.Vector3().crossVectors(noseDir, rel).multiplyScalar(-0.18 * rhoFluid));
+    }
+    const a4 = AXIS_DEFS[3].on ? AXIS_DEFS[3].val : 0;
+    torqueW.x += Math.sin(simTime * 2.4) * a4 * 1.8;
+    torqueW.z += Math.cos(simTime * 1.9) * a4 * 1.8;
+    const gyroInfo = integrateGyroRigidBody(proj, torqueW, dt);
+    telemetry.angMomMag = gyroInfo.LMag;
+    telemetry.precessionRate = gyroInfo.precession;
+    telemetry.spinViewDir = computeSpinViewDirection(proj.pos, proj.omega3D);
+<!-- ... existing code ... -->
+    // Visual orientation & trail updates (driven directly by full 3D gyroscopic quaternion)
+    projGroup.position.copy(proj.pos).sub(origin);
+    projGroup.quaternion.copy(proj.quat);
+<!-- ... existing code ... -->
+    // Step Tethered Test Mass & Multi-Body Sandbox
+    stepTestMass(dt);
+    stepSandboxBodies(dt);
+    updateMissionLogic(dt);
+    audioEngine.updateContinuous(env, wind, probePos);
+
+    // Floating-Origin Coordinate Rebasing (100m threshold)
+    if (
+      Math.abs(probePos.x - origin.x) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.y - origin.y) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.z - origin.z) > ORIGIN_THRESHOLD
+    ) {
+      origin.set(
+        Math.round(probePos.x / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.y / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.z / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD
+      );
+      rebaseCount++;
+      const neg = origin.clone().negate();
+      worldGroup.position.copy(neg);
+      fluidGroup.position.copy(neg);
+      cloudGroup.position.copy(neg);
+      flowGroup.position.copy(neg);
+      coandaGroup.position.copy(neg);
+      chunkGridGroup.position.copy(neg);
+      fractureGroup.position.copy(neg);
+      volumetricGroup.position.copy(neg);
+      missionGroup.position.copy(neg);
+      sandboxGroup.position.copy(neg);
+      logEvent(`Floating-Origin Rebase #${rebaseCount} → [${origin.x}, ${origin.y}, ${origin.z}]m`);
+    }
+<!-- ... existing code ... -->
+    const stEl = $('val-stress-ratio');
+    stEl.textContent = telemetry.fractured ? 'RUPTURED!' : `${stPct.toFixed(1)}% (${stPct > 75 ? 'CRITICAL' : 'Intact'})`;
+    stEl.className = (telemetry.fractured || stPct > 75) ? 'v alert' : (stPct > 45 ? 'v warn' : 'v good');
+
+    // Track A.1: 3D Gyroscopic Spin & Sandbox HUD Readouts
+    $('val-angmom').textContent = `${telemetry.angMomMag.toFixed(2)} kg·m²/s`;
+    $('val-precess').textContent = `${telemetry.precessionRate.toFixed(2)} rad/s`;
+    $('val-spindir').textContent = (proj && !proj.fractured) ? telemetry.spinViewDir : 'Static';
+    $('val-bodies').textContent = `${sandboxBodies.length} / ${MAX_SANDBOX_BODIES}`;
+<!-- ... existing code ... -->
+      if (proj) {
+        proj.pos.set(130, -165, -80);
+        proj.vel.set(-3.0, -1.0, 0);
+        proj.omega = 0;
+        proj.omega3D.set(0, 0, 0);
+        proj.tetherLen = 68;
+      }
+      logEvent('TEST 3 [32° ALLEY ROLL]: Sphere released on Mykonos 32° slope. Watch Slip → No-Slip Rolling (v = ωr)!');
+<!-- ... existing code ... -->
+    logEvent(`Exported ${scopeHistory.length} telemetry samples → ${a.download}`);
+  }
+
+  // =========================================================================
+  // 11B. TRACK D: PLAYABLE ATMOSPHERIC RESEARCH MISSIONS & LIVE SPATIAL AUDIO
+  // =========================================================================
+  function buildMissionVisuals() {
+    missionRingMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(10, 0.55, 12, 40),
+      new THREE.MeshBasicMaterial({ color: 0xf5c96b, transparent: true, opacity: 0.9 })
+    );
+    missionBeamMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.4, 1.4, 48, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x7fe5b0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    missionGroup.add(missionRingMesh, missionBeamMesh);
+    missionGroup.visible = false;
+  }
+
+  function startMission(id) {
+    const m = MISSIONS[id];
+    if (!m) return;
+    missionState.activeId = id;
+    missionState.progress = 0;
+    missionState.timer = 0;
+    missionState.failed = false;
+    missionState.deckHitCount = 0;
+    missionState.coandaPeak = 0;
+    missionState.statusText = 'ACTIVE';
+
+    // Warp probe cleanly to mission staging coordinates
+    probePos.copy(m.startPos);
+    probeVel.set(0, 0, 0);
+    if (proj) deployTestMass();
+    revealFogAt(probePos);
+
+    // Aim 360° camera smoothly toward the objective
+    if (id === 'shaft_drop') {
+      _q1.setFromAxisAngle(LOCAL_UP, 0.0);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -1.25);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+    } else if (id === 'coanda_ring') {
+      _q1.setFromAxisAngle(LOCAL_UP, 0.85);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.25);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+    } else if (id === 'mykonos_roll') {
+      _q1.setFromAxisAngle(LOCAL_UP, 0.15);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.45);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+    } else {
+      levelCameraHorizon();
+    }
+
+    missionGroup.visible = true;
+    missionRingMesh.position.copy(m.targetPos);
+    missionRingMesh.scale.setScalar(m.targetRadius / 10);
+    missionRingMesh.rotation.x = (id === 'shaft_drop' || id === 'abyssal_sample') ? Math.PI / 2 : 0;
+    missionBeamMesh.position.set(m.targetPos.x, m.targetPos.y + 18, m.targetPos.z);
+
+    $('mission-desc').textContent = m.desc;
+    $('mission-status').textContent = 'ACTIVE';
+    $('mission-status').style.color = 'var(--cyan)';
+    $('mission-bar-fill').style.width = '0%';
+    logEvent(`MISSION STARTED: ${m.title} — follow the glowing gold objective ring!`);
+  }
+
+  function abandonMission() {
+    missionState.activeId = null;
+    missionState.progress = 0;
+    missionGroup.visible = false;
+    $('mission-status').textContent = 'IDLE';
+    $('mission-status').style.color = 'var(--muted)';
+    $('mission-dist').textContent = 'Target: —';
+    $('mission-bar-fill').style.width = '0%';
+    logEvent('Active mission cleared.');
+  }
+
+  function completeMission(m) {
+    completedMissions.add(m.id);
+    missionState.activeId = null;
+    missionState.progress = 1;
+    missionGroup.visible = false;
+    $('mission-score').textContent = `${completedMissions.size} / ${Object.keys(MISSIONS).length} Done`;
+    $('mission-status').textContent = 'COMPLETED ✓';
+    $('mission-status').style.color = 'var(--green)';
+    $('mission-bar-fill').style.width = '100%';
+    audioEngine.playChime();
+    logEvent(`MISSION COMPLETE: ${m.title}! (${completedMissions.size}/${Object.keys(MISSIONS).length} completed)`);
+  }
+
+  function updateMissionLogic(dt) {
+    if (!missionState.activeId) return;
+    const m = MISSIONS[missionState.activeId];
+    if (!m) return;
+
+    missionState.timer += dt;
+    // Animate holographic target ring
+    missionRingMesh.rotation.z += dt * 1.1;
+    const pulse = (m.targetRadius / 10) * (1.0 + 0.06 * Math.sin(simTime * 4.5));
+    missionRingMesh.scale.setScalar(pulse);
+
+    const distProbe = probePos.distanceTo(m.targetPos);
+    $('mission-dist').textContent = `Target: ${distProbe.toFixed(0)}m`;
+
+    if (m.id === 'shaft_drop') {
+      if (missionState.deckHitCount > 0) {
+        $('mission-status').textContent = 'DECK HIT — RESTART';
+        $('mission-status').style.color = 'var(--red)';
+        missionState.activeId = null;
+        missionGroup.visible = false;
+        logEvent('MISSION FAILED: Struck a stratum deck during Shaft Express Drop. Press Start to retry.');
+        return;
+      }
+      missionState.progress = clamp((68 - probePos.y) / (68 - (-308)), 0, 1);
+      if (probePos.y <= -305 && Math.hypot(probePos.x - 55, probePos.z - 55) <= m.targetRadius) {
+        completeMission(m);
+      }
+    } else if (m.id === 'coanda_ring') {
+      const candidates = [];
+      if (proj && !proj.fractured) candidates.push(proj);
+      for (let i = 0; i < sandboxBodies.length; i++) candidates.push(sandboxBodies[i]);
+      let bestDist = Infinity;
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (c.coandaMag > missionState.coandaPeak) missionState.coandaPeak = c.coandaMag;
+        const d = c.pos.distanceTo(m.targetPos);
+        if (d < bestDist) bestDist = d;
+        if (d <= m.targetRadius && missionState.coandaPeak >= 8.0) {
+          completeMission(m);
+          return;
+        }
+      }
+      missionState.progress = clamp(1 - bestDist / 80, 0, 0.95);
+    } else if (m.id === 'abyssal_sample') {
+      const env = sampleEnvironment(probePos);
+      const safeStress = telemetry.stressRatio < 0.85;
+      if (env.sub.submerged && env.sub.name.includes('L8') && safeStress) {
+        missionState.progress = clamp(missionState.progress + dt / 4.0, 0, 1);
+        $('mission-status').textContent = `SAMPLING ${(missionState.progress * 4.0).toFixed(1)}s / 4.0s`;
+        if (missionState.progress >= 1.0) completeMission(m);
+      } else if (!safeStress) {
+        $('mission-status').textContent = 'STRESS > 85%!';
+        $('mission-status').style.color = 'var(--amber)';
+      }
+    } else if (m.id === 'mykonos_roll') {
+      const candidates = [];
+      if (proj && !proj.fractured) candidates.push(proj);
+      for (let i = 0; i < sandboxBodies.length; i++) candidates.push(sandboxBodies[i]);
+      let bestDist = Infinity;
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        const d = c.pos.distanceTo(m.targetPos);
+        if (d < bestDist) bestDist = d;
+        if (d <= m.targetRadius) {
+          completeMission(m);
+          return;
+        }
+      }
+      missionState.progress = clamp(1 - bestDist / 65, 0, 0.95);
+    }
+
+    $('mission-bar-fill').style.width = `${(missionState.progress * 100).toFixed(1)}%`;
+  }
+
+  // Live Procedural Spatial Audio Synthesizer (Pure Web Audio API, Zero External URLs)
+  const audioEngine = {
+    ctx: null,
+    enabled: false,
+    masterLP: null,
+    windFilter: null,
+    windGain: null,
+    droneOsc: null,
+    droneGain: null,
+    lastImpactMs: 0,
+
+    toggle() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { logEvent('Web Audio API unavailable in this browser.'); return; }
+        this.ctx = new AC();
+
+        this.masterLP = this.ctx.createBiquadFilter();
+        this.masterLP.type = 'lowpass';
+        this.masterLP.frequency.value = 18000;
+        const masterGain = this.ctx.createGain();
+        masterGain.gain.value = 0.55;
+        this.masterLP.connect(masterGain);
+        masterGain.connect(this.ctx.destination);
+
+        // Wind-Shear Howl Generator
+        const len = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+        this.windFilter = this.ctx.createBiquadFilter();
+        this.windFilter.type = 'bandpass';
+        this.windFilter.frequency.value = 260;
+        this.windFilter.Q.value = 2.2;
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0.0;
+        noise.connect(this.windFilter);
+        this.windFilter.connect(this.windGain);
+        this.windGain.connect(this.masterLP);
+        noise.start();
+
+        // Deep Cavern & Geothermal Resonance Drone
+        this.droneOsc = this.ctx.createOscillator();
+        this.droneOsc.type = 'triangle';
+        this.droneOsc.frequency.value = 54;
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.value = 0.0;
+        this.droneOsc.connect(this.droneGain);
+        this.droneGain.connect(this.masterLP);
+        this.droneOsc.start();
+      }
+
+      this.enabled = !this.enabled;
+      if (this.enabled && this.ctx.state === 'suspended') this.ctx.resume();
+      if (!this.enabled && this.windGain && this.droneGain) {
+        this.windGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+        this.droneGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+      }
+      const btn = $('btn-audio');
+      btn.classList.toggle('active-btn', this.enabled);
+      btn.childNodes[0].nodeValue = this.enabled ? '🔊 Audio' : '🔇 Audio';
+      logEvent(this.enabled ? 'Live Procedural Spatial Audio enabled.' : 'Spatial Audio muted.');
+    },
+
+    updateContinuous(env, wind, pos) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const spd = wind.length();
+      // Underwater low-pass muffling when submerged in L6 Canal or L8 Cistern
+      this.masterLP.frequency.setTargetAtTime(env.sub.submerged ? 380 : 18000, now, 0.12);
+      // Wind-shear pitch & intensity scaled by wind speed + gas density
+      const wFreq = clamp(150 + spd * 34, 150, 1450);
+      const wGain = clamp(0.015 + (spd * spd * env.rhoGas) * 0.00042, 0.01, 0.30);
+      this.windFilter.frequency.setTargetAtTime(wFreq, now, 0.1);
+      this.windGain.gain.setTargetAtTime(wGain, now, 0.12);
+      // Geothermal rumble (L3) & Deep Abyssal Cistern cavern hum (L7/L8)
+      const rVent = Math.hypot(pos.x + 90, pos.z + 90);
+      const geoNear = (pos.y < -5 && pos.y > -65) ? Math.exp(-rVent / 75) : 0;
+      const deepFrac = clamp((-250 - pos.y) / 85, 0, 1);
+      this.droneOsc.frequency.setTargetAtTime(48 + geoNear * 34 - deepFrac * 10, now, 0.15);
+      this.droneGain.gain.setTargetAtTime(clamp(0.01 + geoNear * 0.12 + deepFrac * 0.09, 0.005, 0.18), now, 0.15);
+    },
+
+    playImpact(ke, matKey) {
+      if (!this.enabled || !this.ctx) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastImpactMs < 75) return;
+      this.lastImpactMs = nowMs;
+      const now = this.ctx.currentTime;
+      const amp = clamp(Math.log1p(ke) * 0.04, 0.03, 0.32);
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = matKey === 'glass' ? 'sine' : 'triangle';
+      const baseHz = matKey === 'glass' ? 1480 : (matKey === 'carbon' ? 320 : 620);
+      osc.frequency.setValueAtTime(baseHz + Math.random() * 140, now);
+      osc.frequency.exponentialRampToValueAtTime(baseHz * 0.45, now + 0.16);
+      gain.gain.setValueAtTime(amp, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.masterLP);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    },
+
+    playFracture(matKey) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      // Sub-bass shockwave thump
+      const sub = this.ctx.createOscillator();
+      const subG = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(140, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+      subG.gain.setValueAtTime(0.42, now);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      sub.connect(subG);
+      subG.connect(this.masterLP);
+      sub.start(now);
+      sub.stop(now + 0.46);
+      // High-frequency shard crackle
+      const len = Math.floor(this.ctx.sampleRate * 0.25);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = matKey === 'glass' ? 2800 : 1200;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.35;
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.masterLP);
+      src.start(now);
+    },
+
+    playChime() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((hz, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = hz;
+        g.gain.setValueAtTime(0.001, now + idx * 0.08);
+        g.gain.linearRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.48);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.5);
+      });
+    }
+  };
+<!-- ... existing code ... -->
+    // 4. Oscilloscope & Validation Bench (Bottom-Left Edge)
+    $('lab-panel').classList.toggle('hud-hidden', !panelOpen.lab);
+    $('chip-lab').classList.toggle('visible', !panelOpen.lab);
+    $('btn-toggle-lab').classList.toggle('active-btn', panelOpen.lab);
+
+    // 4B. Atmospheric Research Missions (Bottom-Left Edge)
+    $('mission-panel').classList.toggle('hud-hidden', !panelOpen.mission);
+    $('chip-mission').classList.toggle('visible', !panelOpen.mission);
+    $('btn-toggle-mission').classList.toggle('active-btn', panelOpen.mission);
+
+    // 5. Status Log Bar (Bottom-Left Edge)
+<!-- ... existing code ... -->
+    bindPanelBtn('controls',  ['btn-toggle-controls',  'btn-collapse-controls',  'chip-controls']);
+    bindPanelBtn('minimap',   ['btn-toggle-minimap',   'btn-collapse-minimap',   'chip-minimap']);
+    bindPanelBtn('lab',       ['btn-toggle-lab',       'btn-collapse-lab',       'chip-lab']);
+    bindPanelBtn('mission',   ['btn-toggle-mission',   'btn-collapse-mission',   'chip-mission']);
+    bindPanelBtn('footer',    ['btn-toggle-footer',    'btn-collapse-footer',    'chip-footer']);
+
+    $('btn-deploy-top').addEventListener('click', deployTestMass);
+    $('btn-audio').addEventListener('click', () => audioEngine.toggle());
+    $('btn-record').addEventListener('click', toggleRecording);
+<!-- ... existing code ... -->
+    $('sl-spin').addEventListener('input', e => {
+      $('out-spin').value = e.target.value + ' rad/s';
+      if (proj) {
+        proj.omega = +e.target.value;
+        proj.omega3D.y = +e.target.value;
+      }
+    });
+    $('sl-thrust').addEventListener('input', e => $('out-thrust').value = e.target.value + ' m/s²');
+
+    $('sel-vision-mode').addEventListener('change', e => setVisionMode(e.target.value));
+    $('btn-spawn-body').addEventListener('click', () => spawnSandboxBody());
+    $('btn-clear-bodies').addEventListener('click', clearSandboxBodies);
+    $('btn-start-mission').addEventListener('click', () => startMission($('sel-mission').value));
+    $('btn-stop-mission').addEventListener('click', abandonMission);
+
+    $('sel-material').addEventListener('change', e => {
+<!-- ... existing code ... -->
+    const actionHandlers = {
+      toggleTelemetry: () => togglePanel('telemetry'),
+      toggleControls:  () => togglePanel('controls'),
+      toggleMinimap:   () => togglePanel('minimap'),
+      toggleLab:       () => togglePanel('lab'),
+      toggleMission:   () => togglePanel('mission'),
+      toggleFooter:    () => togglePanel('footer'),
+      toggleRecord:    () => toggleRecording(),
+      toggleAudio:     () => audioEngine.toggle(),
+      toggleSettings:  () => { $('modal-settings').classList.toggle('open'); renderKeybindList(); },
+      togglePause:     () => $('btn-pause').click(),
+      deployProbe:     () => deployTestMass(),
+      spawnBody:       () => spawnSandboxBody(),
+      switchProjMode:  () => $('btn-proj-mode').click(),
+      cycleVision:     () => {
+        const modes = ['pbr', 'thermal', 'pressure', 'shear'];
+        const next = modes[(modes.indexOf(activeVisionMode) + 1) % modes.length];
+        $('sel-vision-mode').value = next;
+        setVisionMode(next);
+      },
+      toggleVectors:   () => { $('chk-forces').checked = !$('chk-forces').checked; },
+<!-- ... existing code ... -->
+    // Hide cloud sheets & bright volumetric cones briefly so 3D minimap stays crisp
+    const prevCloudVis = cloudGroup.visible;
+    const prevVolVis = volumetricGroup.visible;
+    cloudGroup.visible = false;
+    volumetricGroup.visible = false;
+    renderer.setRenderTarget(minimapRT);
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.render(scene, minimapCamera);
+    renderer.setRenderTarget(null);
+    cloudGroup.visible = prevCloudVis;
+    volumetricGroup.visible = prevVolVis;
+<!-- ... existing code ... -->
+      chunkGridGroup = new THREE.Group();
+      fractureGroup = new THREE.Group();
+      volumetricGroup = new THREE.Group();
+      missionGroup = new THREE.Group();
+      sandboxGroup = new THREE.Group();
+      scene.add(worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup, volumetricGroup, missionGroup, sandboxGroup);
+
+      buildStratifiedTower();
+      buildScientificVisionMaterials();
+      buildFluidParticles();
+      buildProbeAndTestObjects();
+      buildMissionVisuals();
+      build3DMinimap();
+      buildDynamicUI();
+      bindEvents();
+<!-- ... existing code ... -->
+      if (window.innerWidth < 760) {
+        panelOpen.controls = false;
+        panelOpen.lab = false;
+        panelOpen.mission = false;
+      }
+
+      updateKeybindBadges();
+<!-- ... existing code ... -->

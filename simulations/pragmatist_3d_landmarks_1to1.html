@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pragmatist 3D — 1:1 Global Landmarks & Phuket Outer Ring (Standalone Test Model)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080d16;
+      --panel: rgba(14, 22, 36, 0.9);
+      --panel2: #162235;
+      --line: rgba(233, 187, 114, 0.28);
+      --cyan-line: rgba(84, 199, 223, 0.35);
+      --ink: #eef4fb;
+      --muted: #93a7be;
+      --gold: #e9bb72;
+      --cyan: #54c7df;
+      --green: #55d6a1;
+      --red: #ff8c75;
+      --violet: #c084fc;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--ink); font-family: var(--sans);
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    #glCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    }
+
+    /* HUD Overlays */
+    .hud-top {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-card {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 11px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+    .brand-title {
+      font-size: 0.84rem; font-weight: 800; letter-spacing: 0.05em; color: var(--gold);
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 0.7rem; color: var(--muted); margin-top: 2px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .chip {
+      background: var(--panel2); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--ink); font-family: var(--mono); font-size: 0.68rem; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .chip:hover { border-color: var(--cyan); }
+    .chip.active { background: rgba(233, 187, 114, 0.22); border-color: var(--gold); color: var(--gold); }
+    .chip.active-cyan { background: rgba(84, 199, 223, 0.22); border-color: var(--cyan); color: var(--cyan); }
+    .chip.rec-live { background: #be123c; border-color: #fda4af; color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+    .drawer-toggle {
+      position: fixed; top: 10px; right: 10px; z-index: 20;
+      background: var(--panel); border: 1px solid var(--gold); color: var(--gold);
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 800;
+      padding: 7px 11px; border-radius: 999px; cursor: pointer;
+    }
+
+    /* Collapsible Right Controls Panel */
+    .side-drawer {
+      position: fixed; top: 48px; right: 10px; bottom: 54px; width: min(370px, calc(100vw - 20px));
+      z-index: 15; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+      background: rgba(11, 18, 30, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    .side-drawer.closed { transform: translateX(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+
+    .sec-title {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--gold); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .btn {
+      background: var(--panel2); border: 1px solid rgba(255,255,255,0.14); color: var(--ink);
+      font-size: 0.7rem; font-weight: 600; padding: 6px 7px; border-radius: 7px; cursor: pointer;
+      text-align: left; transition: all 0.12s ease;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn.selected { border-color: var(--gold); background: rgba(233, 187, 114, 0.16); color: var(--gold); }
+    .btn small { display: block; font-size: 0.62rem; color: var(--muted); font-family: var(--mono); }
+
+    .ctrl { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+    .ctrl-row { display: flex; justify-content: space-between; font-size: 0.69rem; color: var(--muted); }
+    .ctrl-val { font-family: var(--mono); color: var(--cyan); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+    select {
+      width: 100%; background: #0e1726; color: var(--ink); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 6px; padding: 5px 7px; font-size: 0.72rem;
+    }
+
+    /* Bottom Telemetry Bar */
+    .hud-bottom {
+      position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 10;
+      background: var(--panel); backdrop-filter: blur(8px);
+      border: 1px solid var(--cyan-line); border-radius: 9px;
+      padding: 6px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px;
+      font-family: var(--mono); font-size: 0.69rem; pointer-events: none;
+    }
+    .hud-bottom span strong { color: var(--gold); }
+
+    body.clean-hud .hud-card, body.clean-hud .side-drawer, body.clean-hud .hud-bottom { display: none !important; }
+
+    /* Modal for Recording */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50; background: rgba(4, 7, 13, 0.86);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: min(540px, 100%); background: #121c2e; border: 1px solid var(--gold);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-box video { width: 100%; border-radius: 8px; background: #000; max-height: 300px; }
+
+    .toast {
+      position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: rgba(15, 24, 40, 0.96); border: 1px solid var(--gold); color: var(--gold);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+
+  <!-- Top Left HUD -->
+  <div class="hud-top">
+    <div class="hud-card">
+      <div class="brand-title">Pragmatist 3D · 1:1 Global Skyline &amp; Andaman Karst</div>
+      <div class="brand-sub">Self-Contained Appearance &amp; Function Test Model · 1 unit = 1 m · Inner Cap ≤185 m · Phuket Outer Ring 300–400 m</div>
+      <div class="pill-row">
+        <button class="chip active" id="camOrbitBtn">◎ 360° Free Orbit</button>
+        <button class="chip" id="camFpvBtn">🎥 1st-Person Model POV</button>
+        <button class="chip" id="modeMoveBtn">✥ Move Solid Models</button>
+        <button class="chip" id="btnRecord">● Record (.webm)</button>
+        <button class="chip" id="btnFpvRecord">● 1st-Person Rec</button>
+        <button class="chip" id="btnSnapshot">📷 .png</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="drawer-toggle" id="btnToggleDrawer">☰ Landmarks &amp; 5 Models</button>
+
+  <!-- Right Control Drawer -->
+  <aside class="side-drawer" id="sideDrawer">
+    <div>
+      <div class="sec-title"><span>1:1 Landmarks (Inner ≤185m · Outer 300–400m)</span><span>Jump Cam</span></div>
+      <div class="grid2" id="landmarkGrid"></div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>5 Solid Indestructible Test Models</span><span>Zero Pass-Through</span></div>
+      <div class="grid2" id="modelsGrid"></div>
+      <div class="ctrl">
+        <label class="ctrl-row" for="selMotion"><span>Selected Model Motion</span></label>
+        <select id="selMotion">
+          <option value="dynamic">Dynamic · Signature Physics + Ekman</option>
+          <option value="orbit">Dynamic · Wide 1:1 Skyline Orbit</option>
+          <option value="patrol">Dynamic · Reflecting Pool / Strip Sweep</option>
+          <option value="static">Static · Solid Immovable Bumper</option>
+        </select>
+      </div>
+      <div class="grid3" style="margin-top:6px;">
+        <div class="ctrl"><div class="ctrl-row"><span>X (m)</span><span class="ctrl-val" id="vX">0</span></div><input type="range" id="sX" min="-900" max="900" step="5" value="0" /></div>
+        <div class="ctrl"><div class="ctrl-row"><span>Y (m)</span><span class="ctrl-val" id="vY">80</span></div><input type="range" id="sY" min="2" max="420" step="2" value="80" /></div>
+        <div class="ctrl"><div class="ctrl-row"><span>Z (m)</span><span class="ctrl-val" id="vZ">0</span></div><input type="range" id="sZ" min="-900" max="900" step="5" value="0" /></div>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button class="btn" id="btnImpulse" style="text-align:center;">⚡ Impulse Launch</button>
+        <button class="btn" id="btnResetModels" style="text-align:center;">↺ Reset 5 Models</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span>Ekman Transport &amp; GFD Wind Layer</span><span id="hemiLbl">+f (90° R)</span></div>
+      <div class="grid2">
+        <div class="ctrl">
+          <label class="ctrl-row" for="selHemi"><span>Hemisphere</span></label>
+          <select id="selHemi">
+            <option value="1">Northern (+f · 90° Right)</option>
+            <option value="-1">Southern (−f · 90° Left)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-row"><span>Wind Azimuth</span><span class="ctrl-val" id="vWind">0°</span></div>
+          <input type="range" id="sWind" min="0" max="360" step="5" value="0" />
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button class="btn" id="btnCleanHud" style="text-align:center;">◫ Clean HUD (H)</button>
+        <button class="btn" id="btnResetCam" style="text-align:center;">↺ Overview Cam</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Live Telemetry -->
+  <div class="hud-bottom">
+    <span>SCALE: <strong>1 unit = 1 m (True 1:1)</strong></span>
+    <span>ACTIVE MODEL: <strong id="tModel">4. Alchemist Sphere</strong></span>
+    <span>POS: <strong id="tPos">(0, 80, 0) m</strong></span>
+    <span>SPEED: <strong id="tSpd">0.0 m/s</strong></span>
+    <span>SOLID IMPACTS: <strong id="tHits">0</strong></span>
+    <span>CAMERA: <strong id="tCam">360° ORBIT</strong></span>
+  </div>
+
+  <!-- Recording Modal -->
+  <div class="modal-bg" id="recModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--gold); font-size:0.86rem;">RECORDING READY</strong>
+        <span id="recMeta" style="font-family:var(--mono); font-size:0.72rem; color:var(--cyan);">.webm</span>
+      </div>
+      <video id="recVideo" controls playsinline></video>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn selected" id="btnDownloadRec">Download Video</button>
+        <button class="btn" id="btnCloseRec">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. THREE.JS 1:1 METRIC SCENE SETUP (1 UNIT = 1 METER)
+         ======================================================================= */
+      const canvas = document.getElementById('glCanvas');
+      const renderer = new THREE.WebGLRenderer({
+        canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070d18);
+      scene.fog = new THREE.FogExp2(0x070d18, 0.00022);
+
+      // Far plane 9000m so 300-400m Phuket outer ridges at R=1400..2200m render cleanly at 1:1
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 9000);
+
+      // Lighting
+      scene.add(new THREE.HemisphereLight(0x8ec5fc, 0x0f172a, 0.95));
+      const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
+      sun.position.set(600, 950, 500);
+      scene.add(sun);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.65);
+      rim.position.set(-700, 400, -600);
+      scene.add(rim);
+
+      // Ground & Ocean/Plaza Base Plane (y = 0m)
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b1524, roughness: 0.88, metalness: 0.1 });
+      const groundMesh = new THREE.Mesh(new THREE.CircleGeometry(2600, 64), groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.y = -0.2;
+      scene.add(groundMesh);
+
+      // Metric Grid (100m major lines across 2000m x 2000m inner plaza)
+      const gridHelper = new THREE.GridHelper(2000, 40, 0x54c7df, 0x1e324d);
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.25;
+      scene.add(gridHelper);
+
+      /* =======================================================================
+         2. 1:1 LANDMARKS (INNER RING CAPPED 150-185m, PHUKET OUTER RING 300-400m)
+         ======================================================================= */
+      const landmarkGroup = new THREE.Group();
+      scene.add(landmarkGroup);
+
+      // Materials
+      const matGlassTower = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.28, roughness: 0.2, metalness: 0.8 });
+      const matSteel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.85 });
+      const matGoldSteel = new THREE.MeshStandardMaterial({ color: 0xe9bb72, emissive: 0x78350f, emissiveIntensity: 0.2, roughness: 0.3, metalness: 0.85 });
+      const matMarble = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.65, metalness: 0.08 });
+      const matWater = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0ea5e9, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.6 });
+      const matKarst = new THREE.MeshStandardMaterial({ color: 0x2d4a3e, roughness: 0.9, metalness: 0.05 });
+      const matPhuketRidge = new THREE.MeshStandardMaterial({ color: 0x1e3a34, roughness: 0.92, metalness: 0.04 });
+
+      const solidColliders = []; // Static architectural bounding cylinders/boxes for solid model collision
+
+      function addLandmarkBox(w, h, d, x, y, z, mat, solid = true) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        landmarkGroup.add(m);
+        if (solid) solidColliders.push({ type: 'box', minX: x - w / 2, maxX: x + w / 2, minY: y - h / 2, maxY: y + h / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+        return m;
+      }
+
+      // --- A. LAS VEGAS STRIP SECTOR (West / Northwest Sector) ---
+      // 1) The Cosmopolitan of Las Vegas (184m tall twin towers + 22m podium)
+      addLandmarkBox(120, 22, 70, -340, 11, -220, matGlassTower);
+      addLandmarkBox(45, 184, 35, -365, 92, -220, matGlassTower); // 184m Boulevard Tower
+      addLandmarkBox(45, 184, 35, -310, 92, -220, matGlassTower); // 184m Chelsea Tower
+
+      // 2) High Roller Observation Wheel (167.6m overall height, 158.5m wheel diameter)
+      {
+        const hrGroup = new THREE.Group();
+        hrGroup.position.set(-480, 0, -40);
+        const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(79.25, 2.4, 16, 64), matSteel);
+        rimMesh.position.y = 88.35; // 88.35 + 79.25 = 167.6m top
+        hrGroup.add(rimMesh);
+        // Support A-frame legs
+        const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.5, 102, 12), matSteel);
+        leg1.position.set(0, 44, 24); leg1.rotation.x = -0.35;
+        const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.5, 102, 12), matSteel);
+        leg2.position.set(0, 44, -24); leg2.rotation.x = 0.35;
+        hrGroup.add(leg1, leg2);
+        landmarkGroup.add(hrGroup);
+        solidColliders.push({ type: 'cyl', x: -480, z: -40, r: 80, maxY: 167.6 });
+      }
+
+      // 3) Eiffel Tower Paris Las Vegas (164.6m total height, 140.2m deck, 62m base)
+      {
+        const efGroup = new THREE.Group();
+        efGroup.position.set(-280, 0, -60);
+        const lower = new THREE.Mesh(new THREE.ConeGeometry(43.8, 140.2, 4), matGoldSteel);
+        lower.rotation.y = Math.PI / 4;
+        lower.position.y = 70.1;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(16, 4, 16), matGoldSteel);
+        deck.position.y = 140.2;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(6, 24.4, 4), matGoldSteel);
+        spire.rotation.y = Math.PI / 4;
+        spire.position.y = 140.2 + 12.2;
+        efGroup.add(lower, deck, spire);
+        landmarkGroup.add(efGroup);
+        solidColliders.push({ type: 'cyl', x: -280, z: -60, r: 32, maxY: 164.6 });
+      }
+
+      // 4) Fountains of Bellagio Lake (365.8m x 182.9m lake + 140.2m max plumes)
+      const bellagioPlumes = [];
+      {
+        const lake = new THREE.Mesh(new THREE.BoxGeometry(183, 1.5, 366), matWater);
+        lake.position.set(-230, 0.75, 180);
+        landmarkGroup.add(lake);
+        for (let i = -5; i <= 5; i++) {
+          const plume = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 3.2, 140.2, 12), matWater);
+          plume.position.set(-230, 70.1, 180 + i * 28);
+          landmarkGroup.add(plume);
+          bellagioPlumes.push(plume);
+        }
+      }
+
+      // 5) Sphere Las Vegas (111.6m tall x 157.3m diameter -> R = 78.65m)
+      {
+        const spGeo = new THREE.SphereGeometry(78.65, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.72);
+        const spMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8, emissive: 0x7c3aed, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.4
+        });
+        const lvSphere = new THREE.Mesh(spGeo, spMat);
+        lvSphere.position.set(-460, 33.0, -240); // Top at 33 + 78.65 = 111.65m
+        landmarkGroup.add(lvSphere);
+        solidColliders.push({ type: 'cyl', x: -460, z: -240, r: 78.65, maxY: 111.6 });
+      }
+
+      // --- B. WASHINGTON, D.C. NATIONAL MALL SECTOR (East / Northeast Axis) ---
+      // 1) Lincoln Memorial (30.2m tall, 57.9m x 36.6m)
+      addLandmarkBox(36.6, 30.2, 57.9, 140, 15.1, -180, matMarble);
+
+      // 2) Lincoln Memorial Reflecting Pool (618.4m long x 50.9m wide)
+      {
+        const pool = new THREE.Mesh(new THREE.BoxGeometry(618.4, 1.0, 50.9), matWater);
+        pool.position.set(475, 0.5, -180);
+        landmarkGroup.add(pool);
+      }
+
+      // 3) Washington Monument (169.3m tall, 16.8m square base tapering to 10.5m + 16.76m pyramidion)
+      {
+        const wmGroup = new THREE.Group();
+        wmGroup.position.set(840, 0, -180);
+        const shaftH = 169.3 - 16.76;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(7.4, 11.8, shaftH, 4), matMarble);
+        shaft.rotation.y = Math.PI / 4;
+        shaft.position.y = shaftH / 2;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(7.4, 16.76, 4), matMarble);
+        cap.rotation.y = Math.PI / 4;
+        cap.position.y = shaftH + 16.76 / 2;
+        wmGroup.add(shaft, cap);
+        landmarkGroup.add(wmGroup);
+        solidColliders.push({ type: 'cyl', x: 840, z: -180, r: 12, maxY: 169.3 });
+      }
+
+      // 4) U.S. Capitol (88.0m dome apex, 229.0m x 106.7m wing span)
+      {
+        addLandmarkBox(106.7, 28, 229.0, 1120, 14, -180, matMarble);
+        const dome = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 16.5, 60, 28), matMarble);
+        dome.position.set(1120, 58, -180); // 28 + 60 = 88m apex
+        landmarkGroup.add(dome);
+        solidColliders.push({ type: 'cyl', x: 1120, z: -180, r: 55, maxY: 88.0 });
+      }
+
+      // 5) White House (21.3m tall, 51.2m wide x 26.0m deep)
+      addLandmarkBox(26.0, 21.3, 51.2, 840, 10.65, -360, matMarble);
+
+      // --- C. KO PHI PHI / ANDAMAN KARSTS (CAPPED 150-185m, South Sector) ---
+      function addKarstPeak(rBot, rTop, h, x, z, segs = 9) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), matKarst);
+        m.position.set(x, h / 2, z);
+        landmarkGroup.add(m);
+        solidColliders.push({ type: 'cyl', x, z, r: (rBot + rTop) * 0.5, maxY: h });
+      }
+
+      // 1) Ko Phi Phi Viewpoint (Capped at 185m, twin peaks flanking Tonsai sandbar)
+      addKarstPeak(110, 38, 185, -140, 560, 10);
+      addKarstPeak(95, 32, 168, 95, 580, 9);
+
+      // 2) Maya Bay Amphitheater Cliffs (Capped at 150m, 3-sided horseshoe enclosing 220m beach)
+      addKarstPeak(90, 42, 150, -440, 620, 9);
+      addKarstPeak(120, 55, 150, -340, 790, 11);
+      addKarstPeak(90, 42, 150, -220, 640, 9);
+      const mayaLagoon = new THREE.Mesh(new THREE.CircleGeometry(150, 32), matWater);
+      mayaLagoon.rotation.x = -Math.PI / 2;
+      mayaLagoon.position.set(-330, 0.4, 660);
+      landmarkGroup.add(mayaLagoon);
+
+      // 3) Pi Leh Lagoon Headland Canyon (Capped at 165m, 600m long x 110m fjord walls)
+      addLandmarkBox(45, 165, 520, 310, 82.5, 680, matKarst);
+      addLandmarkBox(45, 165, 520, 445, 82.5, 680, matKarst);
+      const pilehWater = new THREE.Mesh(new THREE.BoxGeometry(90, 0.8, 520), matWater);
+      pilehWater.position.set(377.5, 0.4, 680);
+      landmarkGroup.add(pilehWater);
+
+      // 4) Viking Cave Cliff Face (Capped at 175m sheer limestone cliff + 15m high x 32m wide cave mouth)
+      addLandmarkBox(80, 175, 240, 660, 87.5, 620, matKarst);
+      const caveVoid = new THREE.Mesh(
+        new THREE.BoxGeometry(102, 15, 32),
+        new THREE.MeshBasicMaterial({ color: 0x03060c })
+      );
+      caveVoid.position.set(648, 7.5, 620);
+      landmarkGroup.add(caveVoid);
+
+      // --- D. OUTER RING: PHUKET MOUNTAIN RIDGES (300m - 400m at R = 1,550m - 2,050m) ---
+      {
+        const ridgeCount = 44;
+        for (let i = 0; i < ridgeCount; i++) {
+          const ang = (i / ridgeCount) * Math.PI * 2;
+          const dist = 1650 + Math.sin(i * 2.7) * 240;
+          const h = 300 + ((Math.sin(i * 1.9) + 1) * 0.5) * 100; // Strictly 300m to 400m
+          const rBase = 210 + (i % 3) * 45;
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(rBase, h, 7), matPhuketRidge);
+          ridge.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist);
+          ridge.rotation.y = i * 0.6;
+          landmarkGroup.add(ridge);
+        }
+      }
+
+      /* =======================================================================
+         3. 5 DISTINCT SOLID INDESTRUCTIBLE MODELS (1:1 SCALED TO ARENA)
+         ======================================================================= */
+      const models = [
+        {
+          id: 'm1', name: '1. Hollow Quartz Spear', color: '#54c7df',
+          x: -90, y: 85, z: -40, ax: -90, ay: 85, az: -40,
+          vx: 28, vy: 6, vz: 10, mass: 120, radius: 14, restitution: 0.82,
+          motion: 'dynamic', mesh: null
+        },
+        {
+          id: 'm2', name: '2. Dense Matter Spear', color: '#e9bb72',
+          x: 90, y: 95, z: 40, ax: 90, ay: 95, az: 40,
+          vx: -26, vy: 4, vz: -10, mass: 340, radius: 15, restitution: 0.65,
+          motion: 'dynamic', mesh: null
+        },
+        {
+          id: 'm3', name: '3. Pipette-Beaker Vessel', color: '#55d6a1',
+          x: -20, y: 60, z: 110, ax: -20, ay: 60, az: 110,
+          vx: 8, vy: 12, vz: -24, mass: 150, radius: 14, restitution: 0.75,
+          motion: 'dynamic', mesh: null
+        },
+        {
+          id: 'm4', name: '4. Alchemist Sphere (Orb)', color: '#c084fc',
+          x: 0, y: 80, z: 0, ax: 0, ay: 80, az: 0,
+          vx: 14, vy: 2, vz: 14, mass: 160, radius: 16, restitution: 0.88,
+          motion: 'dynamic', mesh: null
+        },
+        {
+          id: 'm5', name: '5. Ionized Energy Field', color: '#ff8c75',
+          x: 45, y: 75, z: -45, ax: 45, ay: 75, az: -45,
+          vx: -12, vy: 0, vz: 16, mass: 450, radius: 22, restitution: 0.92,
+          motion: 'orbit', mesh: null
+        }
+      ];
+
+      function buildModelMeshes() {
+        // 1) Hollow Quartz Spear
+        const g1 = new THREE.Group();
+        const shaft1 = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 22, 16), new THREE.MeshStandardMaterial({ color: 0x54c7df, transparent: true, opacity: 0.7 }));
+        const head1 = new THREE.Mesh(new THREE.ConeGeometry(4.2, 11, 16), matSteel);
+        head1.position.y = 15;
+        g1.add(shaft1, head1);
+        scene.add(g1); models[0].mesh = g1;
+
+        // 2) Dense Matter Spear
+        const g2 = new THREE.Group();
+        const shaft2 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 24, 16), matGoldSteel);
+        const head2 = new THREE.Mesh(new THREE.ConeGeometry(5.5, 12, 8), matGoldSteel);
+        head2.position.y = 16;
+        g2.add(shaft2, head2);
+        scene.add(g2); models[1].mesh = g2;
+
+        // 3) Pipette-Beaker Vessel
+        const g3 = new THREE.Group();
+        const base3 = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 8.5, 13, 24), new THREE.MeshStandardMaterial({ color: 0x55d6a1, transparent: true, opacity: 0.72 }));
+        const neck3 = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 13, 18), matGoldSteel);
+        neck3.position.y = 12;
+        g3.add(base3, neck3);
+        scene.add(g3); models[2].mesh = g3;
+
+        // 4) Alchemist Sphere (Geodesic + Gimbal Rings)
+        const g4 = new THREE.Group();
+        const orb4 = new THREE.Mesh(new THREE.IcosahedronGeometry(12, 2), new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x7e22ce, emissiveIntensity: 0.5 }));
+        const ring4a = new THREE.Mesh(new THREE.TorusGeometry(15.5, 0.8, 12, 36), matGoldSteel);
+        const ring4b = new THREE.Mesh(new THREE.TorusGeometry(15.5, 0.8, 12, 36), matGoldSteel);
+        ring4b.rotation.x = Math.PI / 2;
+        g4.add(orb4, ring4a, ring4b);
+        scene.add(g4); models[3].mesh = g4;
+
+        // 5) Ionized Energy Field Torus
+        const g5 = new THREE.Group();
+        const tor5 = new THREE.Mesh(new THREE.TorusGeometry(18, 3.2, 16, 42), new THREE.MeshBasicMaterial({ color: 0xff8c75, wireframe: true }));
+        const core5 = new THREE.Mesh(new THREE.SphereGeometry(8, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        g5.add(tor5, core5);
+        scene.add(g5); models[4].mesh = g5;
+      }
+      buildModelMeshes();
+
+      /* =======================================================================
+         4. SOLID RIGID-BODY COLLISIONS (ZERO PASS-THROUGH) & EKMAN GFD
+         ======================================================================= */
+      const sim = {
+        time: 0,
+        selectedId: 'm4',
+        camMode: 'orbit',   // 'orbit' | 'fpv'
+        inputMode: 'orbit', // 'orbit' | 'move'
+        hemisphere: 1,
+        windAz: 0,
+        impacts: 0,
+        camYaw: 0.65,
+        camPitch: 0.38,
+        camDist: 520,
+        lookX: 0, lookY: 65, lookZ: 0
+      };
+
+      function resolveSolidCollisions(dragId) {
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 0; i < models.length; i++) {
+            const a = models[i];
+            for (let j = i + 1; j < models.length; j++) {
+              const b = models[j];
+              const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+              const dist = Math.hypot(dx, dy, dz) || 0.001;
+              const minD = a.radius + b.radius;
+              if (dist < minD) {
+                const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+                const pen = minD - dist;
+                if (a.id === dragId) { b.x += nx * pen; b.y += ny * pen; b.z += nz * pen; }
+                else if (b.id === dragId) { a.x -= nx * pen; a.y -= ny * pen; a.z -= nz * pen; }
+                else {
+                  const invA = 1 / a.mass, invB = 1 / b.mass, sum = invA + invB;
+                  a.x -= nx * pen * (invA / sum); a.y -= ny * pen * (invA / sum); a.z -= nz * pen * (invA / sum);
+                  b.x += nx * pen * (invB / sum); b.y += ny * pen * (invB / sum); b.z += nz * pen * (invB / sum);
+                }
+                if (pass === 0) {
+                  const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+                  const vn = rvx * nx + rvy * ny + rvz * nz;
+                  if (vn < 0) {
+                    const e = Math.min(a.restitution, b.restitution);
+                    const jImp = -(1 + e) * vn / (1 / a.mass + 1 / b.mass);
+                    a.vx -= (jImp / a.mass) * nx; a.vy -= (jImp / a.mass) * ny; a.vz -= (jImp / a.mass) * nz;
+                    b.vx += (jImp / b.mass) * nx; b.vy += (jImp / b.mass) * ny; b.vz += (jImp / b.mass) * nz;
+                    sim.impacts++;
+                  }
+                }
+              }
+            }
+            // Ground floor (y = 0) & Outer Phuket Ring boundary (R = 1550m)
+            if (a.y - a.radius < 0) {
+              a.y = a.radius;
+              if (a.vy < -2) sim.impacts++;
+              a.vy = Math.abs(a.vy) * a.restitution;
+            }
+            const rPlan = Math.hypot(a.x, a.z);
+            if (rPlan + a.radius > 1520) {
+              const s = (1520 - a.radius) / rPlan;
+              a.x *= s; a.z *= s;
+              a.vx *= -0.8; a.vz *= -0.8;
+            }
+            // Solid architectural landmark collisions
+            for (let c = 0; c < solidColliders.length; c++) {
+              const col = solidColliders[c];
+              if (col.type === 'cyl' && a.y - a.radius < col.maxY) {
+                const dx = a.x - col.x, dz = a.z - col.z;
+                const d = Math.hypot(dx, dz) || 0.001;
+                if (d < col.r + a.radius) {
+                  const nx = dx / d, nz = dz / d;
+                  a.x = col.x + nx * (col.r + a.radius);
+                  a.z = col.z + nz * (col.r + a.radius);
+                  a.vx = nx * Math.hypot(a.vx, a.vz) * a.restitution;
+                  a.vz = nz * Math.hypot(a.vx, a.vz) * a.restitution;
+                  sim.impacts++;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function stepPhysics(dt) {
+        const windRad = sim.windAz * Math.PI / 180;
+        const ekmanAng = windRad + sim.hemisphere * (Math.PI * 0.5); // Net 90° Ekman transport
+        const ekX = Math.sin(ekmanAng) * 8.5, ekZ = Math.cos(ekmanAng) * 8.5;
+
+        models.forEach((m, idx) => {
+          if (m.id === draggingId) return;
+          if (m.motion === 'static') { m.vx = 0; m.vy = 0; m.vz = 0; }
+          else if (m.motion === 'orbit') {
+            const ang = sim.time * 0.25 + idx;
+            const tx = Math.cos(ang) * 260, tz = Math.sin(ang) * 260;
+            m.vx = (tx - m.x) * 0.6; m.vz = (tz - m.z) * 0.6;
+            m.x += m.vx * dt; m.z += m.vz * dt;
+          } else if (m.motion === 'patrol') {
+            const tx = 475 + Math.sin(sim.time * 0.35) * 260;
+            m.vx = (tx - m.x) * 0.7; m.x += m.vx * dt;
+          } else {
+            // Dynamic signature physics + Ekman drift
+            if (m.id === 'm1') { m.vy -= 3.5 * dt; m.vx += (ekX - m.vx) * 0.2 * dt; m.vz += (ekZ - m.vz) * 0.2 * dt; }
+            else if (m.id === 'm2') { m.vy -= 9.81 * dt; }
+            else if (m.id === 'm3') { m.vy += (-5.5 + Math.max(0, Math.sin(sim.time * 2)) * 14) * dt; }
+            else if (m.id === 'm4') {
+              const r = Math.hypot(m.x, m.z) || 1;
+              m.vx += (-m.z / r * 12 - m.x / r * 2 + ekX * 0.3) * dt;
+              m.vz += (m.x / r * 12 - m.z / r * 2 + ekZ * 0.3) * dt;
+              m.vy += (85 - m.y) * 0.8 * dt;
+            }
+            m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+          }
+          m.mesh.position.set(m.x, m.y, m.z);
+          m.mesh.rotation.y += dt * 1.4;
+        });
+
+        resolveSolidCollisions(draggingId);
+        models.forEach(m => m.mesh.position.set(m.x, m.y, m.z));
+      }
+
+      /* =======================================================================
+         5. CAMERA (360° FREE ORBIT + FIRST-PERSON MODEL POV) & RECORDING
+         ======================================================================= */
+      function updateCamera() {
+        const sel = models.find(m => m.id === sim.selectedId) || models[3];
+        if (sim.camMode === 'fpv') {
+          // First-Person POV mounted directly on the selected model looking along its velocity/heading
+          const spd = Math.hypot(sel.vx, sel.vy, sel.vz);
+          const dirX = spd > 0.5 ? sel.vx / spd : Math.sin(sim.camYaw);
+          const dirY = spd > 0.5 ? (sel.vy / spd) * 0.4 : -0.1;
+          const dirZ = spd > 0.5 ? sel.vz / spd : Math.cos(sim.camYaw);
+          camera.position.set(sel.x + dirX * (sel.radius * 0.6), sel.y + sel.radius * 0.45, sel.z + dirZ * (sel.radius * 0.6));
+          camera.lookAt(sel.x + dirX * 140, sel.y + dirY * 140, sel.z + dirZ * 140);
+        } else {
+          const cx = sim.lookX + Math.sin(sim.camYaw) * Math.cos(sim.camPitch) * sim.camDist;
+          const cy = Math.max(4, sim.lookY + Math.sin(sim.camPitch) * sim.camDist);
+          const cz = sim.lookZ + Math.cos(sim.camYaw) * Math.cos(sim.camPitch) * sim.camDist;
+          camera.position.set(cx, cy, cz);
+          camera.lookAt(sim.lookX, sim.lookY, sim.lookZ);
+        }
+      }
+
+      // Pointer Orbit & Dragging
+      let isDown = false, draggingId = null, lastX = 0, lastY = 0;
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      canvas.addEventListener('pointerdown', e => {
+        isDown = true; lastX = e.clientX; lastY = e.clientY;
+        if (sim.inputMode === 'move') {
+          pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          for (const m of models) {
+            if (raycaster.intersectObject(m.mesh, true).length > 0) {
+              draggingId = m.id; sim.selectedId = m.id; syncUI(); break;
+            }
+          }
+        }
+      });
+      window.addEventListener('pointermove', e => {
+        if (!isDown) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        if (draggingId) {
+          const m = models.find(x => x.id === draggingId);
+          if (m) {
+            if (e.altKey) m.y = Math.max(m.radius, Math.min(420, m.y - dy * 0.8));
+            else {
+              m.x += (dx * Math.cos(sim.camYaw) + dy * Math.sin(sim.camYaw)) * 0.8;
+              m.z += (-dx * Math.sin(sim.camYaw) + dy * Math.cos(sim.camYaw)) * 0.8;
+            }
+            resolveSolidCollisions(draggingId);
+            m.mesh.position.set(m.x, m.y, m.z);
+            syncUI();
+          }
+        } else {
+          sim.camYaw -= dx * 0.006;
+          sim.camPitch = Math.max(-0.2, Math.min(1.45, sim.camPitch + dy * 0.006));
+        }
+      });
+      window.addEventListener('pointerup', () => { isDown = false; draggingId = null; });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        sim.camDist = Math.max(25, Math.min(2600, sim.camDist * (e.deltaY > 0 ? 1.12 : 0.89)));
+      }, { passive: false });
+
+      // Video Recording + First-Person Model POV Recording
+      let recorder = null, chunks = [], recUrl = null;
+      function toggleRecording(forceFpv) {
+        const btnRec = document.getElementById('btnRecord');
+        const btnFpvRec = document.getElementById('btnFpvRecord');
+        if (recorder && recorder.state === 'recording') {
+          recorder.stop();
+          return;
+        }
+        if (forceFpv) {
+          sim.camMode = 'fpv';
+          document.getElementById('camFpvBtn').classList.add('active-cyan');
+          document.getElementById('camOrbitBtn').classList.remove('active');
+        }
+        if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+          showToast('MediaRecorder unavailable — saving PNG snapshot');
+          savePng();
+          return;
+        }
+        chunks = [];
+        const stream = canvas.captureStream(30);
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          btnRec.classList.remove('rec-live'); btnRec.textContent = '● Record (.webm)';
+          btnFpvRec.classList.remove('rec-live'); btnFpvRec.textContent = '● 1st-Person Rec';
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          if (recUrl) URL.revokeObjectURL(recUrl);
+          recUrl = URL.createObjectURL(blob);
+          document.getElementById('recVideo').src = recUrl;
+          document.getElementById('recMeta').textContent = `${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+          document.getElementById('recModal').classList.add('open');
+        };
+        recorder.start(250);
+        if (forceFpv) { btnFpvRec.classList.add('rec-live'); btnFpvRec.textContent = '■ Stop 1st-Person'; }
+        else { btnRec.classList.add('rec-live'); btnRec.textContent = '■ Stop Rec'; }
+        showToast(forceFpv ? 'Recording 1st-Person Model POV...' : 'Recording 3D Viewport...');
+      }
+
+      function savePng() {
+        renderer.render(scene, camera);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `pragmatist-3d-1to1-${Date.now()}.png`;
+        a.click();
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      /* =======================================================================
+         6. UI BINDINGS
+         ======================================================================= */
+      const LANDMARK_VIEWS = [
+        { name: 'Cosmopolitan (184m)', x: -340, y: 95, z: -220, d: 340 },
+        { name: 'High Roller (167.6m)', x: -480, y: 88, z: -40, d: 310 },
+        { name: 'Eiffel Tower LV (164.6m)', x: -280, y: 82, z: -60, d: 290 },
+        { name: 'Bellagio Lake (366m)', x: -230, y: 40, z: 180, d: 420 },
+        { name: 'LV Sphere (111.6m)', x: -460, y: 56, z: -240, d: 280 },
+        { name: 'Wash. Monument (169.3m)', x: 840, y: 85, z: -180, d: 310 },
+        { name: 'Lincoln & Pool (618m)', x: 475, y: 35, z: -180, d: 620 },
+        { name: 'U.S. Capitol (88m)', x: 1120, y: 44, z: -180, d: 340 },
+        { name: 'White House (21.3m)', x: 840, y: 15, z: -360, d: 180 },
+        { name: 'Phi Phi Viewpoint (185m)', x: -20, y: 92, z: 570, d: 420 },
+        { name: 'Maya Bay Cliffs (150m)', x: -330, y: 75, z: 660, d: 440 },
+        { name: 'Pi Leh & Viking (175m)', x: 520, y: 85, z: 650, d: 480 },
+        { name: 'Phuket Ring (300-400m)', x: 0, y: 220, z: 0, d: 2200 }
+      ];
+
+      function syncUI() {
+        const sel = models.find(m => m.id === sim.selectedId) || models[3];
+        document.getElementById('tModel').textContent = sel.name;
+        document.getElementById('tPos').textContent = `(${Math.round(sel.x)}, ${Math.round(sel.y)}, ${Math.round(sel.z)}) m`;
+        document.getElementById('tSpd').textContent = `${Math.hypot(sel.vx, sel.vy, sel.vz).toFixed(1)} m/s`;
+        document.getElementById('tHits').textContent = String(sim.impacts);
+        document.getElementById('tCam').textContent = sim.camMode === 'fpv' ? `1ST-PERSON (${sel.name})` : '360° ORBIT';
+
+        document.getElementById('sX').value = sel.x; document.getElementById('vX').textContent = Math.round(sel.x);
+        document.getElementById('sY').value = sel.y; document.getElementById('vY').textContent = Math.round(sel.y);
+        document.getElementById('sZ').value = sel.z; document.getElementById('vZ').textContent = Math.round(sel.z);
+        document.getElementById('selMotion').value = sel.motion;
+
+        document.querySelectorAll('#modelsGrid .btn').forEach(b => b.classList.toggle('selected', b.dataset.id === sim.selectedId));
+      }
+
+      function initUI() {
+        const lGrid = document.getElementById('landmarkGrid');
+        LANDMARK_VIEWS.forEach(lv => {
+          const b = document.createElement('button');
+          b.className = 'btn';
+          b.innerHTML = `${lv.name}<small>(${lv.x}, ${lv.y}, ${lv.z})m</small>`;
+          b.addEventListener('click', () => {
+            sim.camMode = 'orbit';
+            sim.lookX = lv.x; sim.lookY = lv.y; sim.lookZ = lv.z; sim.camDist = lv.d;
+            showToast(`Camera: ${lv.name}`);
+          });
+          lGrid.appendChild(b);
+        });
+
+        const mGrid = document.getElementById('modelsGrid');
+        models.forEach(m => {
+          const b = document.createElement('button');
+          b.className = 'btn'; b.dataset.id = m.id;
+          b.innerHTML = `${m.name}<small>${m.mass}kg · r=${m.radius}m</small>`;
+          b.addEventListener('click', () => { sim.selectedId = m.id; syncUI(); });
+          mGrid.appendChild(b);
+        });
+
+        document.getElementById('btnToggleDrawer').addEventListener('click', () => {
+          document.getElementById('sideDrawer').classList.toggle('closed');
+        });
+        document.getElementById('camOrbitBtn').addEventListener('click', () => {
+          sim.camMode = 'orbit';
+          document.getElementById('camOrbitBtn').classList.add('active');
+          document.getElementById('camFpvBtn').classList.remove('active-cyan');
+        });
+        document.getElementById('camFpvBtn').addEventListener('click', () => {
+          sim.camMode = 'fpv';
+          document.getElementById('camFpvBtn').classList.add('active-cyan');
+          document.getElementById('camOrbitBtn').classList.remove('active');
+          showToast('1st-Person Model POV Active');
+        });
+        document.getElementById('modeMoveBtn').addEventListener('click', e => {
+          sim.inputMode = sim.inputMode === 'orbit' ? 'move' : 'orbit';
+          e.target.classList.toggle('active', sim.inputMode === 'move');
+          e.target.textContent = sim.inputMode === 'move' ? '✥ Dragging Solid Models' : '✥ Move Solid Models';
+        });
+
+        document.getElementById('btnRecord').addEventListener('click', () => toggleRecording(false));
+        document.getElementById('btnFpvRecord').addEventListener('click', () => toggleRecording(true));
+        document.getElementById('btnSnapshot').addEventListener('click', savePng);
+        document.getElementById('btnDownloadRec').addEventListener('click', () => {
+          if (!recUrl) return;
+          const a = document.createElement('a'); a.href = recUrl; a.download = `pragmatist-fpv-${Date.now()}.webm`; a.click();
+        });
+        document.getElementById('btnCloseRec').addEventListener('click', () => {
+          document.getElementById('recVideo').pause();
+          document.getElementById('recModal').classList.remove('open');
+        });
+
+        document.getElementById('selMotion').addEventListener('change', e => {
+          const sel = models.find(m => m.id === sim.selectedId); if (sel) sel.motion = e.target.value;
+        });
+        ['X', 'Y', 'Z'].forEach(ax => {
+          document.getElementById(`s${ax}`).addEventListener('input', e => {
+            const sel = models.find(m => m.id === sim.selectedId); if (!sel) return;
+            sel[ax.toLowerCase()] = Number(e.target.value);
+            resolveSolidCollisions(sel.id);
+            sel.mesh.position.set(sel.x, sel.y, sel.z);
+            syncUI();
+          });
+        });
+
+        document.getElementById('btnImpulse').addEventListener('click', () => {
+          const sel = models.find(m => m.id === sim.selectedId); if (!sel) return;
+          sel.motion = 'dynamic';
+          sel.vx += (Math.random() - 0.5) * 65;
+          sel.vy += 28;
+          sel.vz += (Math.random() - 0.5) * 65;
+        });
+        document.getElementById('btnResetModels').addEventListener('click', () => {
+          models.forEach(m => { m.x = m.ax; m.y = m.ay; m.z = m.az; m.vx = 0; m.vy = 0; m.vz = 0; m.mesh.position.set(m.x, m.y, m.z); });
+          sim.impacts = 0; syncUI();
+        });
+
+        document.getElementById('selHemi').addEventListener('change', e => {
+          sim.hemisphere = Number(e.target.value);
+          document.getElementById('hemiLbl').textContent = sim.hemisphere > 0 ? '+f (90° R)' : '−f (90° L)';
+        });
+        document.getElementById('sWind').addEventListener('input', e => {
+          sim.windAz = Number(e.target.value);
+          document.getElementById('vWind').textContent = `${sim.windAz}°`;
+        });
+        document.getElementById('btnCleanHud').addEventListener('click', () => document.body.classList.toggle('clean-hud'));
+        document.getElementById('btnResetCam').addEventListener('click', () => {
+          sim.camMode = 'orbit'; sim.lookX = 0; sim.lookY = 65; sim.lookZ = 0; sim.camDist = 520;
+        });
+        window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean-hud'); });
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastTs = performance.now(), uiTick = 0;
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        sim.time += dt;
+
+        // Animate Bellagio fountain plumes (up to 140.2m)
+        bellagioPlumes.forEach((pl, idx) => {
+          const s = 0.35 + 0.65 * Math.abs(Math.sin(sim.time * 1.4 + idx * 0.55));
+          pl.scale.y = s;
+          pl.position.y = (140.2 * s) / 2;
+        });
+
+        stepPhysics(dt);
+        updateCamera();
+        renderer.render(scene, camera);
+
+        uiTick += dt;
+        if (uiTick >= 0.1) { uiTick = 0; syncUI(); }
+        requestAnimationFrame(animate);
+      }
+
+      initUI();
+      syncUI();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
