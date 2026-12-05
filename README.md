@@ -37,3 +37,25 @@ After changing canonical JSON, run `python3 scripts/sync_all_targets.py`, inspec
 | Story and art | `lore/` holds the source manuscript. `lore_book.html` is the interactive reader. `assets/source/plates/` holds full-resolution art, `assets/images/` and `assets/videos/` hold display media, and `prompts/` holds VFX authoring settings. [Art guide](assets/images/README.md) |
 | Native imports | `godot_addon/` contains the Godot project and add-on. `unreal_engine/` contains the plugin kit and generated DataTables. [Godot setup](godot_addon/addons/pragmatist_3d/README_GODOT_IMPORT.md) · [Unreal setup](unreal_engine/README_UE5_IMPORT.md) |
 | Checks and publishing | `tests/` checks the rules, exports, and public build. `.github/workflows/` runs CI and deploys Pages. Local preview and Pages use the same selection of public resources. Add a newly fetched data file to the [public site script](scripts/public_site.py). |
+
+## Repository Structure
+
+```
+Spin/
+├── config/                 # Canonical JSON constants (world, spin, progression, loadouts)
+├── entities/               # Actor kinematics & weapons/catalysts
+├── levels/                 # Level topology & exit definitions
+├── engine/                 # Headless game engine modules (ES modules)
+├── simulations/            # Browser simulator pages
+│   ├── studio/             # Core 3D Studio
+│   ├── courtyard_escape/   # Sector 01 playable encounter
+│   └── labs/               # Physics lab prototypes
+├── shaders/                # GLSL/WGSL display shaders
+├── assets/                 # Images, source plates, videos
+├── lore/                   # Compound lore bible (Markdown)
+├── scripts/                # Build/sync/deploy utilities
+├── tests/                  # Deterministic unit & integration tests
+├── godot_addon/            # Godot 4 plugin & data
+├── unreal_engine/          # UE5 plugin & DataTable CSVs
+└── node_modules/           # Three.js & dependencies (generated)
+```

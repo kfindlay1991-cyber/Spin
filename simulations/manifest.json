@@ -5,7 +5,7 @@
     {
       "id": "pragmatist_3d_studio",
       "title": "The Pragmatist 3D \u2014 Unified Physics, Combat & Telemetry Studio",
-      "file": "simulations/pragmatist_3d_studio.html",
+      "file": "simulations/studio/pragmatist_3d_studio.html",
       "category": "Core 3D Studio",
       "mobile_ready": true,
       "description": "Interactive 3D viewport with spin polarity vortices, voxel fluid physics, acoustic telemetry, and tactical chain evaluation."
@@ -13,7 +13,7 @@
     {
       "id": "sector_01_courtyard_3d",
       "title": "Sector 01: Courtyard 3D Topology & Spin Physics (Lvl 1)",
-      "file": "simulations/sector_01_courtyard_3d.html",
+      "file": "simulations/courtyard_escape/sector_01_courtyard_3d.html",
       "category": "Level 1 3D Prototype",
       "mobile_ready": true,
       "description": "Interactive 3D upgrade of Lvl1.pdf mapped to SI elevations (+4.4m Balcony, 0.0m Courtyard, -3.6m Basement) with Magnus lift, terrain friction/bounce, and stateful trash exits."

@@ -77,7 +77,7 @@
         },
         {
           "text": "Launch 3D Studio",
-          "href": "simulations/pragmatist_3d_studio.html"
+          "href": "simulations/studio/pragmatist_3d_studio.html"
         },
         {
           "text": "Godot Setup Guide",
@@ -479,7 +479,7 @@
         "Close"
       ]
     },
-    "simulations/pragmatist_3d_studio.html": {
+    "simulations/studio/pragmatist_3d_studio.html": {
       "title": "THE PRAGMATIST 3D — Volumetric Physics, QGP & Parameter Studio",
       "headings": [
         {
@@ -664,7 +664,7 @@
         "Download .json"
       ]
     },
-    "simulations/sector_01_courtyard_3d.html": {
+    "simulations/courtyard_escape/sector_01_courtyard_3d.html": {
       "title": "Sector 01: Courtyard 3D Topology & Spin Physics",
       "headings": [
         {
