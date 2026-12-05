@@ -1,0 +1,3878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>5,000m Stratified Abyss-Tower | Continuum Physics Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #050c14;
+    --panel: rgba(7, 17, 28, 0.86);
+    --panel-strong: rgba(5, 13, 22, 0.94);
+    --border: rgba(92, 198, 224, 0.28);
+    --border-bright: rgba(112, 232, 248, 0.65);
+    --cyan: #6ce5f5;
+    --gold: #f5c96b;
+    --amber: #ffa94d;
+    --green: #7fe5b0;
+    --red: #ff6b6b;
+    --text: #e9f6fa;
+    --muted: #8ea9b8;
+    --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    line-height: 1.35;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Main WebGL Viewport + Batched 2D Screen-Space Label Layer */
+  #gl-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  #gl-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #label-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Subtle center reticle */
+  #reticle {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0.55;
+  }
+  #reticle::before, #reticle::after {
+    content: "";
+    position: absolute;
+    background: var(--cyan);
+  }
+  #reticle::before { left: 8.5px; top: 0; width: 1px; height: 18px; }
+  #reticle::after  { left: 0; top: 8.5px; width: 18px; height: 1px; }
+
+  /* =========================================================================
+     NON-OVERLAPPING SPATIAL HUD GRID (Corners & Edges — Zero Overlap)
+     ========================================================================= */
+  #hud-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: minmax(0, 290px) 1fr minmax(0, 296px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .hud-slot {
+    min-width: 0;
+    min-height: 0;
+    pointer-events: none;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    pointer-events: auto;
+  }
+
+  .hud-hidden { display: none !important; }
+
+  /* TOP EDGE */
+  #slot-top {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #brand-box {
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #brand-title {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-size: 12px;
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  #brand-sub {
+    color: var(--muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  #top-actions {
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #status-pill {
+    padding: 6px 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  #stratum-badge {
+    font-weight: 800;
+    color: var(--green);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+  #modeBadge {
+    color: var(--gold);
+    font-size: 10.5px;
+    font-family: var(--mono);
+  }
+  #rec-indicator {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 65, 65, 0.18);
+    border: 1px solid rgba(255, 95, 95, 0.7);
+    color: #ff8a8a;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 10.5px;
+  }
+  #rec-indicator.active { display: inline-flex; }
+  .rec-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff4242;
+    animation: pulseRec 1s infinite;
+  }
+  @keyframes pulseRec {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  /* LEFT EDGE: Telemetry */
+  #slot-left {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: hidden;
+  }
+
+  /* RIGHT EDGE: Physics & Controls */
+  #slot-right {
+    grid-column: 3;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+
+  .side-panel {
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 9px 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(108, 229, 245, 0.35) transparent;
+  }
+  .side-panel::-webkit-scrollbar { width: 5px; }
+  .side-panel::-webkit-scrollbar-thumb { background: rgba(108, 229, 245, 0.3); border-radius: 4px; }
+
+  .panel-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(108, 229, 245, 0.2);
+  }
+  .panel-hdr h2 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+
+  .section {
+    border-top: 1px solid rgba(108, 229, 245, 0.14);
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+  .section h3 {
+    margin: 0 0 5px 0;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2.5px 8px;
+    font-size: 11px;
+  }
+  .k { color: var(--muted); }
+  .v {
+    text-align: right;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .v.cyan  { color: var(--cyan); }
+  .v.good  { color: var(--green); }
+  .v.warn  { color: var(--amber); }
+  .v.alert { color: var(--red); font-weight: 700; }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin: 4px 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .ctrl-row output {
+    min-width: 44px;
+    text-align: right;
+    font-family: var(--mono);
+    color: var(--cyan);
+    font-size: 10.5px;
+  }
+  input[type="range"] {
+    width: 108px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  input[type="checkbox"] {
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  select {
+    background: #0d2233;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 11px;
+    outline: none;
+  }
+  select:focus { border-color: var(--cyan); }
+
+  button {
+    background: linear-gradient(180deg, #123045 0%, #0b2030 100%);
+    color: var(--text);
+    border: 1px solid rgba(108, 229, 245, 0.32);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--border-bright); background: linear-gradient(180deg, #173f59 0%, #0f2b40 100%); }
+  button:active { transform: translateY(1px); }
+  button.active-btn {
+    border-color: var(--cyan);
+    background: rgba(108, 229, 245, 0.18);
+    color: #fff;
+  }
+  button.primary-btn {
+    background: linear-gradient(180deg, #176278 0%, #0d4152 100%);
+    border-color: var(--cyan);
+  }
+  button.rec-active {
+    background: linear-gradient(180deg, #7c1f24 0%, #521014 100%);
+    border-color: var(--red);
+    color: #ffd5d5;
+  }
+  .mini-collapse-btn {
+    padding: 2px 6px;
+    font-size: 10px;
+    min-height: 22px;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    line-height: 1.2;
+    color: var(--gold);
+    background: rgba(245, 201, 107, 0.12);
+    border: 1px solid rgba(245, 201, 107, 0.35);
+    border-radius: 4px;
+    margin-left: 2px;
+  }
+
+  .stratum-btns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .stratum-btns button { padding: 4px 2px; font-size: 10.5px; }
+
+  .axis-row {
+    display: grid;
+    grid-template-columns: auto 1fr 78px 32px;
+    align-items: center;
+    gap: 5px;
+    margin: 3px 0;
+    font-size: 10.5px;
+  }
+  .axis-row input[type="range"] { width: 100%; }
+  .axis-row output { text-align: right; font-family: var(--mono); color: var(--gold); font-size: 10px; }
+  .axis-name { color: #c7dde6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 6px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .check-grid label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  /* Collapsed Chips (occupy minimal edge space, zero overlap) */
+  .collapsed-chip {
+    display: none;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .collapsed-chip.visible { display: inline-flex; }
+
+  /* BOTTOM-LEFT EDGE: Oscilloscope Lab Bench, Event Log & Touch Pad */
+  #slot-bottom-left {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .bottom-subrow {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  #lab-panel {
+    width: min(510px, 100%);
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  #lab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+  }
+  #lab-header .lab-title {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  #lab-legend {
+    display: flex;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  #scope-canvas {
+    width: 100%;
+    height: 70px;
+    display: block;
+    background: rgba(3, 10, 18, 0.88);
+    border: 1px solid rgba(108, 229, 245, 0.24);
+    border-radius: 7px;
+  }
+  .lab-btn-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .lab-btn-row button {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+
+  #footer-panel {
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(680px, 100%);
+  }
+  #event-log {
+    font-size: 11px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #event-log b { color: var(--gold); }
+  #legend-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  #legend-pill span { display: inline-flex; align-items: center; gap: 3px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  /* Mobile Touch Pad (visible on touch/narrow screens) */
+  #touch-pad {
+    display: none;
+    padding: 6px;
+    gap: 8px;
+    align-items: center;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(2, 34px);
+    gap: 4px;
+  }
+  .dpad button, .vert-pad button {
+    padding: 0;
+    min-height: 34px;
+    touch-action: none;
+    font-size: 12px;
+  }
+  .vert-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .vert-pad button { padding: 0 9px; font-size: 10px; }
+
+  /* BOTTOM-RIGHT CORNER: 3D Progressive Fog-of-War Minimap (5–10% Screen Area) */
+  #slot-bottom-right {
+    grid-column: 3;
+    grid-row: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  #minimap-shell {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(4, 12, 20, 0.9);
+  }
+  #minimap-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10px;
+  }
+  #minimap-hdr .mm-title {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  #minimap-explored {
+    font-family: var(--mono);
+    color: var(--green);
+    font-size: 9.5px;
+  }
+  #minimap-viewport {
+    position: relative;
+    border-radius: 7px;
+    border: 1px solid rgba(108, 229, 245, 0.45);
+    background: transparent;
+    overflow: hidden;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.75);
+  }
+  .mm-compass {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(108, 229, 245, 0.85);
+    text-shadow: 0 1px 3px #000;
+    pointer-events: none;
+  }
+  .mm-n { top: 3px; left: 50%; transform: translateX(-50%); color: var(--gold); }
+  .mm-s { bottom: 3px; left: 50%; transform: translateX(-50%); }
+  .mm-e { right: 4px; top: 50%; transform: translateY(-50%); }
+  .mm-w { left: 4px; top: 50%; transform: translateY(-50%); }
+  #mm-layer-tag {
+    position: absolute;
+    left: 5px;
+    bottom: 4px;
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text);
+    background: rgba(5, 13, 22, 0.75);
+    padding: 1px 4px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  /* MODAL OVERLAYS (Settings & Keybinds / Physics Guide) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(2, 8, 15, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(560px, 96vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 14px 16px;
+    background: var(--panel-strong);
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+  }
+  .modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-hdr h2 { margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); }
+  .keybind-list {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .keybind-btn {
+    min-width: 92px;
+    font-family: var(--mono);
+    color: var(--gold);
+  }
+  .keybind-btn.listening {
+    border-color: var(--amber);
+    background: rgba(255, 169, 77, 0.2);
+    color: #fff;
+  }
+  .guide-list {
+    margin: 6px 0;
+    padding-left: 18px;
+    color: #cfe4ed;
+  }
+  .guide-list li { margin: 5px 0; }
+  .guide-list code {
+    font-family: var(--mono);
+    color: var(--gold);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* Error Banner */
+  #error-banner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 99;
+    max-width: 440px;
+    padding: 16px;
+    display: none;
+    text-align: center;
+  }
+
+  @media (max-width: 960px) {
+    #hud-grid {
+      grid-template-columns: minmax(0, 225px) 1fr minmax(0, 230px);
+    }
+    #brand-sub, #legend-pill { display: none; }
+  }
+  @media (max-width: 760px) {
+    #hud-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    #slot-top { grid-column: 1 / 3; }
+    #slot-left { grid-column: 1; grid-row: 2; }
+    #slot-right { grid-column: 2; grid-row: 2; }
+    #slot-bottom-left { grid-column: 1; grid-row: 3; }
+    #slot-bottom-right { grid-column: 2; grid-row: 3; }
+    #touch-pad { display: flex; }
+    #status-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="gl-container"></div>
+<canvas id="label-canvas"></canvas>
+<div id="reticle"></div>
+
+<!-- NON-OVERLAPPING SPATIAL SCREEN-SPACE HUD -->
+<div id="hud-grid">
+  <!-- TOP EDGE -->
+  <div id="slot-top" class="hud-slot">
+    <div id="brand-box" class="panel">
+      <div>
+        <div id="brand-title">5,000m STRATIFIED ABYSS-TOWER</div>
+        <div id="brand-sub">Y: −335m → +90m · Continuum Physics &amp; 3D Fog-of-War Lab</div>
+      </div>
+    </div>
+
+    <div id="top-actions" class="panel">
+      <button id="btn-toggle-telemetry" title="Toggle Telemetry Panel">Telemetry<span class="kbd" data-kb="toggleTelemetry">T</span></button>
+      <button id="btn-toggle-controls" title="Toggle Physics &amp; Controls Panel">Controls<span class="kbd" data-kb="toggleControls">C</span></button>
+      <button id="btn-toggle-minimap" title="Collapse / Expand 3D Minimap">3D Map<span class="kbd" data-kb="toggleMinimap">M</span></button>
+      <button id="btn-toggle-lab" title="Collapse / Expand Oscilloscope &amp; Test Bench">Lab<span class="kbd" data-kb="toggleLab">O</span></button>
+      <button id="btn-toggle-footer" title="Toggle Bottom Log Bar">Log<span class="kbd" data-kb="toggleFooter">L</span></button>
+      <button id="btn-deploy-top" class="primary-btn" title="Deploy Tethered Test Mass">Deploy<span class="kbd" data-kb="deployProbe">E</span></button>
+      <button id="btn-record" title="Start / Stop Local Video Recording">● Rec<span class="kbd" data-kb="toggleRecord">G</span></button>
+      <button id="btn-pause" title="Pause / Resume Physics">Pause<span class="kbd" data-kb="togglePause">P</span></button>
+      <button id="btn-settings" title="Open Keybinds &amp; HUD Settings">Settings<span class="kbd" data-kb="toggleSettings">K</span></button>
+      <button id="btn-guide" title="Controls &amp; Physics Reference">Guide<span class="kbd" data-kb="toggleGuide">H</span></button>
+    </div>
+
+    <div id="status-pill" class="panel">
+      <div id="rec-indicator"><span class="rec-dot"></span><span id="rec-timer">REC 00:00</span></div>
+      <div>
+        <div id="stratum-badge">L1 · ZENITH CROWN</div>
+        <div id="modeBadge">PROBE · FREE FLIGHT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT EDGE: Independently Collapsible Live Telemetry -->
+  <div id="slot-left" class="hud-slot">
+    <button id="chip-telemetry" class="panel collapsed-chip" title="Expand Telemetry Panel">
+      📊 Telemetry <span class="kbd" data-kb="toggleTelemetry">T</span>
+    </button>
+
+    <aside id="panel-telemetry" class="panel side-panel" aria-label="Live Continuum Telemetry">
+      <div class="panel-hdr">
+        <h2>Live Telemetry</h2>
+        <button id="btn-collapse-telemetry" class="mini-collapse-btn" title="Collapse Telemetry">−<span class="kbd" data-kb="toggleTelemetry">T</span></button>
+      </div>
+
+      <div class="kv-grid">
+        <span class="k">Coords (X / Y / Z)</span><span class="v cyan" id="val-pos">0.0 / 62.0 / 0.0 m</span>
+        <span class="k">Active Stratum</span><span class="v good" id="val-stratum">L1 Zenith Crown</span>
+        <span class="k">Nearest Landmark</span><span class="v" id="val-landmark">Trevi Fountain</span>
+        <span class="k">Chunk / Origin</span><span class="v" id="val-chunk">0,0 · [0,0,0]</span>
+        <span class="k">Medium Phase</span><span class="v cyan" id="val-phase">Gas Phase</span>
+      </div>
+
+      <div class="section">
+        <h3>Atmosphere &amp; Continuum</h3>
+        <div class="kv-grid">
+          <span class="k">Pressure P(y)</span><span class="v cyan" id="val-pressure">101.32 kPa</span>
+          <span class="k">Temperature T(y)</span><span class="v" id="val-temp">288.2 K</span>
+          <span class="k">Gas Density ρ</span><span class="v" id="val-rho">1.180 kg/m³</span>
+          <span class="k">Local Wind / Shear</span><span class="v" id="val-wind">3.5 m/s</span>
+          <span class="k">Reynolds Number Re</span><span class="v" id="val-re">4.90e+5</span>
+          <span class="k">Local Mach</span><span class="v" id="val-mach">0.0103</span>
+          <span class="k">RH / Cond. LWC</span><span class="v" id="val-rh">52% · 0.00 g/m³</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Measured Force Decomposition</h3>
+        <div class="kv-grid">
+          <span class="k">Aero/Hydro Drag</span><span class="v alert" id="val-fdrag">0.0 N</span>
+          <span class="k">Net Buoyancy</span><span class="v good" id="val-fbuoy">0.0 N</span>
+          <span class="k">Magnus Lift</span><span class="v warn" id="val-fmagnus">0.0 N</span>
+          <span class="k">Coandă Suction</span><span class="v cyan" id="val-fcoanda">0.0 N</span>
+          <span class="k">Tether Tension</span><span class="v" id="val-ftether">0.0 N</span>
+          <span class="k">Probe Speed</span><span class="v" id="val-speed">0.0 m/s</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Boyle's Law &amp; Vessel Slosh</h3>
+        <div class="kv-grid">
+          <span class="k">Boyle Vol. V/V₀</span><span class="v cyan" id="val-boyle-v">100.0%</span>
+          <span class="k">Sphere Radius r(P)</span><span class="v" id="val-boyle-r">0.850 m</span>
+          <span class="k">PV/T Ideal Check</span><span class="v good" id="val-boyle-pv">1.0000</span>
+          <span class="k">Thin-Wall Hoop σ</span><span class="v" id="val-hoop">0.0 kPa</span>
+          <span class="k">Internal Slosh Tilt</span><span class="v" id="val-slosh">0.0° (max 32°)</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Thermal, Rolling &amp; Fracture</h3>
+        <div class="kv-grid">
+          <span class="k">Vessel Temp T_obj</span><span class="v" id="val-tobj">288.2 K</span>
+          <span class="k">Heat Rate Q̇_net</span><span class="v" id="val-qnet">0 W</span>
+          <span class="k">Contact Regime</span><span class="v cyan" id="val-contact">Free Flight</span>
+          <span class="k">Roll Match v / ωr</span><span class="v" id="val-rollmatch">—</span>
+          <span class="k">Last Impact KE / J</span><span class="v" id="val-impact">0 J · 0 N·s</span>
+          <span class="k">Stress Load σ/σ_max</span><span class="v good" id="val-stress-ratio">0.0% (Intact)</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- RIGHT EDGE: Independently Collapsible Controls & Overrides -->
+  <div id="slot-right" class="hud-slot">
+    <button id="chip-controls" class="panel collapsed-chip" title="Expand Controls &amp; Overrides">
+      ⚙ Controls <span class="kbd" data-kb="toggleControls">C</span>
+    </button>
+
+    <aside id="panel-controls" class="panel side-panel" aria-label="Simulation Controls and Physics Overrides">
+      <div class="panel-hdr">
+        <h2>Physics &amp; Navigation</h2>
+        <button id="btn-collapse-controls" class="mini-collapse-btn" title="Collapse Controls">−<span class="kbd" data-kb="toggleControls">C</span></button>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="sel-landmark">Warp Landmark</label>
+        <select id="sel-landmark" style="width:154px;"></select>
+      </div>
+      <div class="stratum-btns" id="stratum-btns"></div>
+
+      <div class="section">
+        <h3>Environment &amp; Probe Overrides</h3>
+        <div class="ctrl-row">
+          <label for="sl-wind">Wind Shear</label>
+          <input id="sl-wind" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+          <output id="out-wind">1.00×</output>
+        </div>
+        <div class="ctrl-row">
+          <label for="sl-heat">Geothermal Heat</label>
+          <input id="sl-heat" type="range" min="0" max="2.0" step="0.05" value="1.0" />
+          <output id="out-heat">1.00×</output>
+        </div>
+        <div class="ctrl-row">
+          <label for="sl-vapor">Vapor / LWC</label>
+          <input id="sl-vapor" type="range" min="0" max="2.0" step="0.05" value="1.0" />
+          <output id="out-vapor">1.00×</output>
+        </div>
+        <div class="ctrl-row">
+          <label for="sl-spin">Test Spin ω</label>
+          <input id="sl-spin" type="range" min="-45" max="45" step="1" value="24" />
+          <output id="out-spin">24 rad/s</output>
+        </div>
+        <div class="ctrl-row">
+          <label for="sl-thrust">Probe Thrust</label>
+          <input id="sl-thrust" type="range" min="8" max="60" step="1" value="26" />
+          <output id="out-thrust">26 m/s²</output>
+        </div>
+
+        <div style="display:flex;gap:5px;margin-top:6px;">
+          <button id="btn-proj-mode" style="flex:1">Mode: Hollow Sphere</button>
+          <button id="btn-level-cam" title="Smoothly Level 360° Camera Horizon">Level<span class="kbd" data-kb="levelCamera">U</span></button>
+          <button id="btn-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Material &amp; Energy Mode</h3>
+        <div class="ctrl-row">
+          <label for="sel-material">Vessel Shell</label>
+          <select id="sel-material" style="width:148px;">
+            <option value="glass">Tempered Glass (65 kPa)</option>
+            <option value="aluminum" selected>6061 Aluminum (240 kPa)</option>
+            <option value="carbon">Carbon Comp (520 kPa)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label for="sel-energy-mode" title="Visual FX preset decoupled from physical T_obj">Visual Mode</label>
+          <select id="sel-energy-mode" style="width:148px;">
+            <option value="natural">Natural (Physical)</option>
+            <option value="cryo">Cryo FX (260 K Ref)</option>
+            <option value="amber">Amber FX (1,300 K Ref)</option>
+            <option value="cobalt">Cobalt FX (1,920 K Ref)</option>
+            <option value="plasma">Plasma FX (11,500 K Ref)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>8-Axis Rotational Basis (A1–A8)</h3>
+        <div id="axes-container"></div>
+      </div>
+
+      <div class="section">
+        <h3>Visual Diagnostics</h3>
+        <div class="check-grid">
+          <label><input id="chk-particles" type="checkbox" checked /> Fluid Particles</label>
+          <label><input id="chk-forces" type="checkbox" checked /> 3D Force Vectors</label>
+          <label><input id="chk-flow" type="checkbox" checked /> Wind Arrows</label>
+          <label><input id="chk-chunks" type="checkbox" /> 50m Chunk Grid</label>
+          <label><input id="chk-ideal" type="checkbox" checked /> Ideal vs Real Path</label>
+          <label><input id="chk-coanda" type="checkbox" checked /> Coandă Shells</label>
+          <label><input id="chk-labels" type="checkbox" checked /> Screen Labels</label>
+          <label><input id="chk-decks" type="checkbox" checked /> Solid Deck Collide</label>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM-LEFT EDGE: Oscilloscope Lab Bench, Event Log & Mobile Touch Pad -->
+  <div id="slot-bottom-left" class="hud-slot">
+    <div class="bottom-subrow">
+      <button id="chip-lab" class="panel collapsed-chip" title="Expand Oscilloscope &amp; Validation Bench">
+        📈 Lab Bench <span class="kbd" data-kb="toggleLab">O</span>
+      </button>
+
+      <section id="lab-panel" class="panel" aria-label="Live Physics Oscilloscope and Validation Bench">
+        <div id="lab-header">
+          <span class="lab-title">Telemetry Oscilloscope &amp; Test Bench</span>
+          <div id="lab-legend">
+            <span style="color:var(--cyan)">■ P(y)</span>
+            <span style="color:var(--amber)">■ T_obj</span>
+            <span style="color:var(--gold)">■ Aero</span>
+            <span style="color:var(--red)">■ σ/σ_max</span>
+          </div>
+          <button id="btn-collapse-lab" class="mini-collapse-btn" title="Collapse Lab Bench">−<span class="kbd" data-kb="toggleLab">O</span></button>
+        </div>
+        <canvas id="scope-canvas"></canvas>
+        <div class="lab-btn-row">
+          <button id="btn-test-boyle" title="Warp to L6 Venetian Canal and test hydrostatic Boyle compression">1. Boyle Dive</button>
+          <button id="btn-test-coanda" title="Warp above Pantheon Dome and sweep sphere through Coandă shell">2. Coandă Sweep</button>
+          <button id="btn-test-roll" title="Warp to L5 Mykonos 32° alley and roll sphere down inclined plane">3. 32° Alley Roll</button>
+          <button id="btn-test-fracture" title="High-KE glass impact fracture &amp; acoustic shockwave test">4. Fracture Drop</button>
+          <button id="btn-export-csv" class="primary-btn" style="margin-left:auto;" title="Download recorded telemetry time-series as CSV">Export CSV</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom-subrow">
+      <button id="chip-footer" class="panel collapsed-chip" title="Expand Event Log &amp; Legend">
+        📜 Log <span class="kbd" data-kb="toggleFooter">L</span>
+      </button>
+
+      <div id="footer-panel" class="panel">
+        <div id="event-log"><b>SIM READY</b> · Drag anywhere to rotate 360° camera (no gimbal lock). WASD + Space/Shift to fly; [1–8] jump strata; [E] deploy test sphere.</div>
+        <div id="legend-pill">
+          <span><i class="dot" style="background:var(--red)"></i>Drag</span>
+          <span><i class="dot" style="background:var(--green)"></i>Buoyancy</span>
+          <span><i class="dot" style="background:var(--gold)"></i>Magnus</span>
+          <span><i class="dot" style="background:var(--cyan)"></i>Coandă</span>
+          <span><i class="dot" style="background:var(--amber)"></i>Tether</span>
+        </div>
+        <button id="btn-collapse-footer" class="mini-collapse-btn" title="Collapse Log Bar">−<span class="kbd" data-kb="toggleFooter">L</span></button>
+      </div>
+
+      <div id="touch-pad" class="panel">
+        <div class="dpad">
+          <span></span>
+          <button data-key="KeyW">▲</button>
+          <span></span>
+          <button data-key="KeyA">◀</button>
+          <button data-key="KeyS">▼</button>
+          <button data-key="KeyD">▶</button>
+        </div>
+        <div class="vert-pad">
+          <button data-key="Space">RISE +</button>
+          <button data-key="ShiftLeft">SINK −</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM-RIGHT CORNER: 3D Fog-of-War RenderTarget Minimap (5–10% Area) -->
+  <div id="slot-bottom-right" class="hud-slot">
+    <button id="chip-minimap" class="panel collapsed-chip" title="Expand 3D Fog-of-War Minimap">
+      🗺 3D Map <span class="kbd" data-kb="toggleMinimap">M</span>
+    </button>
+
+    <div id="minimap-shell" class="panel" aria-label="3D Progressive Fog-of-War Minimap">
+      <div id="minimap-hdr">
+        <span class="mm-title">3D Fog Map</span>
+        <span id="minimap-explored">0% Explored</span>
+        <button id="btn-collapse-minimap" class="mini-collapse-btn" title="Collapse 3D Minimap">−<span class="kbd" data-kb="toggleMinimap">M</span></button>
+      </div>
+      <div id="minimap-viewport">
+        <span class="mm-compass mm-n">N</span>
+        <span class="mm-compass mm-s">S</span>
+        <span class="mm-compass mm-e">E</span>
+        <span class="mm-compass mm-w">W</span>
+        <span id="mm-layer-tag">L1 · +45m</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS & KEYBIND REBINDING MODAL -->
+<div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h2>HUD Settings, Recording &amp; Keybind Manager</h2>
+      <button id="btn-close-settings">Close</button>
+    </div>
+
+    <div class="ctrl-row">
+      <label for="set-mm-area">3D Minimap Screen Area (5%–10%)</label>
+      <input id="set-mm-area" type="range" min="5" max="10" step="0.5" value="6.5" />
+      <output id="out-mm-area">6.5%</output>
+    </div>
+    <div class="ctrl-row">
+      <label for="set-mm-collapse">Minimap Collapse Behavior</label>
+      <select id="set-mm-collapse" style="width:170px;">
+        <option value="icon">Shrink to Compact Icon</option>
+        <option value="hide">Hide Completely</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <label for="set-cam-smooth">360° Camera Interpolation</label>
+      <input id="set-cam-smooth" type="range" min="4" max="24" step="1" value="12" />
+      <output id="out-cam-smooth">12</output>
+    </div>
+    <div class="ctrl-row">
+      <label for="set-cam-sens">Mouse Drag Sensitivity</label>
+      <input id="set-cam-sens" type="range" min="0.002" max="0.012" step="0.0005" value="0.0055" />
+      <output id="out-cam-sens">5.5</output>
+    </div>
+    <div class="ctrl-row">
+      <label for="set-rec-audio">Recording Audio Source</label>
+      <select id="set-rec-audio" style="width:170px;">
+        <option value="synth">Procedural Fluid Wind Audio</option>
+        <option value="none">Video Only (Silent)</option>
+        <option value="mic">Microphone Input</option>
+      </select>
+    </div>
+
+    <div class="section">
+      <h3>Keybind Rebinding (Click any key, then press new key)</h3>
+      <div class="keybind-list" id="keybind-list"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+        <button id="btn-reset-binds">Reset Defaults</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHYSICS & CONTROLS GUIDE MODAL -->
+<div id="modal-guide" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h2>Abyss-Tower Controls &amp; Continuum Physics Guide</h2>
+      <button id="btn-close-guide">Close</button>
+    </div>
+    <ul class="guide-list">
+      <li><b>360° Gimbal-Lock-Free Camera:</b> Click-drag anywhere on the viewport to pitch/yaw continuously through 360° via quaternion slerp. Use <code>Q</code> / <code>R</code> to roll, scroll wheel to zoom, and <code>U</code> to smoothly level the horizon.</li>
+      <li><b>Flight &amp; Strata Navigation:</b> <code>WASD</code> / Arrow keys for thrust, <code>Space</code> / <code>Shift</code> for vertical thrust/buoyancy, <code>1</code>–<code>8</code> for instant stratum teleportation, or fly freely through the 4 open vertical shafts.</li>
+      <li><b>Zero-Overlap HUD Toggles:</b> <code>T</code> Telemetry · <code>C</code> Controls · <code>M</code> 3D Fog Minimap · <code>O</code> Oscilloscope Lab · <code>L</code> Log Bar · <code>G</code> Record Video · <code>K</code> Settings &amp; Keybinds. Every panel collapses independently.</li>
+      <li><b>Boyle's Law &amp; Hydrostatic Immersion:</b> Press <code>E</code> to launch a hollow test sphere (<code>F</code> switches to Spin Spear). Dive into L6 Venetian Canal (3.5m) or L8 Basilica Cistern (2.2m) to observe real-time volume shrinkage (<code>P·V/T = const</code>) and thin-wall hoop stress.</li>
+      <li><b>Rolling Contact, Thermal ODE &amp; Fracture:</b> Solid decks (with open shaft cutouts) and L5's 32° Mykonos ramp simulate no-slip rolling (<code>v = ωr</code>) vs. sliding friction, sensible + radiative heat transfer, and structural shatter into 36 instanced shards + shockwave when <code>σ_hoop + σ_impact &gt; σ_max</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="error-banner" class="panel"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS, STRATA, LANDMARKS, MATERIALS & SETTINGS
+  // =========================================================================
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const G_STD = 9.80665;
+  const P0_KPA = 101.325;
+  const SIGMA_SB = 5.670374419e-8;
+  const ORIGIN_THRESHOLD = 100.0;
+  const FOG_EXTENT = 1200.0; // [-1200, +1200]m core mapped onto progressive fog canvas
+  const FOG_SIZE = 128;
+
+  const STRATA = [
+    { id: 1, name: 'ZENITH CROWN',         lo:   45, hi:   90, center:   66, wind:  3.5, rho: 1.18, baseT: 288.2, col: 0x384b54, fogCol: 0x102838 },
+    { id: 2, name: 'MID-TOWER METRO',      lo:   -5, hi:   45, center:   20, wind: 18.0, rho: 1.22, baseT: 286.0, col: 0x2a3b45, fogCol: 0x0d2130 },
+    { id: 3, name: 'GREAT FAULT PLAIN',    lo:  -60, hi:   -5, center:  -32, wind: 11.5, rho: 1.28, baseT: 294.0, col: 0x3b4436, fogCol: 0x1a241e },
+    { id: 4, name: 'NORTHERN BASTION',     lo: -125, hi:  -60, center:  -92, wind:  6.0, rho: 1.34, baseT: 268.0, col: 0x2c3c47, fogCol: 0x0e1d2b },
+    { id: 5, name: 'AEGEAN WIND-TERRACES', lo: -195, hi: -125, center: -158, wind: 13.0, rho: 1.40, baseT: 279.0, col: 0x454f57, fogCol: 0x132635 },
+    { id: 6, name: 'SUNKEN LAGOON',        lo: -265, hi: -195, center: -232, wind:  3.2, rho: 1.46, baseT: 284.5, col: 0x263f47, fogCol: 0x0a1e28 },
+    { id: 7, name: 'SACRED VAULTS',        lo: -300, hi: -265, center: -282, wind:  1.6, rho: 1.52, baseT: 283.0, col: 0x3f3730, fogCol: 0x14151c },
+    { id: 8, name: 'ABYSSAL CISTERN',      lo: -335, hi: -300, center: -317, wind:  0.6, rho: 1.58, baseT: 286.5, col: 0x1f2d34, fogCol: 0x061018 }
+  ];
+
+  // 4 Open Vertical Shafts carved cleanly through the floor decks
+  const VERTICAL_SHAFTS = [
+    { name: 'Central Zenith Light-Well', x:   55, z:   55, r: 30, floors: [0, 1, 2, 3, 4, 5, 6] },
+    { name: 'Geothermal Vent Shaft',     x:  -90, z:  -90, r: 28, floors: [0, 1, 2] },
+    { name: 'Aegean Helical Draft Well', x:  130, z:  -95, r: 26, floors: [0, 1, 2, 3, 4, 5] },
+    { name: 'Abyssal Sanctuary Well',    x:  -55, z:   75, r: 24, floors: [2, 3, 4, 5, 6] }
+  ];
+
+  // All 18 Architectural Landmarks at exact requested coordinates
+  const LANDMARKS = [
+    { name: 'Trevi Fountain',              x:    0, y:   45, z:    0, type: 'trevi',     s: 1 },
+    { name: 'Arch of Constantine',         x:  -85, y:   45, z:   55, type: 'arch',      s: 1 },
+    { name: 'Roman Metro',                 x:  140, y:   45, z:  -60, type: 'metro',     s: 1 },
+    { name: 'Pantheon (Coandă Dome)',      x: -160, y:   45, z:  -40, type: 'pantheon',  s: 1 },
+    { name: 'Colosseum',                   x:  195, y:   45, z:  115, type: 'colosseum', s: 1 },
+    { name: 'Aqua Claudia',                x:  -20, y:   45, z: -110, type: 'aqueduct',  s: 1 },
+    { name: 'Dallas Cowboys Stadium',      x: -240, y:   -5, z:  190, type: 'stadium',   s: 2 },
+    { name: 'NYC Skyline Core',            x:   90, y:   -5, z:  210, type: 'skyline',   s: 2 },
+    { name: 'Atlanta Spaghetti Junction',  x:  -40, y:   -5, z: -140, type: 'spaghetti', s: 2 },
+    { name: 'Bay Port Suspension Span',    x:  380, y:   -5, z: -150, type: 'bridge',    s: 2 },
+    { name: 'Open Savanna',                x:    0, y:  -60, z:    0, type: 'savanna',   s: 3 },
+    { name: 'Geothermal Vents (420 K)',    x:  -90, y:  -60, z:  -90, type: 'vents',     s: 3 },
+    { name: 'Oslo Akershus Fortress',      x: -140, y: -125, z:   90, type: 'fortress',  s: 4 },
+    { name: 'Mykonos Windmills & 32° Alley', x: 110, y: -195, z:  -80, type: 'mykonos',  s: 5 },
+    { name: 'Venetian Canal & Rialto',     x:    0, y: -265, z:   60, type: 'canal',     s: 6 },
+    { name: 'Hagia Sophia (Coandă Dome)',  x:  -75, y: -300, z:  -40, type: 'hagia',     s: 7 },
+    { name: 'Bastille St-Paul-St-Louis',   x:   85, y: -300, z:  -45, type: 'bastille',  s: 7 },
+    { name: 'Istanbul Basilica Cistern',   x:    0, y: -335, z:    0, type: 'cistern',   s: 8 }
+  ];
+
+  // Curved Dome Coandă Boundary Shells
+  const COANDA_DOMES = [
+    { name: 'Pantheon',       center: new THREE.Vector3(-160,   64,  -40), radius: 24, strength: 1.0 },
+    { name: 'Dallas Stadium', center: new THREE.Vector3(-240,   14,  190), radius: 38, strength: 1.1 },
+    { name: 'Hagia Sophia',   center: new THREE.Vector3( -75, -280,  -40), radius: 22, strength: 1.0 }
+  ];
+
+  // 8-Axis Rotational Basis (A1–A8)
+  const AXIS_DEFS = [
+    { id: 'A1', name: 'A1 Vertical Vortex',    val: 0.40, on: true  },
+    { id: 'A2', name: 'A2 E-W Shear Roll',     val: 0.35, on: true  },
+    { id: 'A3', name: 'A3 N-S Baroclinic',     val: 0.30, on: true  },
+    { id: 'A4', name: 'A4 Gyro Nutation',      val: 0.25, on: true  },
+    { id: 'A5', name: 'A5 Helical Draft',      val: 0.45, on: true  },
+    { id: 'A6', name: 'A6 Coandă Curl',        val: 0.85, on: true  },
+    { id: 'A7', name: 'A7 Slosh / 32° Repose', val: 0.65, on: true  },
+    { id: 'A8', name: 'A8 Tether / Lorentz',   val: 0.60, on: true  }
+  ];
+
+  const MATERIALS = {
+    glass:    { name: 'Tempered Glass', strengthKPa:  65, cp: 840, restitution: 0.30, muK: 0.25, color: 0x9be7ff },
+    aluminum: { name: '6061 Aluminum',  strengthKPa: 240, cp: 897, restitution: 0.48, muK: 0.42, color: 0xf2c86b },
+    carbon:   { name: 'Carbon Comp',    strengthKPa: 520, cp: 710, restitution: 0.62, muK: 0.36, color: 0x7fd8b8 }
+  };
+
+  const ENERGY_MODES = {
+    natural: { label: 'Natural', hex: 0x3ad7ec, emissive: 0x000000, emissiveInt: 0.00, lightHex: 0x4be3f7, lightInt: 2.2 },
+    cryo:    { label: 'Cryo',    hex: 0x8be9ff, emissive: 0x2688c9, emissiveInt: 0.55, lightHex: 0x74d8ff, lightInt: 3.0 },
+    amber:   { label: 'Amber',   hex: 0xffb347, emissive: 0xcc5500, emissiveInt: 0.72, lightHex: 0xff922b, lightInt: 3.4 },
+    cobalt:  { label: 'Cobalt',  hex: 0x5c8dff, emissive: 0x1c4ed8, emissiveInt: 0.85, lightHex: 0x4dabf7, lightInt: 3.8 },
+    plasma:  { label: 'Plasma',  hex: 0xe8baff, emissive: 0xb038ff, emissiveInt: 1.15, lightHex: 0xd06bff, lightInt: 4.5 }
+  };
+
+  const DEFAULT_KEYBINDS = {
+    toggleTelemetry: 'KeyT',
+    toggleControls:  'KeyC',
+    toggleMinimap:   'KeyM',
+    toggleLab:       'KeyO',
+    toggleFooter:    'KeyL',
+    toggleRecord:    'KeyG',
+    toggleSettings:  'KeyK',
+    togglePause:     'KeyP',
+    deployProbe:     'KeyE',
+    switchProjMode:  'KeyF',
+    toggleVectors:   'KeyV',
+    toggleLabels:    'KeyN',
+    levelCamera:     'KeyU',
+    toggleGuide:     'KeyH'
+  };
+
+  const KEYBIND_LABELS = {
+    toggleTelemetry: 'Toggle Telemetry Panel',
+    toggleControls:  'Toggle Controls Panel',
+    toggleMinimap:   'Collapse / Expand 3D Minimap',
+    toggleLab:       'Toggle Oscilloscope & Lab Bench',
+    toggleFooter:    'Toggle Bottom Status Bar',
+    toggleRecord:    'Start / Stop Recording',
+    toggleSettings:  'Open / Close Settings',
+    togglePause:     'Pause / Resume Physics',
+    deployProbe:     'Deploy Tethered Test Mass',
+    switchProjMode:  'Switch Sphere / Spin Spear',
+    toggleVectors:   'Toggle 3D Force Vectors',
+    toggleLabels:    'Toggle Screen Landmark Tags',
+    levelCamera:     'Level 360° Camera Horizon',
+    toggleGuide:     'Open / Close Physics Guide'
+  };
+
+  let keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+  const hudSettings = {
+    minimapAreaPct: 6.5,         // 5–10% of screen area
+    minimapCollapseMode: 'icon', // 'icon' | 'hide'
+    camSmoothness: 12.0,
+    camSensitivity: 0.0055,
+    recAudioMode: 'synth'        // 'synth' | 'none' | 'mic'
+  };
+
+  const panelOpen = {
+    telemetry: true,
+    controls:  true,
+    minimap:   true,
+    lab:       true,
+    footer:    true
+  };
+
+  let activeMaterialKey = 'aluminum';
+  let activeEnergyMode = 'natural';
+
+  // =========================================================================
+  // 2. ENGINE STATE & 360° QUATERNION CAMERA
+  // =========================================================================
+  let scene, camera, renderer, clock;
+  let worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup;
+  let probeGroup, probeHullMat, probeVesselLiquid, probeLight, probeBeacon;
+  let projGroup, projSphereMesh, projSphereBodyMat, projSpearMesh;
+  let tetherLine, realTrailLine, idealTrailLine;
+  let labelCanvas, labelCtx, scopeCanvas, scopeCtx;
+
+  const forceArrows = {};
+  const windmillBlades = [];
+  const waterMeshes = [];
+  const inversionCloudSheets = [];
+  const windArrowPool = [];
+
+  // 3D Minimap RenderTarget + Progressive Per-Stratum Fog-of-War
+  let minimapCamera, minimapRT, minimapQuadScene, minimapQuadCam, minimapMat;
+  const fogLayers = []; // 8 layers: { canvas, ctx, tex, exploredCount }
+  let minimapViewportRect = { x: 0, y: 0, w: 0, h: 0 };
+
+  // Batched Fluid Particle System (3,200 multi-species GPU particles)
+  const PARTICLE_COUNT = 3200;
+  let fluidPoints, fluidPosArr, fluidColArr, fluidMeta;
+
+  // Instanced Fracture Shards + Shockwave
+  const MAX_SHARDS = 36;
+  let shardInstMesh = null;
+  const shardStates = [];
+  let shockwaveMesh = null;
+  const shockwaveState = { active: false, pos: new THREE.Vector3(), radius: 0.5, maxRadius: 42, speed: 46, opacity: 0 };
+
+  // Oscilloscope History Buffer
+  const SCOPE_CAPACITY = 220;
+  const scopeHistory = [];
+
+  // Absolute World Physics Coordinates & Floating Origin
+  const origin = new THREE.Vector3(0, 0, 0);
+  let rebaseCount = 0;
+  const probePos = new THREE.Vector3(0, 62, 26);
+  const probeVel = new THREE.Vector3(0, 0, 0);
+  const probeAccel = new THREE.Vector3(0, 0, 0);
+  const probeMass = 14.0;
+  let probeTemp = 288.2;
+
+  // Full 360° Quaternion Camera Rig (No Gimbal Lock, No Clamps)
+  const LOCAL_FWD   = new THREE.Vector3(0, 0, -1);
+  const LOCAL_RIGHT = new THREE.Vector3(1, 0, 0);
+  const LOCAL_UP    = new THREE.Vector3(0, 1, 0);
+  const camQuat = new THREE.Quaternion();
+  const targetCamQuat = new THREE.Quaternion();
+  let camDist = 36;
+  let targetCamDist = 36;
+  const _q1 = new THREE.Quaternion();
+  const _q2 = new THREE.Quaternion();
+  const _v1 = new THREE.Vector3();
+  const _v2 = new THREE.Vector3();
+  const _v3 = new THREE.Vector3();
+  const _m4 = new THREE.Matrix4();
+
+  // Input & Simulation State
+  const keys = {};
+  let dragging = false;
+  let lastPtr = { x: 0, y: 0 };
+  let paused = false;
+  let simTime = 0;
+  let hudAccum = 0;
+  let projMode = 'sphere'; // 'sphere' | 'spear'
+  let proj = null;
+  let listeningAction = null;
+
+  // Recording State
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let isRecording = false;
+  let recStartMs = 0;
+  let recAudioCtx = null;
+  let recMicStream = null;
+  let recWindGain = null;
+
+  // Live Telemetry Object
+  const telemetry = {
+    drag: new THREE.Vector3(),
+    buoy: new THREE.Vector3(),
+    magnus: new THREE.Vector3(),
+    coanda: new THREE.Vector3(),
+    tether: new THREE.Vector3(),
+    boyleVratio: 1.0,
+    boyleR: 0.85,
+    boylePVcheck: 1.0,
+    hoopStressKPa: 0.0,
+    sloshDeg: 0.0,
+    objTempK: 288.2,
+    qNetW: 0.0,
+    contactState: 'Free Flight',
+    rollMatchStr: '—',
+    lastImpactKE: 0.0,
+    lastImpactJ: 0.0,
+    stressRatio: 0.0,
+    fractured: false
+  };
+
+  // =========================================================================
+  // 3. CONTINUUM ENVIRONMENT & FLUID PHYSICS MODEL
+  // =========================================================================
+  function getStratum(y) {
+    for (let i = 0; i < STRATA.length; i++) {
+      if (y <= STRATA[i].hi && y >= STRATA[i].lo) return STRATA[i];
+    }
+    return y > 90 ? STRATA[0] : STRATA[7];
+  }
+
+  function checkWaterSubmersion(p) {
+    // L6 Venetian Grand Canal (3.5m deep saltwater, y in [-265, -261.5], x in [-115, 115], z in [42, 78])
+    if (p.y <= -261.5 && p.y >= -265.2 && Math.abs(p.x) <= 115 && p.z >= 42 && p.z <= 78) {
+      const wave = getWaterWaveOffset(p.x, p.z, 0.35);
+      const depth = Math.max(0, (-261.5 + wave) - p.y);
+      if (depth > 0) return { submerged: true, depth, rhoFluid: 1025, mu: 0.0011, name: 'L6 Saltwater Canal' };
+    }
+    // L8 Istanbul Basilica Cistern (2.2m standing brine, y in [-335, -332.8], x in [-72, 72], z in [-34, 34])
+    if (p.y <= -332.8 && p.y >= -335.2 && Math.abs(p.x) <= 72 && Math.abs(p.z) <= 34) {
+      const wave = getWaterWaveOffset(p.x, p.z, 0.22);
+      const depth = Math.max(0, (-332.8 + wave) - p.y);
+      if (depth > 0) return { submerged: true, depth, rhoFluid: 1038, mu: 0.00125, name: 'L8 Abyssal Brine' };
+    }
+    return { submerged: false, depth: 0, rhoFluid: 0, mu: 0, name: 'Gas Phase' };
+  }
+
+  function getWaterWaveOffset(x, z, baseAmp) {
+    const a7 = AXIS_DEFS[6].on ? AXIS_DEFS[6].val : 0;
+    const amp = baseAmp * (0.25 + 1.2 * a7);
+    return (
+      Math.sin(x * 0.085 + simTime * 2.1) * Math.cos(z * 0.075 - simTime * 1.4) * amp +
+      Math.sin((x + z) * 0.14 - simTime * 2.9) * amp * 0.35
+    );
+  }
+
+  function sampleEnvironment(p) {
+    const y = clamp(p.y, -335, 90);
+    const s = getStratum(y);
+    const heatMult = +$('sl-heat').value;
+    const vaporMult = +$('sl-vapor').value;
+
+    // 1. Temperature T(y): environmental lapse rate -0.0065 K/m + inversions (+45, -5, -60, -265) + L3 geothermal + L4 cold pool
+    let T = 288.2 - 0.0065 * (y - 45);
+    // Thermal inversion warm caps at +45m, -5m, -60m, -265m
+    T += 3.5 * Math.exp(-Math.pow((y - 45) / 5.5, 2));
+    T += 5.0 * Math.exp(-Math.pow((y + 5) / 6.5, 2));
+    T += 6.5 * Math.exp(-Math.pow((y + 60) / 7.5, 2));
+    T += 5.5 * Math.exp(-Math.pow((y + 265) / 7.0, 2));
+
+    // L3 420 K Geothermal Plume Core at [-90, -60, -90] rising through vent shaft
+    const rVent = Math.hypot(p.x + 90, p.z + 90);
+    const ventHoriz = Math.exp(-(rVent * rVent) / (2 * 26 * 26));
+    const ventVert = (y >= -62 && y <= -5) ? Math.exp(-Math.pow((y + 42) / 28, 2)) : 0;
+    T += 126.0 * heatMult * ventHoriz * ventVert;
+
+    // L4 Northern Bastion freezing katabatic pool
+    T -= 21.0 * Math.exp(-Math.pow((y + 92) / 24, 2));
+    // L7 Hagia Sophia warm dome thermal
+    const rHagia = Math.hypot(p.x + 75, p.z + 40);
+    if (y >= -300 && y <= -265) T += 9.0 * Math.exp(-(rHagia * rHagia) / (2 * 24 * 24));
+    T = clamp(T, 245, 450);
+
+    // 2. Barometric + Hydrostatic Pressure P(y) in kPa
+    const depthBelowTop = 90 - y;
+    const pBaro = P0_KPA * Math.exp(depthBelowTop / 6800) + 0.024 * depthBelowTop;
+    const sub = checkWaterSubmersion(p);
+    const pHydro = sub.submerged ? (sub.rhoFluid * G_STD * sub.depth) / 1000.0 : 0;
+    const P = pBaro + pHydro;
+
+    // 3. Gas Density rho_gas(y, T, q_v): smoothly 1.18 (L1) → 1.58 kg/m³ (L8), modulated by T
+    const depthFrac = clamp((90 - y) / 425, 0, 1);
+    const rhoBase = lerp(1.18, 1.58, Math.pow(depthFrac, 0.92));
+    const rhoThermal = rhoBase * clamp(286 / T, 0.72, 1.12);
+
+    // 4. Magnus-Tetens Saturation & Condensation (LWC)
+    const Tc = T - 273.15;
+    const esKPa = 0.61094 * Math.exp((17.625 * Tc) / (Tc + 243.04));
+    // Excess vapor near inversion ceilings, L1 fountain spray, L4 fog, L6 canal, L8 brine
+    let humBase = 0.54 + 0.42 * depthFrac;
+    if (Math.abs(y + 8) < 7) humBase += 0.35;      // -8m cumulus inversion ceiling
+    if (Math.abs(y + 263) < 10) humBase += 0.35;   // L6 capillary fog
+    if (y < -305) humBase += 0.38;                 // L8 saturated brine vapor
+    if (Math.hypot(p.x, p.z) < 28 && y >= 45 && y <= 65) humBase += 0.42; // Trevi spray
+    const evKPa = esKPa * humBase * vaporMult;
+    const rh = clamp(evKPa / Math.max(0.05, esKPa), 0, 1.65);
+    const lwc = Math.max(0, evKPa - esKPa) * 1.45; // g/m³ Liquid Water Content
+    const rhoGas = clamp(rhoThermal * (1 + lwc * 0.015), 0.95, 1.68);
+    const muGas = 1.81e-5 * (1 + lwc * 0.45); // LWC increases effective local viscosity
+
+    return { s, P, T, rhoGas, esKPa, evKPa, rh, lwc, muGas, sub };
+  }
+
+  function sampleWind(p, out) {
+    const s = getStratum(p.y);
+    const wm = +$('sl-wind').value;
+    const hm = +$('sl-heat').value;
+
+    // Base stratum wind + L2 18 m/s Venturi wind shear
+    let vx = s.wind * wm * (0.85 + 0.15 * Math.sin(p.z * 0.012 + simTime * 0.6));
+    let vy = 0;
+    let vz = s.wind * 0.25 * wm * Math.cos(p.x * 0.011 + simTime * 0.45);
+
+    // L2 Venturi channel peak around y = +18m
+    vx += 14.5 * wm * Math.exp(-Math.pow((p.y - 18) / 14, 2));
+
+    // L3 22 m/s Geothermal Thermal Plume Updraft at [-90, -60..-8, -90]
+    const rVent = Math.hypot(p.x + 90, p.z + 90);
+    if (p.y >= -62 && p.y <= -4) {
+      const updraft = 22.0 * hm * Math.exp(-(rVent * rVent) / (2 * 26 * 26)) * Math.exp(-Math.pow((p.y + 34) / 28, 2));
+      vy += updraft;
+      // Radial outflow beneath -8m cumulus inversion ceiling
+      if (p.y > -16 && rVent > 2 && rVent < 75) {
+        const outPush = 8.5 * hm * Math.exp(-Math.pow((p.y + 10) / 5, 2));
+        vx += ((p.x + 90) / rVent) * outPush;
+        vz += ((p.z + 90) / rVent) * outPush;
+      }
+    }
+
+    // L4 Sinking Freezing Katabatic Draft off Oslo Fortress [-140, -125..-60, 90]
+    const rOslo = Math.hypot(p.x + 140, p.z - 90);
+    if (p.y >= -126 && p.y <= -60 && rOslo < 90) {
+      vy -= 5.8 * Math.exp(-(rOslo * rOslo) / (2 * 42 * 42));
+    }
+
+    // 8-Axis Rotational Basis Contributions (A1–A5 active in fluid field; A6 Coandă, A7 Slosh, A8 Tether)
+    const a1 = AXIS_DEFS[0].on ? AXIS_DEFS[0].val : 0; // Primary Vertical Vortex
+    const a2 = AXIS_DEFS[1].on ? AXIS_DEFS[1].val : 0; // E-W Shear Roll (Kelvin-Helmholtz)
+    const a3 = AXIS_DEFS[2].on ? AXIS_DEFS[2].val : 0; // N-S Baroclinic Roll
+    const a5 = AXIS_DEFS[4].on ? AXIS_DEFS[4].val : 0; // Helical Updraft/Downdraft
+
+    if (a1 > 0) {
+      const rHoriz = Math.max(12, Math.hypot(p.x, p.z));
+      const vTang = a1 * 7.5 * Math.min(1, rHoriz / 80);
+      vx += (-p.z / rHoriz) * vTang;
+      vz += ( p.x / rHoriz) * vTang;
+    }
+    if (a2 > 0) {
+      vy += Math.sin(p.x * 0.032 + simTime * 1.9) * a2 * 4.2;
+      vx += Math.cos(p.y * 0.065 + simTime * 1.3) * a2 * 3.0;
+    }
+    if (a3 > 0) {
+      vy += Math.cos(p.z * 0.032 - simTime * 1.6) * a3 * 3.8;
+      vz += Math.sin(p.y * 0.055 + simTime * 1.1) * a3 * 2.5;
+    }
+    if (a5 > 0) {
+      // Helical swirl amplified in L5 Aegean Wind-Terraces and open vertical shafts
+      const isAegean = (p.y >= -195 && p.y <= -125) ? 1.8 : 1.0;
+      const rx = p.x - 110, rz = p.z + 80;
+      const rA = Math.max(8, Math.hypot(rx, rz));
+      vx += (-rz / rA) * a5 * 6.0 * isAegean * Math.exp(-rA / 140);
+      vz += ( rx / rA) * a5 * 6.0 * isAegean * Math.exp(-rA / 140);
+      vy += Math.sin(p.y * 0.04 + simTime * 1.4) * a5 * 2.6 * isAegean;
+    }
+
+    return out.set(vx, vy, vz);
+  }
+
+  // Coandă Boundary Suction near Pantheon, Dallas Stadium, and Hagia Sophia curved domes
+  function sampleCoandaForce(pos, relVel, rho, area, out) {
+    out.set(0, 0, 0);
+    const a6 = AXIS_DEFS[5].on ? AXIS_DEFS[5].val : 0;
+    if (a6 <= 0) return out;
+    const speedSq = relVel.lengthSq();
+    if (speedSq < 1.0) return out;
+
+    for (let i = 0; i < COANDA_DOMES.length; i++) {
+      const dome = COANDA_DOMES[i];
+      const delta = _v3.copy(pos).sub(dome.center);
+      const dist = delta.length();
+      const shellGap = dist - dome.radius;
+      if (shellGap > -2.0 && shellGap < 26.0 && delta.y > -4.0) {
+        const normal = delta.divideScalar(Math.max(0.1, dist));
+        const tangVel = _v2.copy(relVel).addScaledVector(normal, -relVel.dot(normal));
+        const vtSq = tangVel.lengthSq();
+        const falloff = Math.exp(-Math.max(0, shellGap) / 9.5);
+        // Bernoulli-Coandă centripetal suction toward dome curvature
+        const fMag = 0.5 * rho * area * vtSq * (1.85 * a6 * dome.strength) * falloff;
+        out.addScaledVector(normal, -Math.min(fMag, 260));
+      }
+    }
+    return out;
+  }
+
+  // =========================================================================
+  // 4. PROCEDURAL 3D ARCHITECTURE & OPEN INTERCONNECTED SHAFTS
+  // =========================================================================
+  const matCache = {};
+  function getMat(key, color, rough = 0.8, metal = 0.08, opacity = 1.0, doubleSide = false) {
+    if (matCache[key]) return matCache[key];
+    const m = new THREE.MeshStandardMaterial({
+      color, roughness: rough, metalness: metal,
+      transparent: opacity < 1.0, opacity,
+      side: doubleSide ? THREE.DoubleSide : THREE.FrontSide
+    });
+    matCache[key] = m;
+    return m;
+  }
+
+  function addBox(parent, x, y, z, w, h, d, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function addCyl(parent, x, y, z, rt, rb, h, mat, seg = 14) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+  function addSphere(parent, x, y, z, r, mat, sx = 1, sy = 1, sz = 1) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    parent.add(m);
+    return m;
+  }
+
+  function buildStratifiedTower() {
+    const stone = getMat('stone', 0xb6a48b, 0.82, 0.05);
+    const marble = getMat('marble', 0xdcd6c8, 0.62, 0.08);
+    const granite = getMat('granite', 0x5c6870, 0.9, 0.08);
+    const concrete = getMat('concrete', 0x6f7f87, 0.86, 0.1);
+    const steel = getMat('steel', 0x455d6e, 0.42, 0.65);
+    const copper = getMat('copper', 0xc99652, 0.45, 0.6);
+    const glass = getMat('glass', 0x68c6dc, 0.18, 0.35, 0.44, true);
+    const whitewash = getMat('whitewash', 0xeef3f6, 0.78, 0.02);
+    const blueTrim = getMat('blueTrim', 0x2679c4, 0.6, 0.08);
+    const grass = getMat('grass', 0x597343, 0.95, 0.0);
+    const lava = getMat('lava', 0xff6e2b, 0.4, 0.1);
+    const rimMat = getMat('rim', 0x6ce5f5, 0.3, 0.5, 0.65, true);
+
+    // 1. 8 Stratified 5,000m x 5,000m Decks with TRUE Open Circular Shaft Cutouts
+    for (let i = 0; i < STRATA.length; i++) {
+      const s = STRATA[i];
+      const deckMat = getMat('deck_' + i, s.col, 0.9, 0.06);
+
+      if (i < 7) {
+        // Core 1,600m x 1,600m perforated deck with exact circular holes for vertical shafts
+        const shape = new THREE.Shape();
+        const half = 800;
+        shape.moveTo(-half, -half);
+        shape.lineTo( half, -half);
+        shape.lineTo( half,  half);
+        shape.lineTo(-half,  half);
+        shape.closePath();
+
+        for (let k = 0; k < VERTICAL_SHAFTS.length; k++) {
+          const sh = VERTICAL_SHAFTS[k];
+          if (sh.floors.includes(i)) {
+            // rotation.x = -PI/2 maps (sx, sy) -> (x=sx, z=-sy), so hole center is (sh.x, -sh.z)
+            const hole = new THREE.Path();
+            hole.absarc(sh.x, -sh.z, sh.r, 0, Math.PI * 2, true);
+            shape.holes.push(hole);
+
+            // Glowing structural rim ring around shaft opening
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(sh.r, 0.85, 8, 32), rimMat);
+            rim.rotation.x = Math.PI / 2;
+            rim.position.set(sh.x, s.lo + 0.3, sh.z);
+            worldGroup.add(rim);
+          }
+        }
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.2, bevelEnabled: false, curveSegments: 24 });
+        const coreFloor = new THREE.Mesh(extrudeGeo, deckMat);
+        coreFloor.rotation.x = -Math.PI / 2;
+        coreFloor.position.y = s.lo - 2.2;
+        worldGroup.add(coreFloor);
+
+        // Outer apron slabs extending the footprint to full 5,000m x 5,000m
+        addBox(worldGroup,     0, s.lo - 1.1, -1650, 5000, 2.2, 1700, deckMat);
+        addBox(worldGroup,     0, s.lo - 1.1,  1650, 5000, 2.2, 1700, deckMat);
+        addBox(worldGroup, -1650, s.lo - 1.1,     0, 1700, 2.2, 1600, deckMat);
+        addBox(worldGroup,  1650, s.lo - 1.1,     0, 1700, 2.2, 1600, deckMat);
+      } else {
+        // Solid L8 Abyssal Bedrock Floor (5,000m x 5,000m)
+        addBox(worldGroup, 0, s.lo - 1.5, 0, 5000, 3.0, 5000, deckMat);
+      }
+
+      // Inversion Deck Condensation Cloud Sheets (dynamically opacity-modulated by Magnus-Tetens LWC)
+      const isInv = (s.hi === 45 || s.hi === -5 || s.lo === -60 || s.lo === -265);
+      const sheetY = (s.id === 3) ? -8.0 : (s.hi - 1.8); // L3 specifically has the -8m cumulus ceiling!
+      const cMat = new THREE.MeshBasicMaterial({
+        color: s.id === 4 ? 0xa9d2e8 : (s.id === 3 ? 0xe0d6c8 : 0x90ccd9),
+        transparent: true,
+        opacity: isInv ? 0.08 : 0.03,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), cMat);
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.position.y = sheetY;
+      sheet.userData = { baseOpacity: isInv ? 0.09 : 0.025, y: sheetY };
+      cloudGroup.add(sheet);
+      inversionCloudSheets.push(sheet);
+    }
+
+    // Perimeter 5,000m Abyss-Tower Mega-Pylons & Shaft Vertical Guide Cables
+    for (const px of [-2450, 0, 2450]) {
+      for (const pz of [-2450, 0, 2450]) {
+        if (px === 0 && pz === 0) continue;
+        addCyl(worldGroup, px, -122.5, pz, 14, 18, 435, steel, 10);
+      }
+    }
+    VERTICAL_SHAFTS.forEach(sh => {
+      const topY = STRATA[Math.min(...sh.floors)].hi;
+      const botY = STRATA[Math.max(...sh.floors) + 1].lo;
+      const h = topY - botY;
+      const midY = (topY + botY) * 0.5;
+      for (let a = 0; a < 4; a++) {
+        const ang = a * Math.PI * 0.5;
+        addCyl(worldGroup, sh.x + Math.cos(ang) * sh.r, midY, sh.z + Math.sin(ang) * sh.r, 0.55, 0.55, h, steel, 6);
+      }
+    });
+
+    // 2. Detailed Geometry for All 18 Architectural Landmarks
+    LANDMARKS.forEach(lm => {
+      const g = new THREE.Group();
+      g.position.set(lm.x, lm.y, lm.z);
+      worldGroup.add(g);
+
+      if (lm.type === 'trevi') {
+        // Trevi Fountain basin + sculpted palazzo facade + 350 kPa spray nozzles
+        addCyl(g, 0, 0.9, 0, 20, 21, 1.8, marble, 28);
+        addCyl(g, 0, 1.5, 0, 18, 18, 0.4, getMat('fountainWater', 0x3bc8df, 0.12, 0.2, 0.82), 28);
+        addBox(g, 0, 10, -14, 34, 20, 6, marble);
+        for (let i = -3; i <= 3; i++) addCyl(g, i * 4.4, 10, -10.5, 0.8, 0.9, 17, stone, 10);
+        addSphere(g, 0, 7, -4, 4.5, marble, 1.2, 1.4, 1.0);
+      } else if (lm.type === 'arch') {
+        // Arch of Constantine (triple-bay triumphal arch)
+        addBox(g, -11, 6, 0, 5.5, 12, 7.5, marble);
+        addBox(g,  -4, 6, 0, 4.0, 12, 7.5, marble);
+        addBox(g,   4, 6, 0, 4.0, 12, 7.5, marble);
+        addBox(g,  11, 6, 0, 5.5, 12, 7.5, marble);
+        addBox(g,   0, 15.5, 0, 29, 7, 8, marble);
+        addBox(g,   0, 19.5, 0, 30, 1.5, 8.6, copper);
+      } else if (lm.type === 'metro') {
+        // Roman Metro glass-and-travertine transit pavilion
+        addBox(g, 0, 4.5, 0, 46, 9, 24, concrete);
+        addBox(g, 0, 10.5, 0, 48, 2.5, 26, glass);
+        for (let i = -5; i <= 5; i++) {
+          addCyl(g, i * 4, 5, 12.5, 0.5, 0.6, 10, marble, 8);
+          addCyl(g, i * 4, 5, -12.5, 0.5, 0.6, 10, marble, 8);
+        }
+      } else if (lm.type === 'pantheon') {
+        // Pantheon rotunda + portico columns + open oculus dome
+        addCyl(g, 0, 9.5, 0, 23, 23.5, 19, stone, 32);
+        const domeGeo = new THREE.SphereGeometry(23.5, 28, 16, 0, Math.PI * 2, 0.24, Math.PI * 0.42);
+        const dome = new THREE.Mesh(domeGeo, marble);
+        dome.position.y = 19;
+        g.add(dome);
+        const oculus = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.7, 8, 28), copper);
+        oculus.rotation.x = Math.PI / 2;
+        oculus.position.y = 41.8;
+        g.add(oculus);
+        // Portico
+        addBox(g, 0, 16, 26, 22, 3, 12, marble);
+        for (let i = -3; i <= 3; i++) addCyl(g, i * 3.1, 7.5, 31, 0.75, 0.85, 15, marble, 10);
+      } else if (lm.type === 'colosseum') {
+        // Elliptical multi-tier Colosseum
+        for (let tier = 0; tier < 3; tier++) {
+          const segs = 28;
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const px = Math.cos(a) * (46 - tier * 1.4);
+            const pz = Math.sin(a) * (35 - tier * 1.1);
+            const col = addBox(g, px, 4 + tier * 7, pz, 2.8, 6.2, 3.5, stone);
+            col.rotation.y = -a;
+          }
+          const band = new THREE.Mesh(new THREE.TorusGeometry(45.5 - tier * 1.4, 1.1, 8, 36), marble);
+          band.rotation.x = Math.PI / 2;
+          band.scale.y = 35 / 46;
+          band.position.y = 7.4 + tier * 7;
+          g.add(band);
+        }
+      } else if (lm.type === 'aqueduct') {
+        // Aqua Claudia dual-tier arcade
+        for (let i = -8; i <= 8; i++) {
+          addBox(g, i * 7.5, 8, 0, 2.2, 16, 3.2, stone);
+        }
+        addBox(g, 0, 17, 0, 130, 2.4, 3.6, stone);
+        addBox(g, 0, 18.6, 0, 130, 0.9, 2.0, getMat('aqua', 0x3ecae0, 0.15, 0.2, 0.85));
+      } else if (lm.type === 'stadium') {
+        // Dallas Cowboys Stadium with dual parabolic mega-arches
+        addBox(g, 0, 6, 0, 74, 12, 56, concrete);
+        addSphere(g, 0, 14, 0, 38, glass, 1.0, 0.45, 0.78);
+        for (const zOff of [-12, 12]) {
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(40, 1.8, 10, 32, Math.PI), steel);
+          arch.position.set(0, 6, zOff);
+          g.add(arch);
+        }
+      } else if (lm.type === 'skyline') {
+        // NYC Skyline Core cluster
+        const towers = [
+          [-26, 32, -10, 11, 11], [-12, 46, 6, 12, 12], [2, 42, -12, 10, 14],
+          [16, 36, 10, 11, 11], [28, 28, -4, 9, 10], [0, 48, 0, 10, 10]
+        ];
+        towers.forEach((t, idx) => {
+          addBox(g, t[0], t[1] * 0.5, t[2], t[3], t[1], t[4], idx % 2 ? glass : steel);
+          if (idx === 5) addCyl(g, t[0], t[1] + 5, t[2], 0.2, 0.8, 10, copper, 8);
+        });
+      } else if (lm.type === 'spaghetti') {
+        // Atlanta Spaghetti Junction multi-level stacked highway ramps
+        for (let i = 0; i < 6; i++) {
+          const ramp = addBox(g, 0, 4 + i * 4.8, 0, 96, 1.5, 7.5, concrete);
+          ramp.rotation.y = (i * 0.52) - 1.1;
+          addCyl(g, Math.cos(i) * 28, (4 + i * 4.8) * 0.5, Math.sin(i) * 28, 1.3, 1.5, 4 + i * 4.8, concrete, 8);
+        }
+      } else if (lm.type === 'bridge') {
+        // Bay Port Suspension Span
+        addBox(g, 0, 14, 0, 140, 2.2, 11, concrete);
+        for (const tx of [-44, 44]) {
+          addBox(g, tx, 22, -5.5, 3.2, 44, 3.2, copper);
+          addBox(g, tx, 22,  5.5, 3.2, 44, 3.2, copper);
+          addBox(g, tx, 38, 0, 3.2, 2.4, 14, copper);
+          for (let s = -4; s <= 4; s++) {
+            addCyl(g, tx + s * 8, 23, -5, 0.22, 0.22, 18, steel, 6);
+            addCyl(g, tx + s * 8, 23,  5, 0.22, 0.22, 18, steel, 6);
+          }
+        }
+      } else if (lm.type === 'savanna') {
+        // Open Savanna plateau + acacia canopies
+        addBox(g, 0, 0.1, 0, 320, 0.4, 320, grass);
+        const canopyMat = getMat('acacia', 0x6f8746, 0.9, 0);
+        for (let i = 0; i < 24; i++) {
+          const ang = i * 2.39996;
+          const dist = 24 + (i * 6.5) % 115;
+          const ax = Math.cos(ang) * dist, az = Math.sin(ang) * dist;
+          addCyl(g, ax, 3.5, az, 0.45, 0.7, 7, stone, 6);
+          addSphere(g, ax, 7.2, az, 4.5, canopyMat, 1.5, 0.32, 1.5);
+        }
+      } else if (lm.type === 'vents') {
+        // 420 K Geothermal Vents caldera
+        addCyl(g, 0, 1.2, 0, 22, 26, 2.4, granite, 20);
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          const vx = Math.cos(a) * 11, vz = Math.sin(a) * 11;
+          addCyl(g, vx, 4.5, vz, 2.0, 3.8, 9, granite, 10);
+          addCyl(g, vx, 9.1, vz, 1.5, 1.5, 0.6, lava, 10);
+        }
+        addCyl(g, 0, 2.5, 0, 7, 9, 2, lava, 16);
+      } else if (lm.type === 'fortress') {
+        // Oslo Akershus Granite Fortress with 12° battered walls
+        const wallH = 19;
+        const batter = Math.tan(12 * Math.PI / 180) * wallH;
+        addCyl(g, 0, wallH * 0.5, 0, 24, 24 + batter, wallH, granite, 4).rotation.y = Math.PI / 4;
+        for (const cx of [-20, 20]) {
+          for (const cz of [-20, 20]) {
+            addCyl(g, cx, 13, cz, 4.8, 6.2, 26, granite, 10);
+            addCyl(g, cx, 28, cz, 0.2, 5.4, 7, copper, 10);
+          }
+        }
+        addBox(g, 0, 22, 0, 24, 10, 18, granite);
+      } else if (lm.type === 'mykonos') {
+        // Mykonos 32° Slanted Stairless Alley + 5 Spinning Cycladic Windmills
+        const slopeRad = 32 * Math.PI / 180;
+        const ramp = addBox(g, 0, 11, 0, 62, 4, 48, whitewash);
+        ramp.rotation.z = slopeRad;
+        // Whitewashed terrace houses flanking the 32° alley
+        for (let i = -2; i <= 2; i++) {
+          const rx = i * 11;
+          const ry = 13 + rx * Math.tan(slopeRad);
+          addBox(g, rx, ry + 4, -20, 9, 9, 8, whitewash);
+          addBox(g, rx, ry + 8.7, -20, 9.4, 0.8, 8.4, blueTrim);
+          addBox(g, rx, ry + 4,  20, 9, 9, 8, whitewash);
+          addBox(g, rx, ry + 8.7,  20, 9.4, 0.8, 8.4, blueTrim);
+        }
+        // 5 Windmills along the ridge
+        for (let i = 0; i < 5; i++) {
+          const wx = 18;
+          const wz = (i - 2) * 14;
+          const wy = 24;
+          addCyl(g, wx, wy, wz, 3.4, 4.4, 12, whitewash, 14);
+          addCyl(g, wx, wy + 7.5, wz, 0.2, 3.8, 3.5, copper, 14);
+          const rotor = new THREE.Group();
+          rotor.position.set(wx - 4.2, wy + 3.5, wz);
+          for (let b = 0; b < 6; b++) {
+            const blade = addBox(rotor, 0, 0, 0, 0.25, 11.5, 1.0, blueTrim);
+            blade.rotation.x = (b / 6) * Math.PI;
+          }
+          g.add(rotor);
+          windmillBlades.push(rotor);
+        }
+      } else if (lm.type === 'canal') {
+        // Venetian Grand Canal (3.5m animated sloshing saltwater) + Rialto Bridge
+        const wGeo = new THREE.PlaneGeometry(230, 36, 44, 12);
+        wGeo.rotateX(-Math.PI / 2);
+        const wMat = new THREE.MeshStandardMaterial({
+          color: 0x1b7c96, roughness: 0.16, metalness: 0.28, transparent: true, opacity: 0.84, side: THREE.DoubleSide
+        });
+        const wMesh = new THREE.Mesh(wGeo, wMat);
+        wMesh.position.set(0, 3.5, 0);
+        wMesh.userData = { baseY: 3.5, amp: 0.35, ox: lm.x, oz: lm.z };
+        g.add(wMesh);
+        waterMeshes.push(wMesh);
+
+        // Canal quays & Venetian palazzi
+        addBox(g, 0, 2.5, -22, 230, 5, 8, marble);
+        addBox(g, 0, 2.5,  22, 230, 5, 8, marble);
+        for (let i = -4; i <= 4; i++) {
+          addBox(g, i * 24, 11, -32, 18, 18, 12, i % 2 ? stone : marble);
+          addBox(g, i * 24, 11,  32, 18, 18, 12, i % 2 ? marble : stone);
+        }
+        // Rialto Bridge arched span
+        const rialto = new THREE.Mesh(new THREE.TorusGeometry(20, 2.4, 8, 24, Math.PI), marble);
+        rialto.rotation.y = Math.PI / 2;
+        rialto.position.set(0, 1.5, 0);
+        g.add(rialto);
+        addBox(g, 0, 14, 0, 10, 6, 42, marble);
+      } else if (lm.type === 'hagia') {
+        // Hagia Sophia central pendentive dome + 4 minarets
+        addBox(g, 0, 10, 0, 44, 20, 44, stone);
+        addSphere(g, 0, 20, 0, 21, copper, 1.0, 0.72, 1.0);
+        addSphere(g, -22, 14, 0, 14, stone, 1.0, 0.7, 1.0);
+        addSphere(g,  22, 14, 0, 14, stone, 1.0, 0.7, 1.0);
+        for (const mx of [-26, 26]) {
+          for (const mz of [-26, 26]) {
+            addCyl(g, mx, 17, mz, 1.4, 2.0, 34, marble, 10);
+            addCyl(g, mx, 36, mz, 0.1, 1.5, 4.5, copper, 10);
+          }
+        }
+      } else if (lm.type === 'bastille') {
+        // Bastille Saint-Paul-Saint-Louis baroque church facade + dome
+        addBox(g, 0, 11, 0, 32, 22, 22, marble);
+        addCyl(g, 0, 23, 0, 9.5, 10, 7, stone, 20);
+        addSphere(g, 0, 26.5, 0, 9.5, copper, 1.0, 0.75, 1.0);
+        addBox(g, 0, 15, 12.5, 22, 24, 3, marble);
+      } else if (lm.type === 'cistern') {
+        // Istanbul Basilica Cistern: EXACT 336 Columns (28 x 12) via single InstancedMesh + 2.2m standing water
+        const cGeo = new THREE.CylinderGeometry(0.52, 0.65, 10.5, 10);
+        const inst = new THREE.InstancedMesh(cGeo, marble, 336);
+        const dummy = new THREE.Object3D();
+        let idx = 0;
+        for (let ix = 0; ix < 28; ix++) {
+          for (let iz = 0; iz < 12; iz++) {
+            dummy.position.set(-67.5 + ix * 5.0, 5.25, -27.5 + iz * 5.0);
+            dummy.updateMatrix();
+            inst.setMatrixAt(idx++, dummy.matrix);
+          }
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        g.add(inst);
+
+        // Vaulted cistern roof ceiling slab
+        addBox(g, 0, 11.2, 0, 146, 1.4, 66, granite);
+
+        // 2.2m Animated Standing Brine Water
+        const wGeo = new THREE.PlaneGeometry(144, 64, 32, 16);
+        wGeo.rotateX(-Math.PI / 2);
+        const wMat = new THREE.MeshStandardMaterial({
+          color: 0x165e6e, roughness: 0.14, metalness: 0.35, transparent: true, opacity: 0.8, side: THREE.DoubleSide
+        });
+        const wMesh = new THREE.Mesh(wGeo, wMat);
+        wMesh.position.set(0, 2.2, 0);
+        wMesh.userData = { baseY: 2.2, amp: 0.22, ox: lm.x, oz: lm.z };
+        g.add(wMesh);
+        waterMeshes.push(wMesh);
+      }
+    });
+
+    // 3. Translucent Coandă Boundary Shells around Pantheon, Dallas Stadium, Hagia Sophia
+    const coandaShellMat = new THREE.MeshBasicMaterial({
+      color: 0x6ce5f5, wireframe: true, transparent: true, opacity: 0.14
+    });
+    COANDA_DOMES.forEach(d => {
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(d.radius + 9, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), coandaShellMat);
+      shell.position.copy(d.center);
+      coandaGroup.add(shell);
+    });
+  }
+
+  // =========================================================================
+  // 5. VISIBLE MULTI-SPECIES FLUID PARTICLE ENGINE (1 DRAW CALL)
+  // =========================================================================
+  function buildFluidParticles() {
+    fluidPosArr = new Float32Array(PARTICLE_COUNT * 3);
+    fluidColArr = new Float32Array(PARTICLE_COUNT * 3);
+    fluidMeta = new Array(PARTICLE_COUNT);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      // Distribute across 6 physical fluid species
+      const r = i / PARTICLE_COUNT;
+      let species = 0;
+      if (r < 0.14) species = 0;      // L1 Trevi 350 kPa laminar mist spray
+      else if (r < 0.38) species = 1; // Kelvin-Helmholtz wind-shear billows
+      else if (r < 0.60) species = 2; // L3 420 K Geothermal Plume + -8m inversion spread
+      else if (r < 0.74) species = 3; // L4 Sinking freezing katabatic fog
+      else if (r < 0.88) species = 4; // L5 Aegean helical swirls
+      else species = 5;               // L6/L8 capillary fog & abyssal brine vapor
+
+      fluidMeta[i] = { species, life: Math.random(), phase: Math.random() * Math.PI * 2, vx: 0, vy: 0, vz: 0 };
+      respawnParticle(i, true);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(fluidPosArr, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(fluidColArr, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 2.8,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.74,
+      depthWrite: false
+    });
+    fluidPoints = new THREE.Points(geo, mat);
+    fluidPoints.frustumCulled = false;
+    fluidGroup.add(fluidPoints);
+  }
+
+  function respawnParticle(i, initRand) {
+    const m = fluidMeta[i];
+    const p3 = i * 3;
+    m.life = initRand ? Math.random() : 0;
+
+    if (m.species === 0) {
+      // Trevi 350 kPa spray arcs at [0, 46, 0]
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 4 + Math.random() * 8;
+      fluidPosArr[p3]     = Math.cos(ang) * 3;
+      fluidPosArr[p3 + 1] = 46.8 + (initRand ? Math.random() * 14 : 0);
+      fluidPosArr[p3 + 2] = Math.sin(ang) * 3;
+      m.vx = Math.cos(ang) * spd;
+      m.vy = 11 + Math.random() * 8;
+      m.vz = Math.sin(ang) * spd;
+      fluidColArr[p3] = 0.72; fluidColArr[p3 + 1] = 0.96; fluidColArr[p3 + 2] = 1.0;
+    } else if (m.species === 1) {
+      // Kelvin-Helmholtz billows along L1/L2 (+45m) & L2/L3 (-5m) wind shear decks
+      const deckY = (i % 2 === 0) ? 43 : -4;
+      fluidPosArr[p3]     = (Math.random() - 0.5) * 460;
+      fluidPosArr[p3 + 1] = deckY + (Math.random() - 0.5) * 14;
+      fluidPosArr[p3 + 2] = (Math.random() - 0.5) * 460;
+      fluidColArr[p3] = 0.55; fluidColArr[p3 + 1] = 0.85; fluidColArr[p3 + 2] = 0.95;
+    } else if (m.species === 2) {
+      // L3 420 K rising thermal plume at [-90, -60, -90]
+      const a = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 14;
+      fluidPosArr[p3]     = -90 + Math.cos(a) * rad;
+      fluidPosArr[p3 + 1] = -58 + (initRand ? Math.random() * 50 : 0);
+      fluidPosArr[p3 + 2] = -90 + Math.sin(a) * rad;
+      fluidColArr[p3] = 1.0; fluidColArr[p3 + 1] = 0.56; fluidColArr[p3 + 2] = 0.24;
+    } else if (m.species === 3) {
+      // L4 Oslo Fortress sinking freezing katabatic fog [-140, -100..-125, 90]
+      const a = Math.random() * Math.PI * 2;
+      const rad = 12 + Math.random() * 48;
+      fluidPosArr[p3]     = -140 + Math.cos(a) * rad;
+      fluidPosArr[p3 + 1] = -84 - (initRand ? Math.random() * 38 : 0);
+      fluidPosArr[p3 + 2] = 90 + Math.sin(a) * rad;
+      fluidColArr[p3] = 0.68; fluidColArr[p3 + 1] = 0.88; fluidColArr[p3 + 2] = 1.0;
+    } else if (m.species === 4) {
+      // L5 Aegean helical dust & sea-vapor swirls around [110, -195..-130, -80]
+      const a = Math.random() * Math.PI * 2;
+      const rad = 10 + Math.random() * 60;
+      fluidPosArr[p3]     = 110 + Math.cos(a) * rad;
+      fluidPosArr[p3 + 1] = -192 + Math.random() * 58;
+      fluidPosArr[p3 + 2] = -80 + Math.sin(a) * rad;
+      fluidColArr[p3] = 0.88; fluidColArr[p3 + 1] = 0.90; fluidColArr[p3 + 2] = 0.82;
+    } else {
+      // L6 Capillary Fog & L8 Saturated Brine Vapor
+      const isL8 = (i % 2 === 0);
+      fluidPosArr[p3]     = (Math.random() - 0.5) * 180;
+      fluidPosArr[p3 + 1] = isL8 ? (-332 + Math.random() * 24) : (-261 + Math.random() * 26);
+      fluidPosArr[p3 + 2] = isL8 ? ((Math.random() - 0.5) * 80) : (60 + (Math.random() - 0.5) * 70);
+      fluidColArr[p3] = 0.42; fluidColArr[p3 + 1] = 0.82; fluidColArr[p3 + 2] = 0.88;
+    }
+  }
+
+  function updateFluidParticles(dt) {
+    if (!fluidPoints) return;
+    const show = $('chk-particles').checked;
+    fluidPoints.visible = show;
+    if (!show) return;
+
+    const wm = +$('sl-wind').value;
+    const hm = +$('sl-heat').value;
+    const vm = +$('sl-vapor').value;
+    const a2 = AXIS_DEFS[1].on ? AXIS_DEFS[1].val : 0;
+    const a5 = AXIS_DEFS[4].on ? AXIS_DEFS[4].val : 0;
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const m = fluidMeta[i];
+      const p3 = i * 3;
+      let x = fluidPosArr[p3], y = fluidPosArr[p3 + 1], z = fluidPosArr[p3 + 2];
+      m.life += dt * 0.16;
+
+      if (m.species === 0) {
+        m.vy -= G_STD * dt;
+        x += (m.vx + 2.5 * wm) * dt;
+        y += m.vy * dt;
+        z += m.vz * dt;
+        if (y < 45.5 || m.life > 1.2) { respawnParticle(i, false); continue; }
+      } else if (m.species === 1) {
+        // Kelvin-Helmholtz rolling billow vortex curl
+        const speed = (14 + 8 * wm);
+        x += speed * dt;
+        y += Math.sin(x * 0.045 + m.phase + simTime * 2.2) * (3.5 + 4.5 * a2) * dt;
+        z += Math.cos(x * 0.02 + simTime) * 2.5 * dt;
+        if (x > 260 || m.life > 1.8) { respawnParticle(i, false); fluidPosArr[p3] = -240; continue; }
+      } else if (m.species === 2) {
+        // Rising 420 K plume -> spreads horizontally beneath -8m cumulus inversion ceiling
+        const updraft = (18 * hm + 2.0);
+        if (y < -10) {
+          y += updraft * dt;
+          const swirl = 0.7;
+          const dx = x + 90, dz = z + 90;
+          x += (-dz * swirl * 0.06 + Math.sin(simTime * 2 + m.phase) * 2.0) * dt;
+          z += ( dx * swirl * 0.06 + Math.cos(simTime * 2 + m.phase) * 2.0) * dt;
+          // Color cools from orange-hot to cumulus cream as it approaches -8m ceiling
+          const tFrac = clamp((y + 60) / 52, 0, 1);
+          fluidColArr[p3]     = lerp(1.0, 0.88, tFrac);
+          fluidColArr[p3 + 1] = lerp(0.48, 0.90, tFrac);
+          fluidColArr[p3 + 2] = lerp(0.18, 0.92, tFrac);
+        } else {
+          // Horizontal anvil spread along -8m inversion
+          const dx = x + 90, dz = z + 90;
+          const r = Math.max(1, Math.hypot(dx, dz));
+          x += (dx / r) * 14 * dt;
+          z += (dz / r) * 14 * dt;
+          y = lerp(y, -8.5, dt * 2);
+          if (r > 130 || m.life > 1.4) { respawnParticle(i, false); continue; }
+        }
+      } else if (m.species === 3) {
+        // Sinking katabatic fog sliding outward down Oslo's 12° battered walls
+        const dx = x + 140, dz = z - 90;
+        const r = Math.max(1, Math.hypot(dx, dz));
+        y -= 4.8 * dt;
+        x += (dx / r) * 4.5 * dt;
+        z += (dz / r) * 4.5 * dt;
+        if (y < -124.2 || r > 110 || m.life > 1.5) { respawnParticle(i, false); continue; }
+      } else if (m.species === 4) {
+        // Helical Aegean wind swirl
+        const dx = x - 110, dz = z + 80;
+        const r = Math.max(4, Math.hypot(dx, dz));
+        const tang = (11 + 8 * a5) * wm;
+        x += (-dz / r) * tang * dt;
+        z += ( dx / r) * tang * dt;
+        y += Math.sin(simTime * 1.8 + m.phase) * 3.8 * dt;
+        if (m.life > 1.8) { respawnParticle(i, false); continue; }
+      } else {
+        // L6 / L8 creeping capillary mist & brine vapor
+        x += Math.sin(simTime * 0.6 + m.phase) * 2.2 * dt;
+        z += Math.cos(simTime * 0.5 + m.phase) * 2.2 * dt;
+        y += Math.sin(simTime + m.phase) * 0.6 * dt;
+        if (m.life > 2.2) { respawnParticle(i, false); continue; }
+      }
+
+      fluidPosArr[p3] = x;
+      fluidPosArr[p3 + 1] = y;
+      fluidPosArr[p3 + 2] = z;
+    }
+
+    fluidPoints.geometry.attributes.position.needsUpdate = true;
+    fluidPoints.geometry.attributes.color.needsUpdate = true;
+    fluidPoints.material.opacity = clamp(0.45 + 0.35 * vm, 0.15, 0.95);
+
+    // Modulate inversion condensation cloud sheet opacity with vapor loading
+    for (let i = 0; i < inversionCloudSheets.length; i++) {
+      const sh = inversionCloudSheets[i];
+      sh.material.opacity = clamp(sh.userData.baseOpacity * (0.35 + 1.15 * vm), 0.01, 0.28);
+    }
+  }
+
+  function updateFreeSurfaceWater() {
+    for (let m = 0; m < waterMeshes.length; m++) {
+      const mesh = waterMeshes[m];
+      const pos = mesh.geometry.attributes.position;
+      const ox = mesh.userData.ox, oz = mesh.userData.oz, amp = mesh.userData.amp;
+      for (let i = 0; i < pos.count; i++) {
+        const wx = pos.getX(i) + ox;
+        const wz = pos.getZ(i) + oz;
+        pos.setY(i, getWaterWaveOffset(wx, wz, amp));
+      }
+      pos.needsUpdate = true;
+    }
+  }
+
+  // =========================================================================
+  // 6. PROBE, TEST MASS, 3D FORCE ARROWS & FRACTURE SHARDS
+  // =========================================================================
+  function buildProbeAndTestObjects() {
+    probeGroup = new THREE.Group();
+    probeHullMat = new THREE.MeshStandardMaterial({ color: 0x3ad7ec, roughness: 0.25, metalness: 0.55 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x9cf2ff, roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.32 });
+
+    // r128-safe Probe Capsule (2 hemispheres + glass slosh cylinder)
+    addSphere(probeGroup, 0,  1.25, 0, 1.05, probeHullMat);
+    addSphere(probeGroup, 0, -1.25, 0, 1.05, probeHullMat);
+    addCyl(probeGroup, 0, 0, 0, 1.04, 1.04, 2.5, glassMat, 18);
+
+    // Internal Free-Surface Liquid Slosh Chamber (tilts up to 32° under acceleration & A7)
+    probeVesselLiquid = addCyl(probeGroup, 0, -0.35, 0, 0.92, 0.92, 1.3,
+      new THREE.MeshStandardMaterial({ color: 0x22c8e8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.85 }), 16);
+
+    // Attitude Ring & Beacon (beacon glows vividly on 3D minimap)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.09, 8, 24), new THREE.MeshBasicMaterial({ color: 0xf5c96b }));
+    ring.rotation.x = Math.PI / 2;
+    probeGroup.add(ring);
+
+    probeLight = new THREE.PointLight(0x4be3f7, 2.2, 42);
+    probeGroup.add(probeLight);
+
+    probeBeacon = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 8), new THREE.MeshBasicMaterial({ color: 0x6ce5f5, transparent: true, opacity: 0.28 }));
+    probeGroup.add(probeBeacon);
+    scene.add(probeGroup);
+
+    // Tethered Test Mass Group (Hollow Boyle Sphere + Spin Spear)
+    projGroup = new THREE.Group();
+    projGroup.visible = false;
+    scene.add(projGroup);
+
+    projSphereMesh = new THREE.Group();
+    projSphereBodyMat = new THREE.MeshStandardMaterial({ color: MATERIALS[activeMaterialKey].color, roughness: 0.32, metalness: 0.65 });
+    const sBody = new THREE.Mesh(new THREE.SphereGeometry(0.85, 22, 16), projSphereBodyMat);
+    const eqRing = new THREE.Mesh(new THREE.TorusGeometry(0.87, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0x0b2236 }));
+    const merRing = new THREE.Mesh(new THREE.TorusGeometry(0.87, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xff5a5a }));
+    merRing.rotation.y = Math.PI / 2;
+    projSphereMesh.add(sBody, eqRing, merRing);
+    projGroup.add(projSphereMesh);
+
+    projSpearMesh = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 3.8, 10), new THREE.MeshStandardMaterial({ color: 0xf5c96b, metalness: 0.75, roughness: 0.25 }));
+    shaft.rotation.x = Math.PI / 2;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.0, 10), new THREE.MeshStandardMaterial({ color: 0xff6b6b, metalness: 0.6, roughness: 0.3 }));
+    tip.rotation.x = Math.PI / 2;
+    tip.position.z = 2.3;
+    projSpearMesh.add(shaft, tip);
+    projSpearMesh.visible = false;
+    projGroup.add(projSpearMesh);
+
+    // Pre-allocated Tether & Real/Ideal Comparison Trajectory Lines (Zero GC allocations!)
+    const makeLine = (maxPts, color, dashed) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxPts * 3), 3));
+      geo.setDrawRange(0, 0);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color, dashSize: 1.5, gapSize: 1.0, transparent: true, opacity: 0.65 })
+        : new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 });
+      const line = new THREE.Line(geo, mat);
+      line.frustumCulled = false;
+      line.visible = false;
+      scene.add(line);
+      return line;
+    };
+    tetherLine = makeLine(2, 0xffa94d, false);
+    realTrailLine = makeLine(160, 0xf5c96b, false);
+    idealTrailLine = makeLine(160, 0xffffff, true);
+
+    // 5 Persistent Independently Measured 3D Force Vector Arrows
+    const arrowColors = { drag: 0xff6b6b, buoy: 0x7fe5b0, magnus: 0xf5c96b, coanda: 0x6ce5f5, tether: 0xffa94d };
+    Object.keys(arrowColors).forEach(k => {
+      const a = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, arrowColors[k], 1.1, 0.55);
+      a.visible = false;
+      scene.add(a);
+      forceArrows[k] = a;
+    });
+
+    // Pool of 18 Reusable Ambient Wind Flow Arrows around probe
+    for (let i = 0; i < 18; i++) {
+      const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 5, 0x6ce5f5, 1.1, 0.5);
+      flowGroup.add(a);
+      windArrowPool.push({
+        arrow: a,
+        ox: (Math.random() - 0.5) * 90,
+        oy: (Math.random() - 0.5) * 24,
+        oz: (Math.random() - 0.5) * 90
+      });
+    }
+
+    // Phase 3: Instanced Fracture Shards (36 shards in 1 draw call) + Acoustic Shockwave Ring
+    const shardGeo = new THREE.TetrahedronGeometry(0.34, 0);
+    const shardMat = new THREE.MeshStandardMaterial({ color: 0xf5c96b, roughness: 0.35, metalness: 0.55 });
+    shardInstMesh = new THREE.InstancedMesh(shardGeo, shardMat, MAX_SHARDS);
+    shardInstMesh.visible = false;
+    shardInstMesh.frustumCulled = false;
+    fractureGroup.add(shardInstMesh);
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      shardStates.push({
+        active: false,
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        rot: new THREE.Euler(),
+        avel: new THREE.Vector3(),
+        scale: 1,
+        life: 0
+      });
+    }
+
+    shockwaveMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 1.0, 36),
+      new THREE.MeshBasicMaterial({ color: 0x9ceeff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+    );
+    shockwaveMesh.rotation.x = -Math.PI / 2;
+    shockwaveMesh.visible = false;
+    fractureGroup.add(shockwaveMesh);
+  }
+
+  // =========================================================================
+  // 7. 3D PROGRESSIVE FOG-OF-WAR MINIMAP (SECOND CAMERA -> RENDERTARGET)
+  // =========================================================================
+  function build3DMinimap() {
+    minimapCamera = new THREE.PerspectiveCamera(44, 1, 2, 1600);
+    minimapRT = new THREE.WebGLRenderTarget(320, 320, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat
+    });
+
+    // 8 independent progressive fog-of-war textures (1 per stratum)
+    for (let i = 0; i < STRATA.length; i++) {
+      const c = document.createElement('canvas');
+      c.width = FOG_SIZE;
+      c.height = FOG_SIZE;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, FOG_SIZE, FOG_SIZE);
+      const tex = new THREE.CanvasTexture(c);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      fogLayers.push({ canvas: c, ctx, tex, exploredPct: 0, lastRevealX: 1e9, lastRevealZ: 1e9 });
+    }
+
+    // Single-draw-call ray-plane GLSL fog-of-war composite shader
+    minimapQuadScene = new THREE.Scene();
+    minimapQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    minimapMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSceneTex: { value: minimapRT.texture },
+        uFogTex:   { value: fogLayers[0].tex },
+        uInvVP:    { value: new THREE.Matrix4() },
+        uOrigin:   { value: new THREE.Vector3() },
+        uPlaneY:   { value: 45.0 },
+        uFogExtent:{ value: FOG_EXTENT }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uSceneTex;
+        uniform sampler2D uFogTex;
+        uniform mat4 uInvVP;
+        uniform vec3 uOrigin;
+        uniform float uPlaneY;
+        uniform float uFogExtent;
+        varying vec2 vUv;
+
+        void main() {
+          vec4 col = texture2D(uSceneTex, vUv);
+
+          // Intersect 3D minimap camera ray with active stratum plane to sample world-space fog-of-war
+          vec2 ndc = vUv * 2.0 - 1.0;
+          vec4 pNear = uInvVP * vec4(ndc, -1.0, 1.0);
+          vec4 pFar  = uInvVP * vec4(ndc,  1.0, 1.0);
+          vec3 ro = pNear.xyz / pNear.w;
+          vec3 rd = normalize(pFar.xyz / pFar.w - ro);
+          float denom = abs(rd.y) < 0.0002 ? -0.0002 : rd.y;
+          float t = max(0.0, (uPlaneY - ro.y) / denom);
+          vec3 hitWorld = (ro + rd * t) + uOrigin;
+
+          vec2 fogUv = vec2(
+            (hitWorld.x + uFogExtent) / (2.0 * uFogExtent),
+            1.0 - (hitWorld.z + uFogExtent) / (2.0 * uFogExtent)
+          );
+
+          float inBounds = step(0.0, fogUv.x) * step(fogUv.x, 1.0) * step(0.0, fogUv.y) * step(fogUv.y, 1.0);
+          float explored = texture2D(uFogTex, clamp(fogUv, 0.0, 1.0)).r * inBounds;
+          float reveal = smoothstep(0.06, 0.36, explored);
+
+          // Unexplored areas stay black fog-of-war; explored geometry is crisp 3D + subtle edge contour
+          vec3 finalCol = col.rgb * reveal;
+          float frontier = smoothstep(0.06, 0.22, explored) * (1.0 - smoothstep(0.24, 0.45, explored));
+          finalCol += vec3(0.18, 0.55, 0.68) * frontier * 0.45;
+
+          // Center probe reticle diamond
+          vec2 d = abs(vUv - vec2(0.5));
+          float ring = smoothstep(0.036, 0.030, abs(length(vUv - 0.5) - 0.028));
+          finalCol = mix(finalCol, vec3(0.45, 0.96, 1.0), ring * 0.85);
+          if (d.x + d.y < 0.015) finalCol = vec3(1.0, 0.88, 0.45);
+
+          gl_FragColor = vec4(finalCol, 1.0);
+        }
+      `,
+      depthTest: false,
+      depthWrite: false
+    });
+
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), minimapMat);
+    minimapQuadScene.add(quad);
+  }
+
+  function revealFogAt(pos) {
+    const sIdx = getStratum(pos.y).id - 1;
+    const layer = fogLayers[sIdx];
+    if (!layer) return;
+
+    // Throttle redundant redraws when stationary
+    if (Math.hypot(pos.x - layer.lastRevealX, pos.z - layer.lastRevealZ) < 6.0 && layer.exploredPct > 0) return;
+    layer.lastRevealX = pos.x;
+    layer.lastRevealZ = pos.z;
+
+    const cx = ((pos.x + FOG_EXTENT) / (2 * FOG_EXTENT)) * FOG_SIZE;
+    const cy = ((pos.z + FOG_EXTENT) / (2 * FOG_EXTENT)) * FOG_SIZE;
+    const radPx = (135 / (2 * FOG_EXTENT)) * FOG_SIZE; // 135m exploration vision radius
+
+    const grad = layer.ctx.createRadialGradient(cx, cy, radPx * 0.35, cx, cy, radPx);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    layer.ctx.fillStyle = grad;
+    layer.ctx.beginPath();
+    layer.ctx.arc(cx, cy, radPx, 0, Math.PI * 2);
+    layer.ctx.fill();
+    layer.tex.needsUpdate = true;
+
+    // Estimate % of core stratum explored
+    const img = layer.ctx.getImageData(0, 0, FOG_SIZE, FOG_SIZE).data;
+    let lit = 0;
+    for (let i = 0; i < img.length; i += 16) {
+      if (img[i] > 40) lit++;
+    }
+    layer.exploredPct = clamp((lit / (FOG_SIZE * FOG_SIZE / 4)) * 100, 0, 100);
+  }
+
+  function syncMinimapRect() {
+    const vp = $('minimap-viewport');
+    if (!vp) return;
+    // Scale minimap dynamically to occupy exact configured 5–10% of screen area
+    const totalArea = window.innerWidth * window.innerHeight;
+    const targetArea = totalArea * (hudSettings.minimapAreaPct / 100);
+    const aspect = 1.18;
+    let w = Math.round(Math.sqrt(targetArea * aspect));
+    let h = Math.round(w / aspect);
+    w = clamp(w, 130, Math.min(340, Math.round(window.innerWidth * 0.34)));
+    h = clamp(h, 108, Math.min(280, Math.round(window.innerHeight * 0.32)));
+    vp.style.width = w + 'px';
+    vp.style.height = h + 'px';
+
+    if (!panelOpen.minimap) {
+      minimapViewportRect.w = 0;
+      minimapViewportRect.h = 0;
+      return;
+    }
+    const r = vp.getBoundingClientRect();
+    minimapViewportRect = {
+      x: Math.round(r.left),
+      y: Math.round(window.innerHeight - r.bottom),
+      w: Math.round(r.width),
+      h: Math.round(r.height)
+    };
+  }
+
+  function render3DMinimap() {
+    if (!panelOpen.minimap || minimapViewportRect.w < 10 || minimapViewportRect.h < 10) return;
+
+    const s = getStratum(probePos.y);
+    const layer = fogLayers[s.id - 1];
+    const relProbe = _v1.copy(probePos).sub(origin);
+
+    // Angled 3D overview camera above current stratum
+    minimapCamera.aspect = minimapViewportRect.w / minimapViewportRect.h;
+    minimapCamera.updateProjectionMatrix();
+    minimapCamera.position.set(relProbe.x, relProbe.y + 215, relProbe.z + 110);
+    minimapCamera.lookAt(relProbe.x, s.lo - origin.y + 8, relProbe.z);
+    minimapCamera.updateMatrixWorld();
+
+    // Hide cloud sheets briefly so the 3D minimap shows crisp explored architecture
+    const prevCloudVis = cloudGroup.visible;
+    cloudGroup.visible = false;
+    renderer.setRenderTarget(minimapRT);
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.render(scene, minimapCamera);
+    renderer.setRenderTarget(null);
+    cloudGroup.visible = prevCloudVis;
+
+    // Update shader uniforms: uInvVP = matrixWorld * projectionMatrixInverse
+    minimapMat.uniforms.uFogTex.value = layer.tex;
+    minimapMat.uniforms.uInvVP.value.copy(minimapCamera.matrixWorld).multiply(minimapCamera.projectionMatrixInverse);
+    minimapMat.uniforms.uOrigin.value.copy(origin);
+    minimapMat.uniforms.uPlaneY.value = s.lo - origin.y;
+
+    // Composite into bottom-right HUD viewport rectangle (1 draw call)
+    renderer.setScissorTest(true);
+    renderer.setViewport(minimapViewportRect.x, minimapViewportRect.y, minimapViewportRect.w, minimapViewportRect.h);
+    renderer.setScissor(minimapViewportRect.x, minimapViewportRect.y, minimapViewportRect.w, minimapViewportRect.h);
+    const prevAutoClear = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(minimapQuadScene, minimapQuadCam);
+    renderer.autoClear = prevAutoClear;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+
+    $('minimap-explored').textContent = `${layer.exploredPct.toFixed(0)}% Explored`;
+    $('mm-layer-tag').textContent = `L${s.id} · ${s.lo >= 0 ? '+' : ''}${s.lo}m`;
+  }
+
+  // =========================================================================
+  // 8. SOLID DECK COLLISION, SHAFT PASS-THROUGH, ROLLING & FRACTURE
+  // =========================================================================
+  function isInsideOpenShaft(x, z, floorIdx) {
+    for (let i = 0; i < VERTICAL_SHAFTS.length; i++) {
+      const sh = VERTICAL_SHAFTS[i];
+      if (sh.floors.includes(floorIdx) && Math.hypot(x - sh.x, z - sh.z) < sh.r - 1.1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function resolveSurfaceContact(pos, vel, radius, mass, isTestMass, dt) {
+    const mat = MATERIALS[activeMaterialKey];
+    let hit = false;
+    const normal = new THREE.Vector3(0, 1, 0);
+    let penetration = 0;
+    let surfaceName = 'Deck';
+
+    // 1. L5 Mykonos 32° Slanted Stairless Alley inclined plane
+    if (pos.x >= 80 && pos.x <= 140 && pos.z >= -104 && pos.z <= -56 && pos.y >= -196 && pos.y <= -145) {
+      const slopeRad = 32 * Math.PI / 180;
+      const lx = pos.x - 110;
+      const rampTopY = -184 + lx * Math.tan(slopeRad) + 2.0 / Math.cos(slopeRad);
+      const nx = -Math.sin(slopeRad);
+      const ny =  Math.cos(slopeRad);
+      const signedDist = (pos.y - rampTopY) * ny;
+      if (signedDist < radius && signedDist > -6.5) {
+        hit = true;
+        normal.set(nx, ny, 0);
+        penetration = radius - signedDist;
+        surfaceName = 'L5 32° Mykonos Alley';
+      }
+    }
+
+    // 2. Solid Stratum Decks (with TRUE open pass-through in the 4 vertical shafts)
+    if (!hit && $('chk-decks').checked) {
+      for (let i = 0; i < 7; i++) {
+        const deckY = STRATA[i].lo;
+        if (isInsideOpenShaft(pos.x, pos.z, i)) continue;
+        if (pos.y - radius < deckY && pos.y > deckY - 1.3 && vel.y <= 1.5) {
+          hit = true;
+          normal.set(0, 1, 0);
+          penetration = deckY - (pos.y - radius);
+          surfaceName = `L${STRATA[i].id} Deck`;
+          break;
+        }
+        if (pos.y + radius > deckY - 2.2 && pos.y < deckY - 1.3 && vel.y > 0) {
+          hit = true;
+          normal.set(0, -1, 0);
+          penetration = (pos.y + radius) - (deckY - 2.2);
+          surfaceName = `L${STRATA[i].id} Underside`;
+          break;
+        }
+      }
+    }
+
+    // 3. Hard Tower Bedrock Floor (-335m) & Zenith Sky Cap (+89.8m)
+    if (!hit && pos.y - radius < -335.0) {
+      hit = true;
+      normal.set(0, 1, 0);
+      penetration = -335.0 - (pos.y - radius);
+      surfaceName = 'L8 Cistern Bed';
+    } else if (!hit && pos.y + radius > 89.8) {
+      hit = true;
+      normal.set(0, -1, 0);
+      penetration = (pos.y + radius) - 89.8;
+      surfaceName = 'Zenith Boundary';
+    }
+
+    if (!hit) return { hit: false, impactStressKPa: 0, impactKE: 0, impulseJ: 0, surfaceName: '' };
+
+    pos.addScaledVector(normal, penetration);
+    const vn = vel.dot(normal);
+    let impactKE = 0, impulseJ = 0, impactStressKPa = 0;
+
+    if (vn < 0) {
+      const e = isTestMass ? mat.restitution : 0.22;
+      const closingSpd = -vn;
+      impactKE = 0.5 * mass * closingSpd * closingSpd;
+      impulseJ = mass * (1 + e) * closingSpd;
+      const fAvg = impulseJ / 0.018;
+      const aContact = Math.max(0.035, Math.PI * radius * radius * 0.14);
+      impactStressKPa = (fAvg / aContact) / 1000.0;
+      const bounceMult = closingSpd < 1.2 ? 1.0 : (1.0 + e);
+      vel.addScaledVector(normal, closingSpd * bounceMult);
+    }
+
+    // Distinct No-Slip Rolling (v = ωr) vs. Coulomb Sliding Friction for Test Sphere
+    if (isTestMass && proj && normal.y > 0.35) {
+      const vNorm = normal.clone().multiplyScalar(vel.dot(normal));
+      const vTang = vel.clone().sub(vNorm);
+      const tSpd = vTang.length();
+      const rVec = normal.clone().multiplyScalar(-radius);
+      const vSpin = new THREE.Vector3().crossVectors(proj.rollOmega, rVec);
+      const vSlip = vTang.clone().sub(vSpin);
+      const slipSpd = vSlip.length();
+
+      const inertia = (2 / 3) * mass * radius * radius;
+      const fMaxFric = mat.muK * mass * G_STD * normal.y;
+
+      if (slipSpd > 0.05) {
+        const slipDir = vSlip.clone().divideScalar(slipSpd);
+        const fFricMag = Math.min(fMaxFric, (slipSpd * mass * 0.42) / Math.max(0.005, dt));
+        const fFric = slipDir.multiplyScalar(-fFricMag);
+        vel.addScaledVector(fFric, dt / mass);
+        const torque = new THREE.Vector3().crossVectors(rVec, fFric);
+        proj.rollOmega.addScaledVector(torque, dt / Math.max(0.05, inertia));
+      }
+
+      if (tSpd > 0.02) {
+        const decel = Math.min(tSpd, 0.022 * G_STD * normal.y * dt);
+        vel.addScaledVector(vTang.divideScalar(tSpd), -decel);
+      }
+
+      const wr = Math.hypot(proj.rollOmega.x, proj.rollOmega.z) * radius;
+      telemetry.contactState = slipSpd < 0.45 ? `Rolling (${surfaceName})` : `Sliding Slip (${surfaceName})`;
+      telemetry.rollMatchStr = `${tSpd.toFixed(1)} / ${wr.toFixed(1)} m/s`;
+    }
+
+    return { hit: true, impactStressKPa, impactKE, impulseJ, surfaceName };
+  }
+
+  function triggerFracture(worldPos, baseVel, causeLabel, stressKPa, matStrengthKPa) {
+    if (!proj || proj.fractured) return;
+    proj.fractured = true;
+    telemetry.fractured = true;
+    telemetry.contactState = `FRACTURED (${causeLabel})`;
+    projGroup.visible = false;
+    tetherLine.visible = false;
+    $('modeBadge').textContent = 'VESSEL RUPTURED · PRESS E';
+
+    shardInstMesh.material.color.setHex(MATERIALS[activeMaterialKey].color);
+    shardInstMesh.visible = true;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const st = shardStates[i];
+      st.active = true;
+      st.life = 4.5 + Math.random() * 2.5;
+      st.pos.copy(worldPos);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const burst = 6 + Math.random() * 14;
+      st.vel.copy(baseVel).multiplyScalar(0.55).add(new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * burst,
+        Math.abs(Math.cos(phi)) * burst + 4,
+        Math.sin(phi) * Math.sin(theta) * burst
+      ));
+      st.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      st.avel.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+      st.scale = 0.55 + Math.random() * 0.85;
+    }
+
+    shockwaveState.active = true;
+    shockwaveState.pos.copy(worldPos);
+    shockwaveState.radius = 0.8;
+    shockwaveState.opacity = 0.92;
+    shockwaveMesh.visible = true;
+
+    logEvent(`FRACTURE! ${causeLabel}: σ = ${stressKPa.toFixed(1)} kPa > ${matStrengthKPa} kPa (${MATERIALS[activeMaterialKey].name}). 36 shards + shockwave spawned.`);
+  }
+
+  const _shardDummy = new THREE.Object3D();
+  function updateFractureEffects(dt) {
+    let anyActive = false;
+    for (let i = 0; i < MAX_SHARDS; i++) {
+      const st = shardStates[i];
+      if (!st.active) {
+        _shardDummy.scale.set(0, 0, 0);
+        _shardDummy.updateMatrix();
+        shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+        continue;
+      }
+      st.life -= dt;
+      if (st.life <= 0) {
+        st.active = false;
+        _shardDummy.scale.set(0, 0, 0);
+        _shardDummy.updateMatrix();
+        shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+        continue;
+      }
+      anyActive = true;
+      st.vel.y -= G_STD * dt;
+      st.vel.multiplyScalar(Math.pow(0.985, dt * 60));
+      st.pos.addScaledVector(st.vel, dt);
+      const fl = getStratum(st.pos.y).lo;
+      if (st.pos.y < fl + 0.25) {
+        st.pos.y = fl + 0.25;
+        st.vel.y = Math.abs(st.vel.y) * 0.42;
+        st.vel.x *= 0.8;
+        st.vel.z *= 0.8;
+      }
+      st.rot.x += st.avel.x * dt;
+      st.rot.y += st.avel.y * dt;
+      st.rot.z += st.avel.z * dt;
+      _shardDummy.position.copy(st.pos);
+      _shardDummy.rotation.copy(st.rot);
+      _shardDummy.scale.setScalar(st.scale * clamp(st.life / 1.2, 0, 1));
+      _shardDummy.updateMatrix();
+      shardInstMesh.setMatrixAt(i, _shardDummy.matrix);
+    }
+    shardInstMesh.visible = anyActive;
+    if (anyActive) shardInstMesh.instanceMatrix.needsUpdate = true;
+
+    if (shockwaveState.active) {
+      shockwaveState.radius += shockwaveState.speed * dt;
+      shockwaveState.opacity = clamp(1 - shockwaveState.radius / shockwaveState.maxRadius, 0, 1) * 0.85;
+      shockwaveMesh.position.copy(shockwaveState.pos);
+      shockwaveMesh.scale.setScalar(shockwaveState.radius);
+      shockwaveMesh.material.opacity = shockwaveState.opacity;
+      if (shockwaveState.radius >= shockwaveState.maxRadius) {
+        shockwaveState.active = false;
+        shockwaveMesh.visible = false;
+      }
+    }
+  }
+
+  // =========================================================================
+  // 9. TEST MASS DEPLOYMENT & MAIN COUPLED PHYSICS STEP
+  // =========================================================================
+  function deployTestMass() {
+    if (proj) {
+      proj = null;
+      projGroup.visible = false;
+      tetherLine.visible = false;
+      realTrailLine.visible = false;
+      idealTrailLine.visible = false;
+      telemetry.fractured = false;
+      telemetry.contactState = 'Free Flight';
+      telemetry.rollMatchStr = '—';
+      $('modeBadge').textContent = 'PROBE · FREE FLIGHT';
+      logEvent('Tethered test mass retracted.');
+      return;
+    }
+
+    const forward = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(camQuat).normalize();
+    const launchPos = probePos.clone().addScaledVector(forward, 3.2);
+    const launchVel = probeVel.clone().addScaledVector(forward, 21.0);
+    const spinVal = +$('sl-spin').value;
+    const initEnv = sampleEnvironment(launchPos);
+
+    proj = {
+      pos: launchPos.clone(),
+      vel: launchVel.clone(),
+      idealPos: launchPos.clone(),
+      idealVel: launchVel.clone(),
+      r0: 0.85,
+      V0: (4 / 3) * Math.PI * Math.pow(0.85, 3),
+      mass: projMode === 'sphere' ? 3.2 : 2.6,
+      wallT: 0.012,
+      temp: initEnv.T,
+      omega: spinVal,
+      rollOmega: new THREE.Vector3(0, spinVal, 0),
+      tetherLen: 26.0,
+      tetherK: 42.0,
+      tetherC: 7.5,
+      realTrail: [],
+      idealTrail: [],
+      fractured: false
+    };
+
+    telemetry.fractured = false;
+    telemetry.stressRatio = 0;
+    projGroup.visible = true;
+    projSphereMesh.visible = (projMode === 'sphere');
+    projSpearMesh.visible = (projMode === 'spear');
+    tetherLine.visible = true;
+    realTrailLine.visible = true;
+    idealTrailLine.visible = $('chk-ideal').checked;
+    $('modeBadge').textContent = projMode === 'sphere' ? 'TETHERED HOLLOW BOYLE SPHERE' : 'TETHERED SPINNING SPEAR';
+    logEvent(`Deployed ${projMode === 'sphere' ? 'Hollow Boyle Sphere' : 'Spinning Spear'} [${MATERIALS[activeMaterialKey].name}] (ω = ${spinVal} rad/s).`);
+  }
+
+  function updateTrailGeometry(line, pts) {
+    const arr = line.geometry.attributes.position.array;
+    const n = Math.min(pts.length, arr.length / 3);
+    for (let i = 0; i < n; i++) {
+      arr[i * 3]     = pts[i].x - origin.x;
+      arr[i * 3 + 1] = pts[i].y - origin.y;
+      arr[i * 3 + 2] = pts[i].z - origin.z;
+    }
+    line.geometry.setDrawRange(0, n);
+    line.geometry.attributes.position.needsUpdate = true;
+    if (line.material.isLineDashedMaterial && n > 1) line.computeLineDistances();
+  }
+
+  function stepTestMass(dt) {
+    if (!proj) {
+      telemetry.magnus.set(0, 0, 0);
+      telemetry.tether.set(0, 0, 0);
+      const envP = sampleEnvironment(probePos);
+      const vRatio = clamp((P0_KPA / Math.max(20, envP.P)) * (probeTemp / 288.2), 0.35, 1.35);
+      telemetry.boyleVratio = vRatio;
+      telemetry.boyleR = 0.85 * Math.cbrt(vRatio);
+      telemetry.boylePVcheck = ((envP.P * vRatio) / Math.max(180, probeTemp)) / (P0_KPA / 288.2);
+      telemetry.hoopStressKPa = (Math.abs(P0_KPA * (probeTemp / 288.2) - envP.P) * telemetry.boyleR) / (2 * 0.012);
+      telemetry.stressRatio = telemetry.hoopStressKPa / MATERIALS[activeMaterialKey].strengthKPa;
+      return;
+    }
+    if (proj.fractured) {
+      telemetry.magnus.set(0, 0, 0);
+      telemetry.tether.set(0, 0, 0);
+      return;
+    }
+
+    const mat = MATERIALS[activeMaterialKey];
+    const env = sampleEnvironment(proj.pos);
+    const wind = sampleWind(proj.pos, _v1);
+    const rhoFluid = env.sub.submerged ? env.sub.rhoFluid : env.rhoGas;
+
+    // 1. Sensible + Radiative Heat Transfer ODE
+    const rel = proj.vel.clone().sub(wind);
+    const relSpd = rel.length();
+    const surfArea = 4 * Math.PI * proj.r0 * proj.r0;
+    const hConv = (12 + 4.2 * relSpd) * (env.sub.submerged ? 14.0 : (env.rhoGas / 1.2));
+    const qNet = hConv * surfArea * (env.T - proj.temp) + 0.82 * SIGMA_SB * surfArea * (Math.pow(env.T, 4) - Math.pow(proj.temp, 4));
+    proj.temp = clamp(proj.temp + (qNet / Math.max(500, proj.mass * mat.cp)) * dt, 180, 900);
+    telemetry.objTempK = proj.temp;
+    telemetry.qNetW = qNet;
+
+    // 2. Combined Boyle's Law & Ideal Gas Compression (P·V/T = const)
+    const vRatio = clamp((P0_KPA / Math.max(25, env.P)) * (proj.temp / 288.2), 0.35, 1.38);
+    const vol = proj.V0 * vRatio;
+    const radius = proj.r0 * Math.cbrt(vRatio);
+    const area = Math.PI * radius * radius * (projMode === 'spear' ? 0.28 : 1.0);
+    const Cd = projMode === 'spear' ? 0.18 : 0.47;
+
+    const pIntKPa = P0_KPA * (proj.temp / 288.2);
+    const hoopStress = (Math.abs(pIntKPa - env.P) * radius) / (2 * proj.wallT);
+    telemetry.boyleVratio = vRatio;
+    telemetry.boyleR = radius;
+    telemetry.boylePVcheck = ((env.P * vol) / Math.max(180, proj.temp)) / ((P0_KPA * proj.V0) / 288.2);
+    telemetry.hoopStressKPa = hoopStress;
+    projSphereMesh.scale.setScalar(radius / proj.r0);
+
+    // 3. Independently Computed Forces: Gravity, Drag, Buoyancy, Robins-Magnus, Coandă, Tension-Only Tether
+    const fGrav = new THREE.Vector3(0, -proj.mass * G_STD, 0);
+    const fDrag = rel.clone().multiplyScalar(-0.5 * rhoFluid * Cd * area * relSpd);
+    const fBuoy = new THREE.Vector3(0, rhoFluid * vol * G_STD, 0);
+
+    // Robins-Magnus Lift: F_m = S * rho * (omega x v_rel)
+    const omegaVec = new THREE.Vector3(0, proj.omega, 0);
+    const fMagnus = new THREE.Vector3().crossVectors(omegaVec, rel).multiplyScalar(0.18 * rhoFluid * radius * radius * radius);
+
+    const fCoanda = sampleCoandaForce(proj.pos, rel, rhoFluid, area, new THREE.Vector3());
+
+    // Tension-Only Spring-Damper Tether + A8 Lorentz/Torquer coupling
+    const fTether = new THREE.Vector3();
+    const deltaT = proj.pos.clone().sub(probePos);
+    const distT = deltaT.length();
+    if (distT > proj.tetherLen) {
+      const n = deltaT.divideScalar(distT);
+      const ext = distT - proj.tetherLen;
+      const vRad = proj.vel.clone().sub(probeVel).dot(n);
+      const a8 = AXIS_DEFS[7].on ? AXIS_DEFS[7].val : 0;
+      const tension = Math.max(0, (proj.tetherK * (0.4 + 1.4 * a8)) * ext + proj.tetherC * vRad);
+      fTether.addScaledVector(n, -tension);
+      // Tangential Lorentz/tether precession torque from A8
+      if (a8 > 0) {
+        const tang = new THREE.Vector3(-n.z, 0, n.x);
+        fTether.addScaledVector(tang, a8 * 16.0);
+      }
+      // Equal & opposite pull on probe
+      probeVel.addScaledVector(n, (tension / probeMass) * dt);
+    }
+
+    const fTotal = fGrav.add(fDrag).add(fBuoy).add(fMagnus).add(fCoanda).add(fTether);
+    proj.vel.addScaledVector(fTotal, dt / proj.mass);
+    if (proj.vel.length() > 95) proj.vel.setLength(95);
+    proj.pos.addScaledVector(proj.vel, dt);
+
+    // 4. Solid Deck / 32° Alley Collision, Rolling & Fracture Evaluation
+    const contact = resolveSurfaceContact(proj.pos, proj.vel, radius, proj.mass, true, dt);
+    if (!contact.hit) {
+      telemetry.contactState = env.sub.submerged ? `Submerged (${env.sub.name})` : 'Free Flight';
+      telemetry.rollMatchStr = '—';
+    } else if (contact.impactKE > 1.5) {
+      telemetry.lastImpactKE = contact.impactKE;
+      telemetry.lastImpactJ = contact.impulseJ;
+    }
+
+    const totalStressKPa = hoopStress + contact.impactStressKPa;
+    telemetry.stressRatio = totalStressKPa / mat.strengthKPa;
+    if (totalStressKPa > mat.strengthKPa) {
+      const cause = contact.impactStressKPa > hoopStress ? 'Impact Shatter' : 'Pressure Rupture';
+      triggerFracture(proj.pos, proj.vel, cause, totalStressKPa, mat.strengthKPa);
+      return;
+    }
+
+    // 5. Ideal Vacuum Reference Trajectory (Gravity only)
+    proj.idealVel.y -= G_STD * dt;
+    proj.idealPos.addScaledVector(proj.idealVel, dt);
+    proj.idealPos.y = clamp(proj.idealPos.y, -334.5, 89.5);
+
+    telemetry.magnus.copy(fMagnus);
+    telemetry.tether.copy(fTether);
+    if (fCoanda.lengthSq() > telemetry.coanda.lengthSq()) telemetry.coanda.copy(fCoanda);
+
+    // Visual orientation & trail updates
+    projGroup.position.copy(proj.pos).sub(origin);
+    if (projMode === 'sphere') {
+      projSphereMesh.rotation.x += proj.rollOmega.x * dt;
+      projSphereMesh.rotation.y += proj.omega * dt;
+      projSphereMesh.rotation.z += proj.rollOmega.z * dt;
+    } else if (proj.vel.lengthSq() > 0.25) {
+      projSpearMesh.lookAt(projGroup.position.clone().add(proj.vel));
+      projSpearMesh.rotation.z += proj.omega * dt;
+    }
+
+    // Tether line
+    const tArr = tetherLine.geometry.attributes.position.array;
+    tArr[0] = probePos.x - origin.x; tArr[1] = probePos.y - origin.y; tArr[2] = probePos.z - origin.z;
+    tArr[3] = proj.pos.x - origin.x; tArr[4] = proj.pos.y - origin.y; tArr[5] = proj.pos.z - origin.z;
+    tetherLine.geometry.setDrawRange(0, 2);
+    tetherLine.geometry.attributes.position.needsUpdate = true;
+
+    proj.realTrail.push(proj.pos.clone());
+    proj.idealTrail.push(proj.idealPos.clone());
+    if (proj.realTrail.length > 160) { proj.realTrail.shift(); proj.idealTrail.shift(); }
+    updateTrailGeometry(realTrailLine, proj.realTrail);
+    idealTrailLine.visible = $('chk-ideal').checked;
+    if (idealTrailLine.visible) updateTrailGeometry(idealTrailLine, proj.idealTrail);
+  }
+
+  function stepProbePhysics(dt) {
+    const env = sampleEnvironment(probePos);
+    const wind = sampleWind(probePos, _v1);
+    const thrust = +$('sl-thrust').value;
+
+    // 360° Quaternion-Aligned Flight Controls (forward/right/up relative to camera orientation!)
+    const camFwd = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(camQuat).normalize();
+    const camRight = new THREE.Vector3().copy(LOCAL_RIGHT).applyQuaternion(camQuat).normalize();
+    const camUp = new THREE.Vector3().copy(LOCAL_UP).applyQuaternion(camQuat).normalize();
+
+    const thrustDir = new THREE.Vector3();
+    if (keys.KeyW || keys.ArrowUp)    thrustDir.add(camFwd);
+    if (keys.KeyS || keys.ArrowDown)  thrustDir.sub(camFwd);
+    if (keys.KeyD || keys.ArrowRight) thrustDir.add(camRight);
+    if (keys.KeyA || keys.ArrowLeft)  thrustDir.sub(camRight);
+    if (keys.Space)                   thrustDir.add(LOCAL_UP);
+    if (keys.ShiftLeft || keys.ShiftRight) thrustDir.sub(LOCAL_UP);
+
+    // Smooth Q / R Camera Roll around local forward axis (360° unrestricted)
+    if (keys.KeyQ) {
+      _q1.setFromAxisAngle(LOCAL_FWD, -1.6 * dt);
+      targetCamQuat.multiply(_q1).normalize();
+    }
+    if (keys.KeyR) {
+      _q1.setFromAxisAngle(LOCAL_FWD,  1.6 * dt);
+      targetCamQuat.multiply(_q1).normalize();
+    }
+
+    const rhoFluid = env.sub.submerged ? env.sub.rhoFluid : env.rhoGas;
+    const rel = probeVel.clone().sub(wind);
+    const relSpd = rel.length();
+
+    // Probe forces: auto-trim buoyancy + density-scaled drag + Coandă + A4 nutation + user thrust
+    const fDrag = rel.clone().multiplyScalar(-0.5 * rhoFluid * 0.45 * 2.4 * relSpd);
+    const buoyTrim = env.sub.submerged ? (probeMass * G_STD * 1.12) : (probeMass * G_STD * (0.98 + (env.rhoGas - 1.18) * 0.14));
+    const fBuoy = new THREE.Vector3(0, buoyTrim, 0);
+    const fGrav = new THREE.Vector3(0, -probeMass * G_STD, 0);
+    const fCoanda = sampleCoandaForce(probePos, rel, rhoFluid, 2.4, new THREE.Vector3());
+    const fThrust = thrustDir.lengthSq() > 0 ? thrustDir.normalize().multiplyScalar(probeMass * thrust) : new THREE.Vector3();
+
+    // A4 Gyroscopic Nutation perturbation
+    const a4 = AXIS_DEFS[3].on ? AXIS_DEFS[3].val : 0;
+    const fNut = new THREE.Vector3(Math.sin(simTime * 2.1) * a4 * 12, 0, Math.cos(simTime * 1.7) * a4 * 12);
+
+    const fNet = fGrav.add(fBuoy).add(fDrag).add(fCoanda).add(fThrust).add(fNut);
+    probeAccel.copy(fNet).divideScalar(probeMass);
+    probeVel.addScaledVector(probeAccel, dt);
+    probeVel.multiplyScalar(Math.pow(env.sub.submerged ? 0.92 : 0.975, dt * 60));
+    if (probeVel.length() > 75) probeVel.setLength(75);
+
+    probePos.addScaledVector(probeVel, dt);
+    probePos.x = clamp(probePos.x, -2460, 2460);
+    probePos.z = clamp(probePos.z, -2460, 2460);
+
+    // Solid Deck Collision (with full pass-through inside open vertical shafts)
+    const pContact = resolveSurfaceContact(probePos, probeVel, 1.35, probeMass, false, dt);
+    if (pContact.hit && pContact.impactKE > 80) {
+      telemetry.lastImpactKE = pContact.impactKE;
+      telemetry.lastImpactJ = pContact.impulseJ;
+    }
+
+    // Dynamic Probe Thermal Integration (Sensible + Radiative Heat ODE)
+    const pSurf = 10.5;
+    const phConv = (10 + 3.5 * relSpd) * (env.sub.submerged ? 12.0 : (env.rhoGas / 1.2));
+    const pQnet = phConv * pSurf * (env.T - probeTemp) + 0.78 * SIGMA_SB * pSurf * (Math.pow(env.T, 4) - Math.pow(probeTemp, 4));
+    probeTemp = clamp(probeTemp + (pQnet / (probeMass * 900)) * dt, 200, 750);
+    if (!proj || proj.fractured) {
+      telemetry.objTempK = probeTemp;
+      telemetry.qNetW = pQnet;
+    }
+
+    // Internal Free-Surface Liquid Slosh Tilt (A7 Slosh / 32° Repose cap)
+    const a7 = AXIS_DEFS[6].on ? AXIS_DEFS[6].val : 0;
+    const latAccel = Math.hypot(probeAccel.x, probeAccel.z) + a7 * 2.2 * Math.sin(simTime * 2.4);
+    const sloshRad = clamp(Math.atan2(latAccel, G_STD), -32 * Math.PI / 180, 32 * Math.PI / 180);
+    telemetry.sloshDeg = Math.abs(sloshRad) * 180 / Math.PI;
+    probeVesselLiquid.rotation.z = lerp(probeVesselLiquid.rotation.z, clamp(-probeAccel.x / G_STD, -0.55, 0.55) * (0.4 + 0.8 * a7), dt * 6);
+    probeVesselLiquid.rotation.x = lerp(probeVesselLiquid.rotation.x, clamp( probeAccel.z / G_STD, -0.55, 0.55) * (0.4 + 0.8 * a7), dt * 6);
+
+    telemetry.drag.copy(fDrag);
+    telemetry.buoy.copy(fBuoy);
+    telemetry.coanda.copy(fCoanda);
+
+    // Step Tethered Test Mass
+    stepTestMass(dt);
+
+    // Floating-Origin Coordinate Rebasing (100m threshold)
+    if (
+      Math.abs(probePos.x - origin.x) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.y - origin.y) > ORIGIN_THRESHOLD ||
+      Math.abs(probePos.z - origin.z) > ORIGIN_THRESHOLD
+    ) {
+      origin.set(
+        Math.round(probePos.x / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.y / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD,
+        Math.round(probePos.z / ORIGIN_THRESHOLD) * ORIGIN_THRESHOLD
+      );
+      rebaseCount++;
+      const neg = origin.clone().negate();
+      worldGroup.position.copy(neg);
+      fluidGroup.position.copy(neg);
+      cloudGroup.position.copy(neg);
+      flowGroup.position.copy(neg);
+      coandaGroup.position.copy(neg);
+      chunkGridGroup.position.copy(neg);
+      fractureGroup.position.copy(neg);
+      logEvent(`Floating-Origin Rebase #${rebaseCount} → [${origin.x}, ${origin.y}, ${origin.z}]m`);
+    }
+
+    // Progressive Fog-of-War Reveal
+    revealFogAt(probePos);
+
+    // Update Probe Mesh & 3D Force Vectors
+    probeGroup.position.copy(probePos).sub(origin);
+    probeGroup.rotation.z = Math.sin(simTime * 1.9) * a4 * 0.16;
+
+    updateForceArrows();
+    updateWindArrows();
+
+    // Modulate procedural wind audio if recording with synth audio
+    if (recWindGain && recAudioCtx) {
+      const targetG = clamp(0.03 + wind.length() * 0.008, 0.02, 0.25);
+      recWindGain.gain.setTargetAtTime(targetG, recAudioCtx.currentTime, 0.1);
+    }
+  }
+
+  function updateForceArrows() {
+    const show = $('chk-forces').checked;
+    const basePos = (proj && !proj.fractured) ? projGroup.position : probeGroup.position;
+    const vecs = {
+      drag: telemetry.drag,
+      buoy: telemetry.buoy,
+      magnus: telemetry.magnus,
+      coanda: telemetry.coanda,
+      tether: telemetry.tether
+    };
+    Object.keys(forceArrows).forEach(k => {
+      const a = forceArrows[k];
+      const v = vecs[k];
+      const mag = v.length();
+      if (!show || mag < 0.8) {
+        a.visible = false;
+      } else {
+        a.visible = true;
+        a.position.copy(basePos);
+        a.setDirection(v.clone().divideScalar(mag));
+        a.setLength(clamp(Math.log1p(mag) * 2.2, 1.8, 16), 1.1, 0.55);
+      }
+    });
+  }
+
+  function updateWindArrows() {
+    const show = $('chk-flow').checked;
+    flowGroup.visible = show;
+    if (!show) return;
+    for (let i = 0; i < windArrowPool.length; i++) {
+      const item = windArrowPool[i];
+      const wx = probePos.x + item.ox;
+      const wy = probePos.y + item.oy;
+      const wz = probePos.z + item.oz;
+      const w = sampleWind(_v2.set(wx, wy, wz), _v1);
+      const len = w.length();
+      item.arrow.position.set(wx, wy, wz);
+      if (len > 0.2) {
+        item.arrow.setDirection(w.divideScalar(len));
+        item.arrow.setLength(clamp(len * 0.65, 2.5, 16), 1.1, 0.5);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 10. BATCHED SCREEN-SPACE LANDMARK LABELS (ZERO EXTRA WEBGL DRAW CALLS)
+  // =========================================================================
+  function renderScreenLabels() {
+    if (!labelCtx) return;
+    const w = labelCanvas.width, h = labelCanvas.height;
+    labelCtx.clearRect(0, 0, w, h);
+    if (!$('chk-labels').checked) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const activeS = getStratum(probePos.y).id;
+    labelCtx.font = `600 ${Math.round(11 * dpr)}px Inter, system-ui, sans-serif`;
+    labelCtx.textBaseline = 'middle';
+
+    for (let i = 0; i < LANDMARKS.length; i++) {
+      const lm = LANDMARKS[i];
+      if (Math.abs(lm.s - activeS) > 1) continue;
+      _v1.set(lm.x - origin.x, lm.y + 24 - origin.y, lm.z - origin.z);
+      const dist = _v1.distanceTo(camera.position);
+      if (dist > 680) continue;
+
+      _v1.project(camera);
+      if (_v1.z > 1 || _v1.z < -1) continue;
+
+      const sx = (_v1.x * 0.5 + 0.5) * w;
+      const sy = (-_v1.y * 0.5 + 0.5) * h;
+      if (sx < 10 || sx > w - 10 || sy < 44 * dpr || sy > h - 40 * dpr) continue;
+
+      const text = `${lm.name} (${Math.round(dist)}m)`;
+      const tw = labelCtx.measureText(text).width;
+      const padX = 6 * dpr, bh = 18 * dpr;
+
+      labelCtx.fillStyle = 'rgba(5, 14, 24, 0.72)';
+      labelCtx.strokeStyle = lm.s === activeS ? 'rgba(108, 229, 245, 0.65)' : 'rgba(142, 169, 184, 0.35)';
+      labelCtx.lineWidth = 1 * dpr;
+      labelCtx.beginPath();
+      labelCtx.rect(sx - tw * 0.5 - padX, sy - bh * 0.5, tw + padX * 2, bh);
+      labelCtx.fill();
+      labelCtx.stroke();
+
+      labelCtx.fillStyle = lm.s === activeS ? '#e9f6fa' : '#9eb6c4';
+      labelCtx.fillText(text, sx - tw * 0.5, sy);
+    }
+  }
+
+  // =========================================================================
+  // 11. LIVE TELEMETRY, OSCILLOSCOPE, AUTOMATED SCENARIOS & CSV EXPORT
+  // =========================================================================
+  function nearestLandmark() {
+    let best = LANDMARKS[0].name, bestD = Infinity;
+    for (let i = 0; i < LANDMARKS.length; i++) {
+      const lm = LANDMARKS[i];
+      const d = Math.hypot(lm.x - probePos.x, lm.y - probePos.y, lm.z - probePos.z);
+      if (d < bestD) { bestD = d; best = lm.name; }
+    }
+    return best;
+  }
+
+  function updateHUD() {
+    const env = sampleEnvironment(probePos);
+    const wind = sampleWind(probePos, _v1);
+    const s = env.s;
+    const relSpd = probeVel.clone().sub(wind).length();
+    const rho = env.sub.submerged ? env.sub.rhoFluid : env.rhoGas;
+    const mu = env.sub.submerged ? env.sub.mu : env.muGas;
+    const Re = (rho * Math.max(0.1, relSpd) * 2.1) / Math.max(1e-7, mu);
+    const soundSpd = Math.sqrt(1.4 * 287.05 * env.T);
+    const mach = wind.length() / soundSpd;
+
+    $('stratum-badge').textContent = `L${s.id} · ${s.name}`;
+    $('val-pos').textContent = `${probePos.x.toFixed(1)} / ${probePos.y.toFixed(1)} / ${probePos.z.toFixed(1)} m`;
+    $('val-stratum').textContent = `L${s.id} ${s.name}`;
+    $('val-landmark').textContent = nearestLandmark();
+    $('val-chunk').textContent = `${Math.floor(probePos.x / 50)},${Math.floor(probePos.z / 50)} · [${origin.x},${origin.y},${origin.z}]`;
+    $('val-phase').textContent = env.sub.submerged ? `${env.sub.name} (−${env.sub.depth.toFixed(2)}m)` : 'Gas Phase';
+
+    $('val-pressure').textContent = `${env.P.toFixed(2)} kPa`;
+    $('val-temp').textContent = `${env.T.toFixed(1)} K (${(env.T - 273.15).toFixed(1)}°C)`;
+    $('val-rho').textContent = `${env.rhoGas.toFixed(3)} kg/m³`;
+    $('val-wind').textContent = `${wind.length().toFixed(2)} m/s`;
+    $('val-re').textContent = Re.toExponential(2);
+    $('val-mach').textContent = mach.toFixed(4);
+    $('val-rh').textContent = `${(env.rh * 100).toFixed(0)}% · ${env.lwc.toFixed(2)} g/m³`;
+
+    $('val-fdrag').textContent = `${telemetry.drag.length().toFixed(1)} N`;
+    $('val-fbuoy').textContent = `${telemetry.buoy.length().toFixed(1)} N`;
+    $('val-fmagnus').textContent = `${telemetry.magnus.length().toFixed(1)} N`;
+    $('val-fcoanda').textContent = `${telemetry.coanda.length().toFixed(1)} N`;
+    $('val-ftether').textContent = `${telemetry.tether.length().toFixed(1)} N`;
+    $('val-speed').textContent = `${probeVel.length().toFixed(2)} m/s`;
+
+    $('val-boyle-v').textContent = `${(telemetry.boyleVratio * 100).toFixed(2)}%`;
+    $('val-boyle-r').textContent = `${telemetry.boyleR.toFixed(3)} m`;
+    $('val-boyle-pv').textContent = telemetry.boylePVcheck.toFixed(4);
+    $('val-hoop').textContent = `${telemetry.hoopStressKPa.toFixed(1)} kPa`;
+    $('val-slosh').textContent = `${telemetry.sloshDeg.toFixed(1)}° (max 32°)`;
+
+    $('val-tobj').textContent = `${telemetry.objTempK.toFixed(1)} K`;
+    $('val-qnet').textContent = `${telemetry.qNetW >= 0 ? '+' : ''}${telemetry.qNetW.toFixed(0)} W`;
+    const ctEl = $('val-contact');
+    ctEl.textContent = telemetry.contactState;
+    ctEl.className = telemetry.fractured ? 'v alert' : (telemetry.contactState.startsWith('Rolling') ? 'v good' : 'v cyan');
+    $('val-rollmatch').textContent = telemetry.rollMatchStr;
+    $('val-impact').textContent = `${telemetry.lastImpactKE.toFixed(0)} J · ${telemetry.lastImpactJ.toFixed(1)} N·s`;
+    const stPct = clamp(telemetry.stressRatio * 100, 0, 999);
+    const stEl = $('val-stress-ratio');
+    stEl.textContent = telemetry.fractured ? 'RUPTURED!' : `${stPct.toFixed(1)}% (${stPct > 75 ? 'CRITICAL' : 'Intact'})`;
+    stEl.className = (telemetry.fractured || stPct > 75) ? 'v alert' : (stPct > 45 ? 'v warn' : 'v good');
+
+    // Update Fog Color smoothly per stratum
+    if (scene.fog) scene.fog.color.lerp(new THREE.Color(s.fogCol), 0.08);
+    if (scene.background) scene.background.lerp(new THREE.Color(s.fogCol), 0.08);
+
+    // Push oscilloscope sample & draw
+    scopeHistory.push({
+      t: simTime,
+      y: probePos.y,
+      P: env.P,
+      Tobj: telemetry.objTempK,
+      aeroN: telemetry.magnus.length() + telemetry.coanda.length(),
+      stressPct: clamp(stPct, 0, 120),
+      vRatio: telemetry.boyleVratio,
+      wind: wind.length()
+    });
+    if (scopeHistory.length > SCOPE_CAPACITY) scopeHistory.shift();
+    renderOscilloscope();
+
+    // Update recording elapsed timer
+    if (isRecording) {
+      const sec = Math.floor((Date.now() - recStartMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      $('rec-timer').textContent = `REC ${mm}:${ss}`;
+    }
+  }
+
+  function renderOscilloscope() {
+    if (!panelOpen.lab || !scopeCanvas || !scopeCtx || scopeHistory.length < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = scopeCanvas.getBoundingClientRect();
+    const w = Math.max(120, Math.round(rect.width));
+    const h = Math.max(54, Math.round(rect.height));
+    if (scopeCanvas.width !== Math.round(w * dpr) || scopeCanvas.height !== Math.round(h * dpr)) {
+      scopeCanvas.width = Math.round(w * dpr);
+      scopeCanvas.height = Math.round(h * dpr);
+    }
+    scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scopeCtx.clearRect(0, 0, w, h);
+
+    scopeCtx.strokeStyle = 'rgba(108, 229, 245, 0.12)';
+    scopeCtx.lineWidth = 1;
+    for (let g = 1; g <= 3; g++) {
+      const gy = (h * g) / 4;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, gy);
+      scopeCtx.lineTo(w, gy);
+      scopeCtx.stroke();
+    }
+
+    const drawCh = (getter, minV, maxV, color) => {
+      scopeCtx.strokeStyle = color;
+      scopeCtx.lineWidth = 1.6;
+      scopeCtx.beginPath();
+      const n = scopeHistory.length;
+      for (let i = 0; i < n; i++) {
+        const x = (i / (SCOPE_CAPACITY - 1)) * w;
+        const norm = clamp((getter(scopeHistory[i]) - minV) / (maxV - minV), 0, 1);
+        const y = h - 4 - norm * (h - 8);
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+    };
+
+    drawCh(d => d.P,          95, 165, '#6ce5f5');
+    drawCh(d => d.Tobj,      255, 430, '#ffa94d');
+    drawCh(d => d.aeroN,       0, 140, '#f5c96b');
+    drawCh(d => d.stressPct,   0, 110, '#ff6b6b');
+  }
+
+  function applyVisualEnergyMode() {
+    const mode = ENERGY_MODES[activeEnergyMode] || ENERGY_MODES.natural;
+    if (probeHullMat) {
+      probeHullMat.color.setHex(mode.hex);
+      probeHullMat.emissive.setHex(mode.emissive);
+      probeHullMat.emissiveIntensity = mode.emissiveInt;
+    }
+    if (probeLight) {
+      probeLight.color.setHex(mode.lightHex);
+      probeLight.intensity = mode.lightInt;
+    }
+    if (projSphereBodyMat) {
+      projSphereBodyMat.color.setHex(activeEnergyMode === 'natural' ? MATERIALS[activeMaterialKey].color : mode.hex);
+      projSphereBodyMat.emissive.setHex(mode.emissive);
+      projSphereBodyMat.emissiveIntensity = mode.emissiveInt * 0.85;
+    }
+  }
+
+  function runValidationScenario(type) {
+    if (proj) deployTestMass();
+    projMode = 'sphere';
+    $('btn-proj-mode').textContent = 'Mode: Hollow Sphere';
+    $('chk-decks').checked = true;
+
+    if (type === 'boyle') {
+      probePos.set(0, -256.5, 60);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.35);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.58);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) { proj.pos.set(0, -264.4, 60); proj.vel.set(0, -2.0, 0); }
+      logEvent('TEST 1 [BOYLE DIVE]: Sphere submerged in L6 Venetian Canal. Observe hydrostatic pressure shrink sphere volume V/V₀!');
+    } else if (type === 'coanda') {
+      probePos.set(-136, 76, -18);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.78);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.35);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      AXIS_DEFS[5].on = true;
+      AXIS_DEFS[5].val = 1.4;
+      deployTestMass();
+      if (proj) { proj.pos.set(-160, 86, -22); proj.vel.set(1.5, -1.0, -17.0); proj.tetherLen = 50; }
+      logEvent('TEST 2 [COANDĂ SWEEP]: Sphere launched across Pantheon Dome shell. Observe cyan Coandă suction vector!');
+    } else if (type === 'roll32') {
+      probePos.set(112, -156, -46);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.05);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.45);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) {
+        proj.pos.set(130, -165, -80);
+        proj.vel.set(-3.0, -1.0, 0);
+        proj.omega = 0;
+        proj.rollOmega.set(0, 0, 0);
+        proj.tetherLen = 68;
+      }
+      logEvent('TEST 3 [32° ALLEY ROLL]: Sphere released on Mykonos 32° slope. Watch Slip → No-Slip Rolling (v = ωr)!');
+    } else if (type === 'fracture') {
+      activeMaterialKey = 'glass';
+      $('sel-material').value = 'glass';
+      applyVisualEnergyMode();
+      probePos.set(14, 72, 26);
+      probeVel.set(0, 0, 0);
+      _q1.setFromAxisAngle(LOCAL_UP, 0.42);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.52);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+      deployTestMass();
+      if (proj) { proj.pos.set(0, 68, 12); proj.vel.set(0, -28.0, 0); proj.tetherLen = 50; }
+      logEvent('TEST 4 [FRACTURE DROP]: Tempered Glass sphere fired downward onto L1 deck to exceed 65 kPa failure stress!');
+    }
+    revealFogAt(probePos);
+  }
+
+  function exportTelemetryCSV() {
+    if (!scopeHistory.length) { logEvent('No telemetry samples recorded yet.'); return; }
+    const header = 'simTime_s,altitude_y_m,pressure_kPa,vesselTemp_K,aeroForce_N,stressRatio_pct,boyleVratio,windSpeed_ms\n';
+    const rows = scopeHistory.map(d =>
+      `${d.t.toFixed(2)},${d.y.toFixed(2)},${d.P.toFixed(3)},${d.Tobj.toFixed(2)},${d.aeroN.toFixed(2)},${d.stressPct.toFixed(2)},${d.vRatio.toFixed(4)},${d.wind.toFixed(2)}`
+    ).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `abyss-tower-telemetry-${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    logEvent(`Exported ${scopeHistory.length} telemetry samples → ${a.download}`);
+  }
+
+  // =========================================================================
+  // 12. VIDEO + OPTIONAL AUDIO RECORDING PIPELINE
+  // =========================================================================
+  async function toggleRecording() {
+    if (isRecording) {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      return;
+    }
+    if (typeof MediaRecorder === 'undefined' || !renderer.domElement.captureStream) {
+      logEvent('MediaRecorder captureStream is not supported in this browser.');
+      return;
+    }
+
+    try {
+      const videoStream = renderer.domElement.captureStream(30);
+      const tracks = [...videoStream.getVideoTracks()];
+
+      if (hudSettings.recAudioMode === 'synth') {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          recAudioCtx = new AC();
+          const dest = recAudioCtx.createMediaStreamDestination();
+          const bufLen = recAudioCtx.sampleRate * 2;
+          const buf = recAudioCtx.createBuffer(1, bufLen, recAudioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+          const src = recAudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          const filter = recAudioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 340;
+          filter.Q.value = 1.6;
+          recWindGain = recAudioCtx.createGain();
+          recWindGain.gain.value = 0.08;
+          src.connect(filter);
+          filter.connect(recWindGain);
+          recWindGain.connect(dest);
+          src.start();
+          tracks.push(...dest.stream.getAudioTracks());
+        }
+      } else if (hudSettings.recAudioMode === 'mic' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        recMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        tracks.push(...recMicStream.getAudioTracks());
+      }
+
+      const combined = new MediaStream(tracks);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+        ? 'video/webm;codecs=vp9,opus'
+        : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+      mediaRecorder = mime ? new MediaRecorder(combined, { mimeType: mime }) : new MediaRecorder(combined);
+      recordedChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        isRecording = false;
+        $('rec-indicator').classList.remove('active');
+        $('btn-record').classList.remove('rec-active');
+        if (recAudioCtx) { recAudioCtx.close().catch(() => {}); recAudioCtx = null; recWindGain = null; }
+        if (recMicStream) { recMicStream.getTracks().forEach(t => t.stop()); recMicStream = null; }
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `abyss-tower-capture-${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        logEvent(`Recording saved → ${a.download}`);
+      };
+      mediaRecorder.start(250);
+      isRecording = true;
+      recStartMs = Date.now();
+      $('rec-indicator').classList.add('active');
+      $('btn-record').classList.add('rec-active');
+      logEvent(`Recording started (${hudSettings.recAudioMode} audio). Press [${formatKey(keybinds.toggleRecord)}] to stop & save.`);
+    } catch (err) {
+      logEvent('Recording failed: ' + err.message);
+    }
+  }
+
+  // =========================================================================
+  // 13. HUD PANEL MANAGEMENT, KEYBINDS, TELEPORTATION & EVENTS
+  // =========================================================================
+  function formatKey(code) {
+    if (!code) return '?';
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    return code.replace('Arrow', '').slice(0, 5);
+  }
+
+  function loadSavedSettings() {
+    try {
+      const raw = localStorage.getItem('abyss_hud_v3');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved.keybinds) keybinds = Object.assign({}, DEFAULT_KEYBINDS, saved.keybinds);
+      if (saved.hudSettings) Object.assign(hudSettings, saved.hudSettings);
+    } catch (_) {}
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('abyss_hud_v3', JSON.stringify({ keybinds, hudSettings }));
+    } catch (_) {}
+  }
+
+  function updateKeybindBadges() {
+    document.querySelectorAll('[data-kb]').forEach(el => {
+      const act = el.getAttribute('data-kb');
+      if (keybinds[act]) el.textContent = formatKey(keybinds[act]);
+    });
+    renderKeybindList();
+  }
+
+  function renderKeybindList() {
+    const list = $('keybind-list');
+    if (!list) return;
+    list.innerHTML = '';
+    Object.keys(KEYBIND_LABELS).forEach(act => {
+      const lbl = document.createElement('span');
+      lbl.textContent = KEYBIND_LABELS[act];
+      const btn = document.createElement('button');
+      btn.className = 'keybind-btn' + (listeningAction === act ? ' listening' : '');
+      btn.textContent = listeningAction === act ? 'Press key...' : formatKey(keybinds[act]);
+      btn.onclick = () => {
+        listeningAction = (listeningAction === act) ? null : act;
+        renderKeybindList();
+      };
+      list.appendChild(lbl);
+      list.appendChild(btn);
+    });
+  }
+
+  function applyPanelStates() {
+    // 1. Telemetry (Left Edge)
+    $('panel-telemetry').classList.toggle('hud-hidden', !panelOpen.telemetry);
+    $('chip-telemetry').classList.toggle('visible', !panelOpen.telemetry);
+    $('btn-toggle-telemetry').classList.toggle('active-btn', panelOpen.telemetry);
+
+    // 2. Controls (Right Edge)
+    $('panel-controls').classList.toggle('hud-hidden', !panelOpen.controls);
+    $('chip-controls').classList.toggle('visible', !panelOpen.controls);
+    $('btn-toggle-controls').classList.toggle('active-btn', panelOpen.controls);
+
+    // 3. 3D Minimap (Bottom-Right Corner — shrink to icon OR hide completely)
+    $('minimap-shell').classList.toggle('hud-hidden', !panelOpen.minimap);
+    const showMiniChip = !panelOpen.minimap && hudSettings.minimapCollapseMode === 'icon';
+    $('chip-minimap').classList.toggle('visible', showMiniChip);
+    $('btn-toggle-minimap').classList.toggle('active-btn', panelOpen.minimap);
+
+    // 4. Oscilloscope & Validation Bench (Bottom-Left Edge)
+    $('lab-panel').classList.toggle('hud-hidden', !panelOpen.lab);
+    $('chip-lab').classList.toggle('visible', !panelOpen.lab);
+    $('btn-toggle-lab').classList.toggle('active-btn', panelOpen.lab);
+
+    // 5. Status Log Bar (Bottom-Left Edge)
+    $('footer-panel').classList.toggle('hud-hidden', !panelOpen.footer);
+    $('chip-footer').classList.toggle('visible', !panelOpen.footer);
+    $('btn-toggle-footer').classList.toggle('active-btn', panelOpen.footer);
+
+    requestAnimationFrame(syncMinimapRect);
+  }
+
+  function togglePanel(key) {
+    panelOpen[key] = !panelOpen[key];
+    applyPanelStates();
+  }
+
+  function levelCameraHorizon() {
+    const fwd = new THREE.Vector3().copy(LOCAL_FWD).applyQuaternion(targetCamQuat);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1);
+    fwd.normalize();
+    const yaw = Math.atan2(-fwd.x, -fwd.z);
+    targetCamQuat.setFromAxisAngle(LOCAL_UP, yaw);
+    _q1.setFromAxisAngle(LOCAL_RIGHT, -0.25);
+    targetCamQuat.multiply(_q1).normalize();
+    logEvent('360° Camera horizon smoothly leveled.');
+  }
+
+  function teleportStratum(n) {
+    const s = STRATA[clamp(n - 1, 0, 7)];
+    probePos.set(0, s.lo + 16, 26);
+    probeVel.set(0, 0, 0);
+    if (proj) deployTestMass();
+    revealFogAt(probePos);
+    logEvent(`Teleported to L${s.id} ${s.name} (Y = ${probePos.y.toFixed(1)}m).`);
+  }
+
+  function warpToLandmark(idx) {
+    const lm = LANDMARKS[idx];
+    if (!lm) return;
+    probePos.set(lm.x, lm.y + 18, lm.z + 34);
+    probeVel.set(0, 0, 0);
+    if (proj) deployTestMass();
+    revealFogAt(probePos);
+    logEvent(`Warped to ${lm.name} [L${lm.s}].`);
+  }
+
+  function buildChunkGrid() {
+    while (chunkGridGroup.children.length) {
+      const ch = chunkGridGroup.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+    }
+    if (!$('chk-chunks').checked) return;
+    const pts = [];
+    const y = getStratum(probePos.y).lo + 0.35;
+    for (let v = -1000; v <= 1000; v += 50) {
+      pts.push(v, y, -1000, v, y, 1000);
+      pts.push(-1000, y, v, 1000, y, v);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x45a3b8, transparent: true, opacity: 0.25 }));
+    chunkGridGroup.add(lines);
+  }
+
+  function logEvent(msg) {
+    $('event-log').innerHTML = `<b>LOG</b> · ${msg}`;
+  }
+
+  function buildDynamicUI() {
+    // Landmark selector
+    const sel = $('sel-landmark');
+    sel.innerHTML = '<option value="">Jump to Landmark...</option>';
+    LANDMARKS.forEach((lm, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `L${lm.s} · ${lm.name}`;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', e => {
+      if (e.target.value !== '') warpToLandmark(+e.target.value);
+      e.target.blur();
+    });
+
+    // Stratum 1–8 quick buttons
+    const sBox = $('stratum-btns');
+    STRATA.forEach(s => {
+      const b = document.createElement('button');
+      b.textContent = `L${s.id}`;
+      b.title = `L${s.id}: ${s.name} (${s.lo}m to ${s.hi}m)`;
+      b.onclick = () => teleportStratum(s.id);
+      sBox.appendChild(b);
+    });
+
+    // 8-Axis Rotational Basis (A1–A8) toggle + weight sliders
+    const aBox = $('axes-container');
+    AXIS_DEFS.forEach(ax => {
+      const row = document.createElement('div');
+      row.className = 'axis-row';
+      row.innerHTML = `
+        <input type="checkbox" ${ax.on ? 'checked' : ''} title="Enable ${ax.name}" />
+        <span class="axis-name" title="${ax.name}">${ax.name}</span>
+        <input type="range" min="0" max="1.5" step="0.05" value="${ax.val}" />
+        <output>${ax.val.toFixed(2)}</output>
+      `;
+      const chk = row.querySelector('input[type="checkbox"]');
+      const rng = row.querySelector('input[type="range"]');
+      const out = row.querySelector('output');
+      chk.addEventListener('change', () => { ax.on = chk.checked; });
+      rng.addEventListener('input', () => { ax.val = +rng.value; out.value = ax.val.toFixed(2); });
+      aBox.appendChild(row);
+    });
+  }
+
+  function bindEvents() {
+    // Independent panel collapse/expand bindings
+    const bindPanelBtn = (key, ids) => ids.forEach(id => $(id).addEventListener('click', () => togglePanel(key)));
+    bindPanelBtn('telemetry', ['btn-toggle-telemetry', 'btn-collapse-telemetry', 'chip-telemetry']);
+    bindPanelBtn('controls',  ['btn-toggle-controls',  'btn-collapse-controls',  'chip-controls']);
+    bindPanelBtn('minimap',   ['btn-toggle-minimap',   'btn-collapse-minimap',   'chip-minimap']);
+    bindPanelBtn('lab',       ['btn-toggle-lab',       'btn-collapse-lab',       'chip-lab']);
+    bindPanelBtn('footer',    ['btn-toggle-footer',    'btn-collapse-footer',    'chip-footer']);
+
+    $('btn-deploy-top').addEventListener('click', deployTestMass);
+    $('btn-record').addEventListener('click', toggleRecording);
+    $('btn-pause').addEventListener('click', () => {
+      paused = !paused;
+      $('btn-pause').classList.toggle('active-btn', paused);
+      logEvent(paused ? 'Physics paused.' : 'Physics resumed.');
+    });
+    $('btn-level-cam').addEventListener('click', levelCameraHorizon);
+    $('btn-proj-mode').addEventListener('click', () => {
+      projMode = (projMode === 'sphere') ? 'spear' : 'sphere';
+      $('btn-proj-mode').textContent = projMode === 'sphere' ? 'Mode: Hollow Sphere' : 'Mode: Spin Spear';
+      if (proj) {
+        projSphereMesh.visible = (projMode === 'sphere');
+        projSpearMesh.visible = (projMode === 'spear');
+      }
+    });
+    $('btn-reset').addEventListener('click', () => {
+      probePos.set(0, 62, 26);
+      probeVel.set(0, 0, 0);
+      probeTemp = 288.2;
+      if (proj) deployTestMass();
+      levelCameraHorizon();
+      logEvent('Probe & camera reset to L1 Zenith Crown.');
+    });
+
+    // Modals
+    $('btn-settings').addEventListener('click', () => { $('modal-settings').classList.toggle('open'); renderKeybindList(); });
+    $('btn-close-settings').addEventListener('click', () => { listeningAction = null; $('modal-settings').classList.remove('open'); });
+    $('btn-guide').addEventListener('click', () => $('modal-guide').classList.toggle('open'));
+    $('btn-close-guide').addEventListener('click', () => $('modal-guide').classList.remove('open'));
+    $('btn-reset-binds').addEventListener('click', () => {
+      keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+      listeningAction = null;
+      saveSettings();
+      updateKeybindBadges();
+      logEvent('All HUD keybinds restored to defaults.');
+    });
+
+    // Sliders & Overrides
+    $('sl-wind').addEventListener('input', e => $('out-wind').value = (+e.target.value).toFixed(2) + '×');
+    $('sl-heat').addEventListener('input', e => $('out-heat').value = (+e.target.value).toFixed(2) + '×');
+    $('sl-vapor').addEventListener('input', e => $('out-vapor').value = (+e.target.value).toFixed(2) + '×');
+    $('sl-spin').addEventListener('input', e => {
+      $('out-spin').value = e.target.value + ' rad/s';
+      if (proj) proj.omega = +e.target.value;
+    });
+    $('sl-thrust').addEventListener('input', e => $('out-thrust').value = e.target.value + ' m/s²');
+
+    $('sel-material').addEventListener('change', e => {
+      activeMaterialKey = e.target.value;
+      applyVisualEnergyMode();
+      logEvent(`Vessel shell → ${MATERIALS[activeMaterialKey].name} (σ_max = ${MATERIALS[activeMaterialKey].strengthKPa} kPa).`);
+    });
+    $('sel-energy-mode').addEventListener('change', e => {
+      activeEnergyMode = e.target.value;
+      applyVisualEnergyMode();
+      logEvent(`Visual FX Mode → ${ENERGY_MODES[activeEnergyMode].label} (decoupled from physical T_obj).`);
+    });
+
+    $('chk-chunks').addEventListener('change', buildChunkGrid);
+    $('chk-coanda').addEventListener('change', e => { coandaGroup.visible = e.target.checked; });
+
+    // Validation Bench Scenarios & CSV Export
+    $('btn-test-boyle').addEventListener('click', () => runValidationScenario('boyle'));
+    $('btn-test-coanda').addEventListener('click', () => runValidationScenario('coanda'));
+    $('btn-test-roll').addEventListener('click', () => runValidationScenario('roll32'));
+    $('btn-test-fracture').addEventListener('click', () => runValidationScenario('fracture'));
+    $('btn-export-csv').addEventListener('click', exportTelemetryCSV);
+
+    // Settings Inputs
+    $('set-mm-area').value = hudSettings.minimapAreaPct;
+    $('out-mm-area').value = hudSettings.minimapAreaPct.toFixed(1) + '%';
+    $('set-mm-area').addEventListener('input', e => {
+      hudSettings.minimapAreaPct = +e.target.value;
+      $('out-mm-area').value = hudSettings.minimapAreaPct.toFixed(1) + '%';
+      saveSettings();
+      syncMinimapRect();
+    });
+    $('set-mm-collapse').value = hudSettings.minimapCollapseMode;
+    $('set-mm-collapse').addEventListener('change', e => {
+      hudSettings.minimapCollapseMode = e.target.value;
+      saveSettings();
+      applyPanelStates();
+    });
+    $('set-cam-smooth').value = hudSettings.camSmoothness;
+    $('out-cam-smooth').value = hudSettings.camSmoothness;
+    $('set-cam-smooth').addEventListener('input', e => {
+      hudSettings.camSmoothness = +e.target.value;
+      $('out-cam-smooth').value = e.target.value;
+      saveSettings();
+    });
+    $('set-cam-sens').value = hudSettings.camSensitivity;
+    $('out-cam-sens').value = (hudSettings.camSensitivity * 1000).toFixed(1);
+    $('set-cam-sens').addEventListener('input', e => {
+      hudSettings.camSensitivity = +e.target.value;
+      $('out-cam-sens').value = (hudSettings.camSensitivity * 1000).toFixed(1);
+      saveSettings();
+    });
+    $('set-rec-audio').value = hudSettings.recAudioMode;
+    $('set-rec-audio').addEventListener('change', e => {
+      hudSettings.recAudioMode = e.target.value;
+      saveSettings();
+    });
+
+    // Touch D-Pad
+    document.querySelectorAll('#touch-pad [data-key]').forEach(btn => {
+      const code = btn.getAttribute('data-key');
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[code] = true; btn.setPointerCapture(e.pointerId); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, () => { keys[code] = false; }));
+    });
+
+    // Full 360° Gimbal-Lock-Free Pointer Drag Orbit + Zoom
+    const dom = renderer.domElement;
+    dom.addEventListener('pointerdown', e => {
+      dragging = true;
+      lastPtr.x = e.clientX;
+      lastPtr.y = e.clientY;
+      dom.setPointerCapture(e.pointerId);
+    });
+    dom.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastPtr.x;
+      const dy = e.clientY - lastPtr.y;
+      lastPtr.x = e.clientX;
+      lastPtr.y = e.clientY;
+      // Local-axis quaternion incremental rotation: zero gimbal lock & zero hard clamps at 0°/360°!
+      _q1.setFromAxisAngle(LOCAL_UP, -dx * hudSettings.camSensitivity);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -dy * hudSettings.camSensitivity);
+      targetCamQuat.multiply(_q1).multiply(_q2).normalize();
+    });
+    const endDrag = () => { dragging = false; };
+    dom.addEventListener('pointerup', endDrag);
+    dom.addEventListener('pointercancel', endDrag);
+    dom.addEventListener('wheel', e => {
+      targetCamDist = clamp(targetCamDist + e.deltaY * 0.04, 10, 260);
+    }, { passive: true });
+
+    // Keyboard Dispatch + Rebinding Listener
+    const actionHandlers = {
+      toggleTelemetry: () => togglePanel('telemetry'),
+      toggleControls:  () => togglePanel('controls'),
+      toggleMinimap:   () => togglePanel('minimap'),
+      toggleLab:       () => togglePanel('lab'),
+      toggleFooter:    () => togglePanel('footer'),
+      toggleRecord:    () => toggleRecording(),
+      toggleSettings:  () => { $('modal-settings').classList.toggle('open'); renderKeybindList(); },
+      togglePause:     () => $('btn-pause').click(),
+      deployProbe:     () => deployTestMass(),
+      switchProjMode:  () => $('btn-proj-mode').click(),
+      toggleVectors:   () => { $('chk-forces').checked = !$('chk-forces').checked; },
+      toggleLabels:    () => { $('chk-labels').checked = !$('chk-labels').checked; },
+      levelCamera:     () => levelCameraHorizon(),
+      toggleGuide:     () => $('modal-guide').classList.toggle('open')
+    };
+
+    window.addEventListener('keydown', e => {
+      if (listeningAction) {
+        e.preventDefault();
+        if (e.code !== 'Escape') {
+          keybinds[listeningAction] = e.code;
+          saveSettings();
+          logEvent(`Rebound "${KEYBIND_LABELS[listeningAction]}" → [${formatKey(e.code)}]`);
+        }
+        listeningAction = null;
+        updateKeybindBadges();
+        return;
+      }
+
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (e.repeat) return;
+
+      if (e.code === 'Escape') {
+        $('modal-settings').classList.remove('open');
+        $('modal-guide').classList.remove('open');
+        return;
+      }
+      if (e.code.startsWith('Digit')) {
+        const n = +e.code.slice(5);
+        if (n >= 1 && n <= 8) { teleportStratum(n); return; }
+      }
+      for (const act in keybinds) {
+        if (keybinds[act] === e.code && actionHandlers[act]) {
+          e.preventDefault();
+          actionHandlers[act]();
+          break;
+        }
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    window.addEventListener('resize', handleResize);
+  }
+
+  function handleResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    labelCanvas.width = Math.round(w * dpr);
+    labelCanvas.height = Math.round(h * dpr);
+    labelCanvas.style.width = w + 'px';
+    labelCanvas.style.height = h + 'px';
+
+    syncMinimapRect();
+  }
+
+  // =========================================================================
+  // 14. MAIN ANIMATION LOOP & INITIALIZATION
+  // =========================================================================
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.04);
+
+    if (!paused) {
+      simTime += dt;
+      stepProbePhysics(dt);
+      updateFluidParticles(dt);
+      updateFreeSurfaceWater();
+      updateFractureEffects(dt);
+      for (let i = 0; i < windmillBlades.length; i++) {
+        windmillBlades[i].rotation.x += dt * (1.2 + (+$('sl-wind').value) * 1.4);
+      }
+    }
+
+    // Smooth Geodesic Quaternion Slerp for 360° Camera
+    const alpha = 1 - Math.exp(-hudSettings.camSmoothness * dt);
+    camQuat.slerp(targetCamQuat, alpha);
+    camDist = lerp(camDist, targetCamDist, alpha);
+
+    const relProbe = probeGroup.position;
+    const camBack = new THREE.Vector3(0, 0, 1).applyQuaternion(camQuat).multiplyScalar(camDist);
+    const camUp = new THREE.Vector3().copy(LOCAL_UP).applyQuaternion(camQuat);
+    camera.position.copy(relProbe).add(camBack);
+    camera.up.copy(camUp);
+    camera.lookAt(relProbe);
+
+    // 1. Render Main 3D Scene
+    renderer.setRenderTarget(null);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+    renderer.render(scene, camera);
+
+    // 2. Render Progressive Fog-of-War 3D Minimap in Bottom-Right Corner
+    render3DMinimap();
+
+    // 3. Render Batched Screen-Space Landmark Tags
+    renderScreenLabels();
+
+    // 4. Update Telemetry & Oscilloscope at ~10 Hz
+    hudAccum += dt;
+    if (hudAccum >= 0.1) {
+      hudAccum = 0;
+      updateHUD();
+    }
+  }
+
+  function initApp() {
+    try {
+      if (typeof THREE === 'undefined') {
+        throw new Error('Three.js library failed to load. Please check internet access for cdnjs.');
+      }
+
+      loadSavedSettings();
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c1e2c);
+      scene.fog = new THREE.FogExp2(0x0c1e2c, 0.00145);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 6500);
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      $('gl-container').appendChild(renderer.domElement);
+
+      labelCanvas = $('label-canvas');
+      labelCtx = labelCanvas.getContext('2d');
+      scopeCanvas = $('scope-canvas');
+      scopeCtx = scopeCanvas.getContext('2d');
+      clock = new THREE.Clock();
+
+      // Lighting
+      scene.add(new THREE.HemisphereLight(0xbbe9ff, 0x1b2733, 1.35));
+      const sun = new THREE.DirectionalLight(0xffe6bd, 1.65);
+      sun.position.set(320, 620, 260);
+      scene.add(sun);
+      const underLight = new THREE.DirectionalLight(0x4ca8c4, 0.55);
+      underLight.position.set(-220, -450, -180);
+      scene.add(underLight);
+
+      // Hierarchical Floating-Origin Groups
+      worldGroup = new THREE.Group();
+      fluidGroup = new THREE.Group();
+      cloudGroup = new THREE.Group();
+      flowGroup = new THREE.Group();
+      coandaGroup = new THREE.Group();
+      chunkGridGroup = new THREE.Group();
+      fractureGroup = new THREE.Group();
+      scene.add(worldGroup, fluidGroup, cloudGroup, flowGroup, coandaGroup, chunkGridGroup, fractureGroup);
+
+      buildStratifiedTower();
+      buildFluidParticles();
+      buildProbeAndTestObjects();
+      build3DMinimap();
+      buildDynamicUI();
+      bindEvents();
+
+      // Initial camera angle looking across L1 Zenith Crown & Trevi Fountain
+      _q1.setFromAxisAngle(LOCAL_UP, 0.25);
+      _q2.setFromAxisAngle(LOCAL_RIGHT, -0.32);
+      targetCamQuat.copy(_q1).multiply(_q2).normalize();
+      camQuat.copy(targetCamQuat);
+
+      if (window.innerWidth < 760) {
+        panelOpen.controls = false;
+        panelOpen.lab = false;
+      }
+
+      updateKeybindBadges();
+      applyPanelStates();
+      handleResize();
+      revealFogAt(probePos);
+      updateHUD();
+      animate();
+    } catch (err) {
+      const b = $('error-banner');
+      b.style.display = 'block';
+      b.innerHTML = `<h3 style="color:var(--red);margin:0 0 8px;">Initialization Error</h3><p style="margin:0;color:var(--text);">${err.message}</p>`;
+      console.error(err);
+    }
+  }
+
+  if (document.readyState === 'complete') {
+    initApp();
+  } else {
+    window.addEventListener('load', initApp);
+  }
+})();
+</script>
+</body>
+</html>

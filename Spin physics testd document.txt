@@ -1,0 +1,134 @@
+﻿# Pragmatist 3D — Unified Vessel, Behavior & Environment Physics Engine (v1.2 Merge Specification)
+
+
+Build a single-file, self-contained HTML5/CSS/Canvas 360degree 3D physics simulation (zero external libraries or CDNs) that merges the full vessel roster, stackable behaviors, 4-level sunken courtyard, 10-law vector HUD, and 1–10 rotation axes from the original architecture onto an anti-freeze 60 FPS multi-substep engine with vessel-to-vessel collisions and faceted 3D rendering.
+
+
+---
+
+
+## 1. Engine Architecture, Stability & Layout
+- **Spatial Scale & Units:** Strict metric scale (`1 unit = 1 meter`), gravity `9.81 m/s²`, temperatures in Kelvin (`K`), and internal pressures in kilopascals (`kPa`, `101.325 kPa` ambient baseline).
+- **Anti-Freeze 60 FPS Loop:**
+  - Run a `requestAnimationFrame` loop wrapped in a `try/catch` frame guard so exceptions never freeze rendering.
+  - Clamp raw delta-time (`0.001s` to `0.05s`) and reset the frame clock on browser tab `visibilitychange`.
+  - Use a fixed **4-substep** physics solver per frame with numeric sanitization (`NaN`/`Infinity` guards on all positions, velocities, temperatures, and spins) and a maximum per-step temperature delta clamp (`120 K`) to prevent thermal-shock numerical explosions.
+  - Throttle drawer DOM refreshes to ~10–12 Hz while rendering the 3D canvas at 60 FPS.
+- **Responsive Shell & Theme:**
+  - Deep scientific navy/parchment monospace schematic aesthetic (`#0a0f18` canvas, `#f0ead6` parchment, `#e5b567` ochre, `#38bdf8` cyan, `#c084fc` plasma violet, `#fb7185` rose, `#34d399` emerald).
+  - **Mobile:** Top sticky `52dvh` 3D viewport + bottom `48dvh` scrollable 3-tab drawer.
+  - **Desktop (`>= 980px`):** Side-by-side layout with `>= 58%` 3D viewport and `380–490px` control drawer.
+  - All user feedback must use a non-blocking bottom toast banner (never `alert()` or `confirm()`).
+
+
+---
+
+
+## 2. Strict 3-Tier Entity Registry (3 Physical Vessels + 1 Uncontained Field)
+Each entity has an independent ON/OFF toggle in the registry and can be inspected by clicking its roster row **or** clicking/tapping the vessel directly in the 3D canvas.
+
+
+### Physical Vessels (with Faceted Shaded Faces + Crisp Wireframes)
+1. **Hollow Liquid-Bearing Spear (Quartz/Port Bottle)**
+   - **Geometry:** Tapered 4-sided spearhead atop an elongated translucent quartz bottle (`r = 0.36 m`, `0.65 kg` empty, `+0.85 kg` full payload).
+   - **Fill States:** `Empty`, `Partial (50%)`, `Filled (100%)`.
+   - **Internal Fluid:** Renders visible internal payload level with a tilting free-surface meniscus when `Partial` and `Liquid`.
+2. **Dense Matter-Filled Spear**
+   - **Geometry:** Heavy faceted hexagonal/octagonal warhead and shaft with pommel taper (`r = 0.34 m`, `1.10 kg` empty, `+2.20 kg` full payload) and a glowing radial energetic core inside.
+   - **Fill States:** `Empty` or `Filled (100%)` (hide `Partial` option).
+   - **Phase Ladder:** Solid (`< 620 K`), Condensed Energetic (`620–1,549 K`), Gas (`1,550–7,199 K`), Plasma (`>= 7,200 K`).
+3. **Pipette-Beaker Vessel**
+   - **Geometry:** Wide beaker base tapering smoothly into a narrow pipette neck (`r = 0.35 m`, `0.45 kg` empty, `+0.75 kg` full payload) with visible internal fill and sloshing meniscus.
+   - **Fill States:** `Empty`, `Partial (50%)`, `Filled (100%)`.
+   - **Venturi Jet:** When `Open` or `Vented` and heated or moving rapidly, fires a focused directional spray jet along its oriented neck axis and receives physical reaction thrust (`V3`).
+
+
+### Vessel Seal States (All 3 Vessels)
+- **Open (Vents):** Rapid heat transfer, vents internal pressure back toward `101.3 kPa`, emits vapor/jet plumes.
+- **Vented (Partial Relief):** Moderate pressure buildup with continuous top/neck plume venting.
+- **Closed (`PV=nRT`):** Sealed pressure chamber; boiling point elevates with pressure (Clausius-Clapeyron approximation) and internal pressure spikes during heating/vaporization/ionization.
+
+
+### Entity 4: Uncontained Energy / Ionized Field (Standalone Volumetric Entity)
+- Non-solid 3D cloud that drifts with courtyard wind, disperses with turbulence, and settles by buoyancy/density:
+  1. **Cryo Quench Mist (`260 K`):** High density (`1.85`); sinks and pools in the Level 1 sunken pit.
+  2. **Fuel-Rich Amber Flame (`1,300 K`):** Warm buoyant plume rising into Level 2/3.
+  3. **Stoichiometric Cobalt Blue (`1,920 K`):** Tighter, high-swirl counter-shear vortex core.
+  4. **Ionized Violet Plasma Field (`11,500 K`):** Emits branching dielectric lightning arcs and exerts `E×B` electromagnetic coupling (`V10`) on nearby vessels.
+
+
+---
+
+
+## 3. Stackable Per-Vessel Dynamic Behaviors (States, Not Objects)
+Each vessel independently supports any combination of 4 stackable behavior checkboxes:
+- **Thrown:** Ballistic launch governed by Launch Speed `v0` (`2.0–16.0 m/s`), Launch Elevation (`-35°` to `+75°`), Launch Azimuth (`0°–360°`), and inverse-sqrt mass scaling. Display live Kinetic Energy (`J`), `|ω|`, and predicted launch apex (`m`).
+- **Rolled:** Low-bounce floor and stair contact (`0.34` bounce vs. standard restitution), rolling ground friction, and surface-coupled angular rotation.
+- **Gyroscopic:** High-RPM axial spin (`-70` to `+70 rad/s`) plus fine triaxial spin tuning (`ωx`, `ωy`, `ωz`) and a `Zero Spin` button.
+  - **Visual Overlays:** 3 stroboscopic motion-blur ghosts, CW/CCW directional equator ribbon arrow, high-contrast center-of-mass axial pin, and dashed wireframe precession cone.
+  - **Spin Confinement:** When Spin Confinement is enabled, high angular momentum shields vessel walls from high-temperature plasma/overpressure stress and renders an internal golden confinement ring.
+- **Yo-Yo:** Anchored 3D tether line (`~4.4–4.8 m` length) that draws dashed/curved when slack and snaps solid orange with spring rebound and radial velocity damping when taut (`V8`).
+
+
+---
+
+
+## 4. 4-Level Sunken Courtyard Geometry & Collisions
+- **Dimensions:** `11 m × 11 m` walled courtyard (`x, z` from `-5.5 m` to `+5.5 m`, ceiling at `+8.8 m`) with a `1 m` metric grid on the base floor and blueprint elevation callouts.
+- **Level 1 — Confined Pit (`-3.6 m`):** Recessed `4.8 m × 4.8 m` central pit (`±2.4 m`) with vertical pit walls, damped wind (`14%`), cold Cryo pooling, and pressure reflection.
+- **Level 2 — Mixing Base (`0.0 m`):** Main floor surrounding the pit with `35%` cross-draft airflow.
+- **Level 3 — Discrete Stone Staircase (`0.0 m` to `+5.8 m`):** 12 individual colliding stair steps (`x: 1.2–5.4 m`, `z: -5.2 to -2.4 m`) that transfer rolling/spinning momentum on contact and generate a thermal chimney stack-effect updraft (`55%` wind).
+- **Level 4 — Parapet Rim (`+5.8 m`):** Elevated corner platform (`x: 2.5–5.5 m`, `z: -5.5 to +2.4 m`) exposed to `95%` external crosswind shear.
+- **Coandă Masonry Walls:** Right (`x = +5.5 m`) and back (`z = -5.5 m`) walls attract adjacent airflow and vessels proportional to Coandă Wall Coupling (`0–100%`).
+- **Vessel-to-Vessel Collisions:** Resolve elastic 3D sphere-to-sphere collisions between all active unfractured vessels with mass-weighted separation, restitution impulse, and spin exchange.
+
+
+---
+
+
+## 5. 10-Law Physics Vectors, Thermodynamics & 1–10 Rotation Axes
+- **10-Law Force Vectors (`V1`–`V10`):** Render toggleable, color-coded, labeled 3D arrows anchored on the selected vessel:
+  - `V1 Gravity`, `V2 Buoyancy` (hot Gas/Plasma lifts; cold Solid sinks), `V3 PV=nRT / Venturi Thrust`, `V4 Drag/Wind`, `V5 Magnus Lift` (`ω × v_rel`), `V6 Coandă Wall Pull`, `V7 Precession & Free-Surface Sloshing` (damped harmonic oscillator on partial liquids that tilts the meniscus and injects real wobble), `V8 Yo-Yo Tether / Roll`, `V9 Structural Stress`, and `V10 Ionized E×B Coupling`.
+- **Thermodynamics & Structural Fracture:**
+  - Heat transfers from ambient courtyard temperature (`250–11,500 K`) and proximity to Entity 4.
+  - Automatic phase transitions (`Solid`, `Liquid`, `Gas`, `Condensed Energetic`, `Plasma`) log immediately to the event feed.
+  - Structural stress (`0–100%`) accumulates from impact G-force, sealed overpressure (`> 240 kPa`), rapid thermal shock, and unshielded plasma wall contact (reduced by Spin Confinement).
+  - At `100%` stress (or via manual `Test Fracture` button), the vessel shatters into dual shockwave rings, **28 tumbling 3D triangular shards** with floor bounce, and released payload gas/liquid particles.
+- **Expandable 1–10 Independent 3D Rotation Axes (`A1`–`A10`):**
+  - Default to 3 active axes centered at `(0, 1.5, 0)` with `+ Add Axis` and `− Remove` controls (range `1–10`).
+  - Each axis renders as a labeled 3D arrow (`A1`–`A10`), drives the 3D rotational airflow field, and has individual sliders for **Pitch (`-90°` to `+90°`)**, **Yaw (`-180°` to `+180°`)**, **Torque (`-40` to `+40 N·m`)**, **Inertia (`0.5` to `5.0 kg·m²`)**, and **Friction (`0.05` to `1.00`)** plus a live `ω` & phase readout pill.
+
+
+---
+
+
+## 6. Strict 4-Layer Visual Renderer & 360° Camera Controls
+- **Layer 1:** Crisp `0.5–0.8pt` wireframe 4-level sunken courtyard and metric grid.
+- **Layer 2:** Non-muddy atmospheric field — **3 depth-stepped translucent vapor planes** (`-2.3 m`, `1.5 m`, `4.7 m`), **130 stippled density dots**, **300 tapered velocity streamlines**, plus vent jets, fracture shards, shock rings, and `A1–A10` axes.
+- **Layer 3:** **Dual-spline trajectories** (thin dashed ideal gravity-only arc vs. thick glowing actual deflected trail), **vertical 3D coordinate drop-lines** with floor shadow dots, and `V1–V10` labeled force vectors.
+- **Layer 4:** Volumetric Entity 4 field (+ plasma lightning arcs) and depth-sorted 3D shaded/wireframe vessels with ground shadows, internal fill/meniscus, confinement rings, and applied behavior overlays.
+- **Gimbal-Lock-Free 360° Camera (`3×3` Orthonormal Matrix):**
+  - Unclamped 360° orbit (drag), zoom (wheel / 2-finger pinch), and camera roll (`Shift + drag`, right-click drag, `Shift + wheel`, 2-finger twist-to-roll, and `↺R`/`↻R` micro-buttons).
+  - Top HUD POV pills: `Courtyard 360°`, `Follow Selected`, `Gimbal`, `Focus One: ON/OFF` (isolates selected vessel), and `Orbit 3D` / `Fingertip Spin` toggle (in Spin mode, dragging draws glowing cyan swirl trails that inject live torque into `A1–A10` axes and the selected vessel's spin).
+  - Micro-bar: `−`, `+`, `↺R`, `↻R`, `⟳ 360°` auto-orbit, `Reset View`, and `Clean Screen` (hides all HUD/reticle except restore button).
+  - Center vintage SVG attitude reticle rotating/shifting dynamically with camera roll and pitch.
+
+
+---
+
+
+## 7. HUD, Quick Bar, Capture, Output Report & 5 Presets
+- **Bottom Viewport Telemetry Bar:** Live `FPS`, `T (s)`, camera `P/R/Y`, `SPD (m/s)`, `SPIN (RPM)`, `TEMP / P (K · kPa)`, `MATTER`, `STRESS (%)`, and `FIELD` status.
+- **Quick-Launch Bar:** `Launch All`, `Step` (single-frame advance), `Reset/Repair`, `Slow-Mo (0.35x)`, `Pause/Resume`, `Record (.webm/.mp4)` (burns a live red `REC 00:00` timer badge directly onto the recorded canvas, auto-downloads on stop, and opens a preview modal showing file format & MB size), and `Snapshot (.png)`.
+- **3-Tab Control Drawer:**
+  1. **Tab 1 — Objects & Behaviors:** Base Object registry (3 vessels + Entity 4), selected vessel config (Fill, Open/Vented/Closed Seal, live Matter/T/P/Stress bar, `Test Fracture`), stackable Behaviors + launch speed/elevation/azimuth/spin controls + KE/apex readout + `Apply & Launch Selected`, and Entity 4 thermal ladder buttons.
+  2. **Tab 2 — Environment & Axes:** Global rule checkboxes (`Gravity & Bounce`, `Cross-Draft Wind`, `Spin Confinement`, `Thermal Fracture`), sliders for `Ambient Temp (250–11,500 K)`, `Wind Speed`, `Wind Azimuth (0–360°)`, `Coandă Wall Coupling`, `Turbulence`, `Gravity Scale`, `Time Scale`, and `Restitution`, 4 layer toggles (`10-Law Vectors`, `Dual-Splines & Drop-Lines`, `Vapor Planes`, `Reticle`), and the expandable `1–10` Rotation Axes list.
+  3. **Tab 3 — Output Report & Presets:**
+     - **Strict 3-Field Live Output Report** (`Active Object(s) & State`, `Applied Behavior(s)`, `Environmental Interactions`) + `+ Log Snapshot` button.
+     - **5 One-Click Scenario Presets:**
+       1. *Quartz Spear: Thrown + Gyroscopic → Blue Flame (`1,920 K`)*
+       2. *Pipette-Beaker: Rolled Stairs + Open Vent*
+       3. *Dense Spear: Yo-Yo + Gyroscopic Parapet Shear*
+       4. *All 3 Vessels + Violet Plasma (`11,500 K`)*
+       5. *Cryo Quench (`260 K`) Sunken Pit Trap*
+     - **Timestamped Simulation Event & Step Log** with `Clear Log`.

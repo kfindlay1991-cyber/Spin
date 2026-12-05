@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>THE PRAGMATIST 3D — Unified Combat, Physics & Cutscene Director Studio</title>
+<style>
+  :root {
+    --bg-deep: #050811;
+    --bg-panel: #0f172a;
+    --bg-card: #1e293b;
+    --bg-dark: #020617;
+    --border: #334155;
+    --border-subtle: #1e293b;
+    --text: #e2e8f0;
+    --text-bright: #f8fafc;
+    --text-muted: #94a3b8;
+    --cyan: #38bdf8;
+    --cobalt: #1d4ed8;
+    --orange: #f97316;
+    --amber: #fbbf24;
+    --emerald: #34d399;
+    --green-dark: #064e3b;
+    --plasma: #c084fc;
+    --crimson: #ef4444;
+    --rose: #f43f5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text);
+    overflow: hidden;
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Left 3D Viewport */
+  #viewport {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    height: 100%;
+    background: radial-gradient(circle at 50% 42%, #0c162b 0%, #050811 78%);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #scene-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #scene-canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Cinematic Letterbox Bars */
+  .letterbox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0px;
+    background: #000;
+    z-index: 10;
+    transition: height 0.35s ease;
+    pointer-events: none;
+  }
+  #lb-top { top: 0; }
+  #lb-bot { bottom: 0; }
+  body.cinematic .letterbox { height: 22px; }
+
+  /* Top Sleek Telemetry Bar (Minimal by default, expandable via HUD toggle) */
+  #top-hud {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(51, 65, 85, 0.65);
+    border-radius: 999px;
+    padding: 4px 10px;
+    z-index: 14;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+    transition: top 0.3s ease, opacity 0.2s ease;
+  }
+  body.cinematic #top-hud { top: 30px; }
+  body.hud-hidden #top-hud,
+  body.hud-hidden #weapon-bar,
+  body.hud-hidden .controls-hint { opacity: 0; pointer-events: none; }
+
+  body.hud-full #top-hud {
+    border-radius: 10px;
+    padding: 6px 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: transparent;
+    border: none;
+    backdrop-filter: none;
+  }
+
+  .hud-card {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 2px 8px;
+    border-right: 1px solid rgba(51, 65, 85, 0.6);
+  }
+  .hud-card:last-child { border-right: none; }
+
+  body.hud-full .hud-card {
+    display: block;
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 122px;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .hud-val {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-variant-numeric: tabular-nums;
+  }
+  body.hud-full .hud-val { font-size: 13.5px; margin-top: 2px; }
+  .hud-sub {
+    display: none;
+    font-size: 9.5px;
+    color: #cbd5e1;
+    margin-top: 1px;
+  }
+  body.hud-full .hud-sub { display: block; }
+  .hud-inline-sep { color: var(--text-muted); font-size: 10px; }
+
+  /* Top-right compact utility pills */
+  #mode-pills {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    gap: 5px;
+    z-index: 15;
+    transition: top 0.3s ease;
+  }
+  body.cinematic #mode-pills { top: 30px; }
+
+  .status-pill {
+    background: rgba(2, 6, 23, 0.76);
+    border: 1px solid rgba(51, 65, 85, 0.75);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .status-pill:hover { border-color: var(--cyan); color: var(--text-bright); }
+  .status-pill.cam-pill { color: var(--amber); border-color: rgba(120, 53, 15, 0.85); }
+  .status-pill.hud-pill { color: var(--cyan); }
+
+  /* Subtitle / Live Commentary Banner */
+  #subtitle-box {
+    position: absolute;
+    bottom: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-bright);
+    text-align: center;
+    max-width: min(620px, 88%);
+    z-index: 16;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
+  #subtitle-box.visible { opacity: 1; }
+  body.cinematic #subtitle-box { bottom: 72px; }
+
+  /* Sleek Centered Weapon Dock */
+  #weapon-bar {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(51, 65, 85, 0.65);
+    border-radius: 999px;
+    padding: 4px 6px;
+    z-index: 15;
+    backdrop-filter: blur(8px);
+    transition: bottom 0.3s ease, opacity 0.2s ease;
+    max-width: 94%;
+    overflow-x: auto;
+  }
+  body.cinematic #weapon-bar { bottom: 28px; }
+  body.hud-full #weapon-bar { bottom: 38px; }
+  body.cinematic.hud-full #weapon-bar { bottom: 52px; }
+
+  .wep-slot {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+    cursor: pointer;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: all 0.12s;
+  }
+  .wep-slot:hover { color: var(--text-bright); background: rgba(30, 41, 59, 0.7); }
+  .wep-slot.active {
+    border-color: var(--cyan);
+    color: var(--text-bright);
+    background: rgba(3, 105, 161, 0.45);
+    font-weight: 700;
+  }
+
+  .controls-hint {
+    display: none;
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: rgba(2, 6, 23, 0.8);
+    padding: 3px 10px;
+    border-radius: 999px;
+    z-index: 14;
+    white-space: nowrap;
+  }
+  body.hud-full .controls-hint { display: block; }
+  body.cinematic.hud-full .controls-hint { bottom: 26px; }
+  .controls-hint b { color: var(--cyan); }
+
+  /* Right Studio Sidebar (Collapsible for Full-Screen 3D) */
+  #sidebar {
+    width: 380px;
+    max-width: 44vw;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    height: 100%;
+    overflow: hidden;
+    transition: width 0.25s ease, opacity 0.2s ease;
+  }
+  #sidebar.collapsed {
+    width: 0;
+    min-width: 0;
+    border-left: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Sidebar Header + Tabs */
+  #studio-header {
+    padding: 10px 12px 8px;
+    background: #0b1222;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .brand-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-bright);
+  }
+  .brand-title span { color: var(--cyan); }
+  .offline-badge {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--green-dark);
+    color: var(--emerald);
+    border: 1px solid #10b981;
+  }
+
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .tab-btn {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.12s;
+  }
+  .tab-btn:hover { color: var(--text-bright); border-color: var(--cyan); }
+  .tab-btn.active {
+    background: #0369a1;
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  /* Scrollable Tab Body */
+  .tab-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tab-body.active { display: flex; }
+
+  h2 {
+    font-size: 10.5px;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: var(--text-bright);
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+
+  select, button, input[type="number"], input[type="text"] {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 9px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  select, button { cursor: pointer; }
+  button { text-align: left; transition: all 0.12s; }
+  button:hover { background: #334155; border-color: var(--cyan); }
+  button.active-toggle { background: #0369a1; border-color: var(--cyan); color: #fff; }
+  button.full { grid-column: span 2; border-left: 3px solid var(--cyan); }
+  button.danger {
+    grid-column: span 2;
+    border-left: 3px solid var(--crimson);
+    color: #fecaca;
+  }
+  button.danger:hover { background: #450a0a; border-color: var(--crimson); }
+  button.export-btn {
+    background: var(--green-dark);
+    border-color: #10b981;
+    color: #a7f3d0;
+    text-align: center;
+  }
+  button.export-btn:hover { background: #047857; }
+  button.plasma-btn {
+    background: #3b0764;
+    border-color: var(--plasma);
+    color: #f3e8ff;
+    text-align: center;
+  }
+  button.plasma-btn:hover { background: #581c87; }
+
+  .sub-note {
+    display: block;
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 10px;
+    margin-top: 2px;
+  }
+
+  /* Shot List & Event Log */
+  .scroll-box {
+    background: var(--bg-dark);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 10px;
+    overflow-y: auto;
+    min-height: 130px;
+    max-height: 240px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .shot-item {
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px dashed var(--border-subtle);
+    line-height: 1.4;
+  }
+  .shot-cam { color: var(--amber); font-weight: 700; }
+  .shot-meta { color: var(--cyan); }
+
+  /* 6-Archetype AI Counter-Behavior Grid */
+  .ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ai-box {
+    background: var(--bg-card);
+    border-radius: 5px;
+    padding: 6px 8px;
+    border-left: 3px solid #64748b;
+    font-size: 10px;
+    line-height: 1.35;
+    transition: border-color 0.2s;
+  }
+  .ai-box.state-ok { border-left-color: var(--emerald); }
+  .ai-box.state-warn { border-left-color: var(--amber); }
+  .ai-box.state-crit { border-left-color: var(--crimson); }
+  .ai-title {
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+    color: var(--text-bright);
+  }
+  .badge {
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .badge-ok { background: var(--green-dark); color: var(--emerald); }
+  .badge-warn { background: #78350f; color: var(--amber); }
+  .badge-crit { background: #7f1d1d; color: #fca5a5; }
+
+  /* Engine Synthesizer & Validator Cards */
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .val-card {
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px;
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+  .val-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .val-stat {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 5px 7px;
+  }
+  .val-stat small { display: block; font-size: 9px; color: var(--text-muted); }
+  .val-stat strong { font-size: 12px; color: var(--cyan); }
+
+  /* Director Output Areas */
+  .director-subtabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .director-output {
+    flex: 1;
+    min-height: 220px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text);
+    overflow-y: auto;
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  /* Codex Cards */
+  .swatch-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .codex-item {
+    background: var(--bg-dark);
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    padding: 7px 8px;
+    font-size: 10.5px;
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .mc-tag {
+    display: inline-block;
+    background: #0369a1;
+    color: #fff;
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+    margin-left: 4px;
+  }
+
+  /* Footer Export Bar */
+  #sidebar-footer {
+    padding: 8px 12px;
+    background: #0b1222;
+    border-top: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+
+  /* Export Modal */
+  #modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.88);
+    z-index: 60;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #modal.open { display: flex; }
+  #modal-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    width: 780px;
+    max-width: 96vw;
+    max-height: 92vh;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  textarea#export-text {
+    background: var(--bg-dark);
+    color: var(--cyan);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    height: 360px;
+    resize: none;
+    line-height: 1.4;
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #064e3b;
+    color: #a7f3d0;
+    border: 1px solid #10b981;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive Layout for Narrow Panels / Mobile */
+  @media (max-width: 900px) {
+    body { flex-direction: column; overflow-y: auto; height: auto; min-height: 100vh; }
+    #viewport { height: 52vh; min-height: 340px; flex: none; }
+    #sidebar { width: 100%; max-width: 100%; height: auto; min-height: 48vh; border-left: none; border-top: 1px solid var(--border); }
+    .controls-hint { display: none; }
+  }
+</style>
+</head>
+<body class="cinematic">
+
+  <!-- LEFT 3D VIEWPORT -->
+  <div id="viewport">
+    <div class="letterbox" id="lb-top"></div>
+    <div class="letterbox" id="lb-bot"></div>
+
+    <div id="top-hud">
+      <div class="hud-card">
+        <div class="hud-label">MP</div>
+        <div class="hud-val" id="hud-mp">14.5</div>
+        <div class="hud-sub" id="hud-mp-status">Trimmed Efficiency (&lt;10% loss)</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Chain</div>
+        <div class="hud-val" id="hud-chain">0 (1.00×)</div>
+        <div class="hud-sub" id="hud-timer">Recorded Shots: 0</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Temp</div>
+        <div class="hud-val" id="hud-temp">293 K</div>
+        <div class="hud-sub" id="hud-db">Acoustic: 52 dB (Safe)</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">dB</div>
+        <div class="hud-val" id="hud-db-mini" style="color:#34d399;">52</div>
+      </div>
+      <div class="hud-card">
+        <div class="hud-label">Spin</div>
+        <div class="hud-val" id="hud-spin" style="color:#94a3b8;">0-Spin</div>
+        <div class="hud-sub" id="hud-pressure">ΔP: 0 Pa | Time: <b id="hud-timescale" style="color:#fbbf24;">1.00×</b></div>
+      </div>
+    </div>
+
+    <div id="mode-pills">
+      <button class="status-pill hud-pill" id="pill-hud" title="Cycle HUD: Minimal / Full / Hidden">👁 HUD: Min</button>
+      <button class="status-pill cam-pill" id="pill-cam" title="Toggle Director Cam">🎥 Cam</button>
+      <button class="status-pill" id="pill-audio" title="Toggle Synthesized SFX">🔊</button>
+      <button class="status-pill" id="pill-sidebar" title="Toggle Studio Sidebar">◧ Panel</button>
+    </div>
+
+    <canvas id="scene-canvas"></canvas>
+
+    <div id="subtitle-box"></div>
+
+    <div id="weapon-bar">
+      <div class="wep-slot active" data-wep="1" id="wep-1" title="Metal-Banded Charged Staff (0 MP | 2,150 N | 2.5× Brittle-Shatter)">[1] Staff</div>
+      <div class="wep-slot" data-wep="2" id="wep-2" title="Smooth Blunt Iron Mace (0 MP | 2,150 N | 1.8× Guard Break)">[2] Mace</div>
+      <div class="wep-slot" data-wep="3" id="wep-3" title="Throwing Knives x5 (0 MP | 1-Beat Interrupt &amp; Remote Trigger)">[3] Knives</div>
+      <div class="wep-slot" data-wep="4" id="wep-4" title="Brass Snatch Conduit (0 MP | -320 Pa Flame Hijack)">[4] Snatch</div>
+      <div class="wep-slot" data-wep="5" id="wep-5" title="Alchemical Sling (0 MP | 268 K Saltpeter Cold-Fog)">[5] Sling</div>
+    </div>
+
+    <div class="controls-hint">
+      <b>WASD</b> Sprint (8.6 m/s) | <b>SPACE</b> Jump (2.5m) | <b>SHIFT</b> Wind-Step (25 m/s) | <b>F</b> Fire Weapon (0 MP) | <b>Drag / Wheel</b> Orbit 3D Camera
+    </div>
+  </div>
+
+  <!-- RIGHT STUDIO SIDEBAR -->
+  <div id="sidebar">
+    <div id="studio-header">
+      <div class="brand-row">
+        <div class="brand-title">THE <span>PRAGMATIST 3D</span> STUDIO</div>
+        <span class="offline-badge">ONLINE + OFFLINE READY</span>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="director">🎬 Pre-Vis</button>
+        <button class="tab-btn" data-tab="combat">⚔ Combat</button>
+        <button class="tab-btn" data-tab="engine">⚙ Engine</button>
+        <button class="tab-btn" data-tab="compiler">📜 Script</button>
+        <button class="tab-btn" data-tab="codex">📚 Codex</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: CUTSCENE DIRECTOR (PRE-VIS) -->
+    <div class="tab-body active" id="tab-director">
+      <h2><span>1. Stage &amp; Camera Controls</span><span style="color:#fbbf24;">PRE-VIS MODE</span></h2>
+      <div class="grid-2">
+        <select id="arena-select" style="grid-column: span 2;">
+          <option value="open_courtyard">Arena: Open Courtyard (45m / 135 dB)</option>
+          <option value="corridor_corner">Arena: 90° Corridor Corner (4.2m / 118 dB)</option>
+          <option value="basement_y_neg3_6">Arena: -3.6m Sunken Basement (3.6m / 108 dB)</option>
+        </select>
+        <button id="btn-director" class="active-toggle">🎥 Director Cam: ON</button>
+        <button id="btn-slomo" class="active-toggle">⏱ Impact Slow-Mo: ON</button>
+        <button id="btn-reset" class="full" style="text-align:center; border-left:1px solid var(--border);">↺ Reset Stage &amp; Shots</button>
+      </div>
+
+      <h2>2. Cutscene Scenario Choreography</h2>
+      <div class="grid-2">
+        <button class="full" data-scenario="CORNER_SHATTER">
+          🎬 SCENE 01: Coandă Corner-Wrap → 1.40 GPa Brittle Shatter
+          <span class="sub-note">Cuts: Wide → Wall-Hug Tracking → Slow-Mo Shatter Close-Up</span>
+        </button>
+        <button class="full" data-scenario="SNIPER_VISE">
+          🎬 SCENE 02: Sniper Laser Occlusion &amp; Basement Sink
+          <span class="sub-note">Cuts: Sniper Balcony OTS → Rising Plume → 88 dB Basement Pit</span>
+        </button>
+        <button class="full" data-scenario="PLASMA_CLIMAX">
+          🎬 SCENE 03: 7-Step Baked Plasma Storm (11,500 K Climax)
+          <span class="sub-note">Cuts: Low-Angle Orbit → Counter-Shear Core → Sky Bolt Impact</span>
+        </button>
+        <button class="danger" data-scenario="COLLAPSE_FAIL">
+          💥 SCENE 04: Illegal Agent-Stacking (175 dB Collapse)
+          <span class="sub-note" style="color:#fca5a5;">Cuts: Voxel Saturation → Camera Shake → Structural Failure</span>
+        </button>
+      </div>
+
+      <h2><span>3. Director's Cutscene Shot List</span><span id="shot-count-badge" style="color:#38bdf8;">0 SHOTS</span></h2>
+      <div class="scroll-box" id="shot-list">
+        <div style="color:#64748b;">Run any Cutscene Scenario, Tactical Permutation, or Manual Primitive to record timestamped 3D shots with exact physics telemetry.</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: COMBAT STUDIO & LIVE 6-ARCHETYPE AI -->
+    <div class="tab-body" id="tab-combat">
+      <h2><span>1. Automated Tactical Permutations</span><span style="color:#34d399;">● LIVE REC</span></h2>
+      <div class="grid-2">
+        <button class="full" data-preset="VANGUARD">
+          ▶ PERM 01: Vanguard Brittle-Shatter (3.25 MP)
+          <span class="sub-note">Wind → 1,920 K Blue Flame → 268 K KNO3 → 2.5× Staff</span>
+        </button>
+        <button class="full" data-preset="SNIPER_BASEMENT">
+          ▶ PERM 02: Sniper Blind + Basement Sink (2.25 MP)
+          <span class="sub-note">Oil Mist + Rising Plume (+40m) + Heavy Poison (-3.6m)</span>
+        </button>
+        <button class="full" data-preset="AERIAL_TRAP">
+          ▶ PERM 03: Aerial Ground-Out + Rupert Trap (1.00 MP)
+          <span class="sub-note">Seed Rupert Glass → 120 dB Rijke Horn → Mach 4.2 Shatter</span>
+        </button>
+        <button class="full" data-preset="PLASMA_APEX">
+          ▶ PERM 04: 7-Step Baked Plasma Apex KO (6.75 MP)
+          <span class="sub-note">Knife → Cu/Fe → 2M Mist → CCW+CC Bake → 11,500 K Bolts</span>
+        </button>
+        <button class="danger" data-preset="AGENT_STACK_ILLEGAL">
+          ⚠ TEST ILLEGAL AGENT-STACKING OVERLOAD (16.0 MP)
+          <span class="sub-note" style="color:#fca5a5;">Simultaneous Multi-Agent Overlap → 175 dB Collapse &amp; Burnout</span>
+        </button>
+      </div>
+
+      <h2>2. Manual 0 MP &amp; Low-MP Primitives</h2>
+      <div class="grid-2">
+        <button data-action="C4_OIL_MIST">C4: Aerosol Oil-Mist (0 MP)</button>
+        <button data-action="C3_POISON">C3: Blight-Ash Vial (0 MP)</button>
+        <button data-action="C6_SHAVINGS">C6: Metal Shavings (0 MP)</button>
+        <button data-action="C5_ION_MIST">C5: Ionized Mist (1.0 MP)</button>
+        <button data-action="C1_WIND">C1: CCW+CC Wind (1.25 MP)</button>
+        <button data-action="C2_SPARK">C2: Friction Spark (0 MP)</button>
+        <button data-action="C9_HORN">C9: 120 dB Rijke Horn (1.0 MP)</button>
+        <button data-action="AC5_HELM_POP">AC5: 88 dB Helm Pop (1.5 MP)</button>
+        <button data-action="W5_SLING">W5: Saltpeter Cold-Fog (0 MP)</button>
+        <button data-action="AC9_RUPERT">AC9: Rupert Glass Trap (1.0 MP)</button>
+      </div>
+
+      <h2>3. Live 6-Archetype AI Counter-Behavior</h2>
+      <div class="ai-grid">
+        <div class="ai-box state-crit" id="box-sniper">
+          <div class="ai-title"><span>Sniper (+4.4m)</span><span class="badge badge-crit" id="st-sniper">LOCKING</span></div>
+          <div id="desc-sniper">LoS clear (opacity &lt; 0.45).</div>
+        </div>
+        <div class="ai-box state-crit" id="box-mage">
+          <div class="ai-title"><span>Mage (-3.6m)</span><span class="badge badge-crit" id="st-mage">CASTING</span></div>
+          <div id="desc-mage">Leyline ring intact (110 HP).</div>
+        </div>
+        <div class="ai-box state-warn" id="box-dragoon">
+          <div class="ai-title"><span>Arch-Mage (+14m)</span><span class="badge badge-warn" id="st-dragoon">HOVER</span></div>
+          <div id="desc-dragoon">30.0s ceiling active.</div>
+        </div>
+        <div class="ai-box state-crit" id="box-vanguard">
+          <div class="ai-title"><span>Vanguard Boss</span><span class="badge badge-crit" id="st-vanguard">ADVANCE</span></div>
+          <div id="desc-vanguard">293 K; tanks Blue Flame.</div>
+        </div>
+        <div class="ai-box state-warn" id="box-samurai">
+          <div class="ai-title"><span>Blitz Samurai</span><span class="badge badge-warn" id="st-samurai">RUSH 0/4</span></div>
+          <div id="desc-samurai">26.7 m/s lunge; 4-hit crit.</div>
+        </div>
+        <div class="ai-box state-warn" id="box-gunner">
+          <div class="ai-title"><span>Flank Gunner</span><span class="badge badge-warn" id="st-gunner">STRAFE</span></div>
+          <div id="desc-gunner">Slide-Flank 14.0 m/s active.</div>
+        </div>
+      </div>
+
+      <h2>4. Live Physics Event Log</h2>
+      <div class="scroll-box" id="combat-log" style="max-height:130px; min-height:90px;"></div>
+    </div>
+
+    <!-- TAB 3: DYNAMIC PERMUTATION SYNTHESIZER & VALIDATOR ENGINE -->
+    <div class="tab-body" id="tab-engine">
+      <h2><span>1. Dynamic Permutation Synthesizer</span><span style="color:#38bdf8;">pragmatist_engine</span></h2>
+      <div class="grid-2">
+        <div class="form-row">
+          <label for="syn-target">Target Archetype</label>
+          <select id="syn-target">
+            <option value="Armored_Vanguard">Armored Vanguard</option>
+            <option value="Overwatch_Sniper">Overwatch Sniper (+4.4m)</option>
+            <option value="Stationary_Mage">Stationary Mage (-3.6m)</option>
+            <option value="Aerial_Arch_Mage">Aerial Arch-Mage (+14m)</option>
+            <option value="Blitz_Samurai">Blitz Samurai (26.7 m/s)</option>
+            <option value="Kariya_Pierrot_Boss">Kariya Pierrot Boss (7-Step)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="syn-terrain">Terrain Acoustic Cap</label>
+          <select id="syn-terrain">
+            <option value="open_courtyard">Open Courtyard (135 dB)</option>
+            <option value="corridor_corner">90° Corridor (118 dB)</option>
+            <option value="basement_y_neg3_6">Sunken Basement (108 dB)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="syn-mp">Available MP Budget (0–14.5)</label>
+          <input type="number" id="syn-mp" min="0" max="14.5" step="0.25" value="14.5" />
+        </div>
+        <div class="form-row">
+          <label for="syn-steps">Desired Chain Steps (1–7)</label>
+          <input type="number" id="syn-steps" min="1" max="7" step="1" value="5" />
+        </div>
+        <button class="plasma-btn full" id="btn-synthesize">⚡ Synthesize Legal Permutation &amp; Play in 3D</button>
+      </div>
+
+      <h2>2. Live Physics &amp; Agent-Stacking Validator</h2>
+      <div class="val-card" id="validator-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Validation Status:</strong>
+          <span class="badge badge-ok" id="val-status">DISCIPLINED &amp; LEGAL</span>
+        </div>
+        <div class="val-grid">
+          <div class="val-stat"><small>Chain Tier &amp; Mult</small><strong id="val-tier">Idle (1.00×)</strong></div>
+          <div class="val-stat"><small>MP Spent / Rem</small><strong id="val-mp">0.00 / 14.50</strong></div>
+          <div class="val-stat"><small>Peak Force / Temp</small><strong id="val-force">0 N / 293 K</strong></div>
+          <div class="val-stat"><small>Peak Acoustic / Window</small><strong id="val-db">52 dB / 0.00s</strong></div>
+        </div>
+        <div id="val-violations" style="margin-top:8px; color:#34d399; font-size:10px;">
+          ✓ No Agent-Stacking, MP Burnout, Combo Window, or Acoustic Collapse violations.
+        </div>
+      </div>
+
+      <h2>3. Synthesized Sequence Steps</h2>
+      <div class="scroll-box" id="syn-output" style="min-height:140px;">
+        Click "Synthesize Legal Permutation &amp; Play in 3D" to generate a terrain-compliant sequence with automatic acoustic overrides and MP budget clamping.
+      </div>
+    </div>
+
+    <!-- TAB 4: OFFLINE & ONLINE CUTSCENE SCRIPT / COMMENTARY / VEO COMPILER -->
+    <div class="tab-body" id="tab-compiler">
+      <h2><span>Lead Narrative Director Compiler</span><span style="color:#34d399;">OFFLINE ENGINE</span></h2>
+      <div class="director-subtabs">
+        <button class="tab-btn active" data-out="script">1. Cutscene Script</button>
+        <button class="tab-btn" data-out="commentary">2. Tactical Play-by-Play</button>
+        <button class="tab-btn" data-out="veo">3. Veo / Keyframes</button>
+      </div>
+
+      <div class="director-output" id="director-output"></div>
+
+      <div class="grid-2">
+        <button class="export-btn" id="btn-copy-compiled">📋 Copy Compiled Output</button>
+        <button class="export-btn" id="btn-dl-markdown">💾 Download Full .md</button>
+        <button class="plasma-btn full" id="btn-open-gemini-modal">✨ Open Gemini Prompt + JSON Exporter</button>
+      </div>
+    </div>
+
+    <!-- TAB 5: REPAIRED REPOSITORY CODEX & 125-MOVE MATRIX -->
+    <div class="tab-body" id="tab-codex">
+      <h2><span>Pragmatist Physics Codex</span><button id="btn-dl-repo" style="padding:3px 7px; font-size:9.5px;" class="export-btn">💾 Save Repository JSON</button></h2>
+      <div class="grid-2">
+        <select id="codex-section">
+          <option value="spins">6-Spin Polarity Matrix</option>
+          <option value="weapons">0-MP Weapons (W1–W5)</option>
+          <option value="catalysts">Base Catalysts (C1–C9)</option>
+          <option value="combos">Amplified Combos (AC1–AC9)</option>
+          <option value="matrix_Fire">125 Matrix: Fire (25 Moves)</option>
+          <option value="matrix_Water_Mist">125 Matrix: Water &amp; Mist (25)</option>
+          <option value="matrix_Lightning_Static">125 Matrix: Lightning &amp; Static (25)</option>
+          <option value="matrix_Earth_Spatial">125 Matrix: Earth &amp; Spatial (25)</option>
+          <option value="matrix_Poisons_Chemistry">125 Matrix: Poisons &amp; Chemistry (25)</option>
+          <option value="matrix_Healing_Cura_Salves">125 Matrix: Healing &amp; Salves (25)</option>
+        </select>
+        <input type="text" id="codex-search" placeholder="Filter moves, tags, hex..." />
+      </div>
+      <div class="scroll-box" id="codex-list" style="flex:1; max-height:none; min-height:300px; font-family:inherit;"></div>
+    </div>
+
+    <!-- PERSISTENT FOOTER -->
+    <div id="sidebar-footer">
+      <button class="export-btn" id="btn-export-json">⬇ Export Cutscene Script &amp; Commentary JSON</button>
+      <button id="btn-quick-reset" title="Reset Arena &amp; Shots">↺</button>
+    </div>
+  </div>
+
+  <!-- EXPORT MODAL -->
+  <div id="modal">
+    <div id="modal-card">
+      <h2>
+        <span>Cutscene Storyboard, Gemini Director Prompt &amp; Physics Payload</span>
+        <button id="btn-close-modal" style="padding:3px 9px;">✕</button>
+      </h2>
+      <div class="grid-3">
+        <button class="tab-btn active" id="modal-mode-combined">Gemini Prompt + JSON</button>
+        <button class="tab-btn" id="modal-mode-json">Raw Cutscene JSON</button>
+        <button class="tab-btn" id="modal-mode-repo">Full Repository JSON</button>
+      </div>
+      <textarea id="export-text" readonly></textarea>
+      <div class="grid-2">
+        <button class="export-btn" id="btn-copy-payload">📋 Copy to Clipboard</button>
+        <button class="export-btn" id="btn-download-payload">💾 Download .json</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">Copied to clipboard!</div>
+
+<script>
+// ============================================================================
+// 1. COMPLETE REPAIRED REPOSITORY DATA (Zero-Dependency Offline Knowledge Base)
+// ============================================================================
+const PRAGMATIST_REPO = {
+  engine_constants: {
+    unit_scale_m: 1.0,
+    gravity_m_s2: 9.81,
+    ambient_temp_K: 293,
+    ambient_air_density_kg_m3: 1.204,
+    voxel_cell_size_m: [1.5, 1.5, 1.5],
+    voxel_tick_s: 0.1,
+    chain_propagation_delay_s: 0.08,
+    combo_window_s: 8.0,
+    mc_max_mp_ceiling: 14.5,
+    trimmed_catalyst_standard_cost_mp: 3.0,
+    trimmed_efficiency_loss_max_pct: 10,
+    max_disciplined_combo_templates: 3,
+    safe_acoustic_ceiling_db: 108,
+    collapse_risk_threshold_db: 165,
+    sniper_laser_occlusion_opacity: 0.45
+  },
+  terrain_rules: {
+    open_courtyard: { label: "Open Courtyard (45m)", max_safe_db: 135, allow_aerial_plumes: true, allow_coanda_wrap: false, ceiling_m: 45.0 },
+    corridor_corner: { label: "90° Corridor Corner (4.2m)", max_safe_db: 118, allow_aerial_plumes: false, allow_coanda_wrap: true, ceiling_m: 4.2 },
+    basement_y_neg3_6: { label: "-3.6m Sunken Basement (3.6m)", max_safe_db: 108, allow_aerial_plumes: false, allow_coanda_wrap: true, ceiling_m: 3.6 }
+  },
+  blackbody_shader_lut: [
+    { temp_min_K: 250, temp_max_K: 280, phi: "endothermic", state: "Cryo-Brittle Saltpeter Fog", hex: ["#7DD3FC", "#BAE6FD"] },
+    { temp_min_K: 281, temp_max_K: 600, phi: "any", state: "Smoke / Steam / Aerosol", hex: ["#475569", "#CBD5E1"] },
+    { temp_min_K: 601, temp_max_K: 1400, phi: ">1.2", state: "Sooty Orange Fire", hex: ["#F97316", "#FDE047"] },
+    { temp_min_K: 1401, temp_max_K: 2400, phi: "~1.0", state: "Cobalt Blue Flame", hex: ["#38BDF8", "#1D4ED8"] },
+    { temp_min_K: 8000, temp_max_K: 15000, phi: "ionized", state: "Ionized Plasma", hex: ["#C084FC", "#F8FAFC"] }
+  ],
+  entities: {
+    Protagonist_MC: { height_m: 1.80, radius_m: 0.36, mass_kg: 75, walk_m_s: 5.2, sprint_m_s: 8.6, accel_m_s2: 30.7, decel_m_s2: 42.0, jump_peak_m: 2.50, fall_g_mult: 1.5, dash: { name: "Wind-Step", dist_m: 6.0, dur_s: 0.24, speed_m_s: 25.0, iframes_s: 0.35, cd_s: 0.90 } },
+    Tank_Ally: { height_m: 2.05, radius_m: 0.52, mass_kg: 135, walk_m_s: 3.8, sprint_m_s: 5.8, accel_m_s2: 12.9, jump_peak_m: 1.30, fall_g_mult: 1.7, dash: { name: "Shield Bash", dist_m: 3.5, force_N: 2400 } },
+    Spatial_Scout_Ally: { height_m: 1.72, radius_m: 0.34, mass_kg: 64, walk_m_s: 5.6, sprint_m_s: 7.8, accel_m_s2: 35.5, jump_peak_m: 2.80, fall_g_mult: 1.3, dash: { name: "Spatial Rift Peel", dist_m: 12.0, cd_s: 7.0 } },
+    Blitz_Samurai: { height_m: 1.82, radius_m: 0.38, mass_kg: 82, walk_m_s: 5.4, sprint_m_s: 7.9, accel_m_s2: 39.5, jump_peak_m: 2.40, fall_g_mult: 1.5, crit_threshold_hits: 4, dash: { name: "Iai Flush Lunge", dist_m: 4.8, dur_s: 0.18, speed_m_s: 26.7, force_N: 1150 } },
+    Flank_Gunner: { height_m: 1.78, radius_m: 0.37, mass_kg: 78, walk_m_s: 4.8, sprint_m_s: 6.4, accel_m_s2: 21.3, jump_peak_m: 1.90, fall_g_mult: 1.5, dash: { name: "Slide-Flank", dist_m: 4.2, speed_m_s: 14.0 } },
+    Dragoon_Jumper: { height_m: 1.90, radius_m: 0.44, mass_kg: 105, walk_m_s: 4.5, sprint_m_s: 6.0, launch_thrust_N: 2850, aerial_ceiling_s: 30.0, altitude_m: [20, 45], fall_g_mult: 1.6, dash: { name: "Air-Kick Pulse", force_N: 1600, interval_s: 1.7, mp_cost: [1, 2] } },
+    Aerial_Arch_Mage: { height_m: 1.76, radius_m: 0.35, mass_kg: 66, walk_m_s: 4.0, sprint_m_s: 5.2, hover_damping_m_s2: 12.0, aerial_ceiling_s: 30.0, altitude_m: 14.0, fall_g_mult: 1.2, dash: { name: "Glide Drift", speed_m_s: 4.2 } },
+    Stationary_Mage: { height_m: 1.78, radius_m: 0.38, mass_kg: 70, walk_m_s: 0.0, elevation_y_m: -3.6, shield_hp: 110 },
+    Overwatch_Sniper: { height_m: 1.75, radius_m: 0.35, mass_kg: 68, walk_m_s: 0.0, elevation_y_m: 4.4, slant_range_m: 18.6, lock_time_s: 2.2, damage: 56, impact_N: 1900 }
+  },
+  spin_polarities: {
+    "0-Spin": { omega_rad_s: [0], v_theta_m_s: 0.0, delta_P_Pa: 0, effect: "Gravity drop (-1.8 m/s sink)", hex: ["#94A3B8"], visual: "Slate-gray dense vapor sinking straight down in still air with zero swirl." },
+    "CC": { omega_rad_s: [-18], v_theta_m_s: 14.5, delta_P_Pa: -126, effect: "Inward suction (1.4m core)", hex: ["#F59E0B"], visual: "Amber inward-spiraling vortex compressing loose gas into a tight 1.4m sphere." },
+    "CCW": { omega_rad_s: [18], v_theta_m_s: 14.5, delta_P_Pa: 126, effect: "Radial outward push (4.5–6.5m)", hex: ["#34D399"], visual: "Emerald outward-expanding wind ring scattering fine mist across a wide radius." },
+    "CC+CC": { omega_rad_s: [-32], v_theta_m_s: 26.0, delta_P_Pa: [-407, 180], effect: "Ranque-Hilsch Thermal Split (+150°C wall / -40°C core)", hex: ["#FB923C", "#7DD3FC"], visual: "Dual-tone vortex with a blazing orange outer wall and icy cyan frozen core." },
+    "CCW+CC": { omega_rad_s: [28, -28], v_theta_m_s: 31.0, delta_P_Pa: -580, effect: "Stabilized Counter-Shear (Φ=1.0 Blue Flame, zero backdraft)", hex: ["#38BDF8", "#1D4ED8"], visual: "Counter-rotating cyan and deep cobalt wind shear pinning a laser-straight blue flame." },
+    "CCW+CCW": { omega_rad_s: [30], v_theta_m_s: 24.0, delta_P_Pa: 347, effect: "Double Outward Expansion (7.5m curtain, +6.5 m/s lift)", hex: ["#4ADE80"], visual: "Miasma-green double-ring updraft lifting heavy ground fog into a 7.5m wall." },
+    "CC+CCW": { omega_rad_s: [-26, 18], v_theta_m_s: 22.0, delta_P_Pa: 240, effect: "Asymmetric Boundary Conflict (12 Hz Kármán flutter)", hex: ["#C084FC", "#38BDF8"], visual: "Violet and cyan wobbling vortex shedding rhythmic swirling eddies and dust." }
+  },
+  weapons_0mp: [
+    { id: "W1", key: "W1_STAFF", name: "Metal-Banded Charged Staff", mass_kg: 2.4, range_m: [2.2, 5.2], cd_s: 0.27, force_N: 2150, impulse_Ns: 54.0, temp_K: 293, db: 86, spin: "0-Spin", traits: ["deflect_2.4m", "brittle_shatter_2.5x"] },
+    { id: "W2", key: "W2_MACE", name: "Smooth Blunt Iron Mace", mass_kg: 1.9, range_m: [1.6, 3.9], cd_s: 0.35, force_N: 2150, impulse_Ns: 82.0, temp_K: 293, db: 88, spin: "0-Spin", traits: ["zero_plate_snag", "guard_break_1.8x"] },
+    { id: "W3", key: "W3_KNIFE", name: "Throwing Knives (x5)", mass_kg: 0.18, range_m: [19.0], cd_s: 0.19, force_N: 380, impulse_Ns: 5.8, temp_K: 293, db: 65, spin: "0-Spin", traits: ["1_beat_interrupt", "remote_trigger"] },
+    { id: "W4", key: "W4_SNATCH", name: "Brass Snatch Conduit", mass_kg: 1.5, range_m: [13.5], cd_s: 0.30, force_N: 920, impulse_Ns: 28.0, temp_K: 1173, db: 76, spin: "CC", traits: ["flame_hijack_neg320Pa", "clean_ignition"] },
+    { id: "W5", key: "W5_SLING", name: "Alchemical Sling (Saltpeter Cold-Fog)", mass_kg: 0.45, range_m: [22.0], cd_s: 0.29, force_N: 640, impulse_Ns: 12.6, temp_K: 268, db: 90, spin: "CC", traits: ["ballistic_35deg", "balcony_delivery", "endothermic_268K"] }
+  ],
+  base_catalysts: [
+    { id: "C1", key: "C1_WIND", name: "Step-2 Wind-Spin Seed", mp: 1.25, range_m: 14.0, radius_m: 1.8, temp_K: 293, db: 74, force_N: 680, spin: "CCW+CC", dur_s: 0.42, agent: false, tags: ["wind", "coanda", "karman"] },
+    { id: "C2", key: "C2_SPARK", name: "Quartz-Iron Friction Spark", mp: 0.0, range_m: 12.0, radius_m: 0.6, temp_K: 1173, db: 72, force_N: 140, spin: "0-Spin", dur_s: 0.28, agent: false, tags: ["ignition", "thermal_prime"] },
+    { id: "C3", key: "C3_POISON", name: "Poison / Blight-Ash Vial", mp: 0.0, range_m: 16.0, radius_m: 5.4, temp_K: 295, db: 72, force_N: 110, spin: "0-Spin", dur_s: 20.0, density_kg_m3: 1.65, agent: true, tags: ["heavy_vapor", "toxin", "sinks"] },
+    { id: "C4", key: "C4_OIL_MIST", name: "Aerosol Oil-Mist Globe", mp: 0.0, range_m: 16.0, radius_m: 5.0, temp_K: 293, db: 70, force_N: 120, spin: "0-Spin", dur_s: 18.0, density_kg_m3: 1.24, opacity: 0.72, agent: true, tags: ["fuel_aerosol", "laser_scatter"] },
+    { id: "C5", key: "C5_ION_MIST", name: "Ionized Water-Mist Vial (2.0M)", mp: 1.0, range_m: 15.0, radius_m: 5.4, temp_K: 288, db: 72, force_N: 150, spin: "CCW", dur_s: 18.0, molarity_M: 2.0, agent: true, tags: ["electrolyte", "conductivity"] },
+    { id: "C6", key: "C6_SHAVINGS", name: "Metal Shavings Pouch (Cu/Fe)", mp: 0.0, range_m: 12.0, radius_m: 3.8, temp_K: 293, db: 60, force_N: 90, spin: "CCW", dur_s: 15.0, agent: true, tags: ["conductive_dust", "spark_amp"] },
+    { id: "C7", key: "C7_CYLINDER", name: "Staged Pressure Cylinder", mp: 0.0, range_m: 14.0, radius_m: 0.5, temp_K: 293, db: 60, force_N: 0, spin: "0-Spin", dur_s: 20.0, agent: true, tags: ["staged_explosive", "remote_trigger"] },
+    { id: "C8", key: "C8_ANVIL", name: "Tamping Ward Anvil", mp: 1.0, range_m: 4.2, radius_m: 4.2, temp_K: 293, db: 70, force_N: 0, spin: "0-Spin", dur_s: 14.0, agent: false, tags: ["rigid_reflector", "mach_stem_2x"] },
+    { id: "C9", key: "C9_HORN", name: "120 dB Rijke Pulse-Jet Horn", mp: 1.0, range_m: 18.0, radius_m: 5.5, temp_K: 620, db: 120, force_N: 850, spin: "0-Spin", dur_s: 0.35, agent: false, tags: ["thermoacoustic", "anti_levitation"] }
+  ],
+  amplified_combos: [
+    { id: "AC1", key: "AC1_BLUE_FLAME", name: "CCW+CW Stoichiometric Blue Flame", inputs: ["C1", "C2"], spin: "CCW+CC", mp: 2.0, temp_K: 1920, force_N: 1100, db: 95, status: "heated_7s" },
+    { id: "AC2", key: "AC2_SHATTER", name: "Coandă Wall-Peel → Endothermic Brittle-Shatter", inputs: ["AC1", "Saltpeter_Cold_Fog", "W1"], spin: "CC", mp: 1.5, temp_K: 268, force_N: 2150, db: 90, status: "brittle_2.5x" },
+    { id: "AC3", key: "AC3_MIASMA", name: "Miasma Air-Poison Cyclone", inputs: ["C3", "C1"], spin: "CCW+CCW", mp: 1.5, temp_K: 296, force_N: 980, db: 82, status: "blind_and_vuln_45pct" },
+    { id: "AC4", key: "AC4_FUEL_AIR", name: "Fuel-Air Volumetric Blast & Two-Phase Cycle", inputs: ["C4", "C2"], spin: "CCW+CC", mp: 2.0, temp_K: 2150, force_N: 2800, db: 108, status: "two_phase_implosion" },
+    { id: "AC5", key: "AC5_HELM_POP", name: "88 dB Subsonic Closed-Helm Pop", inputs: ["C3", "C4", "C2"], spin: "0-Spin", mp: 1.5, temp_K: 1350, force_N: 1250, db: 88, status: "helm_stun_2s" },
+    { id: "AC6", key: "AC6_MACH_STEM", name: "Staged Bomb → Mach-Stem & Linear Breacher", inputs: ["C7", "C1", "C8"], spin: "CC", mp: 2.0, temp_K: 2200, force_N: 5200, db: 118, status: "instant_guard_break" },
+    { id: "AC7", key: "AC7_THUNDER", name: "Amplified Thunder-Arc Storm", inputs: ["C6", "C2"], spin: "CC+CCW", mp: 2.5, temp_K: 8500, force_N: 2400, db: 125, status: "neuromuscular_stun_1.8s" },
+    { id: "AC8", key: "AC8_PLASMA", name: "Ionized Mist → Baked Plasma Storm", inputs: ["C5", "C2", "C1"], spin: "CCW+CC", mp: 2.5, temp_K: 11500, force_N: 3800, db: 135, status: "sky_discharge_ko" },
+    { id: "AC9", key: "AC9_RUPERT", name: "Buoyancy Vise & Prince Rupert Trap", inputs: ["Acid_Iron_Plume", "Rupert_Glass"], spin: "0-Spin", mp: 1.0, temp_K: 345, force_N: 3100, db: 92, status: "aerial_blind_and_gel_root" }
+  ],
+  elemental_matrices_125: {
+    tiers: [
+      { tier: 1, suffix: "Base", mp_range: [3, 6] },
+      { tier: 2, suffix: "-ra", mp_range: [8, 12] },
+      { tier: 3, suffix: "-ga", mp_range: [25, 40] },
+      { tier: 4, suffix: "-ja", mp_range: [60, 100] },
+      { tier: 5, suffix: "Singularity", mp_range: [101, 999] }
+    ],
+    Fire: {
+      columns: ["Precision/Ignition", "Sustained/Status", "High-Output/Volatile", "Overheat/Recoil", "Singularity/Field"],
+      moves: ["1. Friction Spark","2. Pilot Flame","3. Flash Powder","4. Backdraft Puff","5. Heat Shimmer","6. Jet Lance","7. Blue-Flame Torch","8. Fireball Bloom","9. Thermite Flare","10. Updraft Column","11. Plasma Cutter","12. Napalm Seep","13. Standard Firaga","14. Fuel-Air Detonation","15. Firestorm Front","16. Solar Beam","17. White-Phosphorus Veil","18. Firaja Cataclysm","19. Overheat Nova","20. Glassing Crucible","21. Star-Core Piercer","22. Eternal Pyre","23. Zettaflare","24. Supernova Collapse","25. Sovereign's Crucible"],
+      mc_path: [1, 6, 11, 16]
+    },
+    Water_Mist: {
+      columns: ["Precision/Jet", "Sustained/Aerosol", "High-Output/Volatile", "Overheat/Recoil", "Singularity/Field"],
+      moves: ["1. Condensation Bead","2. Aerosol Fog","3. Splash Burst","4. Steam Scald","5. Humidity Spike","6. Hydro-Needle","7. Vapor Veils","8. Watera Surge","9. Flash-Boil Mist","10. Dewpoint Drop","11. Pressure Cutter","12. Chemical Miasma","13. Standard Waterga","14. Superheated Steam","15. Downpour Squall","16. Cavitation Lance","17. Acid-Mist Cloud","18. Wateraja Deluge","19. Boiling Implosion","20. Monsoon Front","21. Abyssal Piercer","22. Perpetual Bog-Mist","23. Zettatsunami","24. Hydrostatic Crush","25. Sovereign's Deluge"],
+      mc_path: [1, 2, 12, 13]
+    },
+    Lightning_Static: {
+      columns: ["Precision/Arc", "Sustained/Field", "High-Output/Volatile", "Overheat/Recoil", "Singularity/Field"],
+      moves: ["1. Static Pinprick","2. Ion Thread","3. Arc Flash","4. Nerve Jolt","5. Ozone Static","6. Rail Arc","7. Stun Web","8. Thundara Bolt","9. Defibrillator Slam","10. Ionized Corridor","11. Magneto-Pierce","12. Faraday Cage","13. Standard Thundaga","14. Arc-Flash Overload","15. Step-Leader Grid","16. Particle Lance","17. Neural Lockout","18. Thundaja Smite","19. Capacitor Meltdown","20. EMP Blackout","21. Heaven's Needle","22. Perpetual Storm-Core","23. Zettathunder","24. Magnetic Collapse","25. Sovereign's Ionosphere"],
+      mc_path: [6, 7, 8, 10]
+    },
+    Earth_Spatial: {
+      columns: ["Precision/Pin", "Sustained/Barrier", "High-Output/Volatile", "Overheat/Recoil", "Singularity/Field"],
+      moves: ["1. Pebble Spike","2. Grit Screen","3. Clod Burst","4. Friction Brace","5. Anchor Chalk","6. Obsidian Shard","7. Gravity Tether","8. Stonra Boulder","9. Tectonic Jolt","10. Ward Perimeter","11. Kinetic Nail","12. Spatial Friction","13. Standard Stonga","14. Shrapnel Mine","15. Sinkhole Trap","16. Rail-Penetrator","17. Stasis Lock","18. Quake Cataclysm","19. Lithic Implosion","20. Dimensional Seal","21. Core-Bore Lance","22. Eternal Prison","23. Zettaquake","24. Gravity Collapse","25. Sovereign's Anchor"],
+      mc_path: [7, 12, 13, 20, 5]
+    },
+    Poisons_Chemistry: {
+      columns: ["Precision/Contact", "Sustained/DoT", "High-Output/Volatile", "Overheat/Recoil", "Singularity/Field"],
+      moves: ["1. Needle Venom","2. Irritant Dust","3. Choke Cloud","4. Acid Splash","5. Scent Taint","6. Neuro-Dart","7. Hemotoxin Seep","8. Biora Cloud","9. Tear-Gas Flash","10. Water-Table Taint","11. Organ-Lock Syringe","12. Vapor Miasma","13. Standard Bioga","14. Phosgene Bloom","15. Blighted Soil","16. Cellular Dissolver","17. Mana-Rot Plague","18. Bioja Cataclysm","19. Volatile Meltdown","20. Dead-Zone Mist","21. Genome Unmaker","22. Eternal Blight","23. Zettabio","24. Alchemical Annihilation","25. Sovereign's Necrosis"],
+      mc_path: [1, 2, 12, 13, 14]
+    },
+    Healing_Cura_Salves: {
+      columns: ["Precision/Triage", "Sustained/Salve-Regen", "High-Output/Burst Cure", "Overheat/Stimulant", "Singularity/Elixir"],
+      moves: ["1. Clot-Spark","2. Herbal Poultice","3. Standard Cure","4. Adrenaline Pinch","5. Antidote Draught","6. Bone-Set Knit","7. Regenera Salve","8. Standard Cura","9. Berserker Tonic","10. Esuna Tincture","11. Organ-Stitch","12. Stasis Balm","13. Standard Curaga","14. Overclock Elixir","15. Panacea Mist","16. Limb-Graft Matrix","17. Phoenix Tincture","18. Curaja Miracle","19. Cellular Overdrive","20. Sanctuary Ward","21. Soul-Anchor Rebind","22. Philosopher's Ichor","23. Megalixir Surge","24. Martyr's Transfer","25. Sovereign's Genesis"],
+      mc_path: [1, 2, 7, 8, 9, 10]
+    }
+  }
+};
+
+// Action Pool lookup mirroring physical n powers 3.pdf
+const ACTION_POOL = {};
+PRAGMATIST_REPO.weapons_0mp.forEach(w => {
+  ACTION_POOL[w.key] = { id: w.id, name: w.name, mp: 0.0, force_N: w.force_N, temp_K: w.temp_K, db: w.db, spin: w.spin, agent: w.key === "W5_SLING", tags: w.traits };
+});
+PRAGMATIST_REPO.base_catalysts.forEach(c => {
+  ACTION_POOL[c.key] = { id: c.id, name: c.name, mp: c.mp, force_N: c.force_N, temp_K: c.temp_K, db: c.db, spin: c.spin, agent: c.agent, tags: c.tags };
+});
+PRAGMATIST_REPO.amplified_combos.forEach(a => {
+  ACTION_POOL[a.key] = { id: a.id, name: a.name, mp: a.mp, force_N: a.force_N, temp_K: a.temp_K, db: a.db, spin: a.spin, agent: false, tags: [a.status] };
+});
+
+const CHAIN_CURVE = {
+  0: { dmg: 1.00, impulse: 1.00, aoe_bonus_m: 0.0, tier: "Idle" },
+  1: { dmg: 1.12, impulse: 1.15, aoe_bonus_m: 0.0, tier: "Primer Setup" },
+  2: { dmg: 1.24, impulse: 1.15, aoe_bonus_m: 0.0, tier: "Primer Setup" },
+  3: { dmg: 1.36, impulse: 1.15, aoe_bonus_m: 0.0, tier: "Primer Setup" },
+  4: { dmg: 1.60, impulse: 1.50, aoe_bonus_m: 1.6, tier: "Threshold Break" },
+  5: { dmg: 1.92, impulse: 1.80, aoe_bonus_m: 3.2, tier: "Resonance Spike" },
+  6: { dmg: 2.25, impulse: 2.10, aoe_bonus_m: 4.8, tier: "Over-Pressure Peak" },
+  7: { dmg: 2.55, impulse: 2.50, aoe_bonus_m: 6.4, tier: "Apex Synthesis" }
+};
+
+const BLUEPRINTS = {
+  Blitz_Samurai: ["W3_KNIFE", "C4_OIL_MIST", "C1_WIND", "AC5_HELM_POP", "W1_STAFF"],
+  Overwatch_Sniper: ["C4_OIL_MIST", "AC9_RUPERT", "W5_SLING", "C3_POISON", "C1_WIND"],
+  Aerial_Arch_Mage: ["AC9_RUPERT", "C9_HORN", "C5_ION_MIST", "C2_SPARK", "W1_STAFF"],
+  Stationary_Mage: ["C3_POISON", "C1_WIND", "C4_OIL_MIST", "AC5_HELM_POP", "W2_MACE"],
+  Armored_Vanguard: ["C1_WIND", "AC1_BLUE_FLAME", "W5_SLING", "W1_STAFF", "W2_MACE"],
+  Kariya_Pierrot_Boss: ["W3_KNIFE", "C6_SHAVINGS", "C5_ION_MIST", "C1_WIND", "AC1_BLUE_FLAME", "C2_SPARK", "AC8_PLASMA"]
+};
+
+// ============================================================================
+// 2. PHYSICS VALIDATOR, DYNAMIC SYNTHESIZER & 6-ARCHETYPE AI ENGINE
+// ============================================================================
+function generateTacticalPermutation(targetArchetype, terrain = "open_courtyard", availableMp = 14.5, desiredSteps = 5) {
+  const env = PRAGMATIST_REPO.terrain_rules[terrain] || PRAGMATIST_REPO.terrain_rules.open_courtyard;
+  const rawKeys = (BLUEPRINTS[targetArchetype] || BLUEPRINTS.Armored_Vanguard).slice(0, desiredSteps);
+  const sequence = [];
+  let spentMp = 0.0;
+  let currentTime = 0.0;
+  let lastAgentTime = -1.0;
+
+  rawKeys.forEach((key, i) => {
+    const idx = i + 1;
+    let action = { ...ACTION_POOL[key], key };
+    let overrideNote = null;
+
+    if (action.db > env.max_safe_db) {
+      overrideNote = `Acoustic override (${action.db} dB > ${env.max_safe_db} dB cap) → AC5 88 dB Helm Pop`;
+      action = { ...ACTION_POOL.AC5_HELM_POP, key: "AC5_HELM_POP" };
+    }
+    if (spentMp + action.mp > availableMp) {
+      const fbKey = idx % 2 === 0 ? "W2_MACE" : "W1_STAFF";
+      overrideNote = `MP budget clamp → 0 MP ${ACTION_POOL[fbKey].name}`;
+      action = { ...ACTION_POOL[fbKey], key: fbKey };
+    }
+    if (action.agent) {
+      if (currentTime - lastAgentTime < 0.35) {
+        currentTime = Math.round((lastAgentTime + 0.40) * 100) / 100;
+      }
+      lastAgentTime = currentTime;
+    }
+
+    sequence.push({
+      step: idx,
+      key: action.key,
+      timestamp_s: Math.round(currentTime * 100) / 100,
+      action_id: action.id,
+      name: action.name,
+      mp_cost: action.mp,
+      spin_polarity: action.spin,
+      force_N: action.force_N,
+      temp_K: action.temp_K,
+      db: action.db,
+      is_chemical_agent: action.agent,
+      voxel_coord: [0, 0, 0],
+      override_note: overrideNote
+    });
+
+    spentMp += action.mp;
+    currentTime += 0.95;
+  });
+
+  return {
+    target_archetype: targetArchetype,
+    terrain,
+    max_safe_db: env.max_safe_db,
+    total_mp_spent: Math.round(spentMp * 100) / 100,
+    remaining_mp: Math.round((availableMp - spentMp) * 100) / 100,
+    total_duration_s: sequence.length ? sequence[sequence.length - 1].timestamp_s : 0,
+    step_count: sequence.length,
+    agent_stacking_violation: false,
+    generated_steps: sequence
+  };
+}
+
+function evaluatePermutation(steps, maxMp = 14.5) {
+  if (!steps.length) {
+    return {
+      valid_disciplined_sequence: true,
+      agent_stacking_triggered: false,
+      total_mp_spent: 0,
+      remaining_mp: maxMp,
+      window_duration_s: 0,
+      chain_tier: "Idle",
+      damage_multiplier: 1.0,
+      peak_force_N: 0,
+      peak_temp_K: 293,
+      peak_acoustic_db: 52,
+      violations: []
+    };
+  }
+  const totalMp = steps.reduce((acc, s) => acc + (s.mp_cost || 0), 0);
+  const durationS = steps.length > 1 ? Math.max(0, steps[steps.length - 1].timestamp_s - steps[0].timestamp_s) : 0;
+
+  const agentVoxels = {};
+  let agentStacking = false;
+  for (const s of steps) {
+    if (s.is_chemical_agent) {
+      const k = (s.voxel_coord || [0, 0, 0]).join(",");
+      if (!agentVoxels[k]) agentVoxels[k] = [];
+      if (agentVoxels[k].some(t => Math.abs(s.timestamp_s - t) < 0.25)) {
+        agentStacking = true;
+      }
+      agentVoxels[k].push(s.timestamp_s);
+    }
+  }
+
+  const stepCount = Math.min(steps.length, 7);
+  const curve = CHAIN_CURVE[stepCount] || CHAIN_CURVE[1];
+  const dmgMult = curve.dmg * (agentStacking ? 1.95 : 1.0);
+  const peakDb = Math.max(...steps.map(s => s.db || 52)) + (agentStacking ? 55 : 0);
+  const peakTemp = Math.max(...steps.map(s => s.temp_K || 293));
+  const peakForce = Math.max(...steps.map(s => s.force_N || 0)) * curve.impulse;
+
+  const violations = [];
+  if (totalMp > maxMp) violations.push(`MP_BURNOUT: Cost ${totalMp.toFixed(1)} MP exceeds ${maxMp} MP ceiling.`);
+  if (durationS > 8.0) violations.push(`COMBO_WINDOW_EXPIRED: ${durationS.toFixed(2)}s exceeds 8.0s sequential window.`);
+  if (agentStacking) violations.push(`AGENT_STACKING_VIOLATION: Simultaneous multi-agent voxel overlap triggers unpinned supersonic overload.`);
+  if (peakDb >= 165) violations.push(`STRUCTURAL_COLLAPSE_RISK (85%): ${peakDb} dB supersonic shockwave threatens y=-3.6m basement.`);
+
+  return {
+    valid_disciplined_sequence: violations.length === 0,
+    agent_stacking_triggered: agentStacking,
+    total_mp_spent: Math.round(totalMp * 100) / 100,
+    remaining_mp: Math.round((maxMp - totalMp) * 100) / 100,
+    window_duration_s: Math.round(durationS * 100) / 100,
+    chain_tier: curve.tier,
+    damage_multiplier: Math.round(dmgMult * 100) / 100,
+    peak_force_N: Math.round(peakForce * 10) / 10,
+    peak_temp_K: peakTemp,
+    peak_acoustic_db: peakDb,
+    violations
+  };
+}
+
+function getBlackbodyEntry(tempK) {
+  for (const e of PRAGMATIST_REPO.blackbody_shader_lut) {
+    if (tempK >= e.temp_min_K && tempK <= e.temp_max_K) return e;
+  }
+  return tempK > 2400 ? PRAGMATIST_REPO.blackbody_shader_lut[4] : PRAGMATIST_REPO.blackbody_shader_lut[1];
+}
+
+// ============================================================================
+// 3. SYNTHESIZED WEB AUDIO SFX ENGINE (100% Offline, No Audio Files)
+// ============================================================================
+let audioCtx = null;
+let sfxEnabled = true;
+
+function playSfx(type) {
+  if (!sfxEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'spark') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(1400, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now); osc.stop(now + 0.16);
+    } else if (type === 'flame') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'shatter') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.28);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      osc.start(now); osc.stop(now + 0.31);
+    } else if (type === 'horn') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(240, now + 0.35);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now); osc.stop(now + 0.46);
+    } else if (type === 'plasma') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(80, now);
+      osc.frequency.exponentialRampToValueAtTime(1800, now + 0.18);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.55);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      osc.start(now); osc.stop(now + 0.6);
+    } else if (type === 'collapse') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(95, now);
+      osc.frequency.linearRampToValueAtTime(34, now + 0.75);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+      osc.start(now); osc.stop(now + 0.82);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now); osc.stop(now + 0.19);
+    }
+  } catch (e) {}
+}
+
+// ============================================================================
+// 4. SIMULATION STATE, CAMERA PRESETS & CUSTOM 3D PERSPECTIVE ENGINE
+// ============================================================================
+const sim = {
+  arena: 'open_courtyard',
+  mp: 14.5,
+  chainStep: 0,
+  chainStartTime: 0,
+  tempK: 293,
+  acousticDb: 52,
+  acousticHz: 0,
+  spin: '0-Spin',
+  deltaP: 0,
+  opacity: 0.0,
+  plumeAltitude: 0.0,
+  poisonConc: 0.0,
+  vanguardHeated: false,
+  vanguardBrittle: false,
+  rupertTrapActive: false,
+  collapsed: false,
+  selectedWeapon: 1,
+  samuraiHits: 0,
+  recordedSteps: [],
+  activeTimeouts: []
+};
+
+let directorCamOn = true;
+let slowMoOn = true;
+let timeScale = 1.0;
+let slowMoTimer = 0;
+let camShake = 0.0;
+let shotList = [];
+let sceneStartTime = performance.now() / 1000;
+let subtitleTimer = null;
+
+// 3D Vector helper
+function v3(x, y, z) { return { x, y, z }; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+const CAMERA_PRESETS = {
+  WIDE_ESTABLISHING:   { pos: v3(0, 14.5, 25),   look: v3(0, 1.5, 0),    label: 'WIDE ESTABLISHING' },
+  MC_OTS:              { pos: v3(-8.5, 3.4, 9.5), look: v3(1, 1.4, -4),   label: 'OVER-THE-SHOULDER (MC)' },
+  WALL_HUG_TRACK:      { pos: v3(5.5, 3.8, 6.2),  look: v3(-1, 2.0, -2),  label: 'COANDĂ WALL-HUG TRACKING' },
+  SHATTER_CLOSEUP:     { pos: v3(3.4, 2.1, -0.5), look: v3(1, 1.2, -4),   label: 'BULLET-TIME CLOSE-UP (SHATTER)' },
+  SNIPER_BALCONY_OTS:  { pos: v3(3.6, 6.4, -15.5),look: v3(-4, 1.5, 4),   label: 'SNIPER BALCONY OTS (+4.4m)' },
+  PLUME_ASCENT:        { pos: v3(-11, 8.5, 13),   look: v3(0, 9.0, -6),   label: 'LOW-ANGLE BUOYANCY PLUME' },
+  BASEMENT_PIT_CAM:    { pos: v3(14.5, 3.2, 8.5), look: v3(9, -2.0, 2),   label: 'SUNKEN BASEMENT PIT (-3.6m)' },
+  LOW_ANGLE_ORBIT:     { pos: v3(-10, 2.4, 10),   look: v3(1, 3.5, -2),   label: 'LOW-ANGLE HERO ORBIT' },
+  COUNTER_SHEAR_CORE:  { pos: v3(-3.5, 3.0, 4.5), look: v3(1, 3.2, -2),   label: 'COUNTER-SHEAR PLASMA CORE' },
+  SKY_BOLT_IMPACT:     { pos: v3(0, 11.5, 20),    look: v3(1, 4.0, -2),   label: 'SKY-DISCHARGE IMPACT WIDE' },
+  VOXEL_SATURATION:    { pos: v3(-6, 5.2, 9.5),   look: v3(1, 1.5, -2),   label: 'VOXEL SATURATION OVERLOAD' }
+};
+
+let camPos = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.pos };
+let camLook = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.look };
+let camGoalPos = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.pos };
+let camGoalLook = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.look };
+
+// Free-orbit state (used when dragging or Director Cam OFF)
+let orbitYaw = 0.0;
+let orbitPitch = 0.48;
+let orbitDist = 27.5;
+let isDragging = false;
+let dragLastX = 0, dragLastY = 0;
+
+// 3D Actors
+const actors = {
+  mc:       { name: "MC",       x: -5, y: 0,    z: 5,   vy: 0, h: 1.80, r: 0.36, color: "#38bdf8", dashTimer: 0 },
+  vanguard: { name: "Vanguard", x: 1,  y: 0,    z: -4,  vy: 0, h: 2.05, r: 0.52, color: "#f97316", hp: 480, maxHp: 480, status: "ADVANCE" },
+  sniper:   { name: "Sniper",   x: 0,  y: 4.4,  z: -13, vy: 0, h: 1.75, r: 0.35, color: "#f43f5e", lockPct: 100, status: "LOCKING" },
+  mage:     { name: "Mage",     x: 9,  y: -3.6, z: 2,   vy: 0, h: 1.78, r: 0.38, color: "#c084fc", shield: 110, status: "CASTING" },
+  archmage: { name: "Arch-Mage",x: -8, y: 8.5,  z: -10, vy: 0, h: 1.76, r: 0.35, color: "#a855f7", grounded: false, status: "HOVER" },
+  samurai:  { name: "Samurai",  x: -9, y: 0,    z: -1,  vy: 0, h: 1.82, r: 0.38, color: "#f59e0b", status: "RUSH" },
+  gunner:   { name: "Gunner",   x: 8,  y: 0,    z: -8,  vy: 0, h: 1.78, r: 0.37, color: "#34d399", status: "STRAFE" }
+};
+
+// Particles, Lightning Bolts & Shockwave Rings
+const particles = [];
+const shockwaves = [];
+const lightningBolts = [];
+const projectiles = [];
+
+function spawnParticles(count, origin, opts = {}) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const rad = (opts.spread || 1.5) * Math.sqrt(Math.random());
+    particles.push({
+      x: origin.x + Math.cos(angle) * rad,
+      y: origin.y + (Math.random() - 0.3) * (opts.spreadY || 1.2),
+      z: origin.z + Math.sin(angle) * rad,
+      vx: (Math.random() - 0.5) * (opts.vx || 0.6),
+      vy: (opts.vy !== undefined ? opts.vy : 0.4) + (Math.random() - 0.5) * 0.5,
+      vz: (Math.random() - 0.5) * (opts.vz || 0.6),
+      cx: origin.x,
+      cz: origin.z,
+      omega: opts.omega || 0,
+      coanda: !!opts.coanda,
+      life: (opts.life || 3.2) * (0.75 + Math.random() * 0.5),
+      maxLife: opts.life || 3.2,
+      size: (opts.size || 6) * (0.7 + Math.random() * 0.6),
+      color: Array.isArray(opts.color) ? opts.color[i % opts.color.length] : (opts.color || "#38bdf8"),
+      glow: opts.glow !== false,
+      floorY: opts.floorY !== undefined ? opts.floorY : 0.1
+    });
+  }
+}
+
+function spawnShockwave(x, y, z, color, maxR = 8, speed = 16) {
+  shockwaves.push({ x, y, z, r: 0.4, maxR, speed, color, alpha: 1.0 });
+}
+
+function spawnLightning(x, z, topY = 18, color = "#f8fafc") {
+  const segs = [];
+  const steps = 9;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    segs.push({
+      x: x + (i === 0 || i === steps ? 0 : (Math.random() - 0.5) * 1.8),
+      y: topY * (1 - t),
+      z: z + (i === 0 || i === steps ? 0 : (Math.random() - 0.5) * 1.8)
+    });
+  }
+  lightningBolts.push({ segs, life: 0.42, maxLife: 0.42, color });
+}
+
+// ============================================================================
+// 5. DIRECTOR CAMERA, SHOT RECORDER, SUBTITLES & HUD UPDATES
+// ============================================================================
+function showSubtitle(text, durationMs = 3400) {
+  const box = document.getElementById('subtitle-box');
+  box.textContent = text;
+  box.classList.add('visible');
+  if (subtitleTimer) clearTimeout(subtitleTimer);
+  subtitleTimer = setTimeout(() => box.classList.remove('visible'), durationMs);
+}
+
+function triggerSlowMo(scale = 0.22, durationSec = 1.35) {
+  if (!slowMoOn) return;
+  timeScale = scale;
+  slowMoTimer = durationSec;
+}
+
+function setCameraCut(presetKey, subtitle, extra = {}) {
+  const p = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.WIDE_ESTABLISHING;
+  camGoalPos = { ...p.pos };
+  camGoalLook = { ...p.look };
+  if (subtitle) showSubtitle(subtitle, extra.subDuration || 3600);
+  if (extra.shake) camShake = Math.max(camShake, extra.shake);
+  if (extra.slowMo) triggerSlowMo(extra.slowMoScale || 0.22, extra.slowMoDur || 1.3);
+
+  const nowSec = Math.round(((performance.now() / 1000) - sceneStartTime) * 100) / 100;
+  const bb = getBlackbodyEntry(sim.tempK);
+  const shot = {
+    shot_index: shotList.length + 1,
+    timestamp_s: nowSec,
+    camera_angle: p.label,
+    camera_preset_id: presetKey,
+    slow_motion: !!extra.slowMo && slowMoOn,
+    time_scale: extra.slowMo && slowMoOn ? (extra.slowMoScale || 0.22) : 1.0,
+    arena: sim.arena,
+    subtitle: subtitle || "",
+    action_id: extra.actionId || "CAMERA_CUT",
+    telemetry: {
+      mp_remaining: Math.round(sim.mp * 100) / 100,
+      chain_step: sim.chainStep,
+      temp_K: sim.tempK,
+      acoustic_db: sim.acousticDb,
+      spin: sim.spin,
+      delta_P_Pa: sim.deltaP,
+      opacity: Math.round(sim.opacity * 100) / 100,
+      blackbody_state: bb.state,
+      blackbody_hex: bb.hex
+    },
+    ai_counter_note: extra.aiNote || evaluateAiSummaryLine()
+  };
+
+  shotList.push(shot);
+  renderShotList();
+  refreshDirectorCompiler();
+}
+
+function addCombatLog(msg, color = "#cbd5e1") {
+  const logEl = document.getElementById('combat-log');
+  const t = ((performance.now() / 1000) - sceneStartTime).toFixed(2);
+  const div = document.createElement('div');
+  div.className = 'shot-item';
+  div.innerHTML = `<span style="color:#64748b;">[${t}s]</span> <span style="color:${color};">${msg}</span>`;
+  logEl.prepend(div);
+}
+
+function renderShotList() {
+  const el = document.getElementById('shot-list');
+  document.getElementById('shot-count-badge').textContent = `${shotList.length} SHOT${shotList.length === 1 ? '' : 'S'}`;
+  document.getElementById('hud-timer').textContent = `Recorded Shots: ${shotList.length}`;
+  if (!shotList.length) {
+    el.innerHTML = `<div style="color:#64748b;">Run any Cutscene Scenario, Tactical Permutation, or Manual Primitive to record timestamped 3D shots.</div>`;
+    return;
+  }
+  el.innerHTML = shotList.slice().reverse().map(s => `
+    <div class="shot-item">
+      <span class="shot-cam">#${s.shot_index} [${s.timestamp_s.toFixed(2)}s] ${s.camera_angle}</span>
+      ${s.slow_motion ? '<span class="badge badge-warn">SLOW-MO</span>' : ''}
+      <div class="shot-meta">T:${s.telemetry.temp_K}K | ${s.telemetry.acoustic_db}dB | ${s.telemetry.spin} | MP:${s.telemetry.mp_remaining} | Op:${s.telemetry.opacity}</div>
+      <div style="color:#e2e8f0; margin-top:2px;">${s.subtitle}</div>
+    </div>
+  `).join('');
+}
+
+function evaluateAiSummaryLine() {
+  const notes = [];
+  if (sim.opacity > 0.45) notes.push("Sniper lock broken (opacity > 0.45)");
+  if (sim.poisonConc >= 0.85) notes.push("Basement Mage leyline contaminated (-3.6m)");
+  if (actors.archmage.grounded) notes.push("Arch-Mage grounded into Rupert drop-zone");
+  if (sim.vanguardBrittle) notes.push("Vanguard armor at 1.40 GPa Brittle-Shatter");
+  else if (sim.vanguardHeated) notes.push("Vanguard armor superheated to 850 K");
+  if (sim.collapsed) notes.push("STRUCTURAL COLLAPSE (175 dB supersonic overload)");
+  return notes.length ? notes.join("; ") : "Enemies actively tracking protagonist.";
+}
+
+function updateAiBoxes() {
+  // 1. Sniper
+  const sniperBroken = sim.opacity > 0.45;
+  setAiBox('sniper', sniperBroken ? 'BLINDED' : 'LOCKING', sniperBroken ? 'ok' : 'crit',
+    sniperBroken ? `Laser lock severed (opacity ${sim.opacity.toFixed(2)} > 0.45); draining 2.2s meter.` : `LoS clear (opacity ${sim.opacity.toFixed(2)} < 0.45); 56 DMG slug locking.`);
+  actors.sniper.status = sniperBroken ? 'BLINDED' : 'LOCKING';
+
+  // 2. Stationary Mage (-3.6m)
+  const mageHit = sim.poisonConc >= 0.85;
+  setAiBox('mage', mageHit ? 'CONTAMINATED' : 'CASTING', mageHit ? 'ok' : 'crit',
+    mageHit ? `Heavy vapor (${sim.poisonConc.toFixed(2)} mol/m³) sunk to -3.6m; leyline disrupted.` : `Leyline ring intact (${actors.mage.shield} HP) in -3.6m pit.`);
+  actors.mage.status = mageHit ? 'CONTAMINATED' : 'CASTING';
+
+  // 3. Aerial Arch-Mage (+14m)
+  const archDown = actors.archmage.grounded;
+  const archBlind = sim.plumeAltitude >= 20 && sim.opacity > 0.45;
+  setAiBox('dragoon', archDown ? 'GROUNDED' : (archBlind ? 'BLINDED' : 'HOVER'), archDown ? 'ok' : (archBlind ? 'ok' : 'warn'),
+    archDown ? `120 dB Rijke Horn broke hover → 1.4g fall${sim.rupertTrapActive ? ' + 3,100 N Rupert root!' : '.'}` :
+    (archBlind ? `Rising plume (+${Math.round(sim.plumeAltitude)}m) severed aerial vision cones.` : `30.0s hover ceiling active at +${actors.archmage.y.toFixed(1)}m.`));
+
+  // 4. Vanguard Boss
+  const vShatter = sim.vanguardBrittle;
+  const vHot = sim.vanguardHeated;
+  setAiBox('vanguard', vShatter ? 'SHATTERED' : (vHot ? '850 K HOT' : 'ADVANCE'), vShatter ? 'ok' : (vHot ? 'warn' : 'crit'),
+    vShatter ? `1.40 GPa thermal shock! 2.5× Brittle-Shatter active (${actors.vanguard.hp} HP).` :
+    (vHot ? `Armor heated to 850 K (7.0s) — prime with 268 K Saltpeter Cold-Fog!` : `293 K steel plate (${actors.vanguard.hp} HP); resists unprimed hits.`));
+
+  // 5. Blitz Samurai
+  const samStun = sim.acousticDb >= 88 && sim.chainStep >= 3;
+  setAiBox('samurai', samStun ? 'STUNNED' : `RUSH ${sim.samuraiHits}/4`, samStun ? 'ok' : 'warn',
+    samStun ? `Concussive/vortex stagger broke 26.7 m/s Iai Flush Lunge.` : `26.7 m/s lunge; 4-hit crit threshold.`);
+
+  // 6. Flank Gunner
+  const gunPulled = sim.spin === 'CCW+CCW' || sim.spin === 'CC' || sim.tempK >= 8500;
+  setAiBox('gunner', gunPulled ? 'VORTEX PULL' : 'STRAFE', gunPulled ? 'ok' : 'warn',
+    gunPulled ? `Pulled inward at 3.8 m/s (-38% DMG / +45% vuln).` : `Slide-Flank 14.0 m/s active.`);
+}
+
+function setAiBox(id, badgeText, level, desc) {
+  const box = document.getElementById(`box-${id}`);
+  const st = document.getElementById(`st-${id}`);
+  const d = document.getElementById(`desc-${id}`);
+  if (!box || !st || !d) return;
+  box.className = `ai-box state-${level}`;
+  st.className = `badge badge-${level}`;
+  st.textContent = badgeText;
+  d.textContent = desc;
+}
+
+function updateTelemetry() {
+  const env = PRAGMATIST_REPO.terrain_rules[sim.arena];
+  const mpEl = document.getElementById('hud-mp');
+  mpEl.textContent = `${sim.mp.toFixed(1)}`;
+  mpEl.style.color = sim.mp < 0 ? '#ef4444' : (sim.mp < 3 ? '#fbbf24' : '#38bdf8');
+  document.getElementById('hud-mp-status').textContent = sim.mp < 0 ? 'MP BURNOUT VIOLATION!' : `${sim.mp.toFixed(2)} / 14.5 MP (<10% loss)`;
+
+  const curve = CHAIN_CURVE[Math.min(sim.chainStep, 7)] || CHAIN_CURVE[0];
+  document.getElementById('hud-chain').textContent = `${sim.chainStep} (${curve.dmg.toFixed(2)}×)`;
+
+  const tempC = Math.round(sim.tempK - 273.15);
+  const bb = getBlackbodyEntry(sim.tempK);
+  const tempEl = document.getElementById('hud-temp');
+  tempEl.textContent = `${sim.tempK.toLocaleString()} K`;
+  tempEl.title = `${tempC}°C — ${bb.state}`;
+  tempEl.style.color = bb.hex[0];
+
+  const dbSafe = sim.acousticDb <= env.max_safe_db;
+  const dbColor = sim.acousticDb >= 165 ? '#ef4444' : (dbSafe ? '#34d399' : '#fbbf24');
+  const dbEl = document.getElementById('hud-db');
+  dbEl.textContent = `Acoustic: ${sim.acousticDb} dB (${sim.acousticDb >= 165 ? 'COLLAPSE!' : (dbSafe ? 'Safe' : 'Exceeds ' + env.max_safe_db + ' dB')})`;
+  dbEl.style.color = dbColor;
+  const dbMini = document.getElementById('hud-db-mini');
+  if (dbMini) { dbMini.textContent = `${sim.acousticDb}`; dbMini.style.color = dbColor; }
+
+  const spinData = PRAGMATIST_REPO.spin_polarities[sim.spin] || PRAGMATIST_REPO.spin_polarities["0-Spin"];
+  const spinEl = document.getElementById('hud-spin');
+  spinEl.textContent = sim.spin;
+  spinEl.style.color = spinData.hex[0];
+
+  document.getElementById('hud-pressure').innerHTML = `ΔP: ${Array.isArray(spinData.delta_P_Pa) ? spinData.delta_P_Pa.join('/') : spinData.delta_P_Pa} Pa | Time: <b id="hud-timescale" style="color:#fbbf24;">${timeScale.toFixed(2)}×</b>`;
+
+  updateAiBoxes();
+  updateValidatorPanel();
+}
+
+function updateValidatorPanel() {
+  const res = evaluatePermutation(sim.recordedSteps, 14.5);
+  const st = document.getElementById('val-status');
+  st.textContent = res.valid_disciplined_sequence ? 'DISCIPLINED & LEGAL' : 'RULE VIOLATION';
+  st.className = `badge ${res.valid_disciplined_sequence ? 'badge-ok' : 'badge-crit'}`;
+
+  document.getElementById('val-tier').textContent = `${res.chain_tier} (${res.damage_multiplier}×)`;
+  document.getElementById('val-mp').textContent = `${res.total_mp_spent.toFixed(2)} / ${res.remaining_mp.toFixed(2)}`;
+  document.getElementById('val-force').textContent = `${Math.round(res.peak_force_N).toLocaleString()} N / ${res.peak_temp_K} K`;
+  document.getElementById('val-db').textContent = `${res.peak_acoustic_db} dB / ${res.window_duration_s.toFixed(2)}s`;
+
+  const vEl = document.getElementById('val-violations');
+  if (!res.violations.length) {
+    vEl.style.color = '#34d399';
+    vEl.textContent = '✓ No Agent-Stacking, MP Burnout, Combo Window, or Acoustic Collapse violations.';
+  } else {
+    vEl.style.color = '#fca5a5';
+    vEl.innerHTML = res.violations.map(v => `⚠ ${v}`).join('<br>');
+  }
+}
+
+// ============================================================================
+// 6. ACTION EXECUTION, 4 CUTSCENE SCENARIOS & 5 TACTICAL PERMUTATIONS
+// ============================================================================
+function clearScheduledTimeouts() {
+  sim.activeTimeouts.forEach(t => clearTimeout(t));
+  sim.activeTimeouts = [];
+}
+
+function schedule(fn, delayMs) {
+  const id = setTimeout(fn, delayMs);
+  sim.activeTimeouts.push(id);
+}
+
+function switchArena(arenaKey) {
+  sim.arena = arenaKey;
+  document.getElementById('arena-select').value = arenaKey;
+  document.getElementById('syn-terrain').value = arenaKey;
+  addCombatLog(`Switched Arena → ${PRAGMATIST_REPO.terrain_rules[arenaKey].label}`, '#38bdf8');
+  updateTelemetry();
+}
+
+function resetStage(keepArena = false) {
+  clearScheduledTimeouts();
+  sim.mp = 14.5;
+  sim.chainStep = 0;
+  sim.tempK = 293;
+  sim.acousticDb = 52;
+  sim.acousticHz = 0;
+  sim.spin = '0-Spin';
+  sim.deltaP = 0;
+  sim.opacity = 0.0;
+  sim.plumeAltitude = 0.0;
+  sim.poisonConc = 0.0;
+  sim.vanguardHeated = false;
+  sim.vanguardBrittle = false;
+  sim.rupertTrapActive = false;
+  sim.collapsed = false;
+  sim.samuraiHits = 0;
+  sim.recordedSteps = [];
+  shotList = [];
+  sceneStartTime = performance.now() / 1000;
+  timeScale = 1.0;
+  slowMoTimer = 0;
+  camShake = 0;
+
+  particles.length = 0;
+  shockwaves.length = 0;
+  lightningBolts.length = 0;
+  projectiles.length = 0;
+
+  actors.mc.x = -5; actors.mc.y = 0; actors.mc.z = 5; actors.mc.vy = 0;
+  actors.vanguard.hp = 480;
+  actors.mage.shield = 110;
+  actors.archmage.y = 8.5; actors.archmage.vy = 0; actors.archmage.grounded = false;
+
+  camGoalPos = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.pos };
+  camGoalLook = { ...CAMERA_PRESETS.WIDE_ESTABLISHING.look };
+  document.getElementById('subtitle-box').classList.remove('visible');
+  document.getElementById('combat-log').innerHTML = '';
+  renderShotList();
+  updateTelemetry();
+  refreshDirectorCompiler();
+}
+
+function castAction(actionKey, opts = {}) {
+  const act = ACTION_POOL[actionKey];
+  if (!act) return;
+
+  const nowSec = Math.round(((performance.now() / 1000) - sceneStartTime) * 100) / 100;
+  sim.mp = Math.round((sim.mp - act.mp) * 100) / 100;
+  sim.chainStep = Math.min(sim.chainStep + 1, 7);
+  sim.tempK = act.temp_K;
+  sim.acousticDb = Math.max(sim.acousticDb > 120 ? 52 : 52, act.db);
+  sim.spin = act.spin;
+
+  sim.recordedSteps.push({
+    action_id: act.id,
+    name: act.name,
+    timestamp_s: opts.forcedTimestamp !== undefined ? opts.forcedTimestamp : nowSec,
+    voxel_coord: opts.voxelCoord || [0, 0, 0],
+    spin_polarity: act.spin,
+    mp_cost: act.mp,
+    force_N: act.force_N,
+    temp_K: act.temp_K,
+    db: act.db,
+    is_chemical_agent: act.agent
+  });
+
+  // Visuals & Physics side effects per action
+  const vPos = { x: actors.vanguard.x, y: 1.2, z: actors.vanguard.z };
+  const mPos = { x: actors.mage.x, y: -2.2, z: actors.mage.z };
+  const aPos = { x: actors.archmage.x, y: actors.archmage.y, z: actors.archmage.z };
+
+  if (actionKey === 'C4_OIL_MIST') {
+    sim.opacity = Math.min(1.0, sim.opacity + 0.72);
+    spawnParticles(42, { x: -2, y: 2.0, z: -2 }, { color: ["#fbbf24", "#94a3b8"], spread: 4.2, vy: 0.05, life: 7.0, size: 11 });
+    playSfx('default');
+  } else if (actionKey === 'C3_POISON') {
+    sim.poisonConc = Math.min(1.65, sim.poisonConc + 1.15);
+    actors.mage.shield = Math.max(0, actors.mage.shield - 65);
+    spawnParticles(50, { x: 8.5, y: 0.5, z: 2 }, { color: ["#4ade80", "#7e22ce"], spread: 3.2, vy: -1.8, life: 7.5, size: 10, floorY: -3.4 });
+    playSfx('default');
+  } else if (actionKey === 'C6_SHAVINGS') {
+    spawnParticles(36, vPos, { color: ["#cbd5e1", "#f59e0b"], spread: 3.0, omega: 4.0, vy: 0.2, life: 6.0, size: 5 });
+    playSfx('spark');
+  } else if (actionKey === 'C5_ION_MIST') {
+    sim.opacity = Math.min(1.0, sim.opacity + 0.35);
+    spawnParticles(48, vPos, { color: ["#7dd3fc", "#38bdf8"], spread: 4.5, omega: 6.0, vy: 0.3, life: 6.5, size: 9 });
+    playSfx('default');
+  } else if (actionKey === 'C1_WIND') {
+    const coanda = sim.arena === 'corridor_corner';
+    spawnParticles(45, { x: -2, y: 1.8, z: 1 }, { color: ["#38bdf8", "#1d4ed8"], spread: 2.2, omega: 12.0, vy: 0.3, coanda, life: 4.5, size: 7 });
+    spawnShockwave(vPos.x, 0.2, vPos.z, "#38bdf8", 6, 14);
+    playSfx('flame');
+  } else if (actionKey === 'C2_SPARK') {
+    spawnParticles(28, vPos, { color: ["#f97316", "#fde047"], spread: 1.4, vy: 1.4, life: 2.0, size: 6 });
+    playSfx('spark');
+  } else if (actionKey === 'AC1_BLUE_FLAME') {
+    sim.vanguardHeated = true;
+    actors.vanguard.hp = Math.max(40, actors.vanguard.hp - 110);
+    spawnParticles(65, vPos, { color: ["#38bdf8", "#1d4ed8", "#e0f2fe"], spread: 1.8, omega: 16.0, vy: 1.2, coanda: sim.arena === 'corridor_corner', life: 4.5, size: 9 });
+    spawnShockwave(vPos.x, 0.4, vPos.z, "#38bdf8", 7.5, 18);
+    playSfx('flame');
+  } else if (actionKey === 'W5_SLING') {
+    if (sim.vanguardHeated) {
+      sim.vanguardBrittle = true;
+    }
+    spawnParticles(48, vPos, { color: ["#7dd3fc", "#bae6fd", "#f8fafc"], spread: 2.6, omega: -8.0, vy: -0.3, life: 5.0, size: 9 });
+    playSfx('shatter');
+  } else if (actionKey === 'W1_STAFF' || actionKey === 'W2_MACE' || actionKey === 'AC2_SHATTER') {
+    const mult = sim.vanguardBrittle ? 2.5 : 1.0;
+    actors.vanguard.hp = Math.max(0, Math.round(actors.vanguard.hp - 95 * mult));
+    spawnParticles(45, vPos, { color: sim.vanguardBrittle ? ["#7dd3fc", "#f8fafc", "#38bdf8"] : ["#fbbf24", "#f97316"], spread: 2.2, vy: 2.8, life: 3.0, size: 7 });
+    spawnShockwave(vPos.x, 1.0, vPos.z, sim.vanguardBrittle ? "#7dd3fc" : "#fbbf24", 9, 22);
+    camShake = Math.max(camShake, sim.vanguardBrittle ? 0.9 : 0.4);
+    playSfx('shatter');
+  } else if (actionKey === 'W3_KNIFE') {
+    projectiles.push({ x: actors.mc.x, y: 1.4, z: actors.mc.z, tx: vPos.x, ty: 1.4, tz: vPos.z, t: 0, color: "#f8fafc" });
+    playSfx('spark');
+  } else if (actionKey === 'W4_SNATCH') {
+    spawnParticles(32, vPos, { color: ["#f59e0b", "#f97316"], spread: 2.0, omega: -12, vy: 0.6, life: 3.0, size: 7 });
+    playSfx('flame');
+  } else if (actionKey === 'C9_HORN') {
+    sim.acousticHz = 220;
+    actors.archmage.grounded = true;
+    spawnShockwave(actors.mc.x, 2.0, actors.mc.z, "#fbbf24", 14, 28);
+    spawnParticles(36, aPos, { color: ["#fbbf24", "#f8fafc"], spread: 2.8, vy: -2.0, life: 2.5, size: 7 });
+    playSfx('horn');
+  } else if (actionKey === 'AC9_RUPERT') {
+    sim.rupertTrapActive = true;
+    sim.plumeAltitude = 36;
+    sim.opacity = Math.max(sim.opacity, 0.58);
+    spawnParticles(46, { x: -2, y: 1.0, z: -6 }, { color: ["#e2e8f0", "#cbd5e1"], spread: 2.5, vy: 7.5, life: 5.0, size: 11 });
+    spawnParticles(24, { x: actors.archmage.x, y: 0.2, z: actors.archmage.z }, { color: ["#fbbf24", "#7dd3fc"], spread: 2.2, vy: 0.2, life: 6.0, size: 6 });
+    playSfx('shatter');
+  } else if (actionKey === 'AC5_HELM_POP') {
+    actors.mage.shield = Math.max(0, actors.mage.shield - 55);
+    spawnParticles(32, sim.arena === 'basement_y_neg3_6' ? mPos : vPos, { color: ["#f97316", "#fde047"], spread: 1.2, vy: 0.6, life: 2.4, size: 8 });
+    spawnShockwave(sim.arena === 'basement_y_neg3_6' ? mPos.x : vPos.x, 0.6, sim.arena === 'basement_y_neg3_6' ? mPos.z : vPos.z, "#f97316", 4.5, 14);
+    playSfx('spark');
+  } else if (actionKey === 'AC8_PLASMA') {
+    actors.vanguard.hp = 0;
+    actors.archmage.grounded = true;
+    spawnParticles(90, { x: 1, y: 3.5, z: -2 }, { color: ["#c084fc", "#f8fafc", "#38bdf8"], spread: 3.2, omega: 20.0, vy: 0.5, life: 5.5, size: 10 });
+    for (let i = 0; i < 6; i++) {
+      spawnLightning(1 + (Math.random() - 0.5) * 7, -2 + (Math.random() - 0.5) * 7, 19, i % 2 === 0 ? "#c084fc" : "#f8fafc");
+    }
+    spawnShockwave(1, 0.5, -2, "#c084fc", 13, 28);
+    camShake = 1.1;
+    playSfx('plasma');
+  }
+
+  addCombatLog(`<b>${act.id}</b> ${act.name} (${act.mp} MP | ${act.temp_K} K | ${act.db} dB | ${act.spin})`, getBlackbodyEntry(act.temp_K).hex[0]);
+
+  if (!opts.silentShot) {
+    setCameraCut(opts.camPreset || (sim.chainStep % 2 === 0 ? 'MC_OTS' : 'WIDE_ESTABLISHING'),
+      opts.subtitle || `${act.id} ${act.name} deployed — ${act.temp_K} K, ${act.db} dB (${act.spin}).`,
+      { actionId: act.id, slowMo: !!opts.slowMo, shake: opts.shake || 0 });
+  }
+  updateTelemetry();
+}
+
+// 4 Choreographed Cutscene Scenarios
+function playScenario(id) {
+  resetStage(true);
+  if (id === 'CORNER_SHATTER') {
+    switchArena('corridor_corner');
+    setCameraCut('WIDE_ESTABLISHING', 'SCENE 01 — 90° Corridor Corner: Armored Vanguard advances behind heavy stone cover (118 dB safe cap).', { actionId: 'ESTABLISH' });
+    schedule(() => {
+      castAction('C1_WIND', { silentShot: true });
+      setCameraCut('WALL_HUG_TRACK', 'Step 1 — Coandă Wall-Hug: Step-2 Wind-Spin Seed (1.25 MP, 74 dB) curves <10° around the 90° stone corner.', { actionId: 'C1' });
+    }, 1100);
+    schedule(() => {
+      castAction('AC1_BLUE_FLAME', { silentShot: true });
+      setCameraCut('MC_OTS', 'Step 2 — CCW+CC Counter-Shear (-580 Pa): 1,920 K Cobalt Blue Flame (#38BDF8) pins onto Vanguard steel, heating armor to 850 K with zero backdraft.', { actionId: 'AC1' });
+    }, 2400);
+    schedule(() => {
+      castAction('W5_SLING', { silentShot: true });
+      setCameraCut('SHATTER_CLOSEUP', 'Step 3 — Endothermic Thermal Shock: 268 K Saltpeter Cold-Fog (0 MP) quenches 850 K plate, spiking internal stress to 1.40 GPa!', { actionId: 'W5', slowMo: true, slowMoScale: 0.28, slowMoDur: 1.2 });
+    }, 3800);
+    schedule(() => {
+      castAction('W1_STAFF', { silentShot: true });
+      setCameraCut('SHATTER_CLOSEUP', 'Step 4 — BULLET-TIME SHATTER: Metal-Banded Charged Staff (0 MP, 2,150 N, 86 dB) triggers 2.5× Brittle-Shatter KO!', { actionId: 'W1', slowMo: true, slowMoScale: 0.18, slowMoDur: 1.6, shake: 0.95 });
+    }, 5200);
+  }
+  else if (id === 'SNIPER_VISE') {
+    switchArena('basement_y_neg3_6');
+    setCameraCut('SNIPER_BALCONY_OTS', 'SCENE 02 — Sniper (+4.4m) locks crimson laser onto MC while Mage channels leyline in -3.6m Sunken Basement (108 dB ceiling cap).', { actionId: 'ESTABLISH' });
+    schedule(() => {
+      castAction('C4_OIL_MIST', { silentShot: true });
+      setCameraCut('SNIPER_BALCONY_OTS', 'Step 1 — Optical Raycast Occlusion: Aerosol Oil-Mist Globe (0 MP, opacity 0.72 > 0.45) severs Sniper crimson lock, draining 2.2s meter.', { actionId: 'C4' });
+    }, 1200);
+    schedule(() => {
+      castAction('AC9_RUPERT', { silentShot: true });
+      setCameraCut('PLUME_ASCENT', 'Step 2 — Buoyancy Vise: Light rising plume (ρ=0.18 kg/m³, 345 K) rockets vertically to +40m, blinding balcony and aerial sightlines.', { actionId: 'AC9' });
+    }, 2500);
+    schedule(() => {
+      castAction('C3_POISON', { silentShot: true });
+      setCameraCut('BASEMENT_PIT_CAM', 'Step 3 — Heavy-Vapor Sink: Blight-Ash Vial (0 MP, ρ=1.65 kg/m³, 0-Spin) sinks at -1.8 m/s down stairs into the -3.6m basement pit.', { actionId: 'C3' });
+    }, 3800);
+    schedule(() => {
+      castAction('AC5_HELM_POP', { silentShot: true });
+      setCameraCut('BASEMENT_PIT_CAM', 'Step 4 — Subsonic Discipline: 88 dB Closed-Helm Pop (1.5 MP, 1,350 K) stuns the Mage while staying 20 dB under the 108 dB collapse cap!', { actionId: 'AC5', slowMo: true, slowMoScale: 0.25, slowMoDur: 1.3, shake: 0.45 });
+    }, 5200);
+  }
+  else if (id === 'PLASMA_CLIMAX') {
+    switchArena('open_courtyard');
+    setCameraCut('LOW_ANGLE_ORBIT', 'SCENE 03 — Open Courtyard (45m, 135 dB cap): Initiating 7-Step Apex Synthesis chain within 8.0s combo window.', { actionId: 'ESTABLISH' });
+    schedule(() => {
+      castAction('W3_KNIFE', { silentShot: true });
+      castAction('C6_SHAVINGS', { silentShot: true });
+      setCameraCut('MC_OTS', 'Steps 1–2 — Dielectric Seeding: 0 MP Throwing Knife interrupt + Cu/Fe Metal Shavings (0 MP) lower breakdown voltage across the courtyard.', { actionId: 'C6' });
+    }, 1000);
+    schedule(() => {
+      castAction('C5_ION_MIST', { silentShot: true });
+      castAction('C1_WIND', { silentShot: true });
+      setCameraCut('COUNTER_SHEAR_CORE', 'Steps 3–4 — Saline Electrolyte & Counter-Shear: 2.0M Ionized Mist (1.0 MP) spun by CCW+CC Wind (1.25 MP, -580 Pa) forms a 9.0m conductive ring.', { actionId: 'C5' });
+    }, 2200);
+    schedule(() => {
+      castAction('AC1_BLUE_FLAME', { silentShot: true });
+      castAction('C2_SPARK', { silentShot: true });
+      setCameraCut('COUNTER_SHEAR_CORE', 'Steps 5–6 — Thermal Baking: 1,920 K Cobalt Blue Flame + Quartz Spark bake the mist core into an 11,500 K violet-white hovering plasma sun (#C084FC).', { actionId: 'AC1', slowMo: true, slowMoScale: 0.35, slowMoDur: 1.0 });
+    }, 3600);
+    schedule(() => {
+      castAction('AC8_PLASMA', { silentShot: true });
+      setCameraCut('SKY_BOLT_IMPACT', 'Step 7 — APEX SYNTHESIS (2.55×): 11,500 K Baked Plasma Sky-Discharge (135 dB, 3,800 N) pulls 6 jagged sky-to-ground bolts for instant courtyard KO!', { actionId: 'AC8', slowMo: true, slowMoScale: 0.20, slowMoDur: 1.7, shake: 1.25 });
+    }, 5000);
+  }
+  else if (id === 'COLLAPSE_FAIL') {
+    switchArena('basement_y_neg3_6');
+    setCameraCut('VOXEL_SATURATION', 'SCENE 04 — WARNING: Testing Illegal Simultaneous Agent-Stacking inside -3.6m Sunken Basement (108 dB limit).', { actionId: 'WARNING' });
+    schedule(() => {
+      const t = Math.round(((performance.now() / 1000) - sceneStartTime) * 100) / 100;
+      castAction('C4_OIL_MIST', { silentShot: true, forcedTimestamp: t, voxelCoord: [0, -2, 0] });
+      castAction('C3_POISON',   { silentShot: true, forcedTimestamp: t + 0.05, voxelCoord: [0, -2, 0] });
+      castAction('C5_ION_MIST', { silentShot: true, forcedTimestamp: t + 0.10, voxelCoord: [0, -2, 0] });
+      sim.mp = -1.5;
+      sim.acousticDb = 175;
+      sim.tempK = 8500;
+      sim.collapsed = true;
+      spawnParticles(120, { x: 1, y: 1.5, z: -2 }, { color: ["#ef4444", "#f97316", "#c084fc", "#f8fafc"], spread: 5.5, vy: 3.2, life: 5.0, size: 13 });
+      spawnShockwave(1, 1.0, -2, "#ef4444", 16, 34);
+      playSfx('collapse');
+      setCameraCut('VOXEL_SATURATION', 'CRITICAL VIOLATION — 3 chemical agents stacked <0.25s in same 1.5m³ voxel! 175 dB supersonic overload + MP Burnout (-1.5 MP) collapses basement ceiling (85% risk)!', { actionId: 'AGENT_STACK_OVERLOAD', slowMo: true, slowMoScale: 0.25, slowMoDur: 1.6, shake: 1.8 });
+      updateTelemetry();
+    }, 1200);
+  }
+}
+
+// 5 Automated Tactical Permutations (Tab 2)
+function runPreset(id) {
+  if (id === 'VANGUARD') playScenario('CORNER_SHATTER');
+  else if (id === 'SNIPER_BASEMENT') playScenario('SNIPER_VISE');
+  else if (id === 'PLASMA_APEX') playScenario('PLASMA_CLIMAX');
+  else if (id === 'AGENT_STACK_ILLEGAL') playScenario('COLLAPSE_FAIL');
+  else if (id === 'AERIAL_TRAP') {
+    resetStage(true);
+    switchArena('open_courtyard');
+    setCameraCut('PLUME_ASCENT', 'PERM 03 — Aerial Arch-Mage hovers at +12m (30.0s ceiling). Preparing Prince Rupert Trap + 120 dB Rijke Horn.', { actionId: 'ESTABLISH' });
+    schedule(() => {
+      castAction('AC9_RUPERT', { silentShot: true });
+      setCameraCut('WIDE_ESTABLISHING', 'Step 1 — Drop-Zone Seeded: Quenched Prince Rupert Glass Beads (500 MPa internal stress) + adhesive gel deployed below Arch-Mage.', { actionId: 'AC9' });
+    }, 1100);
+    schedule(() => {
+      castAction('C9_HORN', { silentShot: true });
+      setCameraCut('PLUME_ASCENT', 'Step 2 — 120 dB Rijke Pulse-Jet Horn (220 Hz, 1.0 MP): Thermoacoustic standing wave disrupts levitation → 1.4g snap-off freefall!', { actionId: 'C9', slowMo: true, slowMoScale: 0.28, slowMoDur: 1.3, shake: 0.7 });
+    }, 2400);
+    schedule(() => {
+      castAction('W1_STAFF', { silentShot: true });
+      setCameraCut('SHATTER_CLOSEUP', 'Step 3 — Mach 4.2 Rupert Shatter: Impact snaps glass tails at 1,450 m/s (3,100 N upward blast + 2.6s adhesive root) followed by 0 MP Staff finish!', { actionId: 'W1', slowMo: true, slowMoScale: 0.22, slowMoDur: 1.4, shake: 0.9 });
+    }, 3900);
+  }
+}
+
+// ============================================================================
+// 7. OFFLINE LEAD NARRATIVE DIRECTOR & TACTICAL COMMENTATOR COMPILER
+// ============================================================================
+let activeCompilerView = 'script';
+
+function compileDirectorOutputs() {
+  if (!shotList.length) {
+    return {
+      script: "// No shots recorded yet.\n// Run any Cutscene Scenario (Pre-Vis tab) or Tactical Permutation (Combat tab) to compile the Cutscene Script, Tactical Fight Commentary, and Veo Keyframe Prompts offline.",
+      commentary: "// No shots recorded yet.\n// Once shots are recorded, this panel explains *why* every move countered each enemy's AI behavior using exact telemetry (opacity > 0.45, 108 dB cap, 1.40 GPa thermal shock, etc.).",
+      veo: "// No shots recorded yet.\n// Once shots are recorded, this panel generates one photorealistic Veo / Keyframe visual prompt per shot with exact blackbody hex spectra and camera framing."
+    };
+  }
+
+  const env = PRAGMATIST_REPO.terrain_rules[sim.arena];
+  const val = evaluatePermutation(sim.recordedSteps, 14.5);
+
+  // 1. Cinematic Cutscene Script
+  const scriptLines = [
+    `# THE PRAGMATIST — CINEMATIC CUTSCENE SCRIPT`,
+    `ARENA: ${env.label} | CEILING: ${env.ceiling_m}m | ACOUSTIC CAP: ${env.max_safe_db} dB`,
+    `SEQUENCE STATUS: ${val.valid_disciplined_sequence ? 'DISCIPLINED & LEGAL' : 'CATASTROPHIC VIOLATION'} | CHAIN: ${val.chain_tier} (${val.damage_multiplier}×)`,
+    ``
+  ];
+  shotList.forEach(s => {
+    const t = s.telemetry;
+    const hexStr = t.blackbody_hex.join(' / ');
+    const spinInfo = PRAGMATIST_REPO.spin_polarities[t.spin] || PRAGMATIST_REPO.spin_polarities["0-Spin"];
+    scriptLines.push(
+      `[SHOT ${String(s.shot_index).padStart(2, '0')} | T+${s.timestamp_s.toFixed(2)}s] — ${s.camera_angle}${s.slow_motion ? ` (BULLET-TIME ${s.time_scale}×)` : ''}`,
+      `ACTION: ${s.subtitle}`,
+      `SENSORY & FLUID DYNAMICS: ${spinInfo.visual} Core thermal emission locks at ${t.temp_K.toLocaleString()} K (${t.blackbody_state}: ${hexStr}) under ${t.spin} (${t.delta_P_Pa} Pa differential).`,
+      `ACOUSTICS & BUDGET: Sound pressure registers ${t.acoustic_db} dB against the ${env.max_safe_db} dB structural ceiling; MC reserve reads ${t.mp_remaining.toFixed(2)} / 14.50 MP.`,
+      ``
+    );
+  });
+
+  // 2. Tactical Fight Commentary
+  const commLines = [
+    `# TACTICAL FIGHT COMMENTARY — PLAY-BY-PLAY BREAKDOWN`,
+    `TARGET ARENA: ${env.label} | PEAK TELEMETRY: ${val.peak_temp_K.toLocaleString()} K, ${val.peak_acoustic_db} dB, ${Math.round(val.peak_force_N).toLocaleString()} N`,
+    ``
+  ];
+  shotList.forEach(s => {
+    const t = s.telemetry;
+    let tacticalWhy = s.ai_counter_note;
+    if (t.opacity > 0.45) tacticalWhy += ` — Opacity (${t.opacity}) crossed the 0.45 raycast occlusion threshold, severing the Sniper's 2.2s crimson lock.`;
+    if (sim.arena === 'basement_y_neg3_6' && t.acoustic_db <= 108 && t.acoustic_db >= 80) {
+      tacticalWhy += ` — Holding acoustic output at ${t.acoustic_db} dB kept pressure safely beneath the 108 dB subsonic ceiling, saving the -3.6m basement roof (<5% collapse risk).`;
+    }
+    if (t.acoustic_db >= 165) {
+      tacticalWhy += ` — CRITICAL: ${t.acoustic_db} dB exceeded the 165 dB supersonic threshold due to simultaneous multi-agent voxel overlap (<0.25s), triggering an 85% structural collapse.`;
+    }
+    if (t.temp_K === 1920) {
+      tacticalWhy += ` — CCW+CC Counter-Shear (-580 Pa) locked Φ=1.00 stoichiometry, heating Vanguard steel to 850 K with zero corridor backdraft.`;
+    }
+    if (t.temp_K === 268) {
+      tacticalWhy += ` — Endothermic Saltpeter brine (ΔH = +34.9 kJ/mol) dropped temperature to 268 K, inducing 1.40 GPa thermal shock for a 2.5× Brittle-Shatter window.`;
+    }
+    if (t.temp_K >= 11500) {
+      tacticalWhy += ` — Baking 2.0M saline mist inside counter-spinning shear ionized air to 11,500 K, pulling sky-to-ground lightning without exceeding the 14.5 MP ceiling.`;
+    }
+    commLines.push(
+      `▸ BEAT ${s.shot_index} (${s.timestamp_s.toFixed(2)}s — ${s.action_id}):`,
+      `  Telemetry: ${t.temp_K.toLocaleString()} K | ${t.acoustic_db} dB | ${t.spin} | MP Left: ${t.mp_remaining.toFixed(2)}`,
+      `  AI Counter Logic: ${tacticalWhy}`,
+      ``
+    );
+  });
+
+  // 3. Veo / Keyframe Image Prompts
+  const veoLines = [
+    `# VEO / KEYFRAME VISUAL PROMPTS (1 PER SHOT)`,
+    ``
+  ];
+  shotList.forEach(s => {
+    const t = s.telemetry;
+    const hexList = t.blackbody_hex.join(' and ');
+    const spinInfo = PRAGMATIST_REPO.spin_polarities[t.spin] || PRAGMATIST_REPO.spin_polarities["0-Spin"];
+    veoLines.push(
+      `SHOT ${String(s.shot_index).padStart(2, '0')} (${s.timestamp_s.toFixed(2)}s — ${s.camera_angle}):`,
+      `"Photorealistic cinematic 35mm anamorphic frame, ${s.camera_angle.toLowerCase()} inside a dark stone ${env.label.toLowerCase()}. ${s.slow_motion ? 'Ultra-high-speed 1000fps bullet-time capture with suspended micro-droplets and shockwave refraction. ' : ''}${spinInfo.visual} Dominant volumetric blackbody emission at ${t.temp_K.toLocaleString()} K rendered in ${hexList} (${t.blackbody_state}), rim-lighting damp stone architecture and dark tactical gear. ${t.opacity > 0.45 ? 'Dense backlit aerosol fog scattering a broken crimson sniper laser beam. ' : ''}${t.acoustic_db >= 165 ? 'Violent camera shake, cracking stone ceiling beams, supersonic pressure distortion. ' : ''}Grounded hard-physics VFX, no fantasy runes, crisp volumetric lighting, 2.39:1 widescreen."`,
+      ``
+    );
+  });
+
+  return {
+    script: scriptLines.join('\n'),
+    commentary: commLines.join('\n'),
+    veo: veoLines.join('\n')
+  };
+}
+
+function refreshDirectorCompiler() {
+  const out = compileDirectorOutputs();
+  document.getElementById('director-output').textContent = out[activeCompilerView] || out.script;
+}
+
+// ============================================================================
+// 8. EXPORT MODAL (ONLINE GEMINI PROMPT + RAW JSON + FULL REPOSITORY)
+// ============================================================================
+let modalMode = 'combined';
+
+function buildExportPayload() {
+  return {
+    project: 'THE_PRAGMATIST_3D_CUTSCENE_PREVIS',
+    arena: sim.arena,
+    terrain_rules: PRAGMATIST_REPO.terrain_rules[sim.arena],
+    total_shots: shotList.length,
+    validation_summary: evaluatePermutation(sim.recordedSteps, 14.5),
+    gemini_director_instruction: 'Convert these timestamped camera cuts, subtitles, and physics telemetry notes into vivid cutscene prose, shoutcaster fight commentary, or Veo text-to-video prompts.',
+    shots: shotList
+  };
+}
+
+function buildCombinedGeminiPrompt() {
+  const payload = buildExportPayload();
+  return `ROLE: You are the Lead Narrative Director & Tactical Fight Commentator for *The Pragmatist*.
+INPUT: A timestamped 3D pre-visualization shot list (shots[]) containing camera angles, slow-motion triggers, subtitles, and exact thermodynamic/acoustic telemetry.
+TASK: Using the exact physics numbers (temp_K, acoustic_db, spin, mp) without inventing out-of-budget magic, write three outputs for this scene:
+1. Cinematic Cutscene Script: Action lines matching every camera cut (OVER-THE-SHOULDER, BULLET-TIME CLOSE-UP, etc.) with visceral sensory descriptions of the fluid dynamics, light spectra, and sound.
+2. Tactical Fight Commentary: A crisp play-by-play breakdown explaining *why* each move countered the enemy's AI behavior (e.g., how opacity > 0.45 broke the Sniper's lock or why 88 dB saved the basement ceiling).
+3. Veo / Keyframe Image Prompts: One photorealistic visual prompt per shot describing the lighting, blackbody flame colors (#38BDF8 Cobalt Blue vs. #C084FC Plasma), and camera framing.
+
+--- CUTSCENE TELEMETRY JSON ---
+${JSON.stringify(payload, null, 2)}`;
+}
+
+function updateModalContent() {
+  const ta = document.getElementById('export-text');
+  if (modalMode === 'combined') ta.value = buildCombinedGeminiPrompt();
+  else if (modalMode === 'json') ta.value = JSON.stringify(buildExportPayload(), null, 2);
+  else ta.value = JSON.stringify(PRAGMATIST_REPO, null, 2);
+}
+
+function openExportModal(mode = 'combined') {
+  modalMode = mode;
+  document.getElementById('modal-mode-combined').classList.toggle('active', mode === 'combined');
+  document.getElementById('modal-mode-json').classList.toggle('active', mode === 'json');
+  document.getElementById('modal-mode-repo').classList.toggle('active', mode === 'repo');
+  updateModalContent();
+  document.getElementById('modal').classList.add('open');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function copyTextSafe(text, label = 'Copied to clipboard!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => fallbackCopy(text, label));
+  } else {
+    fallbackCopy(text, label);
+  }
+}
+
+function fallbackCopy(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast(label); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function downloadFile(filename, content, mime = 'application/json') {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// ============================================================================
+// 9. CODEX & 125-MOVE ELEMENTAL MATRIX BROWSER
+// ============================================================================
+function renderCodex() {
+  const sec = document.getElementById('codex-section').value;
+  const q = (document.getElementById('codex-search').value || '').trim().toLowerCase();
+  const container = document.getElementById('codex-list');
+  let html = '';
+
+  if (sec === 'spins') {
+    Object.entries(PRAGMATIST_REPO.spin_polarities).forEach(([k, v]) => {
+      const txt = `${k} ${v.effect} ${v.visual} ${v.hex.join(' ')}`.toLowerCase();
+      if (q && !txt.includes(q)) return;
+      const dots = v.hex.map(h => `<span class="swatch-dot" style="background:${h};"></span>`).join('');
+      html += `<div class="codex-item">
+        <div>${dots}<strong style="color:#f8fafc;">${k}</strong> — <span style="color:#38bdf8;">ω: ${v.omega_rad_s.join('/')} rad/s | vθ: ${v.v_theta_m_s} m/s | ΔP: ${Array.isArray(v.delta_P_Pa) ? v.delta_P_Pa.join('/') : v.delta_P_Pa} Pa</span></div>
+        <div style="color:#cbd5e1; margin-top:2px;">${v.effect}</div>
+        <div style="color:#94a3b8; font-style:italic; margin-top:2px;">"${v.visual}"</div>
+      </div>`;
+    });
+  } else if (sec === 'weapons') {
+    PRAGMATIST_REPO.weapons_0mp.forEach(w => {
+      const txt = `${w.id} ${w.name} ${w.traits.join(' ')}`.toLowerCase();
+      if (q && !txt.includes(q)) return;
+      html += `<div class="codex-item">
+        <strong style="color:#38bdf8;">${w.id}: ${w.name}</strong> (0 MP | ${w.force_N} N | ${w.db} dB)
+        <div style="color:#94a3b8;">Mass: ${w.mass_kg} kg | Range: ${w.range_m.join('–')}m | CD: ${w.cd_s}s | Traits: ${w.traits.join(', ')}</div>
+      </div>`;
+    });
+  } else if (sec === 'catalysts') {
+    PRAGMATIST_REPO.base_catalysts.forEach(c => {
+      const txt = `${c.id} ${c.name} ${c.tags.join(' ')}`.toLowerCase();
+      if (q && !txt.includes(q)) return;
+      html += `<div class="codex-item">
+        <strong style="color:#34d399;">${c.id}: ${c.name}</strong> (${c.mp} MP | ${c.temp_K} K | ${c.db} dB | ${c.spin})
+        <div style="color:#94a3b8;">Range: ${c.range_m}m | Radius: ${c.radius_m}m | Dur: ${c.dur_s}s | Tags: ${c.tags.join(', ')}</div>
+      </div>`;
+    });
+  } else if (sec === 'combos') {
+    PRAGMATIST_REPO.amplified_combos.forEach(a => {
+      const txt = `${a.id} ${a.name} ${a.status} ${a.spin}`.toLowerCase();
+      if (q && !txt.includes(q)) return;
+      html += `<div class="codex-item">
+        <strong style="color:#c084fc;">${a.id}: ${a.name}</strong> (${a.mp} MP | ${a.temp_K} K | ${a.force_N} N | ${a.db} dB)
+        <div style="color:#94a3b8;">Inputs: ${a.inputs.join(' + ')} | Spin: ${a.spin} | Status: ${a.status}</div>
+      </div>`;
+    });
+  } else if (sec.startsWith('matrix_')) {
+    const school = sec.replace('matrix_', '');
+    const data = PRAGMATIST_REPO.elemental_matrices_125[school];
+    if (data) {
+      data.moves.forEach((m, idx) => {
+        const num = idx + 1;
+        const tierIdx = Math.floor(idx / 5);
+        const colIdx = idx % 5;
+        const tier = PRAGMATIST_REPO.elemental_matrices_125.tiers[tierIdx];
+        const isMc = data.mc_path.includes(num);
+        const txt = `${m} ${tier.suffix} ${data.columns[colIdx]} ${isMc ? 'mc path' : ''}`.toLowerCase();
+        if (q && !txt.includes(q)) return;
+        html += `<div class="codex-item">
+          <strong style="color:${isMc ? '#38bdf8' : '#e2e8f0'};">${m}</strong>${isMc ? '<span class="mc-tag">MC PATH</span>' : ''}
+          <span style="float:right; color:#fbbf24; font-size:9.5px;">T${tier.tier} ${tier.suffix} (${tier.mp_range[0]}–${tier.mp_range[1]} MP)</span>
+          <div style="color:#94a3b8;">Column: ${data.columns[colIdx]}</div>
+        </div>`;
+      });
+    }
+  }
+  container.innerHTML = html || `<div style="color:#64748b;">No codex entries match "${q}".</div>`;
+}
+
+// ============================================================================
+// 10. CUSTOM ZERO-DEPENDENCY 3D PERSPECTIVE RENDERER & ANIMATION LOOP
+// ============================================================================
+const canvas = document.getElementById('scene-canvas');
+const ctx = canvas.getContext('2d');
+let cw = 800, ch = 600;
+
+function resizeCanvas() {
+  const rect = document.getElementById('viewport').getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = Math.max(300, rect.width);
+  ch = Math.max(260, rect.height);
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// 3D Camera projection
+function buildCameraBasis(eye, target) {
+  let fx = target.x - eye.x, fy = target.y - eye.y, fz = target.z - eye.z;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+
+  // right = forward x up(0,1,0)
+  let rx = -fz, ry = 0, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl; rz /= rl;
+
+  // up = right x forward
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+
+  return { eye, f: { x: fx, y: fy, z: fz }, r: { x: rx, y: ry, z: rz }, u: { x: ux, y: uy, z: uz } };
+}
+
+function project(p, basis) {
+  const dx = p.x - basis.eye.x;
+  const dy = p.y - basis.eye.y;
+  const dz = p.z - basis.eye.z;
+  const cz = dx * basis.f.x + dy * basis.f.y + dz * basis.f.z;
+  if (cz <= 0.25) return null;
+  const cx = dx * basis.r.x + dy * basis.r.y + dz * basis.r.z;
+  const cy = dx * basis.u.x + dy * basis.u.y + dz * basis.u.z;
+  const focal = (ch * 0.92);
+  return {
+    x: cw * 0.5 + (cx / cz) * focal,
+    y: ch * 0.5 - (cy / cz) * focal,
+    z: cz,
+    scale: focal / cz
+  };
+}
+
+function drawLine3D(a, b, basis, color, width = 1, dash = null) {
+  const pa = project(a, basis);
+  const pb = project(b, basis);
+  if (!pa || !pb) return;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  ctx.moveTo(pa.x, pa.y);
+  ctx.lineTo(pb.x, pb.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBoxWire3D(cx, cy, cz, w, h, d, basis, stroke, fill = null) {
+  const hw = w / 2, hh = h / 2, hd = d / 2;
+  const pts = [
+    v3(cx - hw, cy - hh, cz - hd), v3(cx + hw, cy - hh, cz - hd),
+    v3(cx + hw, cy - hh, cz + hd), v3(cx - hw, cy - hh, cz + hd),
+    v3(cx - hw, cy + hh, cz - hd), v3(cx + hw, cy + hh, cz - hd),
+    v3(cx + hw, cy + hh, cz + hd), v3(cx - hw, cy + hh, cz + hd)
+  ].map(p => project(p, basis));
+  if (pts.some(p => !p)) return;
+
+  if (fill) {
+    const faces = [[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[3,0,4,7]];
+    ctx.fillStyle = fill;
+    faces.forEach(f => {
+      ctx.beginPath();
+      ctx.moveTo(pts[f[0]].x, pts[f[0]].y);
+      for (let i = 1; i < f.length; i++) ctx.lineTo(pts[f[i]].x, pts[f[i]].y);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  edges.forEach(([i, j]) => {
+    ctx.moveTo(pts[i].x, pts[i].y);
+    ctx.lineTo(pts[j].x, pts[j].y);
+  });
+  ctx.stroke();
+}
+
+// Keyboard input for WASD / Space / Shift / F / 1-5
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === ' ' && actors.mc.y <= 0.01) {
+    actors.mc.vy = 7.4;
+    e.preventDefault();
+  }
+  if (k === 'shift' && actors.mc.dashTimer <= 0) {
+    actors.mc.dashTimer = 0.24;
+    spawnParticles(16, { x: actors.mc.x, y: 1.0, z: actors.mc.z }, { color: "#38bdf8", spread: 0.8, life: 1.1, size: 6 });
+    playSfx('flame');
+  }
+  if (k === 'f') {
+    const wKeys = ['W1_STAFF', 'W2_MACE', 'W3_KNIFE', 'W4_SNATCH', 'W5_SLING'];
+    castAction(wKeys[sim.selectedWeapon - 1] || 'W1_STAFF');
+  }
+  if (['1','2','3','4','5'].includes(k)) selectWeapon(Number(k));
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+function selectWeapon(num) {
+  sim.selectedWeapon = num;
+  document.querySelectorAll('.wep-slot').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.wep) === num);
+  });
+}
+
+// Mouse Orbit Drag & Zoom
+canvas.addEventListener('mousedown', e => { isDragging = true; dragLastX = e.clientX; dragLastY = e.clientY; });
+window.addEventListener('mouseup', () => { isDragging = false; });
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const dx = e.clientX - dragLastX;
+  const dy = e.clientY - dragLastY;
+  dragLastX = e.clientX; dragLastY = e.clientY;
+  orbitYaw -= dx * 0.008;
+  orbitPitch = Math.max(0.12, Math.min(1.25, orbitPitch + dy * 0.006));
+  if (directorCamOn) {
+    directorCamOn = false;
+    syncDirectorToggleUI();
+  }
+});
+canvas.addEventListener('wheel', e => {
+  orbitDist = Math.max(8, Math.min(48, orbitDist + e.deltaY * 0.02));
+  if (directorCamOn) {
+    directorCamOn = false;
+    syncDirectorToggleUI();
+  }
+}, { passive: true });
+
+function syncDirectorToggleUI() {
+  document.body.classList.toggle('cinematic', directorCamOn);
+  const btn = document.getElementById('btn-director');
+  btn.classList.toggle('active-toggle', directorCamOn);
+  btn.textContent = directorCamOn ? '🎥 Director Cam: ON' : '🎥 Director Cam: OFF';
+  document.getElementById('pill-cam').textContent = directorCamOn ? '🎥 Cam' : '🕹 Orbit';
+}
+
+let lastFrameTime = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const rawDt = Math.min((now - lastFrameTime) / 1000, 0.05);
+  lastFrameTime = now;
+
+  // Bullet-time recovery
+  if (slowMoTimer > 0) {
+    slowMoTimer -= rawDt;
+    if (slowMoTimer <= 0) timeScale = 1.0;
+  } else if (timeScale < 1.0) {
+    timeScale = Math.min(1.0, timeScale + rawDt * 1.4);
+  }
+  const dt = rawDt * timeScale;
+  const tsEl = document.getElementById('hud-timescale');
+  if (tsEl) tsEl.textContent = `${timeScale.toFixed(2)}×`;
+
+  // MC WASD Movement
+  const speed = actors.mc.dashTimer > 0 ? 25.0 : 8.6;
+  if (actors.mc.dashTimer > 0) actors.mc.dashTimer -= dt;
+  if (keys['w']) actors.mc.z -= speed * dt;
+  if (keys['s']) actors.mc.z += speed * dt;
+  if (keys['a']) actors.mc.x -= speed * dt;
+  if (keys['d']) actors.mc.x += speed * dt;
+  actors.mc.x = Math.max(-16, Math.min(16, actors.mc.x));
+  actors.mc.z = Math.max(-16, Math.min(16, actors.mc.z));
+
+  if (actors.mc.y > 0 || actors.mc.vy !== 0) {
+    actors.mc.y += actors.mc.vy * dt;
+    actors.mc.vy -= 9.81 * 1.5 * dt;
+    if (actors.mc.y <= 0) { actors.mc.y = 0; actors.mc.vy = 0; }
+  }
+
+  // Arch-Mage freefall when grounded
+  if (actors.archmage.grounded && actors.archmage.y > 0) {
+    actors.archmage.vy -= 9.81 * 1.4 * dt;
+    actors.archmage.y = Math.max(0, actors.archmage.y + actors.archmage.vy * dt);
+  }
+
+  // Smooth Camera Interpolation + Shake
+  if (directorCamOn) {
+    const kPos = 1 - Math.exp(-4.5 * rawDt);
+    const kLook = 1 - Math.exp(-5.5 * rawDt);
+    camPos.x = lerp(camPos.x, camGoalPos.x, kPos);
+    camPos.y = lerp(camPos.y, camGoalPos.y, kPos);
+    camPos.z = lerp(camPos.z, camGoalPos.z, kPos);
+    camLook.x = lerp(camLook.x, camGoalLook.x, kLook);
+    camLook.y = lerp(camLook.y, camGoalLook.y, kLook);
+    camLook.z = lerp(camLook.z, camGoalLook.z, kLook);
+  } else {
+    camPos.x = Math.sin(orbitYaw) * Math.cos(orbitPitch) * orbitDist;
+    camPos.y = Math.sin(orbitPitch) * orbitDist + 2.0;
+    camPos.z = Math.cos(orbitYaw) * Math.cos(orbitPitch) * orbitDist;
+    camLook.x = 0; camLook.y = 1.5; camLook.z = 0;
+  }
+
+  const eye = { ...camPos };
+  if (camShake > 0) {
+    eye.x += (Math.random() - 0.5) * camShake;
+    eye.y += (Math.random() - 0.5) * camShake;
+    camShake = Math.max(0, camShake - rawDt * 0.8);
+  }
+
+  // Advect Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.z += p.vz * dt;
+    if (p.vy < 0 && p.y < p.floorY) p.y = p.floorY;
+    if (p.omega !== 0) {
+      const dx = p.x - p.cx, dz = p.z - p.cz;
+      const a = p.omega * dt;
+      p.x = p.cx + dx * Math.cos(a) - dz * Math.sin(a);
+      p.z = p.cz + dx * Math.sin(a) + dz * Math.cos(a);
+    }
+    if (p.coanda && p.z < -0.2) {
+      p.x += 2.2 * dt;
+    }
+  }
+
+  // Advect Shockwaves, Lightning & Projectiles
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.r += sw.speed * dt;
+    sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+    if (sw.r >= sw.maxR) shockwaves.splice(i, 1);
+  }
+  for (let i = lightningBolts.length - 1; i >= 0; i--) {
+    lightningBolts[i].life -= dt;
+    if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+  }
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.t += dt * 3.8;
+    if (pr.t >= 1) projectiles.splice(i, 1);
+  }
+
+  // Render 3D Scene
+  ctx.clearRect(0, 0, cw, ch);
+  const basis = buildCameraBasis(eye, camLook);
+
+  // 1. Floor Grid (36x36m)
+  for (let g = -18; g <= 18; g += 3) {
+    const col = g === 0 ? 'rgba(56,189,248,0.22)' : 'rgba(51,65,85,0.45)';
+    drawLine3D(v3(g, 0, -18), v3(g, 0, 18), basis, col, 1);
+    drawLine3D(v3(-18, 0, g), v3(18, 0, g), basis, col, 1);
+  }
+
+  // 2. Arena Geometry: 90° Corridor Wall, Sniper Balcony (+4.4m), Basement Pit (-3.6m)
+  if (sim.arena === 'corridor_corner') {
+    drawBoxWire3D(-1, 2.1, -1, 10, 4.2, 1.2, basis, '#64748b', 'rgba(30,41,59,0.78)');
+  }
+  drawBoxWire3D(0, 4.4, -13, 10, 0.5, 4, basis, '#475569', 'rgba(51,65,85,0.75)');
+  drawBoxWire3D(9, -1.8, 2, 8, 3.6, 8, basis, sim.collapsed ? '#ef4444' : '#7e22ce', sim.poisonConc >= 0.85 ? 'rgba(74,222,128,0.14)' : 'rgba(107,33,168,0.12)');
+
+  // 3. Sniper Red Laser Line (broken / dashed when opacity > 0.45)
+  const sniperOccluded = sim.opacity > 0.45;
+  drawLine3D(
+    v3(actors.sniper.x, actors.sniper.y + 1.4, actors.sniper.z),
+    v3(actors.mc.x, actors.mc.y + 1.2, actors.mc.z),
+    basis,
+    sniperOccluded ? 'rgba(239,68,68,0.28)' : '#ef4444',
+    sniperOccluded ? 1.2 : 2.2,
+    sniperOccluded ? [6, 6] : null
+  );
+
+  // 4. Shockwave Rings
+  shockwaves.forEach(sw => {
+    const segs = 28;
+    ctx.save();
+    ctx.strokeStyle = sw.color;
+    ctx.globalAlpha = sw.alpha;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= segs; i++) {
+      const ang = (i / segs) * Math.PI * 2;
+      const pt = project(v3(sw.x + Math.cos(ang) * sw.r, sw.y, sw.z + Math.sin(ang) * sw.r), basis);
+      if (!pt) continue;
+      if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+      else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 5. Depth-Sorted Actors + Particles
+  const drawables = [];
+  Object.values(actors).forEach(a => {
+    const pBase = project(v3(a.x, a.y, a.z), basis);
+    const pTop = project(v3(a.x, a.y + a.h, a.z), basis);
+    if (!pBase || !pTop) return;
+    drawables.push({ type: 'actor', z: pBase.z, a, pBase, pTop });
+  });
+
+  particles.forEach(p => {
+    const pr = project(v3(p.x, p.y, p.z), basis);
+    if (!pr) return;
+    drawables.push({ type: 'particle', z: pr.z, p, pr });
+  });
+
+  drawables.sort((a, b) => b.z - a.z);
+
+  drawables.forEach(item => {
+    if (item.type === 'actor') {
+      const { a, pBase, pTop } = item;
+      const radPx = Math.max(5, a.r * pBase.scale);
+      const hPx = Math.max(12, pBase.y - pTop.y);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(pBase.x, pBase.y, radPx * 1.15, radPx * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Actor cylinder body
+      const grad = ctx.createLinearGradient(pBase.x - radPx, pTop.y, pBase.x + radPx, pBase.y);
+      grad.addColorStop(0, a.color);
+      grad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(pBase.x - radPx, pTop.y, radPx * 2, hPx, Math.min(8, radPx * 0.6));
+      ctx.fill();
+      ctx.strokeStyle = (a.name === 'Vanguard' && sim.vanguardBrittle) ? '#7dd3fc' : 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = (a.name === 'Vanguard' && sim.vanguardBrittle) ? 2.5 : 1.2;
+      ctx.stroke();
+
+      // Label
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 10px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(a.name, pTop.x, pTop.y - 6);
+    } else {
+      const { p, pr } = item;
+      const alpha = Math.min(0.85, (p.life / p.maxLife) * 0.9);
+      const r = Math.max(1.8, (p.size * pr.scale) / 38);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      if (p.glow) {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = Math.min(18, r * 1.8);
+      }
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  // 6. Sky-to-Ground Lightning Bolts
+  lightningBolts.forEach(b => {
+    ctx.save();
+    ctx.strokeStyle = b.color;
+    ctx.shadowColor = '#c084fc';
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 2.8;
+    ctx.globalAlpha = b.life / b.maxLife;
+    ctx.beginPath();
+    b.segs.forEach((pt, idx) => {
+      const pr = project(pt, basis);
+      if (!pr) return;
+      if (idx === 0) ctx.moveTo(pr.x, pr.y);
+      else ctx.lineTo(pr.x, pr.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 7. Projectiles
+  projectiles.forEach(pr => {
+    const x = lerp(pr.x, pr.tx, pr.t);
+    const y = lerp(pr.y, pr.ty, pr.t);
+    const z = lerp(pr.z, pr.tz, pr.t);
+    const pt = project(v3(x, y, z), basis);
+    if (!pt) return;
+    ctx.fillStyle = pr.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 8. Collapse warning overlay flash
+  if (sim.collapsed) {
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.10)';
+    ctx.fillRect(0, 0, cw, ch);
+  }
+}
+
+// ============================================================================
+// 11. EVENT LISTENERS & INITIALIZATION
+// ============================================================================
+document.querySelectorAll('.tab-bar .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-bar .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-body').forEach(body => body.classList.toggle('active', body.id === `tab-${tab}`));
+    if (tab === 'compiler') refreshDirectorCompiler();
+    if (tab === 'codex') renderCodex();
+  });
+});
+
+document.getElementById('arena-select').addEventListener('change', e => switchArena(e.target.value));
+document.getElementById('btn-director').addEventListener('click', () => { directorCamOn = !directorCamOn; syncDirectorToggleUI(); });
+document.getElementById('pill-cam').addEventListener('click', () => { directorCamOn = !directorCamOn; syncDirectorToggleUI(); });
+document.getElementById('btn-slomo').addEventListener('click', () => {
+  slowMoOn = !slowMoOn;
+  const b = document.getElementById('btn-slomo');
+  b.classList.toggle('active-toggle', slowMoOn);
+  b.textContent = slowMoOn ? '⏱ Impact Slow-Mo: ON' : '⏱ Impact Slow-Mo: OFF';
+});
+document.getElementById('pill-audio').addEventListener('click', () => {
+  sfxEnabled = !sfxEnabled;
+  document.getElementById('pill-audio').textContent = sfxEnabled ? '🔊' : '🔇';
+});
+
+// HUD Density Cycle: Minimal -> Full -> Hidden
+let hudMode = 'minimal';
+document.getElementById('pill-hud').addEventListener('click', () => {
+  hudMode = hudMode === 'minimal' ? 'full' : (hudMode === 'full' ? 'hidden' : 'minimal');
+  document.body.classList.toggle('hud-full', hudMode === 'full');
+  document.body.classList.toggle('hud-hidden', hudMode === 'hidden');
+  document.getElementById('pill-hud').textContent =
+    hudMode === 'minimal' ? '👁 HUD: Min' : (hudMode === 'full' ? '👁 HUD: Full' : '👁 HUD: Off');
+});
+
+// Collapsible Right Studio Sidebar
+document.getElementById('pill-sidebar').addEventListener('click', () => {
+  const sb = document.getElementById('sidebar');
+  const collapsed = sb.classList.toggle('collapsed');
+  document.getElementById('pill-sidebar').textContent = collapsed ? '◨ Panel' : '◧ Panel';
+  setTimeout(resizeCanvas, 260);
+});
+document.getElementById('btn-reset').addEventListener('click', () => resetStage(true));
+document.getElementById('btn-quick-reset').addEventListener('click', () => resetStage(true));
+
+document.querySelectorAll('[data-scenario]').forEach(btn => {
+  btn.addEventListener('click', () => playScenario(btn.dataset.scenario));
+});
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => runPreset(btn.dataset.preset));
+});
+document.querySelectorAll('[data-action]').forEach(btn => {
+  btn.addEventListener('click', () => castAction(btn.dataset.action));
+});
+document.querySelectorAll('.wep-slot').forEach(slot => {
+  slot.addEventListener('click', () => selectWeapon(Number(slot.dataset.wep)));
+});
+
+// Synthesizer Button
+document.getElementById('btn-synthesize').addEventListener('click', () => {
+  const target = document.getElementById('syn-target').value;
+  const terrain = document.getElementById('syn-terrain').value;
+  const mp = Math.max(0, Math.min(14.5, parseFloat(document.getElementById('syn-mp').value) || 14.5));
+  const steps = Math.max(1, Math.min(7, parseInt(document.getElementById('syn-steps').value, 10) || 5));
+
+  const res = generateTacticalPermutation(target, terrain, mp, steps);
+  const outEl = document.getElementById('syn-output');
+  outEl.innerHTML = `<div style="color:#34d399; margin-bottom:6px;"><b>Synthesized ${res.step_count}-Step Sequence</b> (${res.total_mp_spent} MP | ${res.total_duration_s}s | Max Safe: ${res.max_safe_db} dB)</div>` +
+    res.generated_steps.map(s => `
+      <div class="shot-item">
+        <span class="shot-cam">Step ${s.step} [${s.timestamp_s.toFixed(2)}s]</span> <strong style="color:#f8fafc;">${s.action_id}: ${s.name}</strong>
+        <div class="shot-meta">${s.mp_cost} MP | ${s.temp_K} K | ${s.db} dB | ${s.spin_polarity}</div>
+        ${s.override_note ? `<div style="color:#fbbf24;">↳ ${s.override_note}</div>` : ''}
+      </div>
+    `).join('');
+
+  // Execute live in 3D!
+  resetStage(true);
+  switchArena(terrain);
+  res.generated_steps.forEach((s, idx) => {
+    schedule(() => {
+      castAction(s.key, {
+        forcedTimestamp: s.timestamp_s,
+        subtitle: `Synthesized Step ${s.step} (${target}): ${s.name} — ${s.temp_K} K, ${s.db} dB (${s.spin_polarity}).`
+      });
+    }, idx * 900);
+  });
+});
+
+// Director Compiler Subtabs & Buttons
+document.querySelectorAll('[data-out]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeCompilerView = btn.dataset.out;
+    document.querySelectorAll('[data-out]').forEach(b => b.classList.toggle('active', b === btn));
+    refreshDirectorCompiler();
+  });
+});
+document.getElementById('btn-copy-compiled').addEventListener('click', () => {
+  copyTextSafe(document.getElementById('director-output').textContent, 'Compiled output copied!');
+});
+document.getElementById('btn-dl-markdown').addEventListener('click', () => {
+  const out = compileDirectorOutputs();
+  const fullMd = `${out.script}\n\n${out.commentary}\n\n${out.veo}`;
+  downloadFile(`pragmatist_director_package_${Date.now()}.md`, fullMd, 'text/markdown');
+});
+document.getElementById('btn-open-gemini-modal').addEventListener('click', () => openExportModal('combined'));
+
+// Codex
+document.getElementById('codex-section').addEventListener('change', renderCodex);
+document.getElementById('codex-search').addEventListener('input', renderCodex);
+document.getElementById('btn-dl-repo').addEventListener('click', () => {
+  downloadFile('pragmatist_repository.json', JSON.stringify(PRAGMATIST_REPO, null, 2), 'application/json');
+});
+
+// Export Modal
+document.getElementById('btn-export-json').addEventListener('click', () => openExportModal('combined'));
+document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('modal').classList.remove('open'));
+document.getElementById('modal-mode-combined').addEventListener('click', () => openExportModal('combined'));
+document.getElementById('modal-mode-json').addEventListener('click', () => openExportModal('json'));
+document.getElementById('modal-mode-repo').addEventListener('click', () => openExportModal('repo'));
+document.getElementById('btn-copy-payload').addEventListener('click', () => {
+  copyTextSafe(document.getElementById('export-text').value, 'Export payload copied!');
+});
+document.getElementById('btn-download-payload').addEventListener('click', () => {
+  const isJson = modalMode !== 'combined';
+  const fname = modalMode === 'repo'
+    ? 'pragmatist_repository.json'
+    : (isJson ? `pragmatist_cutscene_shots_${Date.now()}.json` : `pragmatist_gemini_prompt_${Date.now()}.txt`);
+  downloadFile(fname, document.getElementById('export-text').value, isJson ? 'application/json' : 'text/plain');
+});
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('load', () => {
+  resizeCanvas();
+  renderCodex();
+  updateTelemetry();
+  refreshDirectorCompiler();
+  requestAnimationFrame(animate);
+  // Seed an opening establishing shot so the viewport & compiler open alive
+  setCameraCut('WIDE_ESTABLISHING', 'THE PRAGMATIST 3D Studio online & offline ready — select a Cutscene Scenario, Tactical Permutation, or Synthesizer preset.', { actionId: 'INIT' });
+});
+</script>
+</body>
+</html>

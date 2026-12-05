@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRAGMATIST MASTER CODEX: VISUAL SURROUNDINGS, VARIABLE MEASURES &amp; BOOK 1 CHARTS (MONTHS 0-12 &amp; 60-MONTH ARCHITECTURE)</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & WEATHERED DARK-SLATE / PARCHMENT-INK PALETTE
+       ========================================================================== */
+    :root {
+      --bg-void: #07090d;
+      --bg-obsidian: #0b0e14;
+      --bg-panel: #131722;
+      --bg-elevated: #1a202e;
+      --border-slate: #262f42;
+      --border-parchment: rgba(220, 203, 168, 0.36);
+      --ink-primary: #efeae0;
+      --ink-secondary: #a5aec0;
+      --ink-muted: #6c768a;
+      --parchment: #dccba8;
+      --amber: #e29b27;
+      --amber-soft: rgba(226, 155, 39, 0.14);
+      --emerald: #38a87a;
+      --emerald-soft: rgba(56, 168, 122, 0.14);
+      --crimson: #db4949;
+      --crimson-soft: rgba(219, 73, 73, 0.14);
+      --cyan: #48abe2;
+      --cyan-soft: rgba(72, 171, 226, 0.14);
+      --violet: #9f7aea;
+      --violet-soft: rgba(159, 122, 234, 0.14);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(226, 155, 39, 0.07) 0%, transparent 42%),
+        radial-gradient(circle at 86% 74%, rgba(72, 171, 226, 0.06) 0%, transparent 45%),
+        linear-gradient(to right, rgba(38, 47, 66, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(38, 47, 66, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-obsidian); }
+    ::-webkit-scrollbar-thumb { background: #2b3346; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4963; }
+
+    .mono { font-family: var(--font-mono); }
+    .text-parchment { color: var(--parchment); }
+    .text-amber { color: var(--amber); }
+    .text-emerald { color: var(--emerald); }
+    .text-crimson { color: var(--crimson); }
+    .text-cyan { color: var(--cyan); }
+    .text-violet { color: var(--violet); }
+    .text-muted { color: var(--ink-secondary); }
+
+    /* ==========================================================================
+       2. PERSISTENT TOP NAVIGATION & GLOBAL ARC FILTER BAR
+       ========================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-parchment);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.64);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(226, 155, 39, 0.22), rgba(19, 23, 34, 0.92));
+      border: 1px solid var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .brand-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--parchment);
+      opacity: 0.9;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+
+    @media (min-width: 768px) {
+      .brand-title { font-size: 14px; }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .audit-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--emerald);
+      background: rgba(56, 168, 122, 0.16);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .audit-status-pill:hover {
+      background: rgba(56, 168, 122, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .audit-status-pill.has-warning {
+      border-color: var(--crimson);
+      background: rgba(219, 73, 73, 0.2);
+      color: #ff8585;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn-ghost {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-slate);
+      background: var(--bg-panel);
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    /* Global Arc Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .filter-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .arc-filter-btn {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-slate);
+      background: var(--bg-panel);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .arc-filter-btn:hover {
+      border-color: var(--amber);
+      color: var(--ink-primary);
+    }
+
+    .arc-filter-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0b0e14;
+    }
+
+    /* Quick Jump Strip */
+    .module-jump-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding-top: 2px;
+    }
+
+    .mod-chip {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .mod-chip:hover {
+      border-color: var(--border-parchment);
+      color: var(--parchment);
+      background: rgba(220, 203, 168, 0.08);
+    }
+
+    /* ==========================================================================
+       3. MAIN LAYOUT, MODULE CONTAINERS & PARCHMENT-INK CARDS
+       ========================================================================== */
+    .codex-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 16px 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .module-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
+      transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      scroll-margin-top: 146px;
+    }
+
+    @media (min-width: 768px) {
+      .module-section { padding: 26px; }
+    }
+
+    .module-section.filtered-out {
+      display: none;
+    }
+
+    .module-section.highlighted-focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(226, 155, 39, 0.45), 0 16px 40px rgba(0, 0, 0, 0.56);
+    }
+
+    .module-header {
+      background: linear-gradient(135deg, rgba(44, 37, 27, 0.76) 0%, rgba(19, 23, 34, 0.96) 100%);
+      border: 1px solid var(--border-parchment);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .module-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .badge-amber { background: var(--amber-soft); border: 1px solid rgba(226, 155, 39, 0.55); color: var(--amber); }
+    .badge-emerald { background: var(--emerald-soft); border: 1px solid rgba(56, 168, 122, 0.55); color: var(--emerald); }
+    .badge-crimson { background: var(--crimson-soft); border: 1px solid rgba(219, 73, 73, 0.55); color: #f67d7d; }
+    .badge-cyan { background: var(--cyan-soft); border: 1px solid rgba(72, 171, 226, 0.55); color: var(--cyan); }
+    .badge-violet { background: var(--violet-soft); border: 1px solid rgba(159, 122, 234, 0.55); color: var(--violet); }
+    .badge-parchment { background: rgba(220, 203, 168, 0.12); border: 1px solid var(--border-parchment); color: var(--parchment); }
+
+    .module-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    @media (min-width: 768px) {
+      .module-title { font-size: 22px; }
+    }
+
+    .module-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      max-width: 940px;
+    }
+
+    /* Responsive Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-split-7-5 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .grid-split-8-4 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1080px) {
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      .grid-split-7-5 { grid-template-columns: 7fr 5fr; }
+      .grid-split-8-4 { grid-template-columns: 8fr 4fr; }
+    }
+
+    /* Sub-panels & Cards */
+    .sub-card {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 15px;
+    }
+
+    .sub-card-elev {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sub-card h4, .sub-card-elev h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .sub-card p, .sub-card-elev p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .clean-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .clean-list li { margin-bottom: 5px; }
+
+    /* Interactive Segmented Toggles & Buttons */
+    .toggle-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-obsidian);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-slate);
+    }
+
+    .seg-btn {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover { color: #ffffff; }
+    .seg-btn.active-amber { background: var(--amber); color: #0b0e14; }
+    .seg-btn.active-emerald { background: var(--emerald); color: #0b0e14; }
+    .seg-btn.active-crimson { background: var(--crimson); color: #ffffff; }
+    .seg-btn.active-cyan { background: var(--cyan); color: #0b0e14; }
+    .seg-btn.active-violet { background: var(--violet); color: #0b0e14; }
+
+    /* SVG Wrapper */
+    .svg-frame {
+      width: 100%;
+      overflow-x: auto;
+      background: #080a10;
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .svg-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Progress Bars */
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      height: 6px;
+      background: var(--bg-elevated);
+      border-radius: 4px;
+    }
+
+    .check-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-slate);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .check-card:hover {
+      border-color: var(--amber);
+      background: rgba(226, 155, 39, 0.04);
+    }
+
+    .check-card input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--emerald);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .svg-node-btn { cursor: pointer; transition: filter 0.15s ease; }
+    .svg-node-btn:hover { filter: brightness(1.22); }
+
+    @keyframes dashMoveUp { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+    @keyframes dashMoveDown { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 36; } }
+    @keyframes pulseAura { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.92; } }
+
+    .flow-up { stroke-dasharray: 6 6; animation: dashMoveUp 1.3s linear infinite; }
+    .flow-down { stroke-dasharray: 6 6; animation: dashMoveDown 1.4s linear infinite; }
+    .pulse-aura { animation: pulseAura 2.2s ease-in-out infinite; }
+
+    /* Editable Master Timeline Table */
+    .chapter-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      background: var(--bg-obsidian);
+    }
+
+    table.codex-table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.codex-table th {
+      background: var(--bg-elevated);
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-slate);
+    }
+
+    table.codex-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(38, 47, 66, 0.72);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+
+    table.codex-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .edit-input, .edit-textarea {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-slate);
+      border-radius: 5px;
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 8px;
+      transition: border-color 0.15s ease;
+    }
+
+    .edit-input:focus, .edit-textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+    }
+
+    /* Non-blocking Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background: var(--bg-elevated);
+      border: 1px solid var(--amber);
+      color: var(--ink-primary);
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       1. PERSISTENT TOP NAVIGATION & GLOBAL ARC FILTER BAR
+       ========================================================================= -->
+  <header class="sticky-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand-cluster">
+          <div class="brand-crest" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/>
+              <path d="M9 4h6M10 4v4l-3.5 6A2.5 2.5 0 0 0 8.7 18h6.6a2.5 2.5 0 0 0 2.2-4L14 8V4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-kicker">Book 1 (M0–12) • Part 1 of 19 • Visual Terrain &amp; Quantitative Variable Codex</div>
+            <h1 class="brand-title">PRAGMATIST MASTER CODEX: VISUAL SURROUNDINGS, VARIABLE MEASURES &amp; BOOK 1 CHARTS (MONTHS 0–12 &amp; 60-MONTH ARCHITECTURE)</h1>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="top-audit-pill" class="audit-status-pill" onclick="jumpToAudit()" title="Jump to 24-Point Lore & Physics Consistency Audit">
+            <span class="status-dot"></span>
+            <span id="top-audit-text">24/24 LORE &amp; PHYSICS AUDIT PASSED</span>
+          </button>
+          <button type="button" class="btn-ghost" onclick="exportCodexClipboard()">COPY VISUAL CODEX</button>
+        </div>
+      </div>
+
+      <!-- Global Arc Filter Bar (Exact 7 Requested Pills) -->
+      <div class="filter-bar" role="toolbar" aria-label="Global Arc Filter Bar">
+        <span class="filter-label">FILTER VIEW:</span>
+        <button type="button" class="arc-filter-btn active" data-filter="all" onclick="applyGlobalFilter('all')">ALL VISUALS &amp; CHARTS</button>
+        <button type="button" class="arc-filter-btn" data-filter="terrain" onclick="applyGlobalFilter('terrain')">SURROUNDINGS &amp; TERRAIN</button>
+        <button type="button" class="arc-filter-btn" data-filter="charts" onclick="applyGlobalFilter('charts')">VARIABLE MEASURE CHARTS</button>
+        <button type="button" class="arc-filter-btn" data-filter="sura" onclick="applyGlobalFilter('sura')">SURA N-STEP &amp; SPIN</button>
+        <button type="button" class="arc-filter-btn" data-filter="sim" onclick="applyGlobalFilter('sim')">THROW &amp; BLITZ SIMULATOR</button>
+        <button type="button" class="arc-filter-btn" data-filter="loot" onclick="applyGlobalFilter('loot')">LOADOUT &amp; THERMAL LOOT</button>
+        <button type="button" class="arc-filter-btn" data-filter="ledger" onclick="applyGlobalFilter('ledger')">BOOK 1 &amp; 60-MO LEDGER</button>
+      </div>
+
+      <!-- Direct Section Jump Links -->
+      <nav class="module-jump-strip" aria-label="Direct Module Navigation">
+        <span class="filter-label">JUMP TO:</span>
+        <a href="#mod-1" class="mod-chip" onclick="ensureVisible('mod-1')">01. 4 Surroundings &amp; Terrain Maps</a>
+        <a href="#mod-2" class="mod-chip" onclick="ensureVisible('mod-2')">02. 5 Variable Measure Charts</a>
+        <a href="#mod-3" class="mod-chip" onclick="ensureVisible('mod-3')">03. Sura N-Step &amp; Blitz Simulators</a>
+        <a href="#mod-4" class="mod-chip" onclick="ensureVisible('mod-4')">04. Loadout, 60-Mo Ledger &amp; 24-Audit</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN CODEX CONTENT (4 COMPREHENSIVE VISUAL & INTERACTIVE MODULES)
+       ========================================================================= -->
+  <main class="codex-container">
+
+    <!-- =======================================================================
+         MODULE 1 — BOOK 1 SURROUNDINGS & ARCHITECTURAL TERRAIN SURVEY (4 INTERACTIVE SVG MAPS)
+         ======================================================================= -->
+    <section id="mod-1" class="module-section" data-tags="all terrain">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-cyan">MODULE 01 • BOOK 1 SURROUNDINGS &amp; ARCHITECTURAL TERRAIN SURVEY • 4 INTERACTIVE SVG BLUEPRINTS</span>
+          <h2 class="module-title">Book 1 Surroundings &amp; Architectural Terrain Survey (4 Interactive Maps)</h2>
+          <p class="module-subtitle">
+            Because Month 0–6 chemistry lacks formal buoyancy or viscosity control, <strong>environmental geometry</strong> executes containment, line-of-sight breaks, and anti-hound decontamination. Select any of the <strong>4 Book 1 Surroundings</strong> below and toggle tactical overlays to inspect sightlines, airflow vectors, elevation peaks, and escape routes.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4-Map Selector Tabs -->
+      <div class="toggle-group" style="margin-bottom:14px; width:100%;" role="tablist" aria-label="4 Book 1 Surroundings Selector">
+        <button type="button" class="map-tab seg-btn active-amber" data-mid="A" onclick="selectSurroundingsMap('A')" style="flex:1; min-width:170px;">(A) TOWN ALLEYS &amp; 90° CORNERS</button>
+        <button type="button" class="map-tab seg-btn" data-mid="B" onclick="selectSurroundingsMap('B')" style="flex:1; min-width:170px;">(B) 4-TIER COURTYARD &amp; BASEMENT</button>
+        <button type="button" class="map-tab seg-btn" data-mid="C" onclick="selectSurroundingsMap('C')" style="flex:1; min-width:170px;">(C) CREEK FORK &amp; SOUTH WOODS</button>
+        <button type="button" class="map-tab seg-btn" data-mid="D" onclick="selectSurroundingsMap('D')" style="flex:1; min-width:170px;">(D) SURA GORGE &amp; CULT RAID CIRCUIT</button>
+      </div>
+
+      <!-- Dynamic Overlay Toggles for Active Map -->
+      <div id="map-overlay-controls" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;"></div>
+
+      <!-- Interactive Blueprint SVG Frame + Tactical Terrain Telemetry -->
+      <div class="grid-split-8-4">
+        <div class="svg-frame" id="surroundings-svg-container">
+          <!-- Rendered dynamically by selectSurroundingsMap() -->
+        </div>
+
+        <div class="sub-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div id="surroundings-telemetry-panel"></div>
+          <div class="sub-card-elev" style="margin-top:12px; font-size:11.5px; border-color:var(--border-parchment);">
+            <strong class="mono text-parchment">TERRAIN DOCTRINE RULE:</strong> Never fight in open fields where uncalibrated vapors disperse and armored Vanguards hold full mobility. Every engagement must force enemies through narrow stone chokes or vertical elevation differentials.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 2 — MULTI-VARIABLE MEASURES & QUANTITATIVE CHARTS DASHBOARD (5 INTERACTIVE SVG CHARTS)
+         ======================================================================= -->
+    <section id="mod-2" class="module-section" data-tags="all charts">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-amber">MODULE 02 • MULTI-VARIABLE MEASURES &amp; QUANTITATIVE CHARTS DASHBOARD • 5 INTERACTIVE SVG CHARTS</span>
+          <h2 class="module-title">Multi-Variable Measures &amp; Quantitative Charts Dashboard (5 Charts)</h2>
+          <p class="module-subtitle">
+            Quantitative measurement charts translating physical variables—<strong>dispersion radius (ft)</strong>, <strong>effective range (ft)</strong>, <strong>backdraft drift (%)</strong>, <strong>setup latency (sec)</strong>, <strong>MP waste (%)</strong>, <strong>acoustic decibels (dB)</strong>, <strong>structural collapse risk (%)</strong>, <strong>1–10 threat scaling</strong>, and <strong>thermal loot survival (%)</strong>—into actionable Book 1 decision curves.
+          </p>
+        </div>
+      </div>
+
+      <!-- CHART 1: THROW DELIVERY VARIABLES (Interactive Spin vs. Dead-Hang Toggle) -->
+      <div class="sub-card" style="margin-bottom:18px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <div>
+            <span class="module-badge badge-cyan" style="margin-bottom:3px;">CHART 01 • KINETIC DELIVERY VARIABLES</span>
+            <h4>Throw Delivery Variables: Dispersion (ft), Range (ft), Backdraft Drift (%) &amp; Setup Latency (sec)</h4>
+          </div>
+          <div class="toggle-group">
+            <button type="button" id="ch1-spin" class="seg-btn active-cyan" onclick="setChart1Spin(true)">WRIST-SPIN ROTATION</button>
+            <button type="button" id="ch1-dead" class="seg-btn" onclick="setChart1Spin(false)">ZERO-SPIN DEAD-HANG</button>
+          </div>
+        </div>
+        <div class="svg-frame" id="chart1-svg-box"></div>
+        <div id="chart1-caption" class="mono text-muted" style="margin-top:8px; font-size:11px;"></div>
+      </div>
+
+      <!-- CHARTS 2 & 3 SIDE-BY-SIDE -->
+      <div class="grid-2" style="margin-bottom:18px;">
+        <!-- CHART 2: SURA N-STEP CASTING & MP WASTE CURVE (STEPS 1 TO 6) -->
+        <div class="sub-card">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div>
+              <span class="module-badge badge-emerald" style="margin-bottom:3px;">CHART 02 • SURA N-STEP &amp; MP WASTE CURVE</span>
+              <h4>Steps 1–6: MP Waste (%) vs. Step-2 Abort + Globe Bridging</h4>
+            </div>
+            <div class="toggle-group">
+              <button type="button" id="ch2-m6" class="seg-btn active-emerald" onclick="setChart2Era('m6')">M6–11 SURA (NO EFF.)</button>
+              <button type="button" id="ch2-m18" class="seg-btn" onclick="setChart2Era('m18')">M17–18 POST-85% SUPP.</button>
+            </div>
+          </div>
+          <div class="svg-frame" id="chart2-svg-box"></div>
+          <p style="margin-top:8px; font-size:12px;">Sura teaches the N-step casting mechanics without MP efficiency (efficiency unlocks M17–18 after #4 Sovereign II 85% suppression). Stopping at <strong>Step 2</strong> yields pure spin &amp; direction vectors for 1–2 MP, achieving high-tier tactical power only when bridged with alchemical globes.</p>
+        </div>
+
+        <!-- CHART 3: ACOUSTIC DECIBELS & STRUCTURAL COLLAPSE CHART -->
+        <div class="sub-card">
+          <div style="margin-bottom:10px;">
+            <span class="module-badge badge-crimson" style="margin-bottom:3px;">CHART 03 • ACOUSTICS &amp; STRUCTURAL INTEGRITY</span>
+            <h4>Acoustic Decibels (dB) vs. Basement Collapse Risk (%)</h4>
+          </div>
+          <div class="svg-frame" id="chart3-svg-box"></div>
+          <p style="margin-top:8px; font-size:12px;"><strong>Supersonic Dynamite (165 dB / 85% Collapse)</strong> is rejected underground. <strong>Closed-Helm Subsonic Expansion (88 dB / 5% Collapse)</strong> contains the fuel-air 'burp' inside the steel visor, whereas <strong>Month 12's Leyline Misfire (150 dB)</strong> vents vertically in an uncontrolled arc.</p>
+        </div>
+      </div>
+
+      <!-- CHARTS 4 & 5 SIDE-BY-SIDE -->
+      <div class="grid-2">
+        <!-- CHART 4: DUAL-AXIS ENEMY SCALING CHART (1-10 SCALE) -->
+        <div class="sub-card">
+          <div style="margin-bottom:10px;">
+            <span class="module-badge badge-violet" style="margin-bottom:3px;">CHART 04 • DUAL-AXIS THREAT SCALING (1–10 SCALE)</span>
+            <h4>Magic Offense Capacity vs. Overall Physical/Tactical Threat</h4>
+          </div>
+          <div class="svg-frame" id="chart4-svg-box"></div>
+          <p style="margin-top:8px; font-size:12px;">The <strong>Armored Vanguard</strong> has only <strong>2/10 Rudimentary Earth Magic</strong> ("a cop with a handgun and no gun control"), yet represents a <strong>7.5/10 Overall Physical Threat</strong>—mandating terrain ambushes rather than direct melee.</p>
+        </div>
+
+        <!-- CHART 5: THERMAL LOOT SURVIVAL MATRIX & SCAVENGING TRIAGE CHART -->
+        <div class="sub-card">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div>
+              <span class="module-badge badge-amber" style="margin-bottom:3px;">CHART 05 • THERMAL LOOT SURVIVAL (%)</span>
+              <h4>Scavenging Triage: Internal Pop vs. Converging Pyre</h4>
+            </div>
+            <div class="toggle-group">
+              <button type="button" id="ch5-pop" class="seg-btn active-emerald" onclick="setChart5Mode('pop')">INTERNAL POP + MACE</button>
+              <button type="button" id="ch5-pyre" class="seg-btn" onclick="setChart5Mode('pyre')">CONVERGING PYRE</button>
+            </div>
+          </div>
+          <div class="svg-frame" id="chart5-svg-box"></div>
+          <p id="chart5-caption" style="margin-top:8px; font-size:12px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 3 — INTERACTIVE SURA N-STEP, THROW DRILL & SETUP PARALYSIS SIMULATORS
+         ======================================================================= -->
+    <section id="mod-3" class="module-section" data-tags="all sura sim">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-emerald">MODULE 03 • INTERACTIVE SIMULATORS • SURA N-STEP EARLY-ABORT &amp; 0–3 FT CORNER BLITZ</span>
+          <h2 class="module-title">Interactive Sura N-Step, Throw Drill &amp; Setup Paralysis Simulators</h2>
+          <p class="module-subtitle">
+            Test the exact mechanics of halting Sura's N-step sequence at <strong>Step 2 (Spin &amp; Direction seed only)</strong> to combine with alchemical payloads, and simulate how <strong>Month 0–6 Setup Paralysis</strong> behind <code>0–3 ft</code> blind doorway corners is overcome via <strong>Month 6–11 Step-2 Draft-Wall + Diagonal Wind-Step recovery</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Simulator A: Sura N-Step Sequence & Alchemical Integration Stepper -->
+        <div class="sub-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <span class="mono text-cyan" style="font-size:11px; font-weight:800;">SIMULATOR A • SURA N-STEP EARLY-ABORT</span>
+              <div class="toggle-group">
+                <button type="button" id="sim-n-alone" class="seg-btn active-crimson" onclick="setSimNCombine(false)">STANDALONE SPELL</button>
+                <button type="button" id="sim-n-alch" class="seg-btn" onclick="setSimNCombine(true)">+ ALCHEMICAL GLOBE/MIST</button>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; margin-bottom:12px;">
+              <button type="button" class="sim-step-btn seg-btn" data-st="1" onclick="selectSimNStep(1)" style="border:1px solid var(--border-slate);">STEP 1</button>
+              <button type="button" class="sim-step-btn seg-btn active-emerald" data-st="2" onclick="selectSimNStep(2)" style="border:1px solid var(--emerald);">STEP 2 ★</button>
+              <button type="button" class="sim-step-btn seg-btn" data-st="3" onclick="selectSimNStep(3)" style="border:1px solid var(--border-slate);">STEP 3</button>
+              <button type="button" class="sim-step-btn seg-btn" data-st="4" onclick="selectSimNStep(4)" style="border:1px solid var(--border-slate);">STEPS 4–6</button>
+            </div>
+
+            <div id="sim-n-output"></div>
+          </div>
+
+          <div class="sub-card-elev" style="margin-top:12px; font-size:12px; border-color:rgba(72,171,226,0.45);">
+            <strong class="mono text-cyan">CORE PRINCIPLE:</strong> Sura teaches N-step mechanics without efficiency (efficiency unlocks M17–18). By halting at Step 2, the MC pays only 1–2 MP for raw spin/direction vectors while mundane chemical mass delivers the lethal payload.
+          </div>
+        </div>
+
+        <!-- Simulator B: Setup Paralysis & 0-3 ft Corner Blitz Recovery -->
+        <div class="sub-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <span class="mono text-crimson" style="font-size:11px; font-weight:800;">SIMULATOR B • 0–3 FT CORNER BLITZ &amp; RECOVERY</span>
+              <div class="toggle-group">
+                <button type="button" id="sim-bz-m0" class="seg-btn active-crimson" onclick="setSimBlitzEra(false)">M0–6 OVERTHINKING LAG</button>
+                <button type="button" id="sim-bz-m6" class="seg-btn" onclick="setSimBlitzEra(true)">M6–11 DRAFT-WALL + PIVOT</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div class="mono" style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:5px;">
+                <span class="text-parchment">SETUP HESITATION / DRAFT-MATH PAUSE:</span>
+                <span id="sim-bz-sec" class="text-amber" style="font-weight:800;">2.3s PAUSE</span>
+              </div>
+              <input type="range" id="sim-bz-range" min="0.3" max="3.5" step="0.1" value="2.3" oninput="updateSimBlitz()" />
+            </div>
+
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div class="sub-card-elev" style="text-align:center;">
+                <div class="mono text-muted" style="font-size:9.5px;">CLOSING DIST</div>
+                <div id="sim-bz-dist" class="mono text-crimson" style="font-size:17px; font-weight:800;">8.3m</div>
+              </div>
+              <div class="sub-card-elev" style="text-align:center;">
+                <div class="mono text-muted" style="font-size:9.5px;">BLITZ BREACH</div>
+                <div id="sim-bz-risk" class="mono text-amber" style="font-size:17px; font-weight:800;">84%</div>
+              </div>
+              <div class="sub-card-elev" style="text-align:center;">
+                <div class="mono text-muted" style="font-size:9.5px;">RECOVERY</div>
+                <div id="sim-bz-act" class="mono text-emerald" style="font-size:11.5px; font-weight:800; margin-top:5px;">MACE BLOCK</div>
+              </div>
+            </div>
+
+            <div id="sim-bz-desc" class="sub-card-elev" style="font-size:12px;"></div>
+          </div>
+
+          <div class="sub-card-elev" style="margin-top:12px; font-size:12px; border-color:rgba(226,155,39,0.45);">
+            <strong class="mono text-amber">DOMINANT HAND ANCHOR:</strong> Because the Smooth/Flanged Blunt Iron Mace (no spikes) stays permanently drawn in the dominant hand, the MC always retains an immediate melee parry/counter even when cornered inside 0–3 ft.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 4 — CANONICAL LOADOUT, CHRONOLOGICAL BOOK 1 TIMELINE, 60-MO LEDGER & 24-POINT AUDIT
+         ======================================================================= -->
+    <section id="mod-4" class="module-section" data-tags="all loot ledger">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-parchment">MODULE 04 • CANONICAL LOADOUT • 60-MONTH LEDGER • EDITABLE BOOK 1 NOTES &amp; 24-POINT AUDIT</span>
+          <h2 class="module-title">Canonical Loadout, 60-Month Ledger, Book 1 Timeline &amp; 24-Point Audit</h2>
+          <p class="module-subtitle">
+            Complete reference enforcing <strong>Botanist-Chemist ('B-Lab', 117→123 IQ, zero calculus)</strong>, <strong>100% mundane Month 0–6 execution</strong>, <strong>Smooth/Flanged Blunt Iron Mace (strictly NO spikes)</strong>, <strong>3-Poison + 2-Fire 50% redundancy</strong>, <strong>1–2 day Cultist Raid transition</strong>, <strong>2–3 day Month 12 Leyline Bomb prep &amp; misfire</strong>, editable chapter notes (<code>localStorage</code> persisted), and the interactive <strong>24-point lore audit checklist</strong>.
+          </p>
+        </div>
+        <button type="button" class="btn-ghost" onclick="resetEditableNotes()">RESET SAVED NOTES</button>
+      </div>
+
+      <!-- Canonical Loadout & 60-Month Summary Grid -->
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="sub-card" style="border-color:rgba(226,155,39,0.5);">
+          <span class="module-badge badge-amber">BOTANIST-CHEMIST ('B-LAB') &amp; BLUNT MACE</span>
+          <h4>117→123 IQ • Zero Calculus • Unspiked Mace</h4>
+          <p>Empirical workbench tester ("Act First, Diagnose Later"). Dominant hand permanently holds a <strong>Smooth/Flanged Blunt Iron Mace (strictly NO spikes)</strong>; off-hand draws from a 1-second blind-grab toggle bandolier over Scout chainmail worn concealed beneath a dark leather jacket.</p>
+        </div>
+
+        <div class="sub-card" style="border-color:rgba(56,168,122,0.5);">
+          <span class="module-badge badge-emerald">50% FAILURE BUFFER • 3 POISONS + 2 FIRES</span>
+          <h4>Redundant Kit &amp; 4 Glassware Tiers</h4>
+          <p><strong>P1:</strong> 4–6 oz Heavy Sink-Vapor; <strong>P2:</strong> 4–6 oz Blinding/Flame-Path Mist; <strong>P3:</strong> 1–2 oz Blight Moss Spore + crude 1-hand squeeze mister (clogs on thick oil). <strong>F1:</strong> Weighted oil-tinder (gravity drop); <strong>F2:</strong> 8 oz Thickened Oil (step slip hazard). Containers: 1–2 oz, 4–6 oz, 8–12 oz, 32 oz.</p>
+        </div>
+
+        <div class="sub-card" style="border-color:rgba(72,171,226,0.5);">
+          <span class="module-badge badge-cyan">BOOK 1 → 60-MONTH MASTER LEDGER</span>
+          <h4>Year-1 Cadence &amp; Efficiency Boundary</h4>
+          <p><strong>Arc 1 (M0–6):</strong> #1 Vanguard (0 teachers, 100% mundane). <strong>Arc 2 (M6–11):</strong> Sura N-step &amp; Step-2 spin/direction training (NO efficiency). <strong>Transition (1–2d):</strong> #3 Cult Raid Unnoticed. <strong>Arc 3 (2–3d M12):</strong> #2 Sovereign I Leyline Misfire [FAIL M]. <strong>M17–18 (#4 Sov II):</strong> Efficiency unlocks post-85% suppression → M23.5 Cap Lift → M60 Sov IV.</p>
+        </div>
+      </div>
+
+      <!-- Editable Book 1 Chronological Timeline Table (localStorage persisted) -->
+      <div class="chapter-table-wrap" style="margin-bottom:22px;">
+        <table class="codex-table" aria-label="Editable Book 1 Chronological Timeline Table">
+          <thead>
+            <tr>
+              <th style="width:96px;">CHAPTERS</th>
+              <th style="width:190px;">ARC &amp; TIMEFRAME</th>
+              <th style="width:230px;">PHASE TITLE (EDITABLE)</th>
+              <th>CANONICAL EXECUTION &amp; VISUAL NOTES (EDITABLE • AUTO-SAVED)</th>
+            </tr>
+          </thead>
+          <tbody id="timeline-notes-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- 24-Point Lore & Physics Consistency Audit Checklist -->
+      <div id="audit-checklist-section" class="sub-card" style="border-color:rgba(56,168,122,0.55); scroll-margin-top:145px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <div>
+            <span class="mono text-emerald" style="font-size:10.5px; font-weight:800;">QUADRUPLE-CHECKED WORLDLOGIC &amp; VISUAL VERIFICATION</span>
+            <h4 style="font-size:16px; margin-top:2px;">24-Point Lore &amp; Physics Consistency Audit Checklist</h4>
+          </div>
+          <span id="audit-bottom-badge" class="module-badge badge-emerald" style="margin:0; font-size:11px;">24 / 24 LORE &amp; PHYSICS AUDIT PASSED</span>
+        </div>
+        <div id="audit-24-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- =========================================================================
+       SELF-CONTAINED VANILLA JAVASCRIPT ENGINE
+       ========================================================================= -->
+  <script>
+    /* =========================================================================
+       1. MODULE 1: 4 INTERACTIVE SURROUNDINGS & ARCHITECTURAL TERRAIN MAPS
+       ========================================================================= */
+    let activeMapId = 'A';
+    const mapOverlays = {
+      A: { deadzone: true, drafts: true, pivot: true },
+      B: { vapor: true, fire: true, alcove: true, earth: false },
+      C: { horse: true, scrub: true, foot: true },
+      D: { wind: true, raid: true, leyline: true }
+    };
+
+    function selectSurroundingsMap(mid) {
+      activeMapId = mid;
+      document.querySelectorAll('.map-tab').forEach(btn => {
+        btn.className = btn.dataset.mid === mid ? 'map-tab seg-btn active-amber' : 'map-tab seg-btn';
+      });
+      renderMapOverlayButtons();
+      renderSurroundingsSVG();
+      renderSurroundingsTelemetry();
+    }
+
+    function toggleMapOverlay(key) {
+      mapOverlays[activeMapId][key] = !mapOverlays[activeMapId][key];
+      renderMapOverlayButtons();
+      renderSurroundingsSVG();
+    }
+
+    function renderMapOverlayButtons() {
+      const box = document.getElementById('map-overlay-controls');
+      const labels = {
+        A: [
+          ['deadzone', '0–3 FT ZERO-SPACING BLITZ ZONE', 'active-crimson'],
+          ['drafts', 'CORRIDOR DRAFT & BACKDRAFT VECTORS', 'active-cyan'],
+          ['pivot', 'SURA DIAGONAL PIVOT + DRAFT-WALL', 'active-emerald']
+        ],
+        B: [
+          ['vapor', 'TIER 1 SUNKEN VAPOR POOL', 'active-emerald'],
+          ['fire', 'TIER 2 OIL & CONVERGING FIRE TRAILS', 'active-crimson'],
+          ['alcove', 'UNDER-STAIR SPARK ALCOVE', 'active-cyan'],
+          ['earth', 'VANGUARD 2/10 EARTH MAGIC BARRIERS', 'active-amber']
+        ],
+        C: [
+          ['horse', '3–5 MI HORSE PERIMETER & FALSE TRAIL', 'active-amber'],
+          ['scrub', 'ROCKY CREEK SCENT-SCRUB ZONE', 'active-cyan'],
+          ['foot', 'OFF-ROAD SOUTHBOUND GHOST PATH', 'active-emerald']
+        ],
+        D: [
+          ['wind', 'SURA GORGE WIND TIERS & STEP-2 SPIN', 'active-cyan'],
+          ['raid', '1–2 DAY CULT RAID CIRCUIT (3 SITES)', 'active-violet'],
+          ['leyline', 'M12 UNDERGROUND LEYLINE CHAMBER', 'active-crimson']
+        ]
+      };
+
+      box.innerHTML = labels[activeMapId].map(([key, text, activeCls]) => {
+        const isOn = mapOverlays[activeMapId][key];
+        return `<button type="button" class="seg-btn ${isOn ? activeCls : ''}" style="border:1px solid ${isOn ? 'currentColor' : 'var(--border-slate)'};" onclick="toggleMapOverlay('${key}')">${isOn ? '✓ ' : '+ '}${text}</button>`;
+      }).join('');
+    }
+
+    function renderSurroundingsSVG() {
+      const container = document.getElementById('surroundings-svg-container');
+      const ov = mapOverlays[activeMapId];
+
+      if (activeMapId === 'A') {
+        container.innerHTML = `
+          <svg viewBox="0 0 820 430" role="img" aria-label="Map A: Town Alleys and Blind 90-Degree Doorway Corners">
+            <rect x="6" y="6" width="808" height="418" rx="10" fill="#0d1018" stroke="#262f42"/>
+            <text x="410" y="28" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="11" font-weight="800">MAP A: TOWN ALLEYS &amp; BLIND 90° DOORWAY CORNERS (TOP-DOWN TACTICAL BLUEPRINT)</text>
+
+            <!-- Stone Buildings & Rain-Slick Alleyways -->
+            <rect x="34" y="48" width="290" height="165" fill="#181e2c" stroke="#475569" stroke-width="2"/>
+            <text x="179" y="134" text-anchor="middle" fill="#6c768a" font-family="monospace" font-size="10" font-weight="700">STONE TENEMENT BLOCK NORTH</text>
+
+            <rect x="445" y="48" width="340" height="165" fill="#181e2c" stroke="#475569" stroke-width="2"/>
+            <text x="615" y="134" text-anchor="middle" fill="#6c768a" font-family="monospace" font-size="10" font-weight="700">TAVERN / WAREHOUSE WALL</text>
+
+            <rect x="34" y="295" width="490" height="110" fill="#181e2c" stroke="#475569" stroke-width="2"/>
+            <text x="279" y="354" text-anchor="middle" fill="#6c768a" font-family="monospace" font-size="10" font-weight="700">SOUTH ALLEY STONE WALL (BLIND 90° CORNER)</text>
+
+            <!-- Rain-Slick Drainage Channel -->
+            <line x1="384" y1="48" x2="384" y2="292" stroke="#283548" stroke-width="10"/>
+            <line x1="34" y1="254" x2="785" y2="254" stroke="#283548" stroke-width="10"/>
+            <text x="665" y="244" fill="#48abe2" font-family="monospace" font-size="8.5">RAIN-SLICK STONE DRAINAGE</text>
+
+            <!-- Sightline Cutoffs -->
+            <line x1="324" y1="213" x2="524" y2="295" stroke="#6c768a" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text x="485" y="284" fill="#a5aec0" font-family="monospace" font-size="8.2">BLIND SIGHTLINE CUTOFF</text>
+
+            ${ov.deadzone ? `
+              <circle cx="332" cy="222" r="46" fill="rgba(219,73,73,0.18)" stroke="#db4949" stroke-width="2" stroke-dasharray="4 3" class="pulse-aura"/>
+              <text x="225" y="232" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="9" font-weight="800">0–3 FT ZERO-SPACING BLITZ ZONE</text>
+              <path d="M 384 72 L 384 195 Q 384 220, 344 222" fill="none" stroke="#db4949" stroke-width="3" class="flow-down"/>
+              <circle cx="384" cy="115" r="11" fill="#db4949" stroke="#fff" stroke-width="1.5"/>
+              <text x="402" y="118" fill="#fca5a5" font-family="monospace" font-size="8.8" font-weight="800">CHARGING SCOUT / THUG</text>
+            ` : ''}
+
+            ${ov.drafts ? `
+              <path d="M 374 165 Q 350 205, 305 224" fill="none" stroke="#48abe2" stroke-width="2.5" class="flow-down"/>
+              <text x="195" y="274" fill="#48abe2" font-family="monospace" font-size="8.5" font-weight="700">NARROW CORRIDOR BACKDRAFT SUCTION</text>
+            ` : ''}
+
+            ${ov.pivot ? `
+              <line x1="324" y1="204" x2="395" y2="204" stroke="#38a87a" stroke-width="5" stroke-dasharray="3 2"/>
+              <text x="404" y="207" fill="#38a87a" font-family="monospace" font-size="8.5" font-weight="800">STEP-2 DRAFT-WALL</text>
+              <path d="M 296 226 L 245 268" stroke="#e29b27" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <circle cx="240" cy="272" r="10" fill="#38a87a"/>
+              <text x="225" y="288" text-anchor="end" fill="#38a87a" font-family="monospace" font-size="8.5" font-weight="800">DIAGONAL WIND-STEP PIVOT</text>
+            ` : ''}
+
+            <!-- MC Position -->
+            <circle cx="296" cy="226" r="11" fill="#e29b27"/>
+            <text x="296" y="229" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8.5" font-weight="900">MC</text>
+          </svg>
+        `;
+      } else if (activeMapId === 'B') {
+        container.innerHTML = `
+          <svg viewBox="0 0 820 440" role="img" aria-label="Map B: 4-Tier Courtyard, Sunken Basement and Stairwell Cutaway">
+            <defs>
+              <linearGradient id="vPoolB" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38a87a" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="#38a87a" stop-opacity="0.58"/>
+              </linearGradient>
+            </defs>
+            <rect x="6" y="6" width="808" height="428" rx="10" fill="#0d1018" stroke="#262f42"/>
+            <text x="410" y="26" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="11" font-weight="800">MAP B: 4-TIER COURTYARD, SUNKEN BASEMENT &amp; STAIRWELL CUTAWAY</text>
+
+            <rect x="18" y="276" width="784" height="148" fill="#0b0d12"/>
+            <line x1="18" y1="276" x2="802" y2="276" stroke="#3b4354" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="790" y="268" text-anchor="end" fill="#6c768a" font-family="monospace" font-size="8.5">COURTYARD GROUND LEVEL</text>
+
+            <rect x="74" y="44" width="664" height="232" fill="#131722" stroke="#3b4354" stroke-width="2.5"/>
+            <rect x="74" y="276" width="664" height="142" fill="#090b10" stroke="#4b5565" stroke-width="2.5"/>
+
+            <!-- Tier 4 Balcony -->
+            <rect x="526" y="44" width="212" height="78" fill="#18202e" stroke="#48abe2" stroke-opacity="0.65"/>
+            <line x1="526" y1="122" x2="738" y2="122" stroke="#a5aec0" stroke-width="4"/>
+            <line x1="526" y1="96" x2="526" y2="122" stroke="#64748b" stroke-width="3"/>
+            <text x="632" y="68" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="10" font-weight="800">TIER 4: HIGH BALCONY LEDGE</text>
+            <text x="632" y="84" text-anchor="middle" fill="#efeae0" font-size="9">Elevation Pivot &amp; Dead-Drop Peak</text>
+
+            <!-- Tier 3 Upper Landing -->
+            <rect x="74" y="122" width="218" height="154" fill="#161b26" stroke="#e29b27" stroke-opacity="0.5"/>
+            <line x1="74" y1="276" x2="292" y2="276" stroke="#a5aec0" stroke-width="4"/>
+            <text x="183" y="148" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="10" font-weight="800">TIER 3: UPPER LANDING</text>
+            <text x="183" y="164" text-anchor="middle" fill="#efeae0" font-size="9">Blunt Unspiked Iron Mace Finisher</text>
+
+            <!-- Tier 2 Narrow Stone Stairwell -->
+            <polygon points="292,276 334,276 334,299 376,299 376,322 418,322 418,345 460,345 460,368 502,368 502,391 544,391 544,418 292,418" fill="#1e2432" stroke="#64748b" stroke-width="2"/>
+            <text x="424" y="210" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="9.8" font-weight="800">TIER 2: NARROW STONE STAIRWELL</text>
+            <text x="424" y="224" text-anchor="middle" fill="#a5aec0" font-size="8.5">Plate Heat Exertion → Deep Panting</text>
+
+            <!-- Tier 1 Sunken Basement -->
+            <text x="640" y="304" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="10" font-weight="800">TIER 1: SUNKEN BASEMENT</text>
+            <text x="640" y="319" text-anchor="middle" fill="#efeae0" font-size="9">Heavy Vapor Sink (No Dynamite)</text>
+
+            ${ov.vapor ? `
+              <path d="M 546 416 L 736 416 L 736 358 Q 680 346, 640 360 T 546 372 Z" fill="url(#vPoolB)" class="pulse-aura"/>
+              <text x="640" y="406" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="8.8" font-weight="800">POISON 1: HEAVY VAPOR POOL</text>
+            ` : ''}
+
+            ${ov.fire ? `
+              <path d="M 296 274 L 334 274 M 338 297 L 376 297 M 380 320 L 418 320" stroke="#e29b27" stroke-width="4" stroke-linecap="round"/>
+              <path d="M 268 260 Q 340 272, 406 296" fill="none" stroke="#db4949" stroke-width="3" class="flow-down"/>
+              <text x="272" y="246" fill="#f67d7d" font-family="monospace" font-size="8.4" font-weight="800">FRONT FIRE TRAIL (DROP)</text>
+              <path d="M 538 372 Q 486 340, 442 306" fill="none" stroke="#f97316" stroke-width="3" class="flow-up"/>
+              <text x="540" y="382" fill="#fb923c" font-family="monospace" font-size="8.4" font-weight="800">REAR FIRE TRAIL (SPARK)</text>
+              <circle cx="424" cy="296" r="22" fill="rgba(219,73,73,0.22)" stroke="#f97316" stroke-width="2" stroke-dasharray="4 3" class="pulse-aura"/>
+            ` : ''}
+
+            ${ov.alcove ? `
+              <polygon points="298,296 298,412 488,412 488,382" fill="rgba(72,171,226,0.09)" stroke="#48abe2" stroke-width="1.6" stroke-dasharray="4 3"/>
+              <circle cx="330" cy="392" r="9" fill="#48abe2"/>
+              <text x="330" y="395" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8" font-weight="900">MC</text>
+              <text x="406" y="398" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="8.5" font-weight="800">UNDER-STAIR SPARK ALCOVE</text>
+            ` : ''}
+
+            ${ov.earth ? `
+              <polygon points="346,299 366,240 388,299" fill="#57534e" stroke="#e29b27" stroke-width="2"/>
+              <polygon points="432,345 448,296 466,345" fill="#57534e" stroke="#e29b27" stroke-width="2"/>
+              <text x="367" y="232" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="8.5" font-weight="800">VANGUARD 2/10 EARTH RUBBLE BARRIERS</text>
+              <path d="M 232 258 C 272 164, 440 130, 542 110" fill="none" stroke="#48abe2" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <text x="415" y="138" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="8.8" font-weight="800">MC PIVOTS TO TIER 4 BALCONY LEDGE</text>
+            ` : ''}
+
+            <circle cx="424" cy="296" r="13" fill="#1e2432" stroke="#db4949" stroke-width="2.5"/>
+            <text x="424" y="276" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="9" font-weight="800">VANGUARD</text>
+            <circle cx="232" cy="260" r="10" fill="#e29b27"/>
+            <text x="232" y="263" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8.5" font-weight="900">MC</text>
+          </svg>
+        `;
+      } else if (activeMapId === 'C') {
+        container.innerHTML = `
+          <svg viewBox="0 0 820 430" role="img" aria-label="Map C: Creek Fork and Southern Pine Woods Extraction Map">
+            <rect x="6" y="6" width="808" height="418" rx="10" fill="#0d1018" stroke="#262f42"/>
+            <text x="410" y="28" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="11" font-weight="800">MAP C: CREEK FORK &amp; SOUTHERN PINE WOODS EXTRACTION BLUEPRINT (CH 21–22)</text>
+
+            <!-- Town 1 Perimeter Edge -->
+            <rect x="28" y="54" width="145" height="120" rx="8" fill="#181e2c" stroke="#e29b27" stroke-width="1.8"/>
+            <text x="100" y="96" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="10" font-weight="800">TOWN 1 EDGE</text>
+            <text x="100" y="112" text-anchor="middle" fill="#efeae0" font-size="8.8">15s Belt Strip Done</text>
+            <text x="100" y="126" text-anchor="middle" fill="#a5aec0" font-size="8.2">Mount Acquired</text>
+
+            <!-- Search Radius Circle -->
+            <circle cx="100" cy="114" r="175" fill="none" stroke="#db4949" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="248" y="66" fill="#f67d7d" font-family="monospace" font-size="8.5" font-weight="700">3–5 MILE TOWN SEARCH PERIMETER</text>
+
+            <!-- Rocky Creek Stream -->
+            <path d="M 410 42 Q 395 160, 425 250 T 390 410" fill="none" stroke="#48abe2" stroke-width="16" stroke-opacity="0.35"/>
+            <path d="M 410 42 Q 395 160, 425 250 T 390 410" fill="none" stroke="#48abe2" stroke-width="3"/>
+            <text x="442" y="95" fill="#48abe2" font-family="monospace" font-size="9" font-weight="800">ROCKY CREEK FORK (HOOFPRINT CUT-OFF)</text>
+
+            <!-- Southern Pine Woods -->
+            <rect x="475" y="225" width="315" height="180" rx="10" fill="rgba(56,168,122,0.07)" stroke="#38a87a" stroke-dasharray="4 4"/>
+            <text x="632" y="248" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="10" font-weight="800">SOUTHERN PINE WOODS (OFF-ROAD COVER)</text>
+            <text x="632" y="264" text-anchor="middle" fill="#a5aec0" font-size="8.5">Parallels Southbound Highway to Town 2</text>
+
+            ${ov.horse ? `
+              <path d="M 173 125 L 408 215" fill="none" stroke="#e29b27" stroke-width="3.5" class="flow-down"/>
+              <text x="285" y="156" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="8.8" font-weight="800">1. HARD HORSE SPRINT (3–5 MI)</text>
+              <path d="M 415 215 Q 520 175, 760 155" fill="none" stroke="#db4949" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <text x="625" y="148" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="8.8" font-weight="800">2. HORSE SLAPPED EAST AS FALSE TRAIL</text>
+            ` : ''}
+
+            ${ov.scrub ? `
+              <circle cx="415" cy="222" r="24" fill="rgba(72,171,226,0.22)" stroke="#48abe2" stroke-width="2" class="pulse-aura"/>
+              <text x="385" y="266" text-anchor="end" fill="#7dd3fc" font-family="monospace" font-size="8.8" font-weight="800">3. SCENT-SCRUB &amp; GLASS SINK</text>
+              <text x="385" y="280" text-anchor="end" fill="#a5aec0" font-size="8.2">Washes oil, soot &amp; blight spores off gear</text>
+            ` : ''}
+
+            ${ov.foot ? `
+              <path d="M 418 232 Q 495 315, 745 368" fill="none" stroke="#38a87a" stroke-width="3.5" class="flow-down"/>
+              <circle cx="745" cy="368" r="11" fill="#38a87a" stroke="#fff" stroke-width="1.5"/>
+              <text x="640" y="388" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9" font-weight="800">4. OFF-ROAD FOOT GHOST SOUTH (SIGNET HIDDEN)</text>
+            ` : ''}
+          </svg>
+        `;
+      } else {
+        container.innerHTML = `
+          <svg viewBox="0 0 820 430" role="img" aria-label="Map D: Sura Wind Gorge and Nearby Cultist Raid Circuit">
+            <rect x="6" y="6" width="808" height="418" rx="10" fill="#0d1018" stroke="#262f42"/>
+            <text x="410" y="28" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="11" font-weight="800">MAP D: SURA'S WIND GORGE (M6–11) &amp; NEARBY CULTIST RAID CIRCUIT (END M11–M12)</text>
+
+            <!-- Sura's Wind Gorge (Left) -->
+            <rect x="26" y="52" width="245" height="352" rx="10" fill="rgba(72,171,226,0.06)" stroke="#48abe2" stroke-width="1.8"/>
+            <text x="148" y="76" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="10.5" font-weight="800">SURA'S WIND GORGE (M6–11)</text>
+            <text x="148" y="92" text-anchor="middle" fill="#efeae0" font-size="9">5-Month N-Step &amp; Spin Training</text>
+            <rect x="44" y="110" width="208" height="68" rx="7" fill="#131722" stroke="#48abe2" stroke-opacity="0.5"/>
+            <text x="148" y="128" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="8.8" font-weight="700">OPEN WINDY RIDGE DRILLS</text>
+            <text x="148" y="143" text-anchor="middle" fill="#a5aec0" font-size="8.2">• N-step manual casting sequence</text>
+            <text x="148" y="156" text-anchor="middle" fill="#a5aec0" font-size="8.2">• Step-2 early-abort (Spin + Direction)</text>
+            <text x="148" y="169" text-anchor="middle" fill="#a5aec0" font-size="8.2">• Diagonal pivot + draft-wall footwork</text>
+
+            <!-- Nearby Cultist Locations (Right) -->
+            <rect x="330" y="52" width="215" height="96" rx="8" fill="#181526" stroke="#9f7aea" stroke-width="1.8"/>
+            <text x="437" y="74" text-anchor="middle" fill="#9f7aea" font-family="monospace" font-size="9.5" font-weight="800">SITE 1: ABANDONED CHURCH</text>
+            <text x="437" y="90" text-anchor="middle" fill="#efeae0" font-size="8.6">Day 1 Stealth Infiltration</text>
+            <text x="437" y="105" text-anchor="middle" fill="#a5aec0" font-size="8.2">1 oz Acid Lock-Dissolver + Altar Copper</text>
+
+            <rect x="578" y="52" width="215" height="96" rx="8" fill="#181526" stroke="#9f7aea" stroke-width="1.8"/>
+            <text x="685" y="74" text-anchor="middle" fill="#9f7aea" font-family="monospace" font-size="9.5" font-weight="800">SITE 2: SUBTERRANEAN CAVE</text>
+            <text x="685" y="90" text-anchor="middle" fill="#efeae0" font-size="8.6">Day 1 Catalyst Harvest</text>
+            <text x="685" y="105" text-anchor="middle" fill="#a5aec0" font-size="8.2">Glowing Blight Moss &amp; Quartz Dust</text>
+
+            <rect x="330" y="182" width="215" height="96" rx="8" fill="#181526" stroke="#9f7aea" stroke-width="1.8"/>
+            <text x="437" y="204" text-anchor="middle" fill="#9f7aea" font-family="monospace" font-size="9.5" font-weight="800">SITE 3: CULTIST LIBRARY</text>
+            <text x="437" y="220" text-anchor="middle" fill="#efeae0" font-size="8.6">Day 2 Unnoticed Extraction (#3)</text>
+            <text x="437" y="235" text-anchor="middle" fill="#a5aec0" font-size="8.2">Ritual Spellbooks &amp; Rigid Scroll Tubes</text>
+
+            <rect x="578" y="294" width="215" height="110" rx="8" fill="#231318" stroke="#db4949" stroke-width="2"/>
+            <text x="685" y="316" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="9.5" font-weight="800">M12 LEYLINE CHAMBER (#2)</text>
+            <text x="685" y="332" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="700">2–3 Day Sprint → Vertical Misfire</text>
+            <text x="685" y="347" text-anchor="middle" fill="#fca5a5" font-size="8.2">Imitation destruction circle fails [FAIL M]</text>
+            <text x="685" y="362" text-anchor="middle" fill="#a5aec0" font-size="8">Sovereign I emerges unharmed</text>
+
+            ${ov.wind ? `
+              <path d="M 55 235 Q 148 205, 240 235 Q 148 265, 55 295" fill="none" stroke="#48abe2" stroke-width="2.5" class="flow-down"/>
+              <text x="148" y="325" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8.5" font-weight="700">STEP-2 SPIN &amp; DRAFT VECTORS</text>
+            ` : ''}
+
+            ${ov.raid ? `
+              <path d="M 271 100 L 326 100" stroke="#9f7aea" stroke-width="2.5" class="flow-down"/>
+              <path d="M 545 100 L 574 100" stroke="#9f7aea" stroke-width="2.5" class="flow-down"/>
+              <path d="M 640 148 L 510 182" stroke="#9f7aea" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <text x="437" y="312" text-anchor="middle" fill="#ddd6fe" font-family="monospace" font-size="8.8" font-weight="800">1–2 DAY COMPRESSED CIRCUIT (NEARBY)</text>
+            ` : ''}
+
+            ${ov.leyline ? `
+              <path d="M 545 250 L 620 294" stroke="#db4949" stroke-width="3" class="flow-down"/>
+              <text x="530" y="285" fill="#f67d7d" font-family="monospace" font-size="8.5" font-weight="800">2–3D SPRINT</text>
+            ` : ''}
+          </svg>
+        `;
+      }
+    }
+
+    function renderSurroundingsTelemetry() {
+      const data = {
+        A: {
+          badge: "MAP A • URBAN CQC CHOKE", bClass: "badge-amber",
+          title: "Town Alleys & Blind 90° Doorway Corners",
+          metrics: [
+            ["Zero-Spacing Deadzone", "0–3 ft blind corner radius"],
+            ["Primary Hazard", "Backdraft suction & corner blitz"],
+            ["M0–6 Solution", "Blunt Mace parry + pre-oiled floor"],
+            ["M6–11 Solution", "Step-2 Draft-Wall + Diagonal Pivot"]
+          ],
+          notes: "Tight stone walls prevent uncalibrated vapors from dispersing, but also create hazardous backdraft suction back into the thrower's face and give zero retreat spacing when Scouts charge around blind corners."
+        },
+        B: {
+          badge: "MAP B • 4-TIER KILL-BOX", bClass: "badge-cyan",
+          title: "4-Tier Courtyard, Sunken Basement & Stairwell",
+          metrics: [
+            ["Tier 1 (Lowest Sink)", "Sunken basement heavy vapor pool"],
+            ["Tier 2 (Choke)", "Oiled stone steps + Under-Stair Alcove"],
+            ["Tier 3 (Anchor)", "Upper landing Blunt Mace finisher"],
+            ["Tier 4 (Highest Peak)", "Balcony ledge anti-Earth pivot"]
+          ],
+          notes: "Vertical architecture replaces missing buoyancy math: heavy fumes sink to Tier 1, narrow Tier 2 walls channel aerosol trails, the Under-Stair Alcove shelters spark ignition, and Tier 4 neutralizes the Vanguard's 2/10 Earth magic."
+        },
+        C: {
+          badge: "MAP C • EXTRACTION & DECONTAMINATION", bClass: "badge-emerald",
+          title: "Creek Fork & Southern Pine Woods",
+          metrics: [
+            ["Perimeter Sprint", "3–5 miles hard horse ride"],
+            ["Deception Vector", "Mount slapped east/west at creek fork"],
+            ["Scent-Scrub", "Rocky creek wash (oil/soot/spores)"],
+            ["Travel Mode", "Off-road foot south (signet hidden)"]
+          ],
+          notes: "Breaking the 3–5 mile town perimeter on horseback outpaces gate lockdowns, while ditching the horse at a rocky creek fork eliminates hoofprints and washes chemical/spore scent off boots, gloves, and cloak."
+        },
+        D: {
+          badge: "MAP D • TRAINING & RAID CIRCUIT", bClass: "badge-violet",
+          title: "Sura's Wind Gorge & Cultist Raid Network",
+          metrics: [
+            ["M6–11 Training", "5 months on open windy gorge"],
+            ["1–2 Day Raid", "Church → Cave → Library (Unnoticed)"],
+            ["2–3 Day Sprint", "Rushed M12 Leyline circle prep"],
+            ["M12 Outcome", "Vertical misfire; Sov I unharmed"]
+          ],
+          notes: "Sura's open wind gorge trains Step-2 rotational and directional control without MP efficiency; proximity of the Church, Cave, and Library enables a 1–2 day heist followed immediately by a 2–3 day Month 12 bomb sprint."
+        }
+      }[activeMapId];
+
+      document.getElementById('surroundings-telemetry-panel').innerHTML = `
+        <div>
+          <span class="module-badge ${data.bClass}">${data.badge}</span>
+          <h4 style="font-size:16px;">${data.title}</h4>
+          <div style="display:flex; flex-direction:column; gap:6px; margin:10px 0;">
+            ${data.metrics.map(([k, v]) => `
+              <div class="sub-card-elev" style="padding:8px 10px; display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">
+                <span class="mono text-muted">${k}</span>
+                <strong class="mono text-parchment" style="text-align:right;">${v}</strong>
+              </div>
+            `).join('')}
+          </div>
+          <p style="line-height:1.55; color:var(--ink-primary);">${data.notes}</p>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       2. MODULE 2: 5 INTERACTIVE QUANTITATIVE VARIABLE CHARTS (SVG)
+       ========================================================================= */
+    let ch1Spin = true;
+    let ch2Era = 'm6';
+    let ch5Mode = 'pop';
+
+    function setChart1Spin(val) {
+      ch1Spin = val;
+      document.getElementById('ch1-spin').className = val ? 'seg-btn active-cyan' : 'seg-btn';
+      document.getElementById('ch1-dead').className = !val ? 'seg-btn active-amber' : 'seg-btn';
+      renderChart1();
+    }
+
+    function renderChart1() {
+      const rows = ch1Spin
+        ? [
+            { name: "1. Underhand Toss", disp: 14, range: 26, backdraft: 62, lat: 1.1 },
+            { name: "2. Low Stair Roll", disp: 10, range: 22, backdraft: 34, lat: 1.4 },
+            { name: "3. Side-Arm Throw", disp: 16, range: 32, backdraft: 58, lat: 0.9 },
+            { name: "4. Overhand Power", disp: 20, range: 45, backdraft: 74, lat: 1.6 },
+            { name: "5. Vertical Drop", disp: 9, range: 18, backdraft: 28, lat: 0.6 }
+          ]
+        : [
+            { name: "1. Underhand Toss", disp: 7, range: 18, backdraft: 38, lat: 1.0 },
+            { name: "2. Low Stair Roll", disp: 6, range: 16, backdraft: 22, lat: 1.2 },
+            { name: "3. Side-Arm Throw", disp: 8, range: 22, backdraft: 35, lat: 0.8 },
+            { name: "4. Overhand Power", disp: 11, range: 30, backdraft: 48, lat: 1.4 },
+            { name: "5. Vertical Drop", disp: 4, range: 18, backdraft: 12, lat: 0.4 }
+          ];
+
+      let svgRows = '';
+      rows.forEach((r, idx) => {
+        const y = 52 + idx * 46;
+        const wDisp = Math.round((r.disp / 22) * 140);
+        const wRange = Math.round((r.range / 50) * 140);
+        const wBack = Math.round((r.backdraft / 100) * 140);
+        const wLat = Math.round((r.lat / 2.0) * 140);
+
+        svgRows += `
+          <text x="14" y="${y + 14}" fill="#efeae0" font-family="monospace" font-size="10.5" font-weight="700">${r.name}</text>
+          <!-- Dispersion (ft) -->
+          <rect x="175" y="${y}" width="${wDisp}" height="12" rx="3" fill="#48abe2"/>
+          <text x="${179 + wDisp}" y="${y + 10}" fill="#7dd3fc" font-family="monospace" font-size="9">${r.disp}ft</text>
+          <!-- Range (ft) -->
+          <rect x="175" y="${y + 15}" width="${wRange}" height="12" rx="3" fill="#38a87a"/>
+          <text x="${179 + wRange}" y="${y + 25}" fill="#6ee7b7" font-family="monospace" font-size="9">${r.range}ft</text>
+          <!-- Backdraft (%) -->
+          <rect x="445" y="${y}" width="${wBack}" height="12" rx="3" fill="#db4949"/>
+          <text x="${449 + wBack}" y="${y + 10}" fill="#fca5a5" font-family="monospace" font-size="9">${r.backdraft}%</text>
+          <!-- Latency (sec) -->
+          <rect x="445" y="${y + 15}" width="${wLat}" height="12" rx="3" fill="#e29b27"/>
+          <text x="${449 + wLat}" y="${y + 25}" fill="#fde68a" font-family="monospace" font-size="9">${r.lat.toFixed(1)}s</text>
+          <line x1="14" y1="${y + 36}" x2="760" y2="${y + 36}" stroke="#1c2230"/>
+        `;
+      });
+
+      document.getElementById('chart1-svg-box').innerHTML = `
+        <svg viewBox="0 0 780 292" role="img" aria-label="Chart 1: Throw Delivery Variables">
+          <rect x="4" y="4" width="772" height="284" rx="8" fill="#0d1018" stroke="#262f42"/>
+          <text x="175" y="26" fill="#48abe2" font-family="monospace" font-size="9.5" font-weight="800">■ DISPERSION RADIUS (FT)  /  <tspan fill="#38a87a">■ MAX RANGE (FT)</tspan></text>
+          <text x="445" y="26" fill="#db4949" font-family="monospace" font-size="9.5" font-weight="800">■ BACKDRAFT DRIFT (%)  /  <tspan fill="#e29b27">■ SETUP LATENCY (SEC)</tspan></text>
+          ${svgRows}
+        </svg>
+      `;
+
+      document.getElementById('chart1-caption').textContent = ch1Spin
+        ? "ACTIVE MODE: WRIST-SPIN ROTATION — Centrifugal spin maximizes dispersion radius (up to 20 ft) and effective range (up to 45 ft), but increases corridor backdraft drift risk (up to 74%)."
+        : "ACTIVE MODE: ZERO-SPIN DEAD-HANG — Eliminating rotation shrinks puddle dispersion (4–11 ft) and cuts backdraft drift (down to 12% on vertical drops) for tight indoor precision.";
+    }
+
+    function setChart2Era(era) {
+      ch2Era = era;
+      document.getElementById('ch2-m6').className = era === 'm6' ? 'seg-btn active-emerald' : 'seg-btn';
+      document.getElementById('ch2-m18').className = era === 'm18' ? 'seg-btn active-cyan' : 'seg-btn';
+      renderChart2();
+    }
+
+    function renderChart2() {
+      const isPost85 = ch2Era === 'm18';
+      const steps = [
+        { s: "Step 1", waste: isPost85 ? 25 : 75, spinCtrl: 30, power: 15, note: "Draw" },
+        { s: "Step 2 ★", waste: isPost85 ? 15 : 45, spinCtrl: 88, power: 82, note: "Abort+Globe" },
+        { s: "Step 3", waste: isPost85 ? 20 : 85, spinCtrl: isPost85 ? 90 : 25, power: isPost85 ? 85 : 20, note: isPost85 ? "Unlocked" : "LOCKED" },
+        { s: "Step 4", waste: isPost85 ? 22 : 95, spinCtrl: isPost85 ? 92 : 15, power: isPost85 ? 90 : 10, note: isPost85 ? "Unlocked" : "LOCKED" },
+        { s: "Step 5", waste: isPost85 ? 25 : 100, spinCtrl: isPost85 ? 94 : 10, power: isPost85 ? 94 : 5, note: isPost85 ? "Unlocked" : "LOCKED" },
+        { s: "Step 6", waste: isPost85 ? 28 : 100, spinCtrl: isPost85 ? 96 : 5, power: isPost85 ? 98 : 5, note: isPost85 ? "Unlocked" : "LOCKED" }
+      ];
+
+      let bars = '';
+      steps.forEach((d, i) => {
+        const x = 55 + i * 74;
+        const hWaste = Math.round((d.waste / 100) * 140);
+        const hPower = Math.round((d.power / 100) * 140);
+        bars += `
+          <rect x="${x}" y="${195 - hWaste}" width="20" height="${hWaste}" rx="3" fill="#db4949"/>
+          <rect x="${x + 24}" y="${195 - hPower}" width="20" height="${hPower}" rx="3" fill="${i === 1 ? '#38a87a' : '#48abe2'}"/>
+          <text x="${x + 22}" y="212" text-anchor="middle" fill="${i === 1 ? '#38a87a' : '#efeae0'}" font-family="monospace" font-size="9" font-weight="800">${d.s}</text>
+          <text x="${x + 22}" y="224" text-anchor="middle" fill="${d.note === 'LOCKED' ? '#f67d7d' : '#a5aec0'}" font-family="monospace" font-size="7.8">${d.note}</text>
+        `;
+      });
+
+      document.getElementById('chart2-svg-box').innerHTML = `
+        <svg viewBox="0 0 510 242" role="img" aria-label="Chart 2: Sura N-Step Casting and MP Waste Curve">
+          <rect x="4" y="4" width="502" height="234" rx="8" fill="#0d1018" stroke="#262f42"/>
+          <text x="20" y="24" fill="#db4949" font-family="monospace" font-size="9" font-weight="800">■ MP WASTE (%)   <tspan fill="#38a87a">■ STEP-2 + GLOBE IMPACT</tspan>   <tspan fill="#48abe2">■ CASTING OUTPUT</tspan></text>
+          <line x1="40" y1="195" x2="495" y2="195" stroke="#475569" stroke-width="1.5"/>
+          <line x1="40" y1="45" x2="40" y2="195" stroke="#475569" stroke-width="1.5"/>
+          <text x="34" y="54" text-anchor="end" fill="#6c768a" font-family="monospace" font-size="8">100%</text>
+          <text x="34" y="125" text-anchor="end" fill="#6c768a" font-family="monospace" font-size="8">50%</text>
+          <text x="34" y="195" text-anchor="end" fill="#6c768a" font-family="monospace" font-size="8">0%</text>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderChart3() {
+      const items = [
+        { label: "Supersonic Dynamite (Rejected)", db: 165, colRisk: 85, col: "#db4949" },
+        { label: "Closed-Helm Subsonic Pop (Canon)", db: 88, colRisk: 5, col: "#38a87a" },
+        { label: "M12 Leyline Misfire (Vertical Arc)", db: 150, colRisk: 62, col: "#9f7aea" }
+      ];
+
+      let rows = '';
+      items.forEach((it, idx) => {
+        const y = 48 + idx * 62;
+        const wDb = Math.round((it.db / 180) * 290);
+        const wCol = Math.round((it.colRisk / 100) * 290);
+        rows += `
+          <text x="16" y="${y}" fill="#efeae0" font-family="monospace" font-size="9.8" font-weight="800">${it.label}</text>
+          <rect x="16" y="${y + 6}" width="${wDb}" height="13" rx="3" fill="${it.col}"/>
+          <text x="${22 + wDb}" y="${y + 16}" fill="${it.col}" font-family="monospace" font-size="9" font-weight="800">${it.db} dB</text>
+          <rect x="16" y="${y + 23}" width="${wCol}" height="11" rx="3" fill="#e29b27"/>
+          <text x="${22 + wCol}" y="${y + 32}" fill="#fde68a" font-family="monospace" font-size="8.8">${it.colRisk}% Collapse Risk</text>
+        `;
+      });
+
+      document.getElementById('chart3-svg-box').innerHTML = `
+        <svg viewBox="0 0 490 242" role="img" aria-label="Chart 3: Acoustic Decibels and Structural Collapse Chart">
+          <rect x="4" y="4" width="482" height="234" rx="8" fill="#0d1018" stroke="#262f42"/>
+          <text x="16" y="24" fill="#a5aec0" font-family="monospace" font-size="9" font-weight="800">BAR 1: DECIBELS (dB)   |   <tspan fill="#e29b27">BAR 2: BASEMENT COLLAPSE RISK (%)</tspan></text>
+          ${rows}
+        </svg>
+      `;
+    }
+
+    function renderChart4() {
+      const foes = [
+        { name: "1. Town Thug A (Brawler)", magic: 0.0, threat: 2.5, col: "#94a3b8" },
+        { name: "2. Town Thug B (Armed)", magic: 0.0, threat: 3.5, col: "#dccba8" },
+        { name: "3. Faction Scout (Mail)", magic: 1.0, threat: 4.5, col: "#e29b27" },
+        { name: "4. Armored Vanguard", magic: 2.0, threat: 7.5, col: "#db4949" },
+        { name: "5. Sovereign I (M12 Target)", magic: 9.0, threat: 9.5, col: "#9f7aea" }
+      ];
+
+      let rows = '';
+      foes.forEach((f, idx) => {
+        const y = 44 + idx * 38;
+        const wMag = Math.max(4, Math.round((f.magic / 10) * 230));
+        const wThr = Math.round((f.threat / 10) * 230);
+        rows += `
+          <text x="14" y="${y + 13}" fill="#efeae0" font-family="monospace" font-size="9.2" font-weight="700">${f.name}</text>
+          <rect x="195" y="${y}" width="${wMag}" height="10" rx="3" fill="#48abe2"/>
+          <text x="${200 + wMag}" y="${y + 9}" fill="#7dd3fc" font-family="monospace" font-size="8.5">${f.magic.toFixed(1)}/10 Mag</text>
+          <rect x="195" y="${y + 13}" width="${wThr}" height="10" rx="3" fill="${f.col}"/>
+          <text x="${200 + wThr}" y="${y + 22}" fill="${f.col}" font-family="monospace" font-size="8.5" font-weight="800">${f.threat.toFixed(1)}/10 Threat</text>
+        `;
+      });
+
+      document.getElementById('chart4-svg-box').innerHTML = `
+        <svg viewBox="0 0 510 242" role="img" aria-label="Chart 4: Dual-Axis Enemy Scaling Chart">
+          <rect x="4" y="4" width="502" height="234" rx="8" fill="#0d1018" stroke="#262f42"/>
+          <text x="14" y="24" fill="#48abe2" font-family="monospace" font-size="9" font-weight="800">■ MAGIC OFFENSE (1–10)   <tspan fill="#db4949">■ OVERALL PHYSICAL / TACTICAL THREAT (1–10)</tspan></text>
+          ${rows}
+        </svg>
+      `;
+    }
+
+    function setChart5Mode(mode) {
+      ch5Mode = mode;
+      document.getElementById('ch5-pop').className = mode === 'pop' ? 'seg-btn active-emerald' : 'seg-btn';
+      document.getElementById('ch5-pyre').className = mode === 'pyre' ? 'seg-btn active-crimson' : 'seg-btn';
+      renderChart5();
+    }
+
+    function renderChart5() {
+      const items = ch5Mode === 'pop'
+        ? [
+            { label: "Heavy Steel Plate (Ignored)", pct: 0, note: "0% (Left Behind)", col: "#6c768a" },
+            { label: "Ore Coins & Iron Keys", pct: 100, note: "100% Intact (Hot)", col: "#38a87a" },
+            { label: "Parchment Maps / Intel", pct: 85, note: "85% Readable (Singed)", col: "#48abe2" },
+            { label: "Heat-Stressed Glass Vials", pct: 75, note: "75% (Cloth-Wrap Req.)", col: "#e29b27" }
+          ]
+        : [
+            { label: "Heavy Steel Plate (Ignored)", pct: 0, note: "0% (Left Behind)", col: "#6c768a" },
+            { label: "Ore Coins & Iron Keys", pct: 95, note: "95% (Scalding Hot)", col: "#e29b27" },
+            { label: "Parchment Maps / Intel", pct: 10, note: "10% (Charred to Ash)", col: "#db4949" },
+            { label: "Heat-Stressed Glass Vials", pct: 20, note: "20% (Cracked/Boiling)", col: "#db4949" }
+          ];
+
+      let rows = '';
+      items.forEach((it, idx) => {
+        const y = 46 + idx * 46;
+        const w = Math.max(4, Math.round((it.pct / 100) * 230));
+        rows += `
+          <text x="14" y="${y + 14}" fill="#efeae0" font-family="monospace" font-size="9.5" font-weight="700">${it.label}</text>
+          <rect x="210" y="${y + 2}" width="${w}" height="15" rx="3" fill="${it.col}"/>
+          <text x="${216 + w}" y="${y + 13}" fill="${it.col}" font-family="monospace" font-size="8.8" font-weight="800">${it.note}</text>
+        `;
+      });
+
+      document.getElementById('chart5-svg-box').innerHTML = `
+        <svg viewBox="0 0 510 242" role="img" aria-label="Chart 5: Thermal Loot Survival Matrix">
+          <rect x="4" y="4" width="502" height="234" rx="8" fill="#0d1018" stroke="#262f42"/>
+          <text x="14" y="24" fill="#dccba8" font-family="monospace" font-size="9" font-weight="800">15-SECOND BELT CORD-CUT SCAVENGING SURVIVAL (%)</text>
+          ${rows}
+        </svg>
+      `;
+
+      document.getElementById('chart5-caption').textContent = ch5Mode === 'pop'
+        ? "CONTROLLED INTERNAL POP + BLUNT MACE: Preserves ore coins, iron keys, singed patrol maps, and cloth-wrapped hot glass vials while abandoning heavy plate."
+        : "CONVERGING FRONT/REAR FIRE PYRE: Overcooking the target burns parchment maps to ash and cracks fragile glass vials ('got the ore coins and keys, wish I kept the map').";
+    }
+
+    /* =========================================================================
+       3. MODULE 3: INTERACTIVE SURA N-STEP & SETUP PARALYSIS SIMULATORS
+       ========================================================================= */
+    let simNStep = 2;
+    let simNCombine = false;
+
+    const SIM_N_TEXT = {
+      1: {
+        alone: "<strong class='text-amber'>STEP 1 (MANA DRAW — STANDALONE):</strong> Pulling C-grade mana from the 10 MP pool produces 40–80% waste and palm heat-pooling with zero tactical projection.",
+        comb: "<strong class='text-amber'>STEP 1 + GLOBE:</strong> Drawing 1–2 MP solely to prime Step 2 avoids palm blowback while preparing rotational spin for an alchemical globe."
+      },
+      2: {
+        alone: "<strong class='text-crimson'>STEP 2 (INITIAL WIND SEED — STANDALONE):</strong> Halting at Step 2 produces only a localized puff of <strong>SPIN</strong> and <strong>DIRECTION</strong>—too weak on its own to pierce armor or knock back a Vanguard.",
+        comb: "<strong class='text-emerald'>STEP 2 + ALCHEMICAL GLOBE/MIST [HIGH-TIER EFFECT]:</strong> Halting at Step 2 and integrating its rotational spin + directional vector with viscous oils, heavy vapors, or spin catalysts atomizes thick fluids mid-air, steers fumes away from backdrafts, and whips globes around blind corners without casting higher-tier spells!"
+      },
+      3: {
+        alone: "<strong class='text-crimson'>STEP 3 (COMPRESSION — LOCKED UNTIL M17–18):</strong> Sura does NOT teach MP efficiency. Attempting Step 3 compression in Book 1 drains the 10 MP pool violently—true efficiency unlocks in Month 17–18 after #4 Sovereign II's 85% suppression.",
+        comb: "<strong class='text-crimson'>STEP 3 + CATALYSTS [OVERLOAD RISK]:</strong> Forcing Step 3 compression in Year 1 destabilizes containment—the exact over-reach behind Month 12's vertical Leyline Resonance misfire."
+      },
+      4: {
+        alone: "<strong class='text-crimson'>STEPS 4–6 (STANDALONE HIGHER TIERS — LOCKED):</strong> Zero standalone higher-tier wind spells exist in Months 6–11.",
+        comb: "<strong class='text-cyan'>HIGHER-TIER EQUIVALENT VIA INTEGRATION:</strong> Higher-tier tactical effects in Book 1 are achieved exclusively by pairing Step-2 spin/direction seeds with mundane chemical payloads and basic elemental catalysts (Spark, Wind, Water, Static)."
+      }
+    };
+
+    function setSimNCombine(val) {
+      simNCombine = val;
+      document.getElementById('sim-n-alone').className = !val ? 'seg-btn active-crimson' : 'seg-btn';
+      document.getElementById('sim-n-alch').className = val ? 'seg-btn active-emerald' : 'seg-btn';
+      selectSimNStep(simNStep);
+    }
+
+    function selectSimNStep(st) {
+      simNStep = st;
+      document.querySelectorAll('.sim-step-btn').forEach(btn => {
+        const active = Number(btn.dataset.st) === st;
+        btn.className = active
+          ? (st === 2 ? 'sim-step-btn seg-btn active-emerald' : (st === 1 ? 'sim-step-btn seg-btn active-amber' : 'sim-step-btn seg-btn active-crimson'))
+          : 'sim-step-btn seg-btn';
+      });
+      document.getElementById('sim-n-output').innerHTML = `
+        <div class="sub-card-elev" style="font-size:12.5px; line-height:1.58; border-color:${simNCombine && st === 2 ? 'var(--emerald)' : 'var(--border-slate)'};">
+          ${simNCombine ? SIM_N_TEXT[st].comb : SIM_N_TEXT[st].alone}
+        </div>
+      `;
+    }
+
+    let simBlitzM6 = false;
+    function setSimBlitzEra(isM6) {
+      simBlitzM6 = isM6;
+      document.getElementById('sim-bz-m0').className = !isM6 ? 'seg-btn active-crimson' : 'seg-btn';
+      document.getElementById('sim-bz-m6').className = isM6 ? 'seg-btn active-emerald' : 'seg-btn';
+      document.getElementById('sim-bz-range').value = isM6 ? '0.4' : '2.3';
+      updateSimBlitz();
+    }
+
+    function updateSimBlitz() {
+      const sec = parseFloat(document.getElementById('sim-bz-range').value);
+      document.getElementById('sim-bz-sec').textContent = `${sec.toFixed(1)}s PAUSE`;
+      const dist = (sec * 3.6).toFixed(1);
+      const rawRisk = Math.min(99, Math.round(18 + ((sec - 0.3) / 3.2) * 80));
+      const risk = simBlitzM6 ? Math.max(8, Math.round(rawRisk * 0.45)) : rawRisk;
+
+      document.getElementById('sim-bz-dist').textContent = `${dist}m`;
+      document.getElementById('sim-bz-risk').textContent = `${risk}%`;
+
+      const act = document.getElementById('sim-bz-act');
+      const desc = document.getElementById('sim-bz-desc');
+
+      if (simBlitzM6) {
+        act.textContent = 'DRAFT + PIVOT';
+        act.className = 'mono text-emerald';
+        desc.innerHTML = `<strong class="text-emerald">M6–11 STEP-2 DRAFT-WALL + DIAGONAL WIND-STEP (${sec.toFixed(1)}s):</strong> Halting at Step 2 fires a directional wind seed into an irritant vial across the blind corner while executing a diagonal footwork pivot out of the 0–3 ft deadzone.`;
+      } else {
+        act.textContent = sec >= 1.8 ? 'MACE BLOCK' : '1-SEC TOGGLE';
+        act.className = sec >= 1.8 ? 'mono text-crimson' : 'mono text-amber';
+        desc.innerHTML = sec >= 1.8
+          ? `<strong class="text-crimson">M0–6 OVERTHINKING LAG (${sec.toFixed(1)}s):</strong> Pausing behind a blind doorway corner to calculate spin vs. backdraft lets the enemy cover <strong>${dist}m</strong> into the 0–3 ft Zero-Spacing Zone—forcing an emergency dominant-hand <strong>Blunt Mace parry</strong>.`
+          : `<strong class="text-amber">M0–6 PRE-STAGED WINDOW (${sec.toFixed(1)}s):</strong> Pre-oiled steps and 1-second blind-grab toggles reduce hesitation, though no Step-2 directional draft-wall exists yet.`;
+      }
+    }
+
+    /* =========================================================================
+       4. MODULE 4: EDITABLE BOOK 1 TIMELINE NOTES & 24-POINT CONSISTENCY AUDIT
+       ========================================================================= */
+    const TIMELINE_NOTES = [
+      { id: "n1", ch: "CH 01–04", arc: "Arc 1: Zero-Teacher (M0–2)", col: "text-amber", title: "Refugee Arrival, 10 MP Ceiling & Tavern Heat", note: "Arrives unregistered in Refugee Rags + Canvas Satchel; confirms C-grade 10 MP waste (40–80%) & palm blowback -> locks 100% mundane rule; survives tavern brawl vs. Town Thugs A & B." },
+      { id: "n2", ch: "CH 05–10", arc: "Arc 1: Zero-Teacher (M2–4)", col: "text-amber", title: "B-Lab Grind, 5-Throw Drills & Scout Chainmail", note: "Bench stress tests ('Act First, Diagnose Later'); practices Underhand, Stair Roll, Side-Arm, Overhand & Dead-Drop throws; defeats Faction Scout (1/10 Magic, 4.5/10 Threat) and strips light chainmail vest." },
+      { id: "n3", ch: "CH 11–20", arc: "Arc 1: Zero-Teacher (M4–6)", col: "text-amber", title: "4-Tier Basement Ambush & Unspiked Blunt Mace Finish", note: "Wears Scout chainmail concealed under dark leather jacket + crossed 1-sec toggle bandolier + Smooth/Flanged Blunt Iron Mace (NO spikes). Baits Armored Vanguard (2/10 Earth Magic, 7.5/10 Threat) into 4-Tier Courtyard/Basement trap -> subsonic closed-helm pop (88 dB) + Blunt Mace finish." },
+      { id: "n4", ch: "CH 21–22", arc: "Arc 1: Zero-Teacher (End M6)", col: "text-amber", title: "15s Thermal Loot Triage & Southbound Extraction", note: "Abandons heavy plate; grabs hot ore coins/keys, singed map/hidden signet, and cloth-wrapped hot glass vials. Rides horse 3–5 mi -> creek fork false trail & scent-scrub -> ghosts south on foot." },
+      { id: "n5", ch: "CH 23–30", arc: "Arc 2: Sura N-Step (M6–11)", col: "text-cyan", title: "Sura Training: N-Step Sequence & Step-2 Spin Early-Abort", note: "Sura teaches purely the N-step casting sequence without MP efficiency (efficiency unlocks M17–18 after #4 Sovereign II 85% suppression). MC halts at Step 2 for raw spin & direction seeds, combining them with alchemical globes/mists and Step-2 Draft-Wall + Diagonal Pivot footwork." },
+      { id: "n6", ch: "CH 31–32", arc: "Transition: 1–2d Raid (End M11)", col: "text-violet", title: "#3 Cult Raid (Unnoticed): Church → Cave → Library", note: "Compressed 1–2 day minimum-combat stealth raid across three nearby sites using Silenced Heist Pack, 1 oz acid lock-dissolver, silent sedative vials, blackout smoke & blight-ash ward dampener to harvest spellbooks, rune scrolls, copper filings, quartz dust & blight moss." },
+      { id: "n7", ch: "CH 33–36", arc: "Arc 3: 2–3d Bomb (M12 Finale)", col: "text-crimson", title: "#2 Sovereign I: 2–3 Day Sprint & Vertical Leyline Misfire", note: "Immediate 2–3 day prep, outlining, monologue & workbench sprint hastily imitating cult destruction circles without formal math -> 150 dB vertical Leyline Resonance misfire [FAIL M]; Sovereign I emerges unharmed, igniting Book 2–3." }
+    ];
+
+    const NOTES_STORAGE_KEY = "pragmatist_visual_codex_notes_v1";
+
+    function loadSavedTimelineNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_STORAGE_KEY) || "{}"); } catch (e) { return {}; }
+    }
+
+    function saveTimelineNote(id, field, val) {
+      try {
+        const d = loadSavedTimelineNotes();
+        if (!d[id]) d[id] = {};
+        d[id][field] = val;
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(d));
+      } catch (e) {}
+    }
+
+    function resetEditableNotes() {
+      try { localStorage.removeItem(NOTES_STORAGE_KEY); } catch (e) {}
+      renderTimelineNotes();
+      showToast("Book 1 timeline notes reset to canonical defaults.");
+    }
+
+    function escHtmlAttr(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderTimelineNotes() {
+      const saved = loadSavedTimelineNotes();
+      document.getElementById('timeline-notes-tbody').innerHTML = TIMELINE_NOTES.map(r => {
+        const t = (saved[r.id] && saved[r.id].title !== undefined) ? saved[r.id].title : r.title;
+        const n = (saved[r.id] && saved[r.id].note !== undefined) ? saved[r.id].note : r.note;
+        return `
+          <tr>
+            <td class="mono ${r.col}" style="font-weight:800;">${r.ch}</td>
+            <td class="mono" style="font-size:10.5px; color:var(--parchment);">${r.arc}</td>
+            <td><input type="text" class="edit-input" value="${escHtmlAttr(t)}" oninput="saveTimelineNote('${r.id}','title',this.value)" /></td>
+            <td><textarea rows="2" class="edit-textarea" oninput="saveTimelineNote('${r.id}','note',this.value)">${escHtmlAttr(n)}</textarea></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* 24-Point Lore & Physics Consistency Audit */
+    const AUDIT_24_ITEMS = [
+      { id: 1, title: "4 Interactive Surroundings Blueprints Included", desc: "Town Alleys/90° Corners, 4-Tier Courtyard/Basement, Creek Fork/South Woods, Sura Wind Gorge/Cult Raid." },
+      { id: 2, title: "5 Quantitative Variable Measure Charts Included", desc: "Throw Variables, Sura N-Step/MP Waste, Acoustic dB/Collapse, Dual-Axis Enemy Scaling, Thermal Loot Matrix." },
+      { id: 3, title: "Months 0–6 = Strict Zero-Teacher / Zero-Calculus Rule", desc: "100% self-taught B-Lab discoveries in Chapters 1–22; zero formal fluid/explosion math." },
+      { id: 4, title: "100% Mundane Combat Execution in Months 0–6", desc: "C-grade 10 MP pool has 40–80% waste & palm blowback -> 0 MP combat ban throughout Arc 1." },
+      { id: 5, title: "First Instructor (Sura) Enters Strictly in Months 6–11", desc: "Sura trains MC in Arc 2 (Ch 23–30) after Month 6 southbound escape." },
+      { id: 6, title: "Sura Does NOT Teach MP Efficiency", desc: "Sura teaches purely the N-step casting sequence without efficiency." },
+      { id: 7, title: "True MP Efficiency Unlocks in M17–18 (#4 Sovereign II)", desc: "Efficiency unlocks in Book 3 Crucible (M17–18, after 85% suppression)." },
+      { id: 8, title: "Step-2 Initial-Phase Early-Abort Discovery", desc: "MC halts at Step 2 to generate raw SPIN & DIRECTIONAL VECTORS without full spell cost." },
+      { id: 9, title: "Zero Standalone Higher-Tier Wind Spells in M6–11", desc: "Higher-tier tactical effects occur ONLY when combining Step-2 seeds with alchemical globes/mists." },
+      { id: 10, title: "Compressed 1–2 Day Cultist Raid Transition (End M11)", desc: "Ch 31–32: minimum-combat stealth raid across nearby Church -> Cave -> Library (#3 Unnoticed)." },
+      { id: 11, title: "2–3 Day Reverse-Engineering Sprint & M12 Leyline Bomb", desc: "Ch 33–36: hasty 2–3 day imitation of cult destruction circles -> vertical misfire vs. Sovereign I [FAIL M]." },
+      { id: 12, title: "'B-Lab' Botanist-Chemist Cognitive Loop (117→123 IQ)", desc: "'Act First, Diagnose Later -> Realistic Mistakes -> Permutation Grinding'." },
+      { id: 13, title: "5-Throw Delivery Variables Quantified", desc: "Underhand, Stair Roll, Side-Arm, Overhand, Dead-Drop plotted across Dispersion, Range, Backdraft & Latency." },
+      { id: 14, title: "Wrist-Spin vs. Zero-Spin Dead-Hang Trade-Offs", desc: "Spin maximizes dispersion/range but increases corridor backdraft risk; Dead-Hang minimizes drift." },
+      { id: 15, title: "Setup Paralysis & 0–3 ft Corner Blitz Recovery", desc: "M0–6 overthinking lag cured in M6–11 via Step-2 Draft-Wall + Diagonal Wind-Step Pivot." },
+      { id: 16, title: "Smooth/Flanged Blunt Iron Mace (STRICTLY NO SPIKES)", desc: "Locked in dominant hand for plate shock, seal deformation, and silent confirmation." },
+      { id: 17, title: "Scout Chainmail Vest Concealed Under Jacket (Ch 11–20)", desc: "Stripped from defeated Faction Scout in Ch 5–10 and worn beneath dark leather jacket." },
+      { id: 18, title: "Zero Vanguard Heavy Plate Looting", desc: "Vanguard steel plate & primary weapon strictly abandoned during 15s belt cord-cut." },
+      { id: 19, title: "4-Part Redundant Kit (50% Failure Buffer) & 4 Glass Tiers", desc: "3 Poisons + 2 Fires + crude 1-hand mister + 1-sec toggles; 1–2 oz, 4–6 oz, 8–12 oz, 32 oz." },
+      { id: 20, title: "4-Tier Courtyard/Basement Cutaway & Anti-Earth Pivot", desc: "Tier 1 Basement Sink, Tier 2 Stairwell/Spark Alcove, Tier 3 Landing, Tier 4 Balcony vs. 2/10 Earth magic." },
+      { id: 21, title: "Acoustic & Collapse Physics (88 dB Canon vs. 165 dB Rejected)", desc: "Closed-helm subsonic fuel-air pop (5% collapse risk) vs. supersonic dynamite (85% collapse risk)." },
+      { id: 22, title: "Dual-Axis 5-Enemy Threat Scaling (1–10 Scale)", desc: "Thug A (0/2.5), Thug B (0/3.5), Scout (1/4.5), Vanguard (2/10 Magic vs. 7.5/10 Threat), Sovereign I (9/9.5)." },
+      { id: 23, title: "Thermal Loot Triage & Horse → Creek → Foot South Exit", desc: "Controlled Pop vs. Pyre survival rates; 3–5 mi horse sprint -> creek scent-scrub -> foot south." },
+      { id: 24, title: "60-Month / 12-Node / 12.5-Fight Ledger Continuity", desc: "Year 1 (Part 1/19) bridges via M17–18 Efficiency & M23.5 Cap Lift into Books 3–6 and M60." }
+    ];
+
+    const audit24Flags = {};
+    AUDIT_24_ITEMS.forEach(r => audit24Flags[r.id] = true);
+
+    function renderAudit24Grid() {
+      document.getElementById('audit-24-grid').innerHTML = AUDIT_24_ITEMS.map(r => {
+        const ok = audit24Flags[r.id];
+        return `
+          <label class="check-card" style="border-color:${ok ? 'rgba(56,168,122,0.45)' : 'var(--crimson)'};">
+            <input type="checkbox" ${ok ? 'checked' : ''} onchange="toggleAudit24Item(${r.id})" />
+            <div>
+              <div style="font-size:12px; font-weight:700; color:${ok ? '#fff' : '#f67d7d'};">${String(r.id).padStart(2,'0')}. ${r.title}</div>
+              <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${r.desc}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      syncAudit24Status();
+    }
+
+    function toggleAudit24Item(id) {
+      audit24Flags[id] = !audit24Flags[id];
+      renderAudit24Grid();
+    }
+
+    function syncAudit24Status() {
+      const passed = Object.values(audit24Flags).filter(Boolean).length;
+      const topPill = document.getElementById('top-audit-pill');
+      const topText = document.getElementById('top-audit-text');
+      const bottomBadge = document.getElementById('audit-bottom-badge');
+
+      if (passed === 24) {
+        topPill.classList.remove('has-warning');
+        topText.textContent = '24/24 LORE & PHYSICS AUDIT PASSED';
+        bottomBadge.className = 'module-badge badge-emerald';
+        bottomBadge.textContent = '24 / 24 LORE & PHYSICS AUDIT PASSED';
+      } else {
+        topPill.classList.add('has-warning');
+        topText.textContent = `${passed}/24 AUDIT (${24 - passed} FLAG)`;
+        bottomBadge.className = 'module-badge badge-crimson';
+        bottomBadge.textContent = `${passed} / 24 VERIFIED (${24 - passed} FLAG)`;
+      }
+    }
+
+    function jumpToAudit() {
+      applyGlobalFilter('all');
+      const el = document.getElementById('audit-checklist-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       5. GLOBAL ARC FILTER BAR & CLIPBOARD EXPORT
+       ========================================================================= */
+    function applyGlobalFilter(filterKey) {
+      document.querySelectorAll('.arc-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filterKey);
+      });
+
+      document.querySelectorAll('.module-section').forEach(sec => {
+        const tags = (sec.dataset.tags || '').split(' ');
+        if (filterKey === 'all') {
+          sec.classList.remove('filtered-out', 'highlighted-focus');
+        } else if (tags.includes(filterKey)) {
+          sec.classList.remove('filtered-out');
+          sec.classList.add('highlighted-focus');
+        } else {
+          sec.classList.add('filtered-out');
+          sec.classList.remove('highlighted-focus');
+        }
+      });
+
+      if (filterKey === 'sura') { selectSimNStep(2); setSimNCombine(true); }
+      if (filterKey === 'sim') { setSimBlitzEra(true); }
+    }
+
+    function ensureVisible(modId) {
+      const el = document.getElementById(modId);
+      if (el && el.classList.contains('filtered-out')) {
+        applyGlobalFilter('all');
+      }
+    }
+
+    function exportCodexClipboard() {
+      const brief = [
+        "PRAGMATIST MASTER CODEX: VISUAL SURROUNDINGS, VARIABLE MEASURES & BOOK 1 CHARTS",
+        "===============================================================================",
+        "• 4 Interactive Surroundings Maps: (A) Town Alleys & 90° Corners (0-3 ft Deadzone), (B) 4-Tier Courtyard/Basement/Stairwell Cutaway, (C) Creek Fork & Southern Pine Woods Extraction Map, (D) Sura's Wind Gorge & Nearby Cultist Raid Circuit.",
+        "• 5 Quantitative Variable Charts: (1) Throw Variables (Dispersion ft, Range ft, Backdraft %, Latency s), (2) Sura N-Step & MP Waste Curve (Step-2 Early-Abort + Globe Bridging; Efficiency locked until M17-18 after 85% suppression), (3) Acoustic dB & Structural Collapse (88 dB Canon vs 165 dB Dynamite), (4) Dual-Axis 5-Enemy Scaling, (5) Thermal Loot Survival Matrix.",
+        "• Core Canon: Botanist-Chemist ('B-Lab', 117->123 IQ, zero calculus), 100% mundane M0-6 combat, Smooth/Flanged Blunt Iron Mace (NO spikes), 3 Poisons + 2 Fires (50% buffer), 1-2d Cult Raid -> 2-3d M12 Leyline Bomb Misfire."
+      ].join("\n");
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = brief;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast("Visual & Variable Codex summary copied to clipboard.");
+      } catch (e) {
+        showToast("Clipboard unavailable in this preview frame.");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-banner');
+      box.textContent = msg;
+      box.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('visible'), 2800);
+    }
+
+    /* =========================================================================
+       6. INITIALIZE ALL VISUAL MAPS, CHARTS & SIMULATORS ON DOM READY
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      selectSurroundingsMap('A');
+      renderChart1();
+      renderChart2();
+      renderChart3();
+      renderChart4();
+      renderChart5();
+      selectSimNStep(2);
+      updateSimBlitz();
+      renderTimelineNotes();
+      renderAudit24Grid();
+    });
+  </script>
+</body>
+</html>

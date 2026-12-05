@@ -1,0 +1,193 @@
+﻿precision highp float;
+precision highp sampler3D;
+
+
+uniform sampler3D uVel;      // xyz = velocity (u, v, w), w = unused
+uniform sampler3D uDensity;  // r = density rho
+uniform sampler3D uPressure; // r = pressure p
+uniform sampler3D uStress;   // rg = surface stress (tau_sx, tau_sy) on top layer
+
+
+uniform vec3 uTexelSize;     // (1/nx, 1/ny, 1/nz)
+uniform vec3 uGridSpacing;   // (dx, dy, dz) in meters
+uniform float uDt;           // timestep delta t (seconds)
+
+
+// Ekman parameters
+uniform float uCoriolisF;    // signed Coriolis parameter f
+uniform float uEkmanDepth;   // Ekman boundary layer depth D_E (m)
+uniform float uTauEkman;     // Ekman relaxation timescale tau_ek (s)
+uniform float uAlphaEkman;   // Ekman pumping gain alpha_ek
+uniform float uEpsF;         // floor for |f| (e.g. 1e-3)
+uniform float uEpsMass;      // floor for rho * D_E (e.g. 1e-3)
+
+
+// Baroclinic parameters
+uniform float uAlphaBaro;    // baroclinic gain alpha_bc
+uniform float uRhoMin;       // density floor rho_min (e.g. 0.05)
+
+
+// Geostrophic parameters
+uniform vec3 uRotAxis;       // normalized rotation axis f_hat (e.g. (0, 1, 0) or (0, 0, 1))
+uniform float uTauGeo;       // geostrophic relaxation timescale tau_geo (s)
+
+
+in vec3 vUvw;
+out vec4 fragColor;
+
+
+float sampleRho(vec3 uvw) {
+  return max(texture(uDensity, clamp(uvw, vec3(0.0), vec3(1.0))).r, uRhoMin);
+}
+
+
+float sampleP(vec3 uvw) {
+  return texture(uPressure, clamp(uvw, vec3(0.0), vec3(1.0))).r;
+}
+
+
+vec2 sampleStressTop(vec2 xy) {
+  return texture(uStress, vec3(clamp(xy, vec2(0.0), vec2(1.0)), 1.0 - 0.5 * uTexelSize.z)).rg;
+}
+
+
+vec3 gradRho(vec3 uvw) {
+  float dx = uTexelSize.x;
+  float dy = uTexelSize.y;
+  float dz = uTexelSize.z;
+  return vec3(
+    (sampleRho(uvw + vec3(dx, 0.0, 0.0)) - sampleRho(uvw - vec3(dx, 0.0, 0.0))) / (2.0 * uGridSpacing.x),
+    (sampleRho(uvw + vec3(0.0, dy, 0.0)) - sampleRho(uvw - vec3(0.0, dy, 0.0))) / (2.0 * uGridSpacing.y),
+    (sampleRho(uvw + vec3(0.0, 0.0, dz)) - sampleRho(uvw - vec3(0.0, 0.0, dz))) / (2.0 * uGridSpacing.z)
+  );
+}
+
+
+vec3 gradP(vec3 uvw) {
+  float dx = uTexelSize.x;
+  float dy = uTexelSize.y;
+  float dz = uTexelSize.z;
+  return vec3(
+    (sampleP(uvw + vec3(dx, 0.0, 0.0)) - sampleP(uvw - vec3(dx, 0.0, 0.0))) / (2.0 * uGridSpacing.x),
+    (sampleP(uvw + vec3(0.0, dy, 0.0)) - sampleP(uvw - vec3(0.0, dy, 0.0))) / (2.0 * uGridSpacing.y),
+    (sampleP(uvw + vec3(0.0, 0.0, dz)) - sampleP(uvw - vec3(0.0, 0.0, dz))) / (2.0 * uGridSpacing.z)
+  );
+}
+
+
+// Curl of baroclinic vector potential psi = (gradRho x gradP) / rho^2
+vec3 baroclinicCurlVel(vec3 uvw) {
+  float dx = uTexelSize.x;
+  float dy = uTexelSize.y;
+  float dz = uTexelSize.z;
+
+
+  vec3 rXp = sampleRho(uvw + vec3(dx, 0.0, 0.0));
+  vec3 rXm = sampleRho(uvw - vec3(dx, 0.0, 0.0));
+  vec3 rYp = sampleRho(uvw + vec3(0.0, dy, 0.0));
+  vec3 rYm = sampleRho(uvw - vec3(0.0, dy, 0.0));
+  vec3 rZp = sampleRho(uvw + vec3(0.0, 0.0, dz));
+  vec3 rZm = sampleRho(uvw - vec3(0.0, 0.0, dz));
+
+
+  // Sample psi at 6 neighbor offsets for central-difference curl
+  vec3 gR_xp = gradRho(uvw + vec3(dx, 0.0, 0.0));
+  vec3 gP_xp = gradP(uvw + vec3(dx, 0.0, 0.0));
+  vec3 psi_xp = cross(gR_xp, gP_xp) / max(rXp.x * rXp.x, uRhoMin * uRhoMin);
+
+
+  vec3 gR_xm = gradRho(uvw - vec3(dx, 0.0, 0.0));
+  vec3 gP_xm = gradP(uvw - vec3(dx, 0.0, 0.0));
+  vec3 psi_xm = cross(gR_xm, gP_xm) / max(rXm.x * rXm.x, uRhoMin * uRhoMin);
+
+
+  vec3 gR_yp = gradRho(uvw + vec3(0.0, dy, 0.0));
+  vec3 gP_yp = gradP(uvw + vec3(0.0, dy, 0.0));
+  vec3 psi_yp = cross(gR_yp, gP_yp) / max(rYp.x * rYp.x, uRhoMin * uRhoMin);
+
+
+  vec3 gR_ym = gradRho(uvw - vec3(0.0, dy, 0.0));
+  vec3 gP_ym = gradP(uvw - vec3(0.0, dy, 0.0));
+  vec3 psi_ym = cross(gR_ym, gP_ym) / max(rYm.x * rYm.x, uRhoMin * uRhoMin);
+
+
+  vec3 gR_zp = gradRho(uvw + vec3(0.0, 0.0, dz));
+  vec3 gP_zp = gradP(uvw + vec3(0.0, 0.0, dz));
+  vec3 psi_zp = cross(gR_zp, gP_zp) / max(rZp.x * rZp.x, uRhoMin * uRhoMin);
+
+
+  vec3 gR_zm = gradRho(uvw - vec3(0.0, 0.0, dz));
+  vec3 gP_zm = gradP(uvw - vec3(0.0, 0.0, dz));
+  vec3 psi_zm = cross(gR_zm, gP_zm) / max(rZm.x * rZm.x, uRhoMin * uRhoMin);
+
+
+  float dPsiZ_dy = (psi_yp.z - psi_ym.z) / (2.0 * uGridSpacing.y);
+  float dPsiY_dz = (psi_zp.y - psi_zm.y) / (2.0 * uGridSpacing.z);
+
+
+  float dPsiX_dz = (psi_zp.x - psi_zm.x) / (2.0 * uGridSpacing.z);
+  float dPsiZ_dx = (psi_xp.z - psi_xm.z) / (2.0 * uGridSpacing.x);
+
+
+  float dPsiY_dx = (psi_xp.y - psi_xm.y) / (2.0 * uGridSpacing.x);
+  float dPsiX_dy = (psi_yp.x - psi_ym.x) / (2.0 * uGridSpacing.y);
+
+
+  return vec3(
+    dPsiZ_dy - dPsiY_dz,
+    dPsiX_dz - dPsiZ_dx,
+    dPsiY_dx - dPsiX_dy
+  );
+}
+
+
+void main() {
+  vec3 vel = texture(uVel, vUvw).xyz;
+  float rho = sampleRho(vUvw);
+  float depthBelowTop = max((1.0 - vUvw.y) * (uGridSpacing.y / max(uTexelSize.y, 1e-6)), 0.0);
+  float decay = exp(-depthBelowTop / max(uEkmanDepth, 1e-4));
+
+
+  float denomF = max(rho * abs(uCoriolisF), uEpsF);
+
+
+  // 1. Ekman pumping/suction + top-layer Ekman drift
+  float dx = uTexelSize.x;
+  float dy = uTexelSize.y;
+  vec2 tau_xp = sampleStressTop(vUvw.xy + vec2(dx, 0.0));
+  vec2 tau_xm = sampleStressTop(vUvw.xy - vec2(dx, 0.0));
+  vec2 tau_yp = sampleStressTop(vUvw.xy + vec2(0.0, dy));
+  vec2 tau_ym = sampleStressTop(vUvw.xy - vec2(0.0, dy));
+
+
+  float curlTau =
+    (tau_yp.y - tau_ym.y) / (2.0 * uGridSpacing.x) -
+    (tau_xp.x - tau_xm.x) / (2.0 * uGridSpacing.y);
+
+
+  float wEkmanTarget = (uAlphaEkman / denomF) * curlTau * decay;
+  float ekmanBlend = 1.0 - exp(-uDt / max(uTauEkman, 1e-4));
+  vel.y += ekmanBlend * (wEkmanTarget - vel.y);
+
+
+  vec2 tauHere = sampleStressTop(vUvw.xy);
+  float denomMass = max(rho * uEkmanDepth, uEpsMass);
+  vel.xz += (uDt / denomMass) * tauHere * decay;
+
+
+  // 2. Baroclinic vorticity increment (divergence-free curl of (gradRho x gradP) / rho^2)
+  vel += uAlphaBaro * uDt * baroclinicCurlVel(vUvw);
+
+
+  // 3. Geostrophic balance relaxation along constant-pressure contours
+  vec3 gp = gradP(vUvw);
+  vec3 gradPHoriz = vec3(gp.x, 0.0, gp.z);
+  vec3 uGeostrophic = (1.0 / denomF) * cross(normalize(uRotAxis), gradPHoriz);
+
+
+  float geoBlend = 1.0 - exp(-uDt / max(uTauGeo, 1e-4));
+  vel.xz = mix(vel.xz, uGeostrophic.xz, geoBlend);
+
+
+  fragColor = vec4(vel, 1.0);
+}

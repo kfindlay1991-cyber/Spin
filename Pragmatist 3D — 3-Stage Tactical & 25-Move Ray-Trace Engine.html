@@ -1,0 +1,3623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist 3D — 3-Stage Tactical &amp; 25-Move Ray-Trace Engine</title>
+<style>
+  :root {
+    --slate-bg: rgba(11, 15, 22, 0.80);
+    --slate-solid: #0f141d;
+    --parchment: #e7dcc2;
+    --gold: #d9b45a;
+    --gold-bright: #facc15;
+    --cyan: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --border: rgba(231, 220, 194, 0.18);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #090d13;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #f3f4f6;
+    touch-action: none;
+  }
+
+  #viewport {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  #viewport canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+
+  /* Screen Flash Vignette */
+  #screen-fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    transition: box-shadow 0.2s ease-out;
+  }
+
+  /* World-Space Floating Unit & Hazard Tags */
+  #world-labels {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 8;
+  }
+
+  .u-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+    will-change: left, top;
+  }
+
+  .u-pill {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(9, 13, 19, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    white-space: nowrap;
+  }
+
+  .u-name {
+    font-size: 10px;
+    font-weight: 700;
+    text-shadow: 0 1px 3px #000;
+    white-space: nowrap;
+  }
+
+  .u-hp-bg {
+    width: 64px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .u-hp-fill {
+    height: 100%;
+    transition: width 0.1s ease-out;
+  }
+
+  .hz-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(127, 29, 29, 0.88);
+    border: 1px solid #f87171;
+    color: #fef2f2;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .dmg-pop {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-weight: 900;
+    font-size: 13px;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: popFloat 0.95s ease-out forwards;
+  }
+
+  @keyframes popFloat {
+    0% { opacity: 1; transform: translate(-50%, -40%) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -125%) scale(0.92); }
+  }
+
+  /* Crosshair & Real-Time Ray-Trace Distance Readout */
+  #crosshair-wrap {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #crosshair {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 4px #000;
+    transition: all 0.12s;
+  }
+
+  #crosshair.aiming {
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+  }
+
+  #ray-hud-tag {
+    position: fixed;
+    top: calc(50% + 22px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(9, 13, 19, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 9px;
+    pointer-events: none;
+    z-index: 15;
+    text-align: center;
+    backdrop-filter: blur(5px);
+    min-width: 210px;
+    max-width: 340px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  #ray-hud-tag.hidden { display: none; }
+
+  #ray-line-1 {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--parchment);
+    letter-spacing: 0.3px;
+  }
+
+  #ray-line-2 {
+    font-size: 10px;
+    font-weight: 800;
+    margin-top: 2px;
+    letter-spacing: 0.35px;
+  }
+
+  /* Top Compact Bar (65%+ Clear Viewport Preserved) */
+  #top-bar {
+    position: fixed;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    background: var(--slate-bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 4px 5px;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  .t-btn {
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(25, 34, 48, 0.82);
+    color: #cbd5e1;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+
+  .t-btn:hover { background: rgba(45, 60, 82, 0.95); color: #fff; }
+  .t-btn.active {
+    background: linear-gradient(135deg, #d9b45a, #b4852a);
+    color: #0b0f16;
+    border-color: #fde68a;
+  }
+  .t-btn.toggle-on {
+    background: rgba(14, 116, 144, 0.78);
+    color: #e0f2fe;
+    border-color: #38bdf8;
+  }
+  .t-btn.dl-btn {
+    background: linear-gradient(135deg, #15803d, #166534);
+    border-color: #4ade80;
+    color: #f0fdf4;
+  }
+  .t-btn.dl-btn:hover { filter: brightness(1.15); }
+  .t-btn.reset-btn {
+    background: rgba(127, 29, 29, 0.8);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+
+  /* Toast Banner */
+  #toast-box {
+    position: fixed;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 32;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 92vw;
+  }
+
+  .toast-msg {
+    background: rgba(11, 15, 22, 0.92);
+    border: 1px solid var(--gold);
+    color: var(--parchment);
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    text-align: center;
+  }
+
+  .toast-msg.danger { background: rgba(127, 29, 29, 0.92); border-color: #f87171; color: #fef2f2; }
+  .toast-msg.success { background: rgba(20, 83, 45, 0.92); border-color: #4ade80; color: #f0fdf4; }
+
+  /* Optional Collapsible Right AI & Telemetry HUD */
+  #ai-hud {
+    position: fixed;
+    top: 52px;
+    right: 10px;
+    width: 248px;
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+    background: var(--slate-bg);
+    border: 1px solid var(--border);
+    border-right: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 9px 10px;
+    z-index: 24;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    font-size: 11px;
+  }
+
+  #ai-hud.hidden { display: none; }
+
+  .hud-sec-title {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--gold);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 3px;
+  }
+
+  .chk-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    color: #cbd5e1;
+    line-height: 1.25;
+  }
+
+  .chk-row.done { color: #86efac; }
+
+  .chk-box {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    border: 1px solid #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .chk-row.done .chk-box {
+    background: #22c55e;
+    border-color: #4ade80;
+    color: #052e16;
+    font-weight: 900;
+  }
+
+  .sq-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 5px;
+    border-radius: 5px;
+    margin-bottom: 3px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 10px;
+  }
+
+  .sq-row.targeted {
+    background: rgba(220, 38, 38, 0.30);
+    border: 1px solid #ef4444;
+  }
+
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .cmd-btn {
+    padding: 4px 5px;
+    border-radius: 5px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(15, 23, 42, 0.9);
+    color: #bae6fd;
+    font-size: 9.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .cmd-btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+
+  .phys-mini {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 9.5px;
+  }
+
+  .phys-mini span { color: #94a3b8; display: block; font-size: 8.5px; text-transform: uppercase; }
+  .phys-mini strong { color: var(--parchment); }
+
+  /* Compact Bottom Vitals & 6-Slot Hotbar */
+  #bottom-hud {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+  }
+
+  #vitals-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--slate-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .v-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .v-track {
+    width: 68px;
+    height: 7px;
+    background: rgba(0, 0, 0, 0.72);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .v-fill { height: 100%; transition: width 0.12s; }
+  #hp-fill { background: linear-gradient(90deg, #dc2626, #22c55e); }
+  #mp-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+
+  .pill-tag {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 800;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+  }
+
+  #vessel-pill.open { background: rgba(14, 116, 144, 0.7); border-color: #38bdf8; color: #e0f2fe; }
+  #vessel-pill.closed { background: rgba(180, 83, 9, 0.75); border-color: #fbbf24; color: #fef3c7; }
+
+  #stance-pill.stealth { background: rgba(20, 83, 45, 0.85); border-color: #4ade80; color: #bbf7d0; }
+  #cover-pill { display: none; background: rgba(2, 132, 199, 0.85); border-color: #7dd3fc; color: #f0f9ff; }
+  #cover-pill.show { display: inline-block; }
+
+  #hotbar {
+    display: flex;
+    gap: 5px;
+    background: var(--slate-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px;
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  }
+
+  .h-slot {
+    position: relative;
+    width: 82px;
+    padding: 5px 4px 4px;
+    border-radius: 7px;
+    background: rgba(24, 33, 47, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.1s, border-color 0.12s;
+  }
+
+  .h-slot.selected {
+    border-color: var(--gold-bright);
+    background: rgba(56, 46, 22, 0.85);
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+    transform: translateY(-2px);
+  }
+
+  .h-slot.suppressed {
+    opacity: 0.38;
+    border-color: #7f1d1d;
+  }
+
+  .h-key {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 9px;
+    font-weight: 900;
+    color: var(--gold);
+  }
+
+  .h-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    font-size: 8px;
+    font-weight: 900;
+    padding: 0 3px;
+    border-radius: 3px;
+  }
+
+  .h-badge.off { background: rgba(220, 38, 38, 0.75); color: #fee2e2; }
+  .h-badge.uti { background: rgba(2, 132, 199, 0.75); color: #e0f2fe; }
+
+  .h-name {
+    margin-top: 10px;
+    font-size: 9.5px;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.1;
+    color: #f1f5f9;
+    min-height: 21px;
+    display: flex;
+    align-items: center;
+  }
+
+  .h-meta {
+    font-size: 8.5px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+
+  .h-cd {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 13, 19, 0.72);
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--gold-bright);
+  }
+
+  /* 25-Move Matrix Drawer */
+  #moves-drawer {
+    position: fixed;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(760px, 95vw);
+    max-height: calc(100vh - 155px);
+    background: rgba(11, 15, 22, 0.95);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 12px;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.8);
+  }
+
+  #moves-drawer.show { display: flex; }
+
+  .drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .drawer-head h3 {
+    font-size: 13px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .f-btn {
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #1a2232;
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .f-btn.active { background: var(--gold); color: #0b0f16; border-color: #fde68a; }
+
+  #moves-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 6px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .m-card {
+    background: rgba(24, 32, 46, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+    transition: border-color 0.12s;
+  }
+
+  .m-card:hover { border-color: var(--gold); }
+  .m-card.active-move { border-color: var(--gold-bright); background: rgba(52, 43, 21, 0.75); }
+  .m-card.is-suppressed { opacity: 0.45; border-color: #991b1b; }
+
+  .m-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .m-title { font-size: 11px; font-weight: 800; color: #f8fafc; }
+
+  .m-tags { display: flex; gap: 3px; flex-wrap: wrap; font-size: 8.5px; font-weight: 800; }
+  .tag-off { background: rgba(220, 38, 38, 0.7); color: #fee2e2; padding: 1px 4px; border-radius: 3px; }
+  .tag-uti { background: rgba(2, 132, 199, 0.7); color: #e0f2fe; padding: 1px 4px; border-radius: 3px; }
+  .tag-ves { background: rgba(217, 180, 90, 0.25); color: var(--parchment); padding: 1px 4px; border-radius: 3px; }
+  .tag-rng { background: rgba(15, 23, 42, 0.9); color: #86efac; padding: 1px 4px; border-radius: 3px; }
+
+  .m-desc { font-size: 9.5px; color: #cbd5e1; line-height: 1.25; }
+
+  .m-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2px;
+    gap: 4px;
+  }
+
+  .m-mini-btn {
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .m-mini-btn.sup-on { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+
+  /* Mobile Split Controls */
+  #joy-zone {
+    position: fixed;
+    bottom: 18px;
+    left: 14px;
+    width: 102px;
+    height: 102px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 2px solid rgba(231, 220, 194, 0.24);
+    z-index: 26;
+    touch-action: none;
+  }
+
+  #joy-knob {
+    position: absolute;
+    top: 31px;
+    left: 31px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(217, 180, 90, 0.85);
+    pointer-events: none;
+  }
+
+  #mobile-actions {
+    position: fixed;
+    bottom: 16px;
+    right: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    z-index: 26;
+  }
+
+  .act-btn {
+    padding: 10px 10px;
+    min-width: 62px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.84);
+    color: #fff;
+    font-weight: 800;
+    font-size: 10px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .act-btn:active { transform: scale(0.94); }
+  .act-btn.exec { background: linear-gradient(135deg, #d97706, #9a3412); border-color: #fde047; }
+  .act-btn.aim.active { background: #7f1d1d; border-color: #f87171; }
+  .act-btn.crouch.active { background: #14532d; border-color: #4ade80; }
+
+  /* Modals */
+  .modal-ov {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 16, 0.80);
+    backdrop-filter: blur(6px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .modal-ov.show { display: flex; }
+
+  .modal-box {
+    background: #101622;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 18px 20px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.8);
+  }
+
+  .modal-box h2 {
+    font-size: 17px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 8px;
+  }
+
+  .modal-box p { font-size: 12px; color: #d1d5db; line-height: 1.48; margin-bottom: 10px; }
+
+  .cmd-table {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    margin-bottom: 12px;
+  }
+
+  .cmd-table b { color: var(--gold-bright); }
+
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+  .btn-gold {
+    padding: 8px 15px;
+    border-radius: 7px;
+    border: none;
+    background: linear-gradient(135deg, #d9b45a, #b4852a);
+    color: #0b0f16;
+    font-weight: 900;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .btn-slate {
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 820px) {
+    #ai-hud { width: 196px; font-size: 10px; }
+    .h-slot { width: 54px; padding: 4px 2px; }
+    .h-name { font-size: 8px; min-height: 18px; }
+    .h-meta { font-size: 7.5px; }
+    #bottom-hud { bottom: 116px; }
+    #joy-zone { width: 88px; height: 88px; bottom: 12px; left: 10px; }
+    #joy-knob { width: 32px; height: 32px; top: 26px; left: 26px; }
+    .act-btn { padding: 8px 7px; min-width: 54px; font-size: 9.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport"></div>
+<div id="screen-fx"></div>
+<div id="world-labels"></div>
+
+<!-- CROSSHAIR & LIVE RAY-TRACE DISTANCE READOUT -->
+<div id="crosshair-wrap"><div id="crosshair"></div></div>
+<div id="ray-hud-tag">
+  <div id="ray-line-1">0.0m (0.0 SP) • READY</div>
+  <div id="ray-line-2" style="color:#4ade80;">SELECT MOVE</div>
+</div>
+
+<!-- COMPACT TOP BAR -->
+<div id="top-bar">
+  <div class="bar-group">
+    <button class="t-btn active" data-lvl="1">L1: COURTYARD</button>
+    <button class="t-btn" data-lvl="2">L2: FCO→LAZIO</button>
+    <button class="t-btn" data-lvl="3">L3: GA CANYON</button>
+    <button class="t-btn reset-btn" id="btn-reset">RESET</button>
+  </div>
+  <div class="bar-group">
+    <button class="t-btn" id="btn-moves">25 MOVES [M]</button>
+    <button class="t-btn toggle-on" id="btn-aihud">AI HUD</button>
+    <button class="t-btn toggle-on" id="btn-ray">RAY</button>
+    <button class="t-btn dl-btn" id="btn-download">⬇ HTML</button>
+    <button class="t-btn" id="btn-lock">LOCK</button>
+    <button class="t-btn" id="btn-help">?</button>
+  </div>
+</div>
+
+<div id="toast-box"></div>
+
+<!-- COLLAPSIBLE AI & PHYSICS TELEMETRY HUD -->
+<div id="ai-hud"></div>
+
+<!-- 25-MOVE MATRIX & SELECTIVE SUPPRESSION DRAWER -->
+<div id="moves-drawer">
+  <div class="drawer-head">
+    <h3>25-Move Canon Matrix &amp; Selective Suppression (1 Space = 1.25m)</h3>
+    <div class="filter-row">
+      <button class="f-btn" data-preset="M6">M6–M11 Wind</button>
+      <button class="f-btn" data-preset="M13">M13–M18 Fire</button>
+      <button class="f-btn active" data-preset="FULL">Full 25</button>
+      <button class="f-btn" id="btn-close-moves" style="background:#7f1d1d;color:#fecaca;">✕</button>
+    </div>
+  </div>
+  <div class="filter-row" id="move-filters">
+    <button class="f-btn active" data-flt="ALL">ALL (25)</button>
+    <button class="f-btn" data-flt="OFFENSIVE">OFFENSIVE</button>
+    <button class="f-btn" data-flt="UTILITY">UTILITY</button>
+    <button class="f-btn" data-flt="G1">G1 Wind</button>
+    <button class="f-btn" data-flt="G2">G2 Fire</button>
+    <button class="f-btn" data-flt="G3">G3 Earth</button>
+    <button class="f-btn" data-flt="G4">G4 Confine</button>
+    <button class="f-btn" data-flt="G5">G5 Vapor</button>
+    <button class="f-btn" data-flt="G6">G6 Plasma</button>
+  </div>
+  <div id="moves-grid"></div>
+</div>
+
+<!-- COMPACT BOTTOM VITALS + 6-SLOT HOTBAR -->
+<div id="bottom-hud">
+  <div id="vitals-strip">
+    <div class="v-bar">
+      <span style="color:#f87171;">HP</span>
+      <div class="v-track"><div class="v-fill" id="hp-fill" style="width:100%"></div></div>
+      <span id="hp-val">100</span>
+    </div>
+    <div class="v-bar">
+      <span style="color:#38bdf8;">MP</span>
+      <div class="v-track"><div class="v-fill" id="mp-fill" style="width:100%"></div></div>
+      <span id="mp-val">120</span>
+    </div>
+    <span class="pill-tag open" id="vessel-pill" title="Toggle Vessel State [V]">VESSEL: OPEN</span>
+    <span class="pill-tag" id="stance-pill">STAND</span>
+    <span class="pill-tag" id="cover-pill">COVER -65%</span>
+  </div>
+  <div id="hotbar"></div>
+</div>
+
+<!-- MOBILE SPLIT CONTROLS -->
+<div id="joy-zone"><div id="joy-knob"></div></div>
+<div id="mobile-actions">
+  <button class="act-btn exec" id="btn-exec">EXEC [F]</button>
+  <button class="act-btn aim" id="btn-aim">AIM OTS</button>
+  <button class="act-btn crouch" id="btn-crouch">CROUCH</button>
+  <button class="act-btn" id="btn-jump">JUMP</button>
+</div>
+
+<!-- COMMANDS REFERENCE MODAL -->
+<div class="modal-ov" id="help-modal">
+  <div class="modal-box">
+    <h2>Pragmatist 3D — Commands &amp; Tactical Manual</h2>
+    <p>Switch cleanly between <strong>3 separate maps</strong> in the top bar. All <strong>25 Canon Moves</strong> (Utility + Offensive) are distance-checked live via 3D ray-tracing (`1 Attack Space = 1.25m`), with reflection preview for bounce moves and parabolic arc preview for lobbed vessels.</p>
+    <div class="cmd-table">
+      <div><b>WASD / Stick:</b> Move</div>
+      <div><b>Drag / [LOCK]:</b> Look &amp; Aim</div>
+      <div><b>L-Click / F:</b> Execute Active Move</div>
+      <div><b>R-Click / Shift:</b> OTS Zoom Aim</div>
+      <div><b>C / CROUCH:</b> Stealth &amp; Cover (-65%)</div>
+      <div><b>Space / JUMP:</b> Jump / Rim Launch</div>
+      <div><b>Keys 1 – 6:</b> Select Hotbar Move</div>
+      <div><b>M / 25 MOVES:</b> Matrix &amp; Suppression</div>
+      <div><b>V / Vessel Pill:</b> Toggle Open/Closed</div>
+      <div><b>Q / E / R / T:</b> Squad Orders (L3)</div>
+    </div>
+    <p style="font-size:11px;color:#94a3b8;">
+      <strong>L1 Sector 01 Courtyard (1v1 8/10 Boss):</strong> Boss stays DORMANT outside 4–6 Attack Spaces (5.0–7.5m). Seed Sump (#21/#2) → Fuel Trail (#8) → Visor-Gasp (#24 crouched outside 6sp) → Ignite (#9/#17) for -60% HP &amp; stun, finish (#18/#20), extract East Ledge.<br>
+      <strong>L2 FCO → Lazio (6v1 Survival):</strong> Continuous run from FCO Station through Vicolo, Cortile, Pine Forest to Lazio Flare (-172Z) against Dragoon, Samurai Blitzer, Aerial Dragoon, Battle Mage, Sniper &amp; Arc Mage.<br>
+      <strong>L3 Georgia Mountain Canyon (5v6 Squad):</strong> Providence Canyon drop (Clayton Topsoil 0.65 / Kaolin Sand 0.45 / Ripley Basin 0.80 / Sandy Gully 0.85x), 1950s Car Wreck blast, ballistic Rim Launch Pad (`v0=11.5, 32°, updraft 4.8`), enemies focus allies 1-by-1 and flee &lt;45% HP to heal &amp; re-engage.
+    </p>
+    <div class="modal-foot">
+      <button class="btn-gold" id="btn-close-help">RESUME</button>
+    </div>
+  </div>
+</div>
+
+<!-- ENDGAME OUTCOME MODAL -->
+<div class="modal-ov" id="end-modal">
+  <div class="modal-box">
+    <h2 id="end-title">OBJECTIVE COMPLETE</h2>
+    <p id="end-desc">Stage cleared.</p>
+    <div class="modal-foot">
+      <button class="btn-slate" id="btn-next-lvl">NEXT LEVEL</button>
+      <button class="btn-gold" id="btn-replay">REPLAY LEVEL</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================================
+   1. CONSTANTS, PHYSICS SPECS & ALL 25 CANON MOVES
+   ============================================================================ */
+const ATTACK_SPACE = 1.25; // 1 Attack Space = 1.25 meters (4-6 spaces = 5.0m - 7.5m)
+
+const CANYON_PHYSICS = {
+  gravity: 9.81,
+  canopyDrag: 0.42,
+  rimUpdraft: 4.8,
+  valleyWind: 1.2,
+  windVec: new THREE.Vector3(0.75, 0.20, -0.63).normalize(),
+  launchV0: 11.5,
+  launchAngleDeg: 32.0,
+  terrains: {
+    stone:   { name: 'Roman Stone',      color: 0x78716c, friction: 0.80, speedMod: 1.00 },
+    topsoil: { name: 'Clayton Topsoil',  color: 0xa63a24, friction: 0.65, speedMod: 1.00 },
+    kaolin:  { name: 'Kaolin Sand',      color: 0xeae6df, friction: 0.45, speedMod: 1.06 },
+    ripley:  { name: 'Ripley Basin',     color: 0xc89d7c, friction: 0.80, speedMod: 1.00 },
+    gully:   { name: 'Sandy Gully Wash', color: 0xb68964, friction: 0.72, speedMod: 0.85 },
+    meadow:  { name: 'Lazio Meadow',     color: 0x849b46, friction: 0.78, speedMod: 1.00 }
+  }
+};
+
+const MOVES = [
+  // Group 1 — Pure Wind (Stage 1: M6-M11)
+  { id: 1,  name: 'Coandă Wall-Hug',        group: 1, gName: 'Wind',    type: 'UTILITY',   vessel: 'OPEN',   minR: 1, maxR: 16, optMin: 3, optMax: 14, mp: 10, cd: 2.2, color: 0x38bdf8, mode: 'BOUNCE', desc: 'Curves along hit wall to reveal/tag enemies behind cover & push them out.' },
+  { id: 2,  name: 'Magnus Gyro Whip',       group: 1, gName: 'Wind',    type: 'OFFENSIVE', vessel: 'CLOSED', minR: 2, maxR: 20, optMin: 5, optMax: 17, mp: 12, cd: 1.8, color: 0x60a5fa, mode: 'ARC',    desc: 'Curved parabolic spin throw arcing over ledges/balconies; can seed sump.' },
+  { id: 3,  name: 'Siphon Pull-Back',       group: 1, gName: 'Wind',    type: 'UTILITY',   vessel: 'OPEN',   minR: 2, maxR: 14, optMin: 3, optMax: 12, mp: 8,  cd: 2.8, color: 0x7dd3fc, mode: 'RAY',    desc: 'Kinetic yo-yo tether; yanks enemy off balance or siphons +20 MP.' },
+  { id: 4,  name: 'Slipstream Vault',       group: 1, gName: 'Wind',    type: 'UTILITY',   vessel: 'OPEN',   minR: 0, maxR: 10, optMin: 0, optMax: 10, mp: 10, cd: 2.5, color: 0xbae6fd, mode: 'SELF',   desc: 'Venturi directional air dash/boost across open ground or cover.' },
+  { id: 5,  name: 'Shear Deflect Screen',   group: 1, gName: 'Wind',    type: 'UTILITY',   vessel: 'OPEN',   minR: 1, maxR: 6,  optMin: 1, optMax: 6,  mp: 14, cd: 5.5, color: 0x0ea5e9, mode: 'SELF',   desc: '4s spinning air barrier deflecting sniper & mage projectiles.' },
+
+  // Group 2 — Wind + Fire (Stage 2: M13-M18)
+  { id: 6,  name: 'Cobalt Blue Core',       group: 2, gName: 'Fire',    type: 'OFFENSIVE', vessel: 'CLOSED', minR: 3, maxR: 18, optMin: 5, optMax: 16, mp: 18, cd: 2.4, color: 0x3b82f6, mode: 'RAY',    desc: 'High-heat stoichiometric beam; shreds armor, heats target & detonates car wreck.' },
+  { id: 7,  name: 'Rijke Pulse-Jet',        group: 2, gName: 'Fire',    type: 'OFFENSIVE', vessel: 'CLOSED', minR: 2, maxR: 22, optMin: 4, optMax: 20, mp: 14, cd: 1.5, color: 0xf97316, mode: 'RAY',    desc: 'Piercing acoustic-thermal lance with fast velocity.' },
+  { id: 8,  name: 'Pressurized Fuel Trail', group: 2, gName: 'Fire',    type: 'UTILITY',   vessel: 'OPEN',   minR: 1, maxR: 12, optMin: 2, optMax: 11, mp: 10, cd: 1.6, color: 0xf59e0b, mode: 'RAY',    desc: 'Lays glowing flammable fuel puddles on ground/stairs (Ambush Step 2).' },
+  { id: 9,  name: 'Stairwell Flashover',    group: 2, gName: 'Fire',    type: 'OFFENSIVE', vessel: 'OPEN',   minR: 2, maxR: 18, optMin: 3, optMax: 16, mp: 20, cd: 3.5, color: 0xef4444, mode: 'RAY',    desc: 'Ignites fuel trails & vapor pools into huge chain detonation (Ambush Step 4).' },
+  { id: 10, name: 'Thermal Updraft Flare',  group: 2, gName: 'Fire',    type: 'UTILITY',   vessel: 'OPEN',   minR: 1, maxR: 16, optMin: 2, optMax: 14, mp: 12, cd: 3.8, color: 0xfb923c, mode: 'RAY',    desc: 'Breaks Sniper locks & spawns an updraft jump column.' },
+
+  // Group 3 — Wind + Earth
+  { id: 11, name: 'Ballistic Gyro-Core',    group: 3, gName: 'Earth',   type: 'OFFENSIVE', vessel: 'CLOSED', minR: 3, maxR: 26, optMin: 6, optMax: 24, mp: 15, cd: 2.0, color: 0xd97706, mode: 'RAY',    desc: 'Heavy high-stagger spinning kinetic sphere.' },
+  { id: 12, name: 'Pressure Baffle Wall',   group: 3, gName: 'Earth',   type: 'UTILITY',   vessel: 'CLOSED', minR: 2, maxR: 10, optMin: 2, optMax: 9,  mp: 16, cd: 5.0, color: 0xc89d7c, mode: 'RAY',    desc: 'Raises temporary compacted earth/kaolin cover wall at ray-hit point.' },
+  { id: 13, name: 'Kaolin Dust Veil',       group: 3, gName: 'Earth',   type: 'UTILITY',   vessel: 'OPEN',   minR: 1, maxR: 14, optMin: 2, optMax: 12, mp: 12, cd: 4.5, color: 0xeae6df, mode: 'RAY',    desc: 'Deploys thick blinding silica cloud breaking LOS & sniper locks.' },
+  { id: 14, name: 'Ricochet Skim-Shot',     group: 3, gName: 'Earth',   type: 'OFFENSIVE', vessel: 'CLOSED', minR: 2, maxR: 24, optMin: 4, optMax: 22, mp: 14, cd: 1.9, color: 0xfacc15, mode: 'BOUNCE', desc: 'Ray-traced single-bounce bank shot off walls/pillars (live reflection ray).' },
+  { id: 15, name: 'Gravel Shear Sweep',     group: 3, gName: 'Earth',   type: 'OFFENSIVE', vessel: 'OPEN',   minR: 1, maxR: 8,  optMin: 1, optMax: 7,  mp: 12, cd: 2.4, color: 0xa8a29e, mode: 'CONE',   desc: 'Close-range wide cone stagger interrupting melee rushers.' },
+
+  // Group 4 — Combined Confinement
+  { id: 16, name: 'Tamped Mach-Stem',       group: 4, gName: 'Confine', type: 'OFFENSIVE', vessel: 'CLOSED', minR: 2, maxR: 14, optMin: 3, optMax: 12, mp: 18, cd: 2.8, color: 0xf43f5e, mode: 'RAY',    desc: 'Ground-hugging shockwave dealing +40% damage near walls/stairs.' },
+  { id: 17, name: 'Thermobaric Sump Blast', group: 4, gName: 'Confine', type: 'OFFENSIVE', vessel: 'CLOSED', minR: 3, maxR: 18, optMin: 4, optMax: 16, mp: 22, cd: 4.2, color: 0xdc2626, mode: 'RAY',    desc: 'Detonates seeded vapor sumps/enclosed zones for massive pressure blast.' },
+  { id: 18, name: 'Helm Overpressure Pop',  group: 4, gName: 'Confine', type: 'OFFENSIVE', vessel: 'CLOSED', minR: 1, maxR: 7,  optMin: 1, optMax: 6.5,mp: 16, cd: 2.2, color: 0xfef08a, mode: 'RAY',    desc: 'Precision shock finisher; deals 3× damage to gasping/staggered targets.' },
+  { id: 19, name: 'Acoustic Decoy Canister',group: 4, gName: 'Confine', type: 'UTILITY',   vessel: 'CLOSED', minR: 3, maxR: 22, optMin: 5, optMax: 20, mp: 10, cd: 5.0, color: 0x34d399, mode: 'ARC',    desc: 'Thrown lure pulling enemy attention and baiting sniper fire.' },
+  { id: 20, name: 'Slosh-Damped Mace',      group: 4, gName: 'Confine', type: 'OFFENSIVE', vessel: 'CLOSED', minR: 0, maxR: 3.5,optMin: 0, optMax: 3.5,mp: 0,  cd: 0.75,color: 0xe5e7eb, mode: 'MELEE',  desc: 'Heavy kinetic mace execution strike (0 MP, bonus vs staggered).' },
+
+  // Group 5 — Vapor & Cryodynamics
+  { id: 21, name: 'Gravity Sink Vapor',     group: 5, gName: 'Vapor',   type: 'UTILITY',   vessel: 'OPEN',   minR: 2, maxR: 18, optMin: 4, optMax: 16, mp: 12, cd: 2.6, color: 0x4ade80, mode: 'ARC',    desc: 'Heavy vapor cloud sinking into basements/gullies (Ambush Step 1).' },
+  { id: 22, name: 'Cryo Quench Shock',      group: 5, gName: 'Vapor',   type: 'OFFENSIVE', vessel: 'CLOSED', minR: 2, maxR: 14, optMin: 3, optMax: 13, mp: 15, cd: 2.6, color: 0x67e8f9, mode: 'RAY',    desc: 'Freezes target (slows 55%) and shatters heated/Cobalt-struck armor.' },
+  { id: 23, name: 'Steam-Flash Piston',     group: 5, gName: 'Vapor',   type: 'UTILITY',   vessel: 'CLOSED', minR: 0, maxR: 9,  optMin: 0, optMax: 8,  mp: 14, cd: 3.8, color: 0xcffafe, mode: 'SELF',   desc: 'Instant vertical launch + radial knockback against surrounding rushers.' },
+  { id: 24, name: 'Visor-Gasp Mist',        group: 5, gName: 'Vapor',   type: 'UTILITY',   vessel: 'OPEN',   minR: 2, maxR: 12, optMin: 3, optMax: 11, mp: 12, cd: 2.5, color: 0xa3e635, mode: 'RAY',    desc: 'Forces armored targets to gasp & drop guard (Ambush Step 3).' },
+
+  // Group 6 — Specialized Infusions
+  { id: 25, name: 'Saltwater-Plasma Arc',   group: 6, gName: 'Plasma',  type: 'OFFENSIVE', vessel: 'OPEN',   minR: 3, maxR: 20, optMin: 5, optMax: 18, mp: 20, cd: 3.0, color: 0xc084fc, mode: 'RAY',    desc: 'Conductive brine burst + lightning arc chaining up to 3 nearby enemies.' }
+];
+MOVES.forEach(m => { m.suppressed = false; m.cdLeft = 0; });
+
+const LEVEL_HOTBARS = {
+  1: [21, 8, 24, 9, 18, 20],  // Ambush Sequence + Finisher
+  2: [4, 13, 5, 6, 14, 25],   // Survival Utility + Bounce + Plasma
+  3: [10, 12, 6, 22, 19, 25]  // Canyon Utility + Heat/Cryo + Decoy + Chain
+};
+
+/* ============================================================================
+   2. PROCEDURAL WEB AUDIO ENGINE
+   ============================================================================ */
+class AudioFX {
+  constructor() { this.ctx = null; }
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    } catch (_) {}
+  }
+  tone(f1, f2, dur, type = 'triangle', vol = 0.12) {
+    if (!this.ctx) return;
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur);
+    } catch (_) {}
+  }
+  noise(dur, freq = 1000, vol = 0.14) {
+    if (!this.ctx) return;
+    try {
+      const t = this.ctx.currentTime;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.setValueAtTime(freq, t);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+      src.start(t);
+    } catch (_) {}
+  }
+  cast(type) {
+    if (type === 'UTILITY') { this.tone(420, 680, 0.14, 'sine', 0.1); this.noise(0.12, 1600, 0.08); }
+    else { this.tone(240, 70, 0.16, 'sawtooth', 0.13); this.noise(0.1, 2000, 0.12); }
+  }
+  boom() { this.noise(0.5, 380, 0.28); this.tone(95, 28, 0.45, 'sawtooth', 0.22); }
+  hit()  { this.tone(920, 480, 0.05, 'triangle', 0.08); }
+  crit() { this.tone(540, 1080, 0.2, 'triangle', 0.15); this.tone(180, 60, 0.25, 'sawtooth', 0.16); }
+  zap()  { this.tone(1200, 320, 0.18, 'sawtooth', 0.12); }
+  sniper(){ this.tone(860, 1480, 0.22, 'sine', 0.06); }
+  launch(){ this.tone(180, 640, 0.34, 'triangle', 0.15); }
+}
+const sfx = new AudioFX();
+
+/* ============================================================================
+   3. THREE.JS SCENE, RENDERER & SHARED VISUALS
+   ============================================================================ */
+const viewportEl = document.getElementById('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2638);
+scene.fog = new THREE.FogExp2(0x1b2638, 0.011);
+
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 280);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+viewportEl.appendChild(renderer.domElement);
+
+const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x2c3444, 0.9);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffedd5, 1.3);
+dirLight.position.set(36, 72, -35);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.camera.near = 5;
+dirLight.shadow.camera.far = 230;
+const sd = 85;
+dirLight.shadow.camera.left = -sd; dirLight.shadow.camera.right = sd;
+dirLight.shadow.camera.top = sd; dirLight.shadow.camera.bottom = -sd;
+scene.add(dirLight);
+
+// Level container for spotless disposal on level switch
+let levelGroup = new THREE.Group();
+scene.add(levelGroup);
+
+let colliders = [];     // { minX, maxX, minY, maxY, minZ, maxZ, isCover, isPlatform, tempWall }
+let ramps = [];         // { minX, maxX, minZ, maxZ, yAtMin, yAtMax, axis: 'z'|'x' }
+let coverSpots = [];    // { x, y, z, r }
+let terrainZones = [];  // { minX, maxX, minZ, maxZ, key }
+let solidMeshes = [];   // Raycast targets for world geometry
+let hazards = [];       // Interactive exploding/environmental objects
+let launchPads = [];    // Ballistic launch pads (L3)
+let extractionZone = null; // { x, y, z, r, unlocked, mesh, light }
+let sumpZone = null;    // L1 basement sump region { minX, maxX, minZ, maxZ, y }
+let levelBounds = { minX: -34, maxX: 34, minZ: -185, maxZ: 36 };
+
+// Dynamic combat fields
+let fuelPuddles = [];   // { x, y, z, r, onStairs, mesh, life }
+let vaporClouds = [];   // { x, y, z, r, inSump, mesh, life }
+let smokeClouds = [];   // { x, y, z, r, mesh, life }
+let updraftCols = [];   // { x, y, z, r, mesh, life }
+let decoyNodes = [];    // { x, y, z, mesh, life }
+let tempWalls = [];     // { mesh, collider, cover, life }
+let fxList = [];        // Short-lived lines, shockwaves, lightning arcs
+
+const mat = (color, rough = 0.82, metal = 0.05) =>
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+
+/* ============================================================================
+   4. PLAYER RIG & STATE
+   ============================================================================ */
+const player = {
+  group: new THREE.Group(),
+  pos: new THREE.Vector3(0, 7, 10),
+  vel: new THREE.Vector3(),
+  yaw: 0,
+  pitch: -0.18,
+  hp: 100,
+  maxHp: 100,
+  mp: 120,
+  maxMp: 120,
+  vessel: 'OPEN', // 'OPEN' | 'CLOSED'
+  isCrouching: false,
+  isAiming: false,
+  inCover: false,
+  onGround: true,
+  deflectTimer: 0,
+  launchCooldown: 0,
+  alive: true,
+  hotbar: [21, 8, 24, 9, 18, 20],
+  activeSlot: 0
+};
+
+// Hooded Pragmatist character rig with face shawl & sphere vessel
+const pBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.98, 4, 12), mat(0x1e293b, 0.65));
+pBody.position.y = 0.88; pBody.castShadow = true;
+const pHood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.56, 10), mat(0x334155, 0.8));
+pHood.position.y = 1.66; pHood.castShadow = true;
+const pShawl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.44, 12), mat(0x7c2d12, 0.85));
+pShawl.position.y = 1.28; pShawl.castShadow = true;
+const pVessel = new THREE.Mesh(
+  new THREE.SphereGeometry(0.18, 14, 12),
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.5 })
+);
+pVessel.position.set(0.45, 1.24, -0.35);
+const pShieldMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.15, 1.15, 2.0, 18, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+);
+pShieldMesh.position.y = 1.05;
+pShieldMesh.visible = false;
+player.group.add(pBody, pHood, pShawl, pVessel, pShieldMesh);
+scene.add(player.group);
+
+/* ============================================================================
+   5. REAL-TIME 3D RAY-TRACING VISUALIZER RIG
+   ============================================================================ */
+let rayEnabled = true;
+const rayGroup = new THREE.Group();
+scene.add(rayGroup);
+
+const primaryRayMat = new THREE.LineBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.85 });
+const primaryRayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), primaryRayMat);
+
+const bounceRayMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+const bounceRayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), bounceRayMat);
+bounceRayLine.visible = false;
+
+const arcLineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 });
+const arcLine = new THREE.Line(new THREE.BufferGeometry(), arcLineMat);
+arcLine.visible = false;
+
+const hitRingMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+const hitRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.36, 24), hitRingMat);
+hitRing.visible = false;
+
+const bounceRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.22, 0.34, 20),
+  new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+);
+bounceRing.visible = false;
+
+rayGroup.add(primaryRayLine, bounceRayLine, arcLine, hitRing, bounceRing);
+
+// Mode 1 Boss 4–6 Attack Space Ground Rings
+const bossRings = new THREE.Group();
+const ring4Sp = new THREE.Mesh(
+  new THREE.RingGeometry(4 * ATTACK_SPACE - 0.08, 4 * ATTACK_SPACE + 0.08, 48),
+  new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+);
+ring4Sp.rotation.x = -Math.PI / 2;
+const ring6Sp = new THREE.Mesh(
+  new THREE.RingGeometry(6 * ATTACK_SPACE - 0.08, 6 * ATTACK_SPACE + 0.08, 48),
+  new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.38 })
+);
+ring6Sp.rotation.x = -Math.PI / 2;
+bossRings.add(ring4Sp, ring6Sp);
+bossRings.visible = false;
+scene.add(bossRings);
+
+// Mode 3 Pulsing Focus-Target Ring
+const focusRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.82, 1.18, 24),
+  new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+);
+focusRing.rotation.x = -Math.PI / 2;
+focusRing.visible = false;
+scene.add(focusRing);
+
+// Latest raycast frame result (used when executing moves!)
+const rayResult = {
+  point: new THREE.Vector3(),
+  normal: new THREE.Vector3(0, 1, 0),
+  dist: 0,
+  spaces: 0,
+  hitType: 'NONE', // 'ENEMY', 'HAZARD', 'SURFACE', 'ZONE'
+  hitLabel: 'OPEN AIR',
+  enemy: null,
+  hazard: null,
+  bouncePoint: null,
+  bounceEnemy: null,
+  inRange: false,
+  optimal: false
+};
+
+/* ============================================================================
+   6. LEVEL BUILDER UTILITIES & CLEAN DISPOSAL
+   ============================================================================ */
+function clearLevel() {
+  // Dispose geometries & materials inside levelGroup
+  levelGroup.traverse(obj => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+      else obj.material.dispose();
+    }
+  });
+  scene.remove(levelGroup);
+  levelGroup = new THREE.Group();
+  scene.add(levelGroup);
+
+  // Clear arrays & dynamic objects
+  colliders = [];
+  ramps = [];
+  coverSpots = [];
+  terrainZones = [];
+  solidMeshes = [];
+  hazards.forEach(h => h.tagEl?.remove());
+  hazards = [];
+  launchPads = [];
+  extractionZone = null;
+  sumpZone = null;
+
+  [fuelPuddles, vaporClouds, smokeClouds, updraftCols, decoyNodes, tempWalls, fxList].forEach(arr => {
+    arr.forEach(item => { if (item.mesh) scene.remove(item.mesh); });
+    arr.length = 0;
+  });
+
+  enemies.forEach(e => {
+    scene.remove(e.group);
+    if (e.laser) scene.remove(e.laser);
+    e.tagEl?.remove();
+  });
+  allies.forEach(a => {
+    scene.remove(a.group);
+    a.tagEl?.remove();
+  });
+  enemies = [];
+  allies = [];
+  enemyFocusTarget = null;
+  playerFocusEnemy = null;
+  bossRings.visible = false;
+  focusRing.visible = false;
+}
+
+function addBox(w, h, d, x, y, z, material, opts = {}) {
+  const { collide = true, isCover = false, isPlatform = false, rayBlock = true, tag = 'STONE SURFACE' } = opts;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.surfaceTag = tag;
+  levelGroup.add(mesh);
+  if (rayBlock) solidMeshes.push(mesh);
+  if (collide) {
+    colliders.push({
+      minX: x - w / 2, maxX: x + w / 2,
+      minY: y - h / 2, maxY: y + h / 2,
+      minZ: z - d / 2, maxZ: z + d / 2,
+      isCover, isPlatform
+    });
+  }
+  if (isCover) coverSpots.push({ x, y: y - h / 2, z, r: Math.max(w, d) * 0.5 + 1.5 });
+  return mesh;
+}
+
+function addRamp(w, minCoord, maxCoord, fixedAxisPos, yAtMin, yAtMax, axis = 'z', material, tag = 'STAIRWELL') {
+  const span = maxCoord - minCoord;
+  const dy = yAtMax - yAtMin;
+  const hyp = Math.hypot(span, dy);
+  const angle = Math.atan2(dy, span);
+  const midCoord = (minCoord + maxCoord) / 2;
+  const midY = (yAtMin + yAtMax) / 2;
+
+  const geo = axis === 'z'
+    ? new THREE.BoxGeometry(w, 0.35, hyp)
+    : new THREE.BoxGeometry(hyp, 0.35, w);
+  const mesh = new THREE.Mesh(geo, material);
+  if (axis === 'z') {
+    mesh.position.set(fixedAxisPos, midY - 0.17, midCoord);
+    mesh.rotation.x = -angle;
+    ramps.push({ minX: fixedAxisPos - w / 2, maxX: fixedAxisPos + w / 2, minZ: minCoord, maxZ: maxCoord, yAtMin, yAtMax, axis: 'z' });
+  } else {
+    mesh.position.set(midCoord, midY - 0.17, fixedAxisPos);
+    mesh.rotation.z = angle;
+    ramps.push({ minX: minCoord, maxX: maxCoord, minZ: fixedAxisPos - w / 2, maxZ: fixedAxisPos + w / 2, yAtMin, yAtMax, axis: 'x' });
+  }
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  mesh.userData.surfaceTag = tag;
+  levelGroup.add(mesh);
+  solidMeshes.push(mesh);
+  return mesh;
+}
+
+function addTerrainPatch(w, d, x, y, z, key) {
+  const t = CANYON_PHYSICS.terrains[key];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), mat(t.color, key === 'kaolin' ? 0.55 : 0.92));
+  mesh.position.set(x, y, z);
+  mesh.receiveShadow = true;
+  mesh.userData.surfaceTag = t.name.toUpperCase();
+  levelGroup.add(mesh);
+  solidMeshes.push(mesh);
+  terrainZones.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, key });
+  return mesh;
+}
+
+function addExtractionBeacon(x, y, z, unlocked = true, label = 'EXTRACTION BEACON') {
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 0.22, 18), mat(0x1f2937, 0.4, 0.6));
+  const beaconMat = new THREE.MeshBasicMaterial({ color: unlocked ? 0x22c55e : 0xef4444, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 9, 14, 1, true), beaconMat);
+  beam.position.y = 4.5;
+  const light = new THREE.PointLight(unlocked ? 0x22c55e : 0xef4444, 4.5, 22);
+  light.position.y = 1.6;
+  grp.add(pad, beam, light);
+  levelGroup.add(grp);
+  extractionZone = { x, y, z, r: 2.6, unlocked, label, mesh: grp, beam, light };
+}
+
+function addHazard(type, x, y, z) {
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  let hitMesh, radius = 7.5, dmg = 140, label = 'FUEL DRUM [IGNITE]';
+  if (type === 'car') {
+    label = '1950s CAR WRECK [FIRE/CONFINE BLAST]';
+    radius = 9.5;
+    dmg = 175;
+    hitMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.15, 4.8), mat(0x7c3a21, 0.88, 0.25));
+    hitMesh.position.y = 0.72; hitMesh.castShadow = true;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.85, 2.2), mat(0x5c2b18, 0.85));
+    cab.position.set(0, 1.55, -0.2);
+    const fuel = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+    fuel.position.set(1.15, 0.55, 1.45);
+    grp.add(hitMesh, cab, fuel);
+    coverSpots.push({ x, y, z, r: 3.2 });
+    colliders.push({ minX: x - 1.25, maxX: x + 1.25, minY: y, maxY: y + 2.0, minZ: z - 2.4, maxZ: z + 2.4, isCover: true, isPlatform: false });
+  } else {
+    hitMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48, 0.48, 1.25, 12),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, emissive: 0x450a0a })
+    );
+    hitMesh.position.y = 0.63; hitMesh.castShadow = true;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.22, 12), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    band.position.y = 0.63;
+    grp.add(hitMesh, band);
+  }
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(radius - 0.14, radius, 28),
+    new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.18, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  grp.add(ring);
+  levelGroup.add(grp);
+
+  const tagEl = document.createElement('div');
+  tagEl.className = 'hz-tag';
+  tagEl.textContent = label;
+  document.getElementById('world-labels').appendChild(tagEl);
+
+  const hz = { type, label, x, y, z, radius, dmg, intact: true, group: grp, hitMesh, tagEl };
+  hitMesh.userData.hazard = hz;
+  hazards.push(hz);
+  return hz;
+}
+
+/* ============================================================================
+   7. THREE SEPARATE DEDICATED LEVEL BUILDERS
+   ============================================================================ */
+
+// --- LEVEL 1: SECTOR 01 COURTYARD (4-Tier Vertical Ambush Complex) ---
+function buildLevel1Courtyard() {
+  scene.background = new THREE.Color(0x1a2230);
+  scene.fog = new THREE.FogExp2(0x1a2230, 0.012);
+  levelBounds = { minX: -19, maxX: 21, minZ: -17, maxZ: 16 };
+
+  // TIER 1: CENTRAL COURTYARD FLOOR (Y = 0.0m), built around the recessed Basement Sump hole!
+  const floorMat = mat(0x64615c, 0.86);
+  // North, South, West, East courtyard slabs leaving Sump cutout at X[-5.5..5.5], Z[-11.5..-3.5]
+  addBox(34, 0.6, 8,  0, -0.3,  0.5, floorMat, { collide: false, tag: 'COURTYARD FLOOR' });
+  addBox(34, 0.6, 5,  0, -0.3, -14.0, floorMat, { collide: false, tag: 'COURTYARD FLOOR' });
+  addBox(11.5, 0.6, 8, -11.25, -0.3, -7.5, floorMat, { collide: false, tag: 'COURTYARD FLOOR' });
+  addBox(11.5, 0.6, 8,  11.25, -0.3, -7.5, floorMat, { collide: false, tag: 'COURTYARD FLOOR' });
+
+  // TIER 0: SUNKEN BASEMENT SUMP (Lower Tier, Y = -4.2m)
+  sumpZone = { minX: -5.5, maxX: 5.5, minZ: -11.5, maxZ: -3.5, y: -4.2 };
+  addBox(12, 0.6, 9, 0, -4.5, -7.5, mat(0x2d3436, 0.92), { collide: false, tag: 'BASEMENT SUMP (-4.2m)' });
+  // Sump Pit Side Walls
+  addBox(12, 4.2, 0.6, 0, -2.1, -11.8, mat(0x3f3f46), { tag: 'SUMP WALL' });
+  addBox(12, 4.2, 0.6, 0, -2.1, -3.2,  mat(0x3f3f46), { tag: 'SUMP WALL' });
+  addBox(0.6, 4.2, 8.6, -5.8, -2.1, -7.5, mat(0x3f3f46), { tag: 'SUMP WALL' });
+  addBox(0.6, 4.2, 8.6,  5.8, -2.1, -7.5, mat(0x3f3f46), { tag: 'SUMP WALL' });
+  // Sump Walkable Access Ramp on East lip
+  addRamp(2.8, 3.0, 7.6, -7.5, -4.2, 0.0, 'x', mat(0x52525b), 'SUMP STAIRS');
+
+  // Glowing Sump Marker Rim so player immediately identifies the lower basin from Balcony
+  const sumpRim = new THREE.Mesh(
+    new THREE.RingGeometry(3.8, 4.1, 24),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
+  );
+  sumpRim.rotation.x = -Math.PI / 2;
+  sumpRim.position.set(0, -4.12, -7.5);
+  levelGroup.add(sumpRim);
+
+  // TIER 2: SHOPFRONT BALCONY (Upper Tier, Y = +7.0m, Z: +5.0 to +14.5)
+  addBox(30, 0.8, 10, 0, 6.6, 9.8, mat(0x8c7b65, 0.8), { isPlatform: true, tag: 'SHOPFRONT BALCONY (+7m)' });
+  // Balcony Support Columns
+  for (let x = -12; x <= 12; x += 6) {
+    addBox(1.1, 7.0, 1.1, x, 3.5, 5.4, mat(0x57534e), { isCover: true, tag: 'STONE COLUMN' });
+  }
+  // Balustrade Waist Cover along Balcony overlook (leaves stair gaps on West & East)
+  addBox(14.5, 1.15, 0.55, 0, 7.58, 5.05, mat(0xa8a29e), { isCover: true, tag: 'BALCONY BALUSTRADE' });
+  // Shopfront Facade behind Balcony
+  addBox(30, 6.5, 1.2, 0, 10.2, 14.8, mat(0x785a46), { tag: 'SHOPFRONT WALL' });
+  addBox(6, 3.2, 0.3, -7, 8.6, 14.1, mat(0x1e293b, 0.2), { collide: false, tag: 'SHOP WINDOW' });
+  addBox(6, 3.2, 0.3,  7, 8.6, 14.1, mat(0x1e293b, 0.2), { collide: false, tag: 'SHOP WINDOW' });
+
+  // MAIN STAIRWELL (West wide ramp/stairs connecting Courtyard 0.0m -> Balcony +7.0m)
+  addRamp(4.2, -3.5, 5.2, -10.5, 0.0, 7.0, 'z', mat(0x9ca3af, 0.82), 'MAIN STAIRWELL');
+  addBox(0.4, 8.0, 9.0, -12.8, 3.8, 0.8, mat(0x57534e), { tag: 'STAIRWELL WALL' });
+
+  // CONCEALED STONE STAIRS (Hidden East side stairwell behind stone partition wall)
+  addRamp(3.2, -4.5, 5.2, 13.0, 0.0, 7.0, 'z', mat(0x4b5563, 0.9), 'CONCEALED STONE STAIRS');
+  addBox(0.7, 7.5, 9.2, 11.1, 3.75, 0.5, mat(0x78716c), { isCover: true, tag: 'CONCEALED PARTITION' });
+
+  // Courtyard Perimeter Walls & Tactical Cover
+  addBox(34, 8, 1.2, 0, 4, -16.5, mat(0x6b5b4d), { tag: 'NORTH COURTYARD WALL' });
+  addBox(1.2, 8, 32, -16.5, 4, -1, mat(0x6b5b4d), { tag: 'WEST WALL' });
+  addBox(1.2, 8, 22, 16.5, 4, 4.5, mat(0x6b5b4d), { tag: 'EAST WALL' });
+  // Courtyard Crates & Pillars
+  addBox(2.2, 1.3, 2.2, -5.5, 0.65, 1.5, mat(0x78350f), { isCover: true, tag: 'TIMBER CRATE' });
+  addBox(2.2, 1.3, 2.2,  5.5, 0.65, 1.5, mat(0x78350f), { isCover: true, tag: 'TIMBER CRATE' });
+  addBox(2.0, 1.4, 2.0, -7.8, 0.7, -9.5, mat(0x78716c), { isCover: true, tag: 'STONE PLINTH' });
+
+  // EAST ESCAPE LEDGE (Unlocked when Boss is defeated)
+  addBox(6.5, 0.6, 8.0, 18.0, -0.3, -10.5, mat(0x475569, 0.7), { collide: false, tag: 'EAST ESCAPE LEDGE' });
+  addExtractionBeacon(18.5, 0.0, -10.5, false, 'EAST ESCAPE LEDGE');
+
+  // Optional Courtyard Fuel Barrel near stairs
+  addHazard('drum', -8.0, 0, -2.0);
+}
+
+// --- LEVEL 2: FCO TO LAZIO (WHOLE) (Continuous 4-Beat Horizontal Run) ---
+function buildLevel2FcoLazio() {
+  scene.background = new THREE.Color(0x87a8c4);
+  scene.fog = new THREE.FogExp2(0x87a8c4, 0.0088);
+  levelBounds = { minX: -32, maxX: 32, minZ: -182, maxZ: 2 };
+
+  // BEAT 1: FCO TRAIN STATION (Z: 0 to -36)
+  addBox(28, 0.5, 38, 0, -0.25, -18, mat(0x9ca3af, 0.6), { collide: false, tag: 'FCO TRANSIT FLOOR' });
+  addBox(1, 9, 38, -14, 4.5, -18, mat(0xd1d5db), { tag: 'STATION WALL' });
+  addBox(1, 9, 38, 14, 4.5, -18, mat(0xd1d5db), { tag: 'STATION WALL' });
+  addBox(28, 9, 1, 0, 4.5, 1.2, mat(0xd1d5db), { tag: 'STATION BACKWALL' });
+  for (let z = -2; z >= -34; z -= 8) {
+    addBox(28, 0.6, 0.8, 0, 8.8, z, mat(0x374151), { collide: false, rayBlock: false });
+    addBox(0.55, 8.5, 0.55, -13.2, 4.25, z, mat(0xeab308), { isCover: true, tag: 'FCO YELLOW PIPE' });
+    addBox(0.55, 8.5, 0.55, 13.2, 4.25, z, mat(0xeab308), { isCover: true, tag: 'FCO YELLOW PIPE' });
+  }
+  // Leonardo Express Train Car
+  addBox(3.4, 3.6, 26, -9.5, 1.8, -16, mat(0xdc2626, 0.4, 0.2), { isCover: true, tag: 'LEONARDO EXPRESS' });
+  addBox(3.5, 0.9, 26.1, -9.5, 2.3, -16, mat(0xf3f4f6, 0.3), { collide: false, rayBlock: false });
+  // Ticket Turnstiles
+  for (let x = -5; x <= 7; x += 3) {
+    addBox(1.6, 1.15, 1.2, x, 0.575, -24, mat(0x4b5563), { isCover: true, tag: 'TICKET TURNSTILE' });
+  }
+  // Wide Doorway Chokepoint
+  addBox(11.0, 7, 1.5, -8.5, 3.5, -36.5, mat(0x9ca3af), { tag: 'STATION EXIT WALL' });
+  addBox(11.0, 7, 1.5, 8.5, 3.5, -36.5, mat(0x9ca3af), { tag: 'STATION EXIT WALL' });
+
+  // BEAT 2A: NARROW ROMAN VICOLO ALLEY (Z: -37 to -62)
+  addBox(9, 0.5, 26, 0, -0.25, -49.5, mat(0x57534e, 0.9), { collide: false, tag: 'SAMPIETRINI COBBLESTONE' });
+  addBox(1.5, 7.5, 26, -4.8, 3.75, -49.5, mat(0xd97706), { tag: 'ROMAN OCHRE WALL' });
+  addBox(1.5, 7.5, 26, 4.8, 3.75, -49.5, mat(0xb45309), { tag: 'ROMAN OCHRE WALL' });
+  addBox(1.6, 1.2, 1.6, -2.5, 0.6, -44, mat(0x78350f), { isCover: true, tag: 'ALLEY CRATE' });
+  addBox(1.8, 1.1, 1.4, 2.4, 0.55, -53, mat(0x3f3f46), { isCover: true, tag: 'PARKED SCOOTER' });
+
+  // BEAT 2B: ENCLOSED CORTILE COURTYARD (Z: -62 to -92)
+  addBox(26, 0.5, 30, 0, -0.25, -77, mat(0x78716c), { collide: false, tag: 'CORTILE COURTYARD' });
+  addBox(9.5, 6, 1.5, -8.25, 3, -62.5, mat(0xd97706), { tag: 'CORTILE WALL' });
+  addBox(9.5, 6, 1.5, 8.25, 3, -62.5, mat(0xd97706), { tag: 'CORTILE WALL' });
+  addBox(1.5, 6, 30, -13, 3, -77, mat(0xb45309), { tag: 'CORTILE WALL' });
+  addBox(1.5, 6, 30, 13, 3, -77, mat(0xb45309), { tag: 'CORTILE WALL' });
+  addBox(9.5, 6, 1.5, -8.25, 3, -91.5, mat(0xd97706), { tag: 'FOREST BREACH WALL' });
+  addBox(9.5, 6, 1.5, 8.25, 3, -91.5, mat(0xd97706), { tag: 'FOREST BREACH WALL' });
+  // Central Fountain & Citrus Planters
+  addBox(4, 1.15, 4, 0, 0.575, -77, mat(0xa8a29e), { isCover: true, tag: 'STONE FOUNTAIN' });
+  addBox(1.8, 1.4, 1.8, -6.5, 0.7, -71, mat(0x9a3412), { isCover: true, tag: 'CITRUS PLANTER' });
+  addBox(1.8, 1.4, 1.8, 6.5, 0.7, -83, mat(0x9a3412), { isCover: true, tag: 'CITRUS PLANTER' });
+
+  // BEAT 3: DENSE MEDITERRANEAN PINE FOREST (Z: -92 to -142)
+  addBox(44, 0.5, 50, 0, -0.25, -117, mat(0x3f4e32, 0.95), { collide: false, tag: 'PINE NEEDLE FLOOR' });
+  for (let i = 0; i < 10; i++) {
+    const px = Math.sin(i * 0.7) * 4.5;
+    const pz = -95 - i * 4.8;
+    addBox(3.2, 0.52, 4.5, px, -0.24, pz, mat(0x785c3a, 1.0), { collide: false, rayBlock: false });
+  }
+  const trunkMat = mat(0x5c4033, 0.9), canopyMat = mat(0x2d4c2b, 0.85);
+  [[-8,-98],[7,-99],[-12,-106],[11,-108],[-5,-113],[6,-116],[-14,-121],[13,-123],[-7,-129],[8,-131],[-11,-137],[10,-138]].forEach(([tx, tz]) => {
+    addBox(1.1, 8, 1.1, tx, 4, tz, trunkMat, { isCover: true, tag: 'STONE PINE TRUNK' });
+    addBox(6.5, 1.8, 6.5, tx, 8.2, tz, canopyMat, { collide: false, rayBlock: false });
+  });
+  addBox(4.5, 0.95, 1.0, -2.5, 0.48, -122, trunkMat, { isCover: true, tag: 'FALLEN LOG' });
+  addBox(2, 4, 50, -21, 2, -117, mat(0x293520), { tag: 'FOREST BOUNDARY' });
+  addBox(2, 4, 50, 21, 2, -117, mat(0x293520), { tag: 'FOREST BOUNDARY' });
+
+  // BEAT 4: OPEN LAZIO FIELD FINALE (Z: -142 to -180)
+  addTerrainPatch(64, 38, 0, -0.05, -161, 'meadow');
+  addBox(8, 5, 6, 12, 2.5, -166, mat(0xe7e5e4), { isCover: true, tag: 'LAZIO FARMHOUSE' });
+  addBox(8.6, 1.2, 6.6, 12, 5.5, -166, mat(0x9a3412), { collide: false, rayBlock: false });
+  addBox(6, 1.1, 0.9, -6, 0.55, -155, mat(0xa8a29e), { isCover: true, tag: 'LOW STONE WALL' });
+  addBox(64, 3.5, 1.5, 0, 1.75, -181, mat(0x57534e), { tag: 'FIELD BOUNDARY' });
+
+  // Hazards along run + Extraction Flare at (0, 0.2, -172)
+  addHazard('drum', 4.0, 0, -20);
+  addHazard('drum', -3.0, 0, -76);
+  addHazard('drum', 3.5, 0, -118);
+  addExtractionBeacon(0, 0.1, -172, true, 'LAZIO EXTRACTION FLARE');
+}
+
+// --- LEVEL 3: GEORGIA MOUNTAIN CANYON (Providence Canyon Standalone) ---
+function buildLevel3GeorgiaCanyon() {
+  scene.background = new THREE.Color(0xc29e7d);
+  scene.fog = new THREE.FogExp2(0xc29e7d, 0.0075);
+  levelBounds = { minX: -34, maxX: 34, minZ: -44, maxZ: 34 };
+
+  // RIPLEY BASIN FLOOR (Y = 0.0m, Friction 0.80)
+  addTerrainPatch(72, 62, 0, -0.05, -14, 'ripley');
+
+  // SANDY GULLY WASH (0.85x Movement Speed Modifier winding down canyon center)
+  addTerrainPatch(11, 52, 0, 0.02, -15, 'gully');
+
+  // PROVIDENCE KAOLIN SAND SLICK LEDGES (Friction 0.45 — sliding momentum!)
+  addTerrainPatch(15, 36, -15, 0.02, -14, 'kaolin');
+  addTerrainPatch(15, 36,  15, 0.02, -14, 'kaolin');
+
+  // ELEVATED RIM WOODLAND TRAIL (Y = +12.0m playable elevation drop, Clayton Topsoil #A63A24)
+  addBox(56, 12.0, 22, 0, 6.0, 23, mat(0xeae6df, 0.72), { isPlatform: true, tag: 'KAOLIN CLIFF FACE' });
+  addTerrainPatch(56, 22, 0, 12.04, 23, 'topsoil');
+
+  // Walkable Canyon Descent Ramps (East & West flanks) so player/allies can climb back up too
+  addRamp(6.5, -6, 12.2, -23.5, 0.0, 12.0, 'z', mat(0xeae6df, 0.55), 'KAOLIN DESCENT SLOPE');
+  addRamp(6.5, -6, 12.2,  23.5, 0.0, 12.0, 'z', mat(0xeae6df, 0.55), 'KAOLIN DESCENT SLOPE');
+
+  // ERODED KAOLIN PINNACLES (Stratified 16-22m spires)
+  [[-12, -10, 18], [13, -12, 20], [-15, -28, 22], [14, -27, 17], [-4, -34, 16]].forEach(([px, pz, ph]) => {
+    addBox(3.6, ph * 0.42, 3.6, px, ph * 0.21, pz, mat(0xc89d7c, 0.85), { isCover: true, tag: 'KAOLIN PINNACLE' });
+    addBox(2.5, ph * 0.36, 2.5, px, ph * 0.60, pz, mat(0xeae6df, 0.65), { collide: false, tag: 'KAOLIN PINNACLE' });
+    addBox(1.4, ph * 0.22, 1.4, px, ph * 0.89, pz, mat(0xa63a24, 0.85), { collide: false, tag: 'CLAYTON CAP' });
+  });
+
+  // RUSTED 1950s CAR WRECK (High cover on Upper Woodland Trail — explodes if struck by Fire/Confinement!)
+  addHazard('car', 7.5, 12.0, 17.5);
+  addHazard('drum', -8.0, 0.0, -18.0);
+  addHazard('drum',  7.5, 0.0, -22.0);
+
+  // POISSON-SPACED MOUNTAIN FOREST (Loblolly Pine, Tulip Poplar, Black Oak, Plumleaf Azalea)
+  const speciesColors = [0x2d4c2b, 0x4d7c3f, 0x3b5228, 0xc2410c]; // Last = Plumleaf Azalea bloom
+  const treeCoords = [
+    [-20, 26, 0], [-11, 28, 1], [12, 27, 2], [20, 25, 3],
+    [-24, -10, 1], [24, -8, 0], [-22, -22, 2], [23, -23, 1],
+    [-8, -24, 0], [9, -17, 3], [-19, -35, 0], [18, -36, 2], [2, -37, 1]
+  ];
+  treeCoords.forEach(([tx, tz, sp]) => {
+    const baseY = tz > 12 ? 12.0 : 0.0;
+    addBox(0.95, 7.5, 0.95, tx, baseY + 3.75, tz, mat(0x5c4033, 0.9), { isCover: true, tag: 'MOUNTAIN TREE' });
+    const canopy = new THREE.Mesh(
+      sp === 0 ? new THREE.ConeGeometry(2.8, 6.2, 7) : new THREE.DodecahedronGeometry(2.6, 0),
+      mat(speciesColors[sp], 0.85)
+    );
+    canopy.position.set(tx, baseY + (sp === 0 ? 8.8 : 7.6), tz);
+    canopy.castShadow = true;
+    levelGroup.add(canopy);
+  });
+
+  // CANYON RIM LAUNCH PAD (Exact Ballistics: v0=11.5, 32deg, rim_updraft=4.8, canopy_drag=0.42)
+  addRimLaunchPad(0, 12.08, 12.2, 0, -1);
+
+  // Canyon Outer Rim Walls
+  addBox(72, 16, 2, 0, 8, -45, mat(0x8c3b23), { tag: 'NORTH CANYON WALL' });
+  addBox(2, 18, 82, -35, 9, -5, mat(0x8c3b23), { tag: 'WEST CANYON WALL' });
+  addBox(2, 18, 82,  35, 9, -5, mat(0x8c3b23), { tag: 'EAST CANYON WALL' });
+}
+
+function addRimLaunchPad(x, y, z, dirX, dirZ) {
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.2, 18), mat(0x0f172a, 0.4, 0.6));
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.1, 1.55, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.12;
+  grp.add(base, ring);
+  levelGroup.add(grp);
+
+  // Compute & draw the exact ballistic wind-arc preview line from the Rim Launch Pad
+  const theta = THREE.MathUtils.degToRad(CANYON_PHYSICS.launchAngleDeg);
+  const vx0 = CANYON_PHYSICS.launchV0 * Math.cos(theta);
+  const vy0 = CANYON_PHYSICS.launchV0 * Math.sin(theta) + CANYON_PHYSICS.rimUpdraft * 0.35;
+  const pts = [];
+  for (let i = 0; i <= 28; i++) {
+    const t = i * 0.09;
+    const damp = Math.exp(-CANYON_PHYSICS.canopyDrag * (t * 0.25));
+    const py = y + vy0 * t - 0.5 * CANYON_PHYSICS.gravity * t * t;
+    if (py < 0.15) break;
+    const px = x + (dirX * vx0 * damp + CANYON_PHYSICS.windVec.x * CANYON_PHYSICS.valleyWind * 0.3) * t;
+    const pz = z + (dirZ * vx0 * damp + CANYON_PHYSICS.windVec.z * CANYON_PHYSICS.valleyWind * 0.3) * t;
+    pts.push(new THREE.Vector3(px, py, pz));
+  }
+  const arcPreview = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
+  );
+  levelGroup.add(arcPreview);
+  launchPads.push({ x, y, z, r: 1.9, dirX, dirZ, ring });
+}
+
+/* ============================================================================
+   8. AI ENTITIES (LEVEL 1 BOSS, LEVEL 2 6v1, LEVEL 3 5v6)
+   ============================================================================ */
+let currentLevel = 1;
+let enemies = [];
+let allies = [];
+let squadOrder = 'FOLLOW'; // 'FOLLOW' | 'FOCUS' | 'HOLD' | 'FLANK'
+let enemyFocusTarget = null;
+let playerFocusEnemy = null;
+let levelEnded = false;
+
+const ambush = {
+  step1Sump: false,
+  step2Fuel: false,
+  step3Gasp: false,
+  step4Ignite: false,
+  failed: false
+};
+
+function makeHumanoidMesh(color, accent, scale = 1.0) {
+  const grp = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38 * scale, 1.02 * scale, 4, 10), mat(color, 0.55));
+  body.position.y = 0.9 * scale; body.castShadow = true;
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.96 * scale, 0.34 * scale, 0.45 * scale), mat(accent, 0.4, 0.3));
+  shoulders.position.y = 1.32 * scale; shoulders.castShadow = true;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36 * scale, 0.36 * scale, 0.36 * scale), mat(0x111827, 0.35));
+  head.position.y = 1.65 * scale;
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32 * scale, 0.09 * scale, 0.08 * scale), new THREE.MeshBasicMaterial({ color: accent }));
+  visor.position.set(0, 1.66 * scale, -0.19 * scale);
+  const wpn = new THREE.Mesh(new THREE.BoxGeometry(0.11 * scale, 0.12 * scale, 0.95 * scale), mat(0x0f172a, 0.4, 0.7));
+  wpn.position.set(0.42 * scale, 1.15 * scale, -0.46 * scale);
+  grp.add(body, shoulders, head, visor, wpn);
+  return { grp, body };
+}
+
+function makeTag(name, isAlly) {
+  const el = document.createElement('div');
+  el.className = 'u-tag';
+  el.innerHTML = `<div class="u-pill">INIT</div><div class="u-name">${name}</div><div class="u-hp-bg"><div class="u-hp-fill" style="width:100%;background:${isAlly ? '#38bdf8' : '#ef4444'}"></div></div>`;
+  document.getElementById('world-labels').appendChild(el);
+  return el;
+}
+
+function spawnEnemy(cfg) {
+  const { grp, body } = makeHumanoidMesh(cfg.color, cfg.accent, cfg.scale || 1.0);
+  grp.position.set(cfg.x, cfg.y || 0, cfg.z);
+  scene.add(grp);
+
+  let laser = null;
+  if (cfg.role === 'SNIPER') {
+    laser = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]),
+      new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9 })
+    );
+    laser.visible = false;
+    scene.add(laser);
+  }
+
+  let shieldMesh = null;
+  if (cfg.role === 'KNIGHT_BOSS') {
+    shieldMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.0, 1.9, 14, 1, true, -Math.PI * 0.42, Math.PI * 0.84),
+      new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+    );
+    shieldMesh.position.y = 1.05;
+    shieldMesh.visible = false;
+    grp.add(shieldMesh);
+  }
+
+  const e = {
+    name: cfg.name,
+    role: cfg.role,
+    pos: new THREE.Vector3(cfg.x, cfg.y || 0, cfg.z),
+    vel: new THREE.Vector3(),
+    yaw: cfg.yaw ?? 0,
+    hp: cfg.hp, maxHp: cfg.hp,
+    armor: cfg.armor || 0,
+    speed: cfg.speed || 5.0,
+    state: cfg.state || 'COMBAT',
+    hoverY: cfg.hoverY || 0,
+    stagger: 0, freeze: 0, heated: 0, gasping: 0, guard: 0, tagged: 0,
+    fireCd: 0.7 + Math.random() * 0.7,
+    meleeCd: 0, lungeCd: 2.0,
+    sniperCharge: 0,
+    fleeTimer: 0, fleeCd: 0,
+    flankSign: Math.random() < 0.5 ? -1 : 1,
+    fleeGoal: new THREE.Vector3(cfg.x, 0, cfg.z - 12),
+    alive: true,
+    group: grp, hitMesh: body, laser, shieldMesh,
+    tagEl: makeTag(cfg.name, false)
+  };
+  body.userData.enemy = e;
+  enemies.push(e);
+  return e;
+}
+
+function spawnAlly(cfg) {
+  const { grp, body } = makeHumanoidMesh(0x0f766e, cfg.accent, 0.96);
+  grp.position.set(cfg.x, cfg.y || 0, cfg.z);
+  scene.add(grp);
+  const a = {
+    name: cfg.name, role: cfg.role,
+    pos: new THREE.Vector3(cfg.x, cfg.y || 0, cfg.z),
+    yaw: 0, hp: cfg.hp, maxHp: cfg.hp, speed: cfg.speed || 5.4,
+    offsetX: cfg.ox, offsetZ: cfg.oz,
+    fireCd: 0.5 + Math.random() * 0.4,
+    healCd: 4.5,
+    alive: true, group: grp, hitMesh: body,
+    tagEl: makeTag(cfg.name, true)
+  };
+  allies.push(a);
+  return a;
+}
+
+/* ============================================================================
+   9. LEVEL LOADER (Disposes previous, spawns dedicated map & AI)
+   ============================================================================ */
+function loadLevel(lvl) {
+  currentLevel = lvl;
+  levelEnded = false;
+  document.getElementById('end-modal').classList.remove('show');
+  clearLevel();
+
+  // Reset Player
+  player.hp = player.maxHp;
+  player.mp = player.maxMp;
+  player.vel.set(0, 0, 0);
+  player.isCrouching = false;
+  player.isAiming = false;
+  player.deflectTimer = 0;
+  player.alive = true;
+  player.hotbar = [...LEVEL_HOTBARS[lvl]];
+  player.activeSlot = 0;
+  MOVES.forEach(m => { m.cdLeft = 0; });
+
+  // Reset Ambush
+  ambush.step1Sump = false;
+  ambush.step2Fuel = false;
+  ambush.step3Gasp = false;
+  ambush.step4Ignite = false;
+  ambush.failed = false;
+
+  document.querySelectorAll('.t-btn[data-lvl]').forEach(b => b.classList.toggle('active', Number(b.dataset.lvl) === lvl));
+
+  if (lvl === 1) {
+    buildLevel1Courtyard();
+    player.pos.set(0, 7.0, 9.5); // Shopfront Balcony Overlook
+    player.yaw = 0;
+    player.pitch = -0.34;
+    const boss = spawnEnemy({
+      name: 'ARMORED KNIGHT [8/10]',
+      role: 'KNIGHT_BOSS',
+      color: 0x3f0d12, accent: 0xfacc15, scale: 1.2,
+      x: 0, y: 0, z: -1.8, yaw: 0,
+      hp: 340, armor: 0.55, speed: 5.7, state: 'DORMANT'
+    });
+    bossRings.position.set(boss.pos.x, 0.08, boss.pos.z);
+    bossRings.visible = rayEnabled;
+    toast('L1: SECTOR 01 COURTYARD — BOSS DORMANT OUTSIDE 4–6 SPACES. FOLLOW 4-STEP AMBUSH!', 'normal');
+  } else if (lvl === 2) {
+    buildLevel2FcoLazio();
+    player.pos.set(0, 0, -4);
+    player.yaw = 0;
+    player.pitch = -0.08;
+    // 6v1 Aggressive Pursuit + Mid & Long-Range Support Roles
+    spawnEnemy({ name: 'GROUND DRAGOON',   role: 'DRAGOON',  color: 0xb91c1c, accent: 0xfca5a5, x: -3.5, z: -26,  hp: 135, armor: 0.25, speed: 6.2, state: 'RUSHING' });
+    spawnEnemy({ name: 'SAMURAI BLITZER',  role: 'SAMURAI',  color: 0x991b1b, accent: 0xf43f5e, x: 3.8,  z: -30,  hp: 120, armor: 0.15, speed: 6.8, state: 'FLANKING' });
+    spawnEnemy({ name: 'AERIAL DRAGOON',   role: 'AERIAL',   color: 0xb45309, accent: 0xfde047, x: 0.0,  y: 3.5, z: -56, hp: 120, armor: 0.20, speed: 5.8, hoverY: 3.5, state: 'HOVER MID' });
+    spawnEnemy({ name: 'BATTLE MAGE',      role: 'MAGE',     color: 0xc2410c, accent: 0xfdba74, x: -5.5, z: -72,  hp: 110, armor: 0.10, speed: 4.8, state: 'MID DENIAL' });
+    spawnEnemy({ name: 'OVERWATCH SNIPER', role: 'SNIPER',   color: 0x6b21a8, accent: 0xd8b4fe, x: 8.0,  z: -108, hp: 95,  armor: 0.0,  speed: 3.8, state: 'SNIPER LOCK' });
+    spawnEnemy({ name: 'ARC MAGE',         role: 'ARC_MAGE', color: 0x5b21b6, accent: 0xc084fc, x: -9.0, z: -136, hp: 100, armor: 0.0,  speed: 4.0, state: 'LONG SUPPRESS' });
+    toast('L2: FCO → LAZIO — 6v1 SURVIVAL & ESCAPE! REACH LAZIO FLARE (-172Z)!', 'danger');
+  } else if (lvl === 3) {
+    buildLevel3GeorgiaCanyon();
+    player.pos.set(0, 12.0, 22.0); // Upper Woodland Trail Rim
+    player.yaw = 0;
+    player.pitch = -0.26;
+    squadOrder = 'FOLLOW';
+    // 4 AI Party Allies (5v6 total)
+    spawnAlly({ name: 'VANGUARD',   role: 'VANGUARD',  accent: 0x38bdf8, x: -3.5, y: 12, z: 18.5, hp: 185, ox: -3.4, oz: -2.8 });
+    spawnAlly({ name: 'ALCHEMIST',  role: 'ALCHEMIST', accent: 0x4ade80, x:  3.2, y: 12, z: 20.0, hp: 145, ox:  3.2, oz: -1.2 });
+    spawnAlly({ name: 'MARKSMAN',   role: 'MARKSMAN',  accent: 0xfacc15, x: -5.2, y: 12, z: 21.0, hp: 135, ox: -5.0, oz:  0.4 });
+    spawnAlly({ name: 'SKIRMISHER', role: 'SKIRMISHER',accent: 0x818cf8, x:  4.6, y: 12, z: 18.0, hp: 160, ox:  4.5, oz: -3.2 });
+    // 6 Aggressive Squad Hostiles (Focus 1-by-1 + Flee <45% HP)
+    [[-10, -14], [-4, -18], [4, -17], [11, -15], [-9, -27], [8, -28]].forEach(([ex, ez], idx) => {
+      spawnEnemy({
+        name: `HUNTER ${idx + 1}`, role: 'SQUAD',
+        color: 0x991b1b, accent: 0xf97316,
+        x: ex, y: 0, z: ez, hp: 140, armor: 0.20, speed: 5.5, state: 'FOCUS 1-BY-1'
+      });
+    });
+    toast('L3: GEORGIA MOUNTAIN CANYON — 5v6 COUNTER-MISSION! USE RIM LAUNCH PAD & SQUAD [Q/E/R/T]!', 'normal');
+  }
+
+  renderHotbar();
+  renderMovesDrawer();
+  renderAIHud();
+  syncPills();
+}
+
+/* ============================================================================
+   10. PHYSICS, TERRAIN, COLLISION & RAY-TRACING ENGINE
+   ============================================================================ */
+function getTerrainAt(x, z) {
+  for (let i = terrainZones.length - 1; i >= 0; i--) {
+    const t = terrainZones[i];
+    if (x >= t.minX && x <= t.maxX && z >= t.minZ && z <= t.maxZ) return CANYON_PHYSICS.terrains[t.key];
+  }
+  return CANYON_PHYSICS.terrains.stone;
+}
+
+function getFloorHeightAt(x, z, curY) {
+  // Check sump pit in Level 1
+  let baseFloor = 0.0;
+  if (sumpZone && x >= sumpZone.minX && x <= sumpZone.maxX && z >= sumpZone.minZ && z <= sumpZone.maxZ && curY < -0.5) {
+    baseFloor = sumpZone.y;
+  } else if (sumpZone && x >= sumpZone.minX + 0.4 && x <= sumpZone.maxX - 0.4 && z >= sumpZone.minZ + 0.4 && z <= sumpZone.maxZ - 0.4) {
+    baseFloor = sumpZone.y;
+  }
+
+  let bestY = baseFloor;
+  // Walkable ramps/stairs
+  for (const r of ramps) {
+    if (x >= r.minX - 0.2 && x <= r.maxX + 0.2 && z >= r.minZ - 0.2 && z <= r.maxZ + 0.2) {
+      const t = r.axis === 'z'
+        ? THREE.MathUtils.clamp((z - r.minZ) / (r.maxZ - r.minZ), 0, 1)
+        : THREE.MathUtils.clamp((x - r.minX) / (r.maxX - r.minX), 0, 1);
+      const ry = r.yAtMin + (r.yAtMax - r.yAtMin) * t;
+      if (curY >= ry - 1.35) bestY = Math.max(bestY, ry);
+    }
+  }
+  // Flat elevated platforms
+  for (const c of colliders) {
+    if (c.isPlatform && x >= c.minX - 0.35 && x <= c.maxX + 0.35 && z >= c.minZ - 0.35 && z <= c.maxZ + 0.35) {
+      if (curY >= c.maxY - 1.0) bestY = Math.max(bestY, c.maxY);
+    }
+  }
+  return bestY;
+}
+
+function resolveHorizontal(pos, radius = 0.44) {
+  for (const c of colliders) {
+    if (pos.y >= c.maxY - 0.55) continue;
+    if (pos.y + 1.55 < c.minY) continue;
+    const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
+    const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+    const dx = pos.x - cx, dz = pos.z - cz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < radius * radius) {
+      const d = Math.sqrt(d2) || 0.0001;
+      pos.x += (dx / d) * (radius - d);
+      pos.z += (dz / d) * (radius - d);
+    }
+  }
+  pos.x = THREE.MathUtils.clamp(pos.x, levelBounds.minX, levelBounds.maxX);
+  pos.z = THREE.MathUtils.clamp(pos.z, levelBounds.minZ, levelBounds.maxZ);
+}
+
+const raycaster = new THREE.Raycaster();
+function hasLOS(p1, p2) {
+  // Check Kaolin Dust Veil smoke clouds
+  for (const s of smokeClouds) {
+    const dx = p2.x - p1.x, dz = p2.z - p1.z;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = THREE.MathUtils.clamp(((s.x - p1.x) * dx + (s.z - p1.z) * dz) / l2, 0, 1);
+    if (Math.hypot(s.x - (p1.x + t * dx), s.z - (p1.z + t * dz)) < s.r * 0.92) return false;
+  }
+  const a = new THREE.Vector3(p1.x, p1.y + 1.35, p1.z);
+  const b = new THREE.Vector3(p2.x, p2.y + 1.2, p2.z);
+  const dir = b.clone().sub(a);
+  const dist = dir.length();
+  if (dist < 0.25) return true;
+  raycaster.set(a, dir.normalize());
+  raycaster.far = dist - 0.35;
+  return raycaster.intersectObjects(solidMeshes, false).length === 0;
+}
+
+function getActiveMove() {
+  const id = player.hotbar[player.activeSlot];
+  return MOVES.find(m => m.id === id) || MOVES[0];
+}
+
+// REAL-TIME RAY-TRACING DISTANCE & REFLECTION/ARC PREVIEW
+function updateRayTrace() {
+  const move = getActiveMove();
+  const vesselWorld = new THREE.Vector3();
+  pVessel.getWorldPosition(vesselWorld);
+
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  raycaster.far = 90;
+
+  const targets = [
+    ...solidMeshes,
+    ...enemies.filter(e => e.alive).map(e => e.hitMesh),
+    ...hazards.filter(h => h.intact).map(h => h.hitMesh)
+  ];
+
+  const hits = raycaster.intersectObjects(targets, false);
+  let hitPt = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 32);
+  let hitNormal = new THREE.Vector3(0, 1, 0);
+  let hitType = 'OPEN', hitLabel = 'OPEN AIR', hitEnemy = null, hitHazard = null;
+
+  if (hits.length > 0) {
+    const h = hits[0];
+    hitPt = h.point.clone();
+    if (h.face) {
+      hitNormal = h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize();
+    }
+    if (h.object.userData.enemy) {
+      hitEnemy = h.object.userData.enemy;
+      hitType = 'ENEMY';
+      hitLabel = `ENEMY: ${hitEnemy.name} [${hitEnemy.state}]`;
+    } else if (h.object.userData.hazard) {
+      hitHazard = h.object.userData.hazard;
+      hitType = 'HAZARD';
+      hitLabel = `HAZARD: ${hitHazard.label}`;
+    } else {
+      hitType = 'SURFACE';
+      const st = h.object.userData.surfaceTag || 'SURFACE';
+      hitLabel = move.mode === 'BOUNCE' ? `SURFACE: ${st} (BOUNCE READY)` : `SURFACE: ${st}`;
+      if (sumpZone && hitPt.x >= sumpZone.minX && hitPt.x <= sumpZone.maxX && hitPt.z >= sumpZone.minZ && hitPt.z <= sumpZone.maxZ) {
+        hitLabel = 'ZONE: SUNKEN BASEMENT SUMP';
+      }
+    }
+  }
+
+  const dist = vesselWorld.distanceTo(hitPt);
+  const spaces = dist / ATTACK_SPACE;
+  const inRange = dist >= move.minR && dist <= move.maxR;
+  const optimal = dist >= move.optMin && dist <= move.optMax;
+
+  // Check if inside 4–6 space ambush aggro zone for Level 1 Boss
+  let insideAmbushCaution = false;
+  if (currentLevel === 1 && enemies[0] && enemies[0].alive && enemies[0].state === 'DORMANT') {
+    const bSp = Math.hypot(player.pos.x - enemies[0].pos.x, player.pos.z - enemies[0].pos.z) / ATTACK_SPACE;
+    if (bSp <= 6.2) insideAmbushCaution = true;
+  }
+
+  // Secondary Reflection Ray for BOUNCE moves (#1 Coandă Wall-Hug & #14 Ricochet Skim-Shot)
+  let bouncePt = null, bounceEnemy = null;
+  if (move.mode === 'BOUNCE' && hitType === 'SURFACE' && inRange) {
+    const D = hitPt.clone().sub(vesselWorld).normalize();
+    // Exact reflection: R = D - 2(D·N)N
+    const R = D.clone().addScaledVector(hitNormal, -2 * D.dot(hitNormal)).normalize();
+    raycaster.set(hitPt.clone().addScaledVector(hitNormal, 0.08), R);
+    raycaster.far = Math.max(4, move.maxR - dist + 8);
+    const bHits = raycaster.intersectObjects(targets, false);
+    if (bHits.length > 0) {
+      bouncePt = bHits[0].point.clone();
+      if (bHits[0].object.userData.enemy) {
+        bounceEnemy = bHits[0].object.userData.enemy;
+        hitLabel = `BANK SHOT → ${bounceEnemy.name}!`;
+      }
+    } else {
+      bouncePt = hitPt.clone().addScaledVector(R, 10);
+    }
+  }
+
+  // Update Ray Result State
+  rayResult.point.copy(hitPt);
+  rayResult.normal.copy(hitNormal);
+  rayResult.dist = dist;
+  rayResult.spaces = spaces;
+  rayResult.hitType = hitType;
+  rayResult.hitLabel = hitLabel;
+  rayResult.enemy = hitEnemy;
+  rayResult.hazard = hitHazard;
+  rayResult.bouncePoint = bouncePt;
+  rayResult.bounceEnemy = bounceEnemy;
+  rayResult.inRange = inRange;
+  rayResult.optimal = optimal;
+
+  // Color code by tactical status
+  let statusText = 'OUT OF RANGE', statusColor = '#ef4444', hexColor = 0xef4444;
+  if (move.suppressed) {
+    statusText = 'SUPPRESSED (UNLOCK IN 25 MOVES)';
+  } else if (move.mode === 'SELF') {
+    statusText = 'UTILITY READY (SELF)'; statusColor = '#38bdf8'; hexColor = 0x38bdf8;
+  } else if (insideAmbushCaution && currentLevel === 1) {
+    statusText = 'CAUTION: 4–6 SP AMBUSH RING'; statusColor = '#f59e0b'; hexColor = 0xf59e0b;
+  } else if (inRange && move.type === 'UTILITY') {
+    statusText = 'UTILITY READY'; statusColor = '#38bdf8'; hexColor = 0x38bdf8;
+  } else if (optimal) {
+    statusText = 'OPTIMAL RANGE'; statusColor = '#22c55e'; hexColor = 0x22c55e;
+  } else if (inRange) {
+    statusText = 'IN RANGE'; statusColor = '#86efac'; hexColor = 0x4ade80;
+  }
+
+  // Render 3D Ray Visuals
+  rayGroup.visible = rayEnabled;
+  if (rayEnabled) {
+    primaryRayMat.color.setHex(hexColor);
+    hitRingMat.color.setHex(hexColor);
+
+    if (move.mode === 'ARC') {
+      primaryRayLine.visible = false;
+      arcLine.visible = true;
+      arcLineMat.color.setHex(hexColor);
+      const pts = [];
+      const steps = 18;
+      const peakLift = Math.min(5.5, 1.5 + dist * 0.16);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const p = new THREE.Vector3().lerpVectors(vesselWorld, hitPt, t);
+        p.y += Math.sin(t * Math.PI) * peakLift;
+        pts.push(p);
+      }
+      arcLine.geometry.setFromPoints(pts);
+    } else {
+      arcLine.visible = false;
+      primaryRayLine.visible = move.mode !== 'SELF';
+      primaryRayLine.geometry.setFromPoints([vesselWorld, hitPt]);
+    }
+
+    hitRing.visible = hits.length > 0 && move.mode !== 'SELF';
+    if (hitRing.visible) {
+      hitRing.position.copy(hitPt).addScaledVector(hitNormal, 0.06);
+      hitRing.lookAt(hitPt.clone().add(hitNormal));
+    }
+
+    if (bouncePt) {
+      bounceRayLine.visible = true;
+      bounceRayLine.geometry.setFromPoints([hitPt, bouncePt]);
+      bounceRing.visible = true;
+      bounceRing.position.copy(bouncePt).add(new THREE.Vector3(0, 0.08, 0));
+      bounceRing.lookAt(camera.position);
+    } else {
+      bounceRayLine.visible = false;
+      bounceRing.visible = false;
+    }
+  }
+
+  // Update Compact Crosshair HUD Tag
+  const tagEl = document.getElementById('ray-hud-tag');
+  tagEl.classList.toggle('hidden', !rayEnabled);
+  if (rayEnabled) {
+    document.getElementById('ray-line-1').textContent = `${dist.toFixed(1)}m (${spaces.toFixed(1)} SP) • ${hitLabel}`;
+    const l2 = document.getElementById('ray-line-2');
+    l2.textContent = `[#${move.id} ${move.name.toUpperCase()} • ${move.type}] → ${statusText}`;
+    l2.style.color = statusColor;
+  }
+}
+
+/* ============================================================================
+   11. 25-MOVE EXECUTION ENGINE & SYNERGIES
+   ============================================================================ */
+function spawnBeam(p1, p2, color, dur = 0.14) {
+  const l = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([p1, p2]),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 })
+  );
+  scene.add(l);
+  fxList.push({ mesh: l, life: dur, max: dur, kind: 'line' });
+}
+
+function spawnWave(pos, maxR, color, dur = 0.42) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 14, 12),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 })
+  );
+  m.position.copy(pos);
+  scene.add(m);
+  fxList.push({ mesh: m, life: dur, max: dur, maxR, kind: 'wave' });
+}
+
+function popText(worldPos, txt, color = '#facc15', size = 13) {
+  const v = worldPos.clone().project(camera);
+  if (v.z > 1) return;
+  const el = document.createElement('div');
+  el.className = 'dmg-pop';
+  el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+  el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+  el.style.color = color;
+  el.style.fontSize = `${size}px`;
+  el.textContent = txt;
+  document.getElementById('world-labels').appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+function triggerHazardBlast(hz) {
+  if (!hz || !hz.intact) return;
+  hz.intact = false;
+  hz.group.visible = false;
+  hz.tagEl.style.display = 'none';
+  sfx.boom();
+  spawnWave(new THREE.Vector3(hz.x, hz.y + 0.8, hz.z), hz.radius, 0xf97316, 0.55);
+  toast(`${hz.type === 'car' ? '1950s CAR WRECK' : 'FUEL DRUM'} DETONATED! MASSIVE AoE!`, 'success');
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    const d = Math.hypot(e.pos.x - hz.x, e.pos.z - hz.z);
+    if (d <= hz.radius) {
+      e.armor = 0;
+      e.stagger = Math.max(e.stagger, 2.4);
+      damageEnemy(e, Math.round(hz.dmg * (1 - d / (hz.radius * 1.6))), 'HAZARD', true);
+    }
+  });
+}
+
+function executeActiveMove() {
+  sfx.unlock();
+  if (!player.alive || levelEnded) return;
+  const m = getActiveMove();
+
+  if (m.suppressed) { toast(`#${m.id} ${m.name} IS SUPPRESSED — UNLOCK IN [25 MOVES]`, 'danger'); return; }
+  if (m.cdLeft > 0) { toast(`${m.name} RECHARGING (${m.cdLeft.toFixed(1)}s)`, 'normal'); return; }
+
+  // Vessel State Synergy: matching OPEN/CLOSED saves 20% MP & adds +15% power
+  const synergy = player.vessel === m.vessel;
+  const cost = synergy ? Math.round(m.mp * 0.8) : m.mp;
+  if (player.mp < cost) { toast('LOW MP — USE #3 SIPHON PULL-BACK OR WAIT FOR REGEN', 'danger'); return; }
+
+  if (m.mode !== 'SELF' && m.mode !== 'MELEE' && m.mode !== 'CONE' && !rayResult.inRange) {
+    toast(`OUT OF RANGE (${rayResult.dist.toFixed(1)}m — NEEDS ${m.minR}–${m.maxR}m)`, 'danger');
+    return;
+  }
+
+  player.mp -= cost;
+  m.cdLeft = m.cd;
+  sfx.cast(m.type);
+
+  const mult = synergy ? 1.15 : 1.0;
+  const origin = new THREE.Vector3();
+  pVessel.getWorldPosition(origin);
+  const pt = rayResult.point.clone();
+  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+
+  // Dispatch exact functionality for all 25 moves
+  switch (m.id) {
+    case 1: { // Coandă Wall-Hug [UTILITY]
+      spawnBeam(origin, pt, m.color, 0.25);
+      const endPt = rayResult.bouncePoint || pt;
+      if (rayResult.bouncePoint) spawnBeam(pt, endPt, 0x7dd3fc, 0.35);
+      spawnWave(endPt, 4.5, m.color, 0.35);
+      enemies.forEach(e => {
+        if (!e.alive) return;
+        if (Math.hypot(e.pos.x - endPt.x, e.pos.z - endPt.z) <= 5.5) {
+          e.tagged = 6.0;
+          e.pos.x += (e.pos.x - endPt.x) * 0.35;
+          e.pos.z += (e.pos.z - endPt.z) * 0.35;
+          popText(e.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'COANDĂ FLUSHED!', '#38bdf8');
+        }
+      });
+      break;
+    }
+    case 2: { // Magnus Gyro Whip [OFFENSIVE, ARC]
+      spawnBeam(origin, pt, m.color, 0.22);
+      spawnWave(pt, 3.2, m.color, 0.32);
+      // Can seed sump in L1 if aimed into sump!
+      if (sumpZone && pt.x >= sumpZone.minX && pt.x <= sumpZone.maxX && pt.z >= sumpZone.minZ && pt.z <= sumpZone.maxZ) {
+        seedSumpVapor(pt.x, sumpZone.y, pt.z);
+      }
+      const target = rayResult.enemy || findClosestEnemy(pt, 3.6);
+      if (target) {
+        if (currentLevel === 1 && target.state === 'DORMANT' && player.isCrouching && ambush.step1Sump && ambush.step2Fuel) {
+          applyVisorGasp(target);
+        } else {
+          damageEnemy(target, Math.round(42 * mult), 'PLAYER');
+        }
+      }
+      break;
+    }
+    case 3: { // Siphon Pull-Back [UTILITY]
+      spawnBeam(origin, pt, m.color, 0.24);
+      const t = rayResult.enemy || findClosestEnemy(pt, 3.0);
+      player.mp = Math.min(player.maxMp, player.mp + 22);
+      popText(player.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '+22 MP SIPHON', '#38bdf8');
+      if (t) {
+        const pull = player.pos.clone().sub(t.pos).setY(0).normalize();
+        t.pos.addScaledVector(pull, 3.2);
+        t.stagger = Math.max(t.stagger, 1.4);
+        t.guard = 0;
+        popText(t.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 'YANKED OFF BALANCE!', '#7dd3fc');
+      }
+      break;
+    }
+    case 4: { // Slipstream Vault [UTILITY]
+      player.vel.x += fwd.x * 16.5 * mult;
+      player.vel.z += fwd.z * 16.5 * mult;
+      player.vel.y = Math.max(player.vel.y, 4.2);
+      player.onGround = false;
+      spawnWave(player.pos.clone().add(new THREE.Vector3(0, 1, 0)), 2.2, m.color, 0.25);
+      break;
+    }
+    case 5: { // Shear Deflect Screen [UTILITY]
+      player.deflectTimer = 4.2 * mult;
+      toast('SHEAR DEFLECT SCREEN ACTIVE (4s — DEFLECTS RANGED/SNIPERS)', 'success');
+      break;
+    }
+    case 6: { // Cobalt Blue Core [OFFENSIVE]
+      spawnBeam(origin, pt, 0x3b82f6, 0.24);
+      spawnWave(pt, 2.4, 0x60a5fa, 0.28);
+      if (rayResult.hazard) triggerHazardBlast(rayResult.hazard);
+      const t = rayResult.enemy || findClosestEnemy(pt, 2.2);
+      if (t) {
+        t.armor = Math.max(0, t.armor - 0.28);
+        t.heated = 6.0;
+        damageEnemy(t, Math.round(54 * mult), 'PLAYER', true);
+        popText(t.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'HEATED / ARMOR SHRED', '#60a5fa');
+      }
+      break;
+    }
+    case 7: { // Rijke Pulse-Jet [OFFENSIVE]
+      spawnBeam(origin, pt, m.color, 0.16);
+      if (rayResult.hazard) triggerHazardBlast(rayResult.hazard);
+      const t = rayResult.enemy || findClosestEnemy(pt, 2.0);
+      if (t) damageEnemy(t, Math.round(44 * mult), 'PLAYER');
+      break;
+    }
+    case 8: { // Pressurized Fuel Trail [UTILITY — Ambush Step 2]
+      spawnBeam(origin, pt, m.color, 0.2);
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 2.8, 0.08, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 })
+      );
+      mesh.position.set(pt.x, pt.y + 0.06, pt.z);
+      scene.add(mesh);
+      fuelPuddles.push({ x: pt.x, y: pt.y, z: pt.z, r: 3.0, mesh, life: 45 });
+      if (currentLevel === 1 && !ambush.step2Fuel) {
+        ambush.step2Fuel = true;
+        toast('AMBUSH STEP 2 COMPLETE: FUEL TRAIL LAID! NOW TRIGGER VISOR-GASP (#24)', 'success');
+        renderAIHud();
+      }
+      break;
+    }
+    case 9:   // Stairwell Flashover [OFFENSIVE — Ambush Step 4]
+    case 17: { // Thermobaric Sump Blast [OFFENSIVE — Ambush Step 4 Alt]
+      spawnBeam(origin, pt, m.color, 0.24);
+      sfx.boom();
+      if (rayResult.hazard) triggerHazardBlast(rayResult.hazard);
+      const ignited = detonateAmbushChain(pt, m.id === 17, mult);
+      if (!ignited) {
+        spawnWave(pt, 5.2, m.color, 0.45);
+        enemies.forEach(e => {
+          if (e.alive && Math.hypot(e.pos.x - pt.x, e.pos.z - pt.z) <= 5.5) {
+            damageEnemy(e, Math.round(52 * mult), 'PLAYER', true);
+          }
+        });
+      }
+      break;
+    }
+    case 10: { // Thermal Updraft Flare [UTILITY]
+      spawnBeam(origin, pt, m.color, 0.24);
+      const col = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.9, 1.4, 8.5, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+      );
+      col.position.set(pt.x, pt.y + 4.2, pt.z);
+      scene.add(col);
+      updraftCols.push({ x: pt.x, y: pt.y, z: pt.z, r: 2.3, mesh: col, life: 9.0 });
+      // Break all sniper locks immediately!
+      enemies.forEach(e => { if (e.alive && e.role === 'SNIPER') { e.sniperCharge = 0; if (e.laser) e.laser.visible = false; } });
+      toast('THERMAL UPDRAFT FLARE — SNIPER LOCKS BROKEN & JUMP COLUMN ACTIVE!', 'success');
+      break;
+    }
+    case 11: { // Ballistic Gyro-Core [OFFENSIVE]
+      spawnBeam(origin, pt, m.color, 0.2);
+      spawnWave(pt, 2.6, m.color, 0.3);
+      const t = rayResult.enemy || findClosestEnemy(pt, 2.6);
+      if (t) { t.stagger = Math.max(t.stagger, 1.8); damageEnemy(t, Math.round(48 * mult), 'PLAYER'); }
+      break;
+    }
+    case 12: { // Pressure Baffle Wall [UTILITY]
+      const wMesh = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.1, 0.8), mat(0xc89d7c, 0.88));
+      wMesh.position.set(pt.x, pt.y + 1.05, pt.z);
+      wMesh.rotation.y = player.yaw;
+      wMesh.castShadow = true; wMesh.receiveShadow = true;
+      scene.add(wMesh);
+      const col = { minX: pt.x - 2.1, maxX: pt.x + 2.1, minY: pt.y, maxY: pt.y + 2.1, minZ: pt.z - 0.6, maxZ: pt.z + 0.6, isCover: true, isPlatform: false };
+      const cov = { x: pt.x, y: pt.y, z: pt.z, r: 2.8 };
+      colliders.push(col); coverSpots.push(cov); solidMeshes.push(wMesh);
+      tempWalls.push({ mesh: wMesh, collider: col, cover: cov, life: 14.0 });
+      toast('PRESSURE BAFFLE COVER WALL RAISED (14s)', 'success');
+      break;
+    }
+    case 13: { // Kaolin Dust Veil [UTILITY]
+      spawnBeam(origin, pt, m.color, 0.2);
+      const grp = new THREE.Group();
+      grp.position.set(pt.x, pt.y + 1.4, pt.z);
+      const smMat = new THREE.MeshStandardMaterial({ color: 0xeae6df, transparent: true, opacity: 0.6, depthWrite: false });
+      for (let i = 0; i < 6; i++) {
+        const p = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9 + Math.random() * 0.9, 1), smMat);
+        p.position.set((Math.random() - 0.5) * 3.4, (Math.random() - 0.2) * 1.4, (Math.random() - 0.5) * 3.4);
+        grp.add(p);
+      }
+      scene.add(grp);
+      smokeClouds.push({ x: pt.x, y: pt.y, z: pt.z, r: 5.2, mesh: grp, life: 10.5 });
+      toast('KAOLIN DUST VEIL DEPLOYED — RANGED LOS & SNIPERS BLOCKED!', 'success');
+      break;
+    }
+    case 14: { // Ricochet Skim-Shot [OFFENSIVE, BOUNCE]
+      spawnBeam(origin, pt, 0xfacc15, 0.24);
+      if (rayResult.bouncePoint) {
+        spawnBeam(pt, rayResult.bouncePoint, 0xfef08a, 0.34);
+        spawnWave(rayResult.bouncePoint, 2.2, 0xfacc15, 0.28);
+        const bt = rayResult.bounceEnemy || findClosestEnemy(rayResult.bouncePoint, 2.8);
+        if (bt) {
+          sfx.crit();
+          damageEnemy(bt, Math.round(62 * mult), 'PLAYER', true); // Bank shot bypasses frontal shield!
+          popText(bt.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'RICOCHET BANK CRIT!', '#facc15', 15);
+        }
+      } else if (rayResult.enemy) {
+        damageEnemy(rayResult.enemy, Math.round(38 * mult), 'PLAYER');
+      }
+      break;
+    }
+    case 15: { // Gravel Shear Sweep [OFFENSIVE, CONE]
+      spawnWave(player.pos.clone().addScaledVector(fwd, 3.0).add(new THREE.Vector3(0, 1, 0)), 4.5, m.color, 0.28);
+      enemies.forEach(e => {
+        if (!e.alive) return;
+        const toE = e.pos.clone().sub(player.pos).setY(0);
+        const d = toE.length();
+        if (d <= 8.2 && toE.normalize().dot(fwd) > 0.25) {
+          e.stagger = Math.max(e.stagger, 1.8);
+          damageEnemy(e, Math.round(34 * mult), 'PLAYER');
+        }
+      });
+      break;
+    }
+    case 16: { // Tamped Mach-Stem Breacher [OFFENSIVE]
+      spawnBeam(origin, pt, m.color, 0.22);
+      spawnWave(pt, 4.2, m.color, 0.38);
+      if (rayResult.hazard) triggerHazardBlast(rayResult.hazard);
+      // +40% bonus near walls/stairs
+      const nearWall = colliders.some(c => pt.x >= c.minX - 2.5 && pt.x <= c.maxX + 2.5 && pt.z >= c.minZ - 2.5 && pt.z <= c.maxZ + 2.5);
+      const dmg = Math.round((nearWall ? 68 : 48) * mult);
+      enemies.forEach(e => {
+        if (e.alive && Math.hypot(e.pos.x - pt.x, e.pos.z - pt.z) <= 4.5) {
+          damageEnemy(e, dmg, 'PLAYER', nearWall);
+          if (nearWall) popText(e.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'MACH-STEM +40%!', '#fb7185');
+        }
+      });
+      break;
+    }
+    case 18: { // Helm Overpressure Pop [OFFENSIVE]
+      spawnBeam(origin, pt, m.color, 0.2);
+      const t = rayResult.enemy || findClosestEnemy(pt, 3.0);
+      if (t) {
+        const vulnerable = t.gasping > 0 || t.stagger > 0;
+        const dmg = Math.round((vulnerable ? 135 : 42) * mult);
+        if (vulnerable) { sfx.crit(); popText(t.pos.clone().add(new THREE.Vector3(0, 2.7, 0)), '3× OVERPRESSURE POP!', '#facc15', 16); }
+        damageEnemy(t, dmg, 'PLAYER', vulnerable);
+      }
+      break;
+    }
+    case 19: { // Acoustic Decoy Canister [UTILITY, ARC]
+      const dMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: 0x34d399, wireframe: true }));
+      dMesh.position.set(pt.x, pt.y + 0.6, pt.z);
+      scene.add(dMesh);
+      decoyNodes.push({ x: pt.x, y: pt.y, z: pt.z, mesh: dMesh, life: 8.5 });
+      spawnWave(pt, 6.0, 0x34d399, 0.4);
+      toast('ACOUSTIC DECOY ACTIVE — BAITING ENEMY & SNIPER FIRE!', 'success');
+      break;
+    }
+    case 20: { // Slosh-Damped Mace Finisher [OFFENSIVE, MELEE]
+      player.vel.x += fwd.x * 5.0; player.vel.z += fwd.z * 5.0;
+      const t = findClosestEnemy(player.pos, 4.0);
+      if (t) {
+        const bonus = (t.stagger > 0 || t.gasping > 0) ? 1.9 : 1.0;
+        spawnWave(t.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 1.8, 0xfef08a, 0.2);
+        damageEnemy(t, Math.round(52 * bonus * mult), 'PLAYER', bonus > 1);
+      } else {
+        toast('MACE SWUNG — CLOSE WITHIN 3.5m (2.8 SPACES)!', 'normal');
+      }
+      break;
+    }
+    case 21: { // Gravity Sink Vapor [UTILITY, ARC — Ambush Step 1]
+      spawnBeam(origin, pt, m.color, 0.22);
+      const sinkY = (sumpZone && pt.x >= sumpZone.minX && pt.x <= sumpZone.maxX && pt.z >= sumpZone.minZ && pt.z <= sumpZone.maxZ)
+        ? sumpZone.y : pt.y;
+      seedSumpVapor(pt.x, sinkY, pt.z);
+      break;
+    }
+    case 22: { // Cryo Quench Shock [OFFENSIVE]
+      spawnBeam(origin, pt, m.color, 0.22);
+      spawnWave(pt, 3.4, 0x67e8f9, 0.32);
+      const t = rayResult.enemy || findClosestEnemy(pt, 3.4);
+      if (t) {
+        t.freeze = 5.0;
+        let dmg = 38 * mult;
+        if (t.heated > 0) {
+          t.armor = 0; t.heated = 0; dmg *= 1.85;
+          sfx.crit();
+          popText(t.pos.clone().add(new THREE.Vector3(0, 2.7, 0)), 'THERMAL SHOCK SHATTER!', '#67e8f9', 15);
+        }
+        damageEnemy(t, Math.round(dmg), 'PLAYER', true);
+      }
+      break;
+    }
+    case 23: { // Steam-Flash Piston [UTILITY]
+      player.vel.y = 10.5;
+      player.onGround = false;
+      sfx.launch();
+      spawnWave(player.pos.clone(), 7.5, 0xcffafe, 0.4);
+      enemies.forEach(e => {
+        if (!e.alive) return;
+        const d = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+        if (d <= 8.5) {
+          const push = e.pos.clone().sub(player.pos).setY(0).normalize();
+          e.pos.addScaledVector(push, 5.2);
+          e.stagger = Math.max(e.stagger, 1.8);
+          damageEnemy(e, 24, 'PLAYER');
+        }
+      });
+      break;
+    }
+    case 24: { // Visor-Gasp Mist [UTILITY — Ambush Step 3]
+      spawnBeam(origin, pt, m.color, 0.24);
+      spawnWave(pt, 3.6, 0xa3e635, 0.35);
+      const t = rayResult.enemy || findClosestEnemy(pt, 3.8);
+      if (t) applyVisorGasp(t);
+      break;
+    }
+    case 25: { // Saltwater-Plasma Arc [OFFENSIVE]
+      sfx.zap();
+      spawnBeam(origin, pt, 0xc084fc, 0.26);
+      const first = rayResult.enemy || findClosestEnemy(pt, 3.5);
+      if (first) {
+        const hitSet = [first];
+        damageEnemy(first, Math.round(46 * mult), 'PLAYER', true);
+        // Chain up to 2 additional nearby enemies (total 3)
+        let cur = first;
+        for (let k = 0; k < 2; k++) {
+          let next = null, bestD = 12.0;
+          for (const e of enemies) {
+            if (!e.alive || hitSet.includes(e)) continue;
+            const d = e.pos.distanceTo(cur.pos);
+            if (d < bestD) { bestD = d; next = e; }
+          }
+          if (!next) break;
+          hitSet.push(next);
+          spawnBeam(cur.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), next.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 0xd8b4fe, 0.32);
+          damageEnemy(next, Math.round(34 * mult), 'PLAYER', true);
+          cur = next;
+        }
+      }
+      break;
+    }
+  }
+  renderHotbar();
+}
+
+function seedSumpVapor(x, y, z) {
+  const inSump = Boolean(sumpZone && x >= sumpZone.minX - 1.2 && x <= sumpZone.maxX + 1.2 && z >= sumpZone.minZ - 1.2 && z <= sumpZone.maxZ + 1.2);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.2, 4.6, 1.4, 18),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.42 })
+  );
+  mesh.position.set(x, y + 0.7, z);
+  scene.add(mesh);
+  vaporClouds.push({ x, y, z, r: 5.0, inSump, mesh, life: 55 });
+  if (currentLevel === 1 && inSump && !ambush.step1Sump) {
+    ambush.step1Sump = true;
+    toast('AMBUSH STEP 1 COMPLETE: BASEMENT SUMP SEEDED! LAY FUEL TRAIL (#8) NEXT.', 'success');
+    renderAIHud();
+  }
+}
+
+function applyVisorGasp(target) {
+  target.gasping = 7.0;
+  target.guard = 0;
+  target.stagger = Math.max(target.stagger, 2.0);
+  popText(target.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'VISOR-GASP! GUARD BROKEN', '#a3e635', 14);
+  if (currentLevel === 1 && target.role === 'KNIGHT_BOSS') {
+    const spaces = Math.hypot(player.pos.x - target.pos.x, player.pos.z - target.pos.z) / ATTACK_SPACE;
+    if (spaces >= 5.5 && player.isCrouching && ambush.step1Sump && ambush.step2Fuel) {
+      ambush.step3Gasp = true;
+      toast('AMBUSH STEP 3 COMPLETE: BOSS GASPING! IGNITE FLASHOVER (#9 / #17) NOW!', 'success');
+      renderAIHud();
+    } else if (target.state === 'DORMANT') {
+      failAmbush(target, 'VISOR-GASP USED WITHOUT CROUCH / STEPS 1–2');
+    }
+  }
+}
+
+function detonateAmbushChain(pt, isThermobaric, mult) {
+  let triggered = false;
+  // Ignite any fuel puddles or vapor clouds
+  if (fuelPuddles.length > 0 || vaporClouds.length > 0) {
+    fuelPuddles.forEach(f => { spawnWave(new THREE.Vector3(f.x, f.y + 0.6, f.z), 5.5, 0xf97316, 0.55); scene.remove(f.mesh); });
+    vaporClouds.forEach(v => { spawnWave(new THREE.Vector3(v.x, v.y + 1.0, v.z), 7.5, 0xef4444, 0.65); scene.remove(v.mesh); });
+    fuelPuddles = [];
+    vaporClouds = [];
+    triggered = true;
+
+    // Check full 4-Step Ambush Execution on Level 1 Boss!
+    if (currentLevel === 1 && enemies[0] && enemies[0].alive && ambush.step1Sump && ambush.step2Fuel && ambush.step3Gasp && !ambush.failed) {
+      const boss = enemies[0];
+      ambush.step4Ignite = true;
+      boss.state = '1v1 DUEL';
+      bossRings.visible = false;
+      boss.armor = 0;
+      boss.stagger = 5.2;
+      boss.gasping = 6.0;
+      const blastDmg = Math.round(boss.maxHp * 0.60);
+      boss.hp = Math.max(1, boss.hp - blastDmg);
+      sfx.crit();
+      popText(boss.pos.clone().add(new THREE.Vector3(0, 2.9, 0)), `-${blastDmg} FLASHOVER AMBUSH!`, '#facc15', 18);
+      toast('4-STEP AMBUSH COMPLETE! -60% HP & 5s STUN — FINISH WITH #18 OR #20!', 'success');
+      renderAIHud();
+      return true;
+    }
+
+    // Standard fuel/vapor chain damage in any level
+    enemies.forEach(e => {
+      if (e.alive && Math.hypot(e.pos.x - pt.x, e.pos.z - pt.z) <= (isThermobaric ? 12 : 9)) {
+        e.armor = 0;
+        e.stagger = Math.max(e.stagger, 2.5);
+        damageEnemy(e, Math.round(85 * mult), 'PLAYER', true);
+      }
+    });
+  }
+  return triggered;
+}
+
+function failAmbush(boss, reason) {
+  if (ambush.failed || boss.state !== 'DORMANT') return;
+  ambush.failed = true;
+  boss.state = '1v1 DUEL';
+  boss.guard = 2.0;
+  bossRings.visible = false;
+  toast(`AMBUSH BROKEN (${reason}) — 8/10 TRADITIONAL 1v1 DUEL!`, 'danger');
+  renderAIHud();
+}
+
+function findClosestEnemy(pt, maxD) {
+  let best = null, bd = maxD;
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const d = Math.hypot(e.pos.x - pt.x, e.pos.z - pt.z);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+function damageEnemy(e, raw, source = 'PLAYER', ignoreArmor = false) {
+  if (!e || !e.alive) return;
+  if (currentLevel === 1 && e.role === 'KNIGHT_BOSS' && e.state === 'DORMANT') {
+    failAmbush(e, 'DIRECT ATTACK BEFORE AMBUSH');
+  }
+  let dmg = raw;
+  // Boss directional frontal shield guard (-60% damage)
+  if (e.role === 'KNIGHT_BOSS' && e.guard > 0 && !ignoreArmor) {
+    const toP = new THREE.Vector3(player.pos.x - e.pos.x, 0, player.pos.z - e.pos.z).normalize();
+    const eFwd = new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw));
+    if (toP.dot(eFwd) > 0.32) {
+      dmg *= 0.40;
+      popText(e.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), 'SHIELD GUARD -60%', '#93c5fd', 11);
+    }
+  }
+  if (!ignoreArmor && e.armor > 0) dmg *= (1 - e.armor);
+  dmg = Math.max(4, Math.round(dmg));
+  e.hp -= dmg;
+  if (source === 'PLAYER') { sfx.hit(); playerFocusEnemy = e; }
+  popText(e.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 2.1, 0)), `-${dmg}`, dmg >= 55 ? '#facc15' : '#ffffff', dmg >= 55 ? 15 : 12);
+
+  // Level 3: Enemy FLEE trigger <45% HP
+  if (currentLevel === 3 && e.hp > 0 && e.state !== 'FLEE' && e.fleeCd <= 0 && (e.hp / e.maxHp) < 0.45) {
+    e.state = 'FLEE';
+    e.fleeTimer = 4.6;
+    e.fleeCd = 12.0;
+    const away = e.pos.clone().sub(player.pos).setY(0).normalize();
+    const side = new THREE.Vector3(-away.z * e.flankSign, 0, away.x * e.flankSign);
+    e.fleeGoal.set(
+      THREE.MathUtils.clamp(e.pos.x + away.x * 14 + side.x * 9, -30, 30),
+      0,
+      THREE.MathUtils.clamp(e.pos.z + away.z * 14 + side.z * 9, -41, 4)
+    );
+    popText(e.pos.clone().add(new THREE.Vector3(0, 2.6, 0)), 'FLEEING TO HEAL!', '#fbbf24', 12);
+  }
+
+  if (e.hp <= 0) {
+    e.hp = 0; e.alive = false;
+    e.group.visible = false;
+    if (e.laser) e.laser.visible = false;
+    e.tagEl.style.display = 'none';
+    spawnWave(e.pos.clone().add(new THREE.Vector3(0, 1, 0)), 2.2, 0xef4444, 0.25);
+
+    // Unlock L1 East Escape Ledge when Boss dies!
+    if (currentLevel === 1 && e.role === 'KNIGHT_BOSS' && extractionZone) {
+      extractionZone.unlocked = true;
+      extractionZone.beam.material.color.setHex(0x22c55e);
+      extractionZone.light.color.setHex(0x22c55e);
+      toast('KNIGHT BOSS DEFEATED! EAST ESCAPE LEDGE UNLOCKED — EXTRACT NOW!', 'success');
+    }
+    checkVictory();
+  }
+}
+
+function damagePlayer(amount, isRanged = true) {
+  if (!player.alive || levelEnded) return;
+  if (isRanged && player.deflectTimer > 0) {
+    popText(player.pos.clone().add(new THREE.Vector3(0, 2.1, 0)), 'DEFLECTED!', '#38bdf8', 13);
+    return;
+  }
+  let dmg = amount;
+  if (isRanged && player.inCover) {
+    dmg *= 0.35;
+    popText(player.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), 'COVER -65%', '#38bdf8', 11);
+  }
+  player.hp = Math.max(0, player.hp - Math.max(2, Math.round(dmg)));
+  flashFx('rgba(220,38,38,0.45)');
+  if (player.hp <= 0) {
+    player.alive = false;
+    endStage(false, 'OPERATOR DOWN', 'Use Crouch Cover (-65% ranged dmg), Shear Deflect (#5), Kaolin Dust Veil (#13), and environmental hazards.');
+  }
+}
+
+function damageAlly(a, amount) {
+  if (!a || !a.alive) return;
+  a.hp = Math.max(0, a.hp - Math.round(amount));
+  if (a.hp <= 0) {
+    a.alive = false;
+    a.group.visible = false;
+    a.tagEl.style.display = 'none';
+    toast(`${a.name} DOWN! HOSTILES SWITCHING FOCUS TARGET 1-BY-1!`, 'danger');
+    enemyFocusTarget = null;
+  }
+}
+
+/* ============================================================================
+   12. AI STATE MACHINES (L1 BOSS, L2 6v1, L3 5v6)
+   ============================================================================ */
+function updateEnemies(dt) {
+  const decoy = decoyNodes[0] || null;
+
+  // Level 3 Coordinator: Choose ONE party member as strict 1-by-1 priority target
+  if (currentLevel === 3) {
+    const party = [
+      ...(player.alive ? [{ isPlayer: true, name: 'YOU (LEADER)', pos: player.pos, hp: player.hp, maxHp: player.maxHp, alive: player.alive }] : []),
+      ...allies.filter(a => a.alive)
+    ];
+    if (!enemyFocusTarget || !enemyFocusTarget.alive) {
+      if (party.length > 0) {
+        party.sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
+        enemyFocusTarget = party[0];
+        toast(`ENEMIES FOCUSING 1-BY-1: ${enemyFocusTarget.name}`, 'danger');
+      } else enemyFocusTarget = null;
+    }
+    if (enemyFocusTarget && enemyFocusTarget.alive) {
+      focusRing.visible = true;
+      focusRing.position.set(enemyFocusTarget.pos.x, enemyFocusTarget.pos.y + 0.08, enemyFocusTarget.pos.z);
+      const s = 1 + Math.sin(performance.now() * 0.01) * 0.14;
+      focusRing.scale.set(s, s, 1);
+    } else focusRing.visible = false;
+  }
+
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    if (e.fireCd > 0) e.fireCd -= dt;
+    if (e.meleeCd > 0) e.meleeCd -= dt;
+    if (e.lungeCd > 0) e.lungeCd -= dt;
+    if (e.guard > 0) e.guard -= dt;
+    if (e.freeze > 0) e.freeze -= dt;
+    if (e.heated > 0) e.heated -= dt;
+    if (e.gasping > 0) e.gasping -= dt;
+    if (e.fleeCd > 0) e.fleeCd -= dt;
+    if (e.shieldMesh) e.shieldMesh.visible = e.guard > 0 && e.state !== 'DORMANT';
+
+    if (e.stagger > 0) {
+      e.stagger -= dt;
+      e.group.rotation.z = Math.sin(performance.now() * 0.03) * 0.15;
+      continue;
+    } else e.group.rotation.z = 0;
+
+    const terrain = getTerrainAt(e.pos.x, e.pos.z);
+    const spd = e.speed * terrain.speedMod * (e.freeze > 0 ? 0.45 : 1.0);
+
+    // --- LEVEL 1: KNIGHT BOSS (8/10 AMBUSH OR 1v1 DUEL) ---
+    if (e.role === 'KNIGHT_BOSS') {
+      const dist = Math.hypot(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
+      const spaces = dist / ATTACK_SPACE;
+      if (e.state === 'DORMANT') {
+        bossRings.position.set(e.pos.x, 0.08, e.pos.z);
+        bossRings.visible = rayEnabled;
+        // Strict 4–6 Attack Spaces aggro boundary (5.0m crouched / 7.5m standing)
+        const aggroSpaces = player.isCrouching ? 4.0 : 6.0;
+        if (spaces <= aggroSpaces && Math.abs(player.pos.y - e.pos.y) < 3.5) {
+          failAmbush(e, `ENTERED ${spaces.toFixed(1)} SPACES`);
+        }
+        syncUnit(e);
+        continue;
+      }
+
+      // Traditional 8/10 1v1 Duel
+      const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      e.yaw = Math.atan2(-dx, -dz);
+      if (e.guard <= 0 && Math.random() < dt * 0.4 && d > 4.0) e.guard = 2.6;
+      if (e.lungeCd <= 0 && d > 4.2 && d < 13.5) {
+        e.lungeCd = 3.8;
+        e.vel.x = (dx / d) * 15.0; e.vel.z = (dz / d) * 15.0;
+        popText(e.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'KNIGHT LUNGE!', '#f87171', 12);
+      }
+      if (d > 2.2) { e.pos.x += (dx / d) * spd * dt; e.pos.z += (dz / d) * spd * dt; }
+      e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt;
+      e.vel.multiplyScalar(Math.max(0, 1 - dt * 5));
+      resolveHorizontal(e.pos, 0.55);
+
+      if (d <= 2.9 && Math.abs(player.pos.y - e.pos.y) < 2.2 && e.meleeCd <= 0) {
+        e.meleeCd = 1.2;
+        sfx.cast('OFFENSIVE');
+        damagePlayer(28, false);
+        spawnWave(player.pos.clone().add(new THREE.Vector3(0, 1, 0)), 1.5, 0xef4444, 0.22);
+      } else if (d > 5.5 && e.fireCd <= 0 && hasLOS(e.pos, player.pos)) {
+        e.fireCd = 1.4;
+        fireEnemyShot(e, player.pos, 16, true, 0xf97316);
+      }
+      syncUnit(e);
+      continue;
+    }
+
+    // --- LEVEL 2: 6v1 SURVIVAL & ESCAPE ---
+    if (currentLevel === 2) {
+      const targetPos = decoy ? new THREE.Vector3(decoy.x, decoy.y, decoy.z) : player.pos;
+      const dx = targetPos.x - e.pos.x, dz = targetPos.z - e.pos.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      const see = hasLOS(e.pos, targetPos);
+      if (see) e.yaw = Math.atan2(-dx, -dz);
+
+      if (e.role === 'DRAGOON' || e.role === 'SAMURAI') {
+        if (d > 2.0 && d < 58) {
+          const fl = e.role === 'SAMURAI' ? Math.sin(performance.now() * 0.004) * 0.45 : 0.15;
+          e.pos.x += ((dx / d) - (dz / d) * fl) * spd * dt;
+          e.pos.z += ((dz / d) + (dx / d) * fl) * spd * dt;
+          resolveHorizontal(e.pos, 0.48);
+        }
+        if (d <= 2.6 && e.meleeCd <= 0 && !decoy) {
+          e.meleeCd = e.role === 'SAMURAI' ? 0.85 : 1.15;
+          damagePlayer(e.role === 'DRAGOON' ? 20 : 15, false);
+        }
+      } else if (e.role === 'AERIAL') {
+        if (d > 14 && d < 62) { e.pos.x += (dx / d) * spd * dt; e.pos.z += (dz / d) * spd * dt; }
+        else if (d < 9.5) { e.pos.x -= (dx / d) * spd * 0.7 * dt; e.pos.z -= (dz / d) * spd * 0.7 * dt; }
+        e.pos.y = 3.5 + Math.sin(performance.now() * 0.004) * 0.45;
+        if (see && d < 26 && e.fireCd <= 0) { e.fireCd = 1.45; fireEnemyShot(e, targetPos, 13, !decoy, 0xfacc15); }
+      } else if (e.role === 'MAGE' || e.role === 'ARC_MAGE') {
+        const minR = e.role === 'MAGE' ? 12 : 20;
+        if (d > minR + 8 && d < 65) { e.pos.x += (dx / d) * spd * dt; e.pos.z += (dz / d) * spd * dt; resolveHorizontal(e.pos, 0.48); }
+        else if (d < minR) { e.pos.x -= (dx / d) * spd * 0.7 * dt; e.pos.z -= (dz / d) * spd * 0.7 * dt; resolveHorizontal(e.pos, 0.48); }
+        if (see && d < 42 && e.fireCd <= 0) {
+          e.fireCd = e.role === 'MAGE' ? 1.6 : 1.9;
+          fireEnemyShot(e, targetPos, e.role === 'MAGE' ? 14 : 16, !decoy, e.role === 'MAGE' ? 0xf97316 : 0xa855f7);
+        }
+      } else if (e.role === 'SNIPER') {
+        if (see && d < 52) {
+          if (e.sniperCharge === 0) sfx.sniper();
+          e.sniperCharge += dt;
+          e.laser.visible = true;
+          e.laser.geometry.setFromPoints([
+            new THREE.Vector3(e.pos.x, e.pos.y + 1.45, e.pos.z),
+            new THREE.Vector3(targetPos.x, targetPos.y + 1.1, targetPos.z)
+          ]);
+          if (e.sniperCharge >= 1.5) {
+            e.sniperCharge = 0; e.laser.visible = false;
+            fireEnemyShot(e, targetPos, 30, !decoy, 0xef4444);
+          }
+        } else {
+          e.sniperCharge = 0;
+          if (e.laser) e.laser.visible = false;
+        }
+      }
+      syncUnit(e);
+      continue;
+    }
+
+    // --- LEVEL 3: 5v6 SQUAD AI (FOCUS 1-BY-1 + FLEE <45% HP TO HEAL & RE-ENGAGE) ---
+    if (currentLevel === 3) {
+      if (e.state === 'FLEE') {
+        e.fleeTimer -= dt;
+        e.hp = Math.min(e.maxHp * 0.78, e.hp + 10.0 * dt);
+        const fdx = e.fleeGoal.x - e.pos.x, fdz = e.fleeGoal.z - e.pos.z;
+        const fd = Math.hypot(fdx, fdz) || 0.01;
+        if (fd > 1.5) {
+          e.yaw = Math.atan2(-fdx, -fdz);
+          e.pos.x += (fdx / fd) * (spd * 1.25) * dt;
+          e.pos.z += (fdz / fd) * (spd * 1.25) * dt;
+          resolveHorizontal(e.pos, 0.48);
+        }
+        if (e.fleeTimer <= 0 || e.hp >= e.maxHp * 0.74) {
+          e.state = 'RE-ENGAGING';
+          e.flankSign *= -1;
+        }
+        syncUnit(e);
+        continue;
+      }
+
+      const tgt = decoy ? { isDecoy: true, pos: new THREE.Vector3(decoy.x, decoy.y, decoy.z), alive: true } : enemyFocusTarget;
+      if (tgt && tgt.alive) {
+        const dx = tgt.pos.x - e.pos.x, dz = tgt.pos.z - e.pos.z;
+        const d = Math.hypot(dx, dz) || 0.01;
+        e.yaw = Math.atan2(-dx, -dz);
+        if (d > 8.0) {
+          const fl = e.state === 'RE-ENGAGING' ? 0.55 * e.flankSign : 0.20 * e.flankSign;
+          e.pos.x += ((dx / d) - (dz / d) * fl) * spd * dt;
+          e.pos.z += ((dz / d) + (dx / d) * fl) * spd * dt;
+          resolveHorizontal(e.pos, 0.48);
+        } else if (e.state === 'RE-ENGAGING') {
+          e.state = 'FOCUS 1-BY-1';
+        }
+        if (hasLOS(e.pos, tgt.pos) && d < 34 && e.fireCd <= 0) {
+          e.fireCd = 1.25 + Math.random() * 0.4;
+          if (tgt.isPlayer) fireEnemyShot(e, player.pos, 11, true, 0xf97316);
+          else if (!tgt.isDecoy) {
+            spawnBeam(e.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), tgt.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xf97316, 0.1);
+            damageAlly(tgt, 13);
+          }
+        }
+      }
+      syncUnit(e);
+    }
+  }
+}
+
+function fireEnemyShot(e, tPos, dmg, hitPlayer, color) {
+  spawnBeam(e.pos.clone().add(new THREE.Vector3(0, 1.35, 0)), tPos.clone().add(new THREE.Vector3(0, 1.1, 0)), color, 0.12);
+  if (hitPlayer) {
+    const movingFast = Math.hypot(player.vel.x, player.vel.z) > 4.5;
+    if (Math.random() > (movingFast ? 0.28 : 0.10)) damagePlayer(dmg, true);
+  }
+}
+
+function syncUnit(e) {
+  if (e.role !== 'AERIAL') e.pos.y = getFloorHeightAt(e.pos.x, e.pos.z, e.pos.y);
+  e.group.position.copy(e.pos);
+  e.group.rotation.y = e.yaw;
+}
+
+function updateAllies(dt) {
+  if (currentLevel !== 3) return;
+  const living = enemies.filter(e => e.alive);
+  for (const a of allies) {
+    if (!a.alive) continue;
+    if (a.fireCd > 0) a.fireCd -= dt;
+    if (a.healCd > 0) a.healCd -= dt;
+
+    // Alchemist heals lowest HP party member
+    if (a.role === 'ALCHEMIST' && a.healCd <= 0) {
+      let low = player.alive && player.hp < player.maxHp ? { isPlayer: true, hp: player.hp, maxHp: player.maxHp, pos: player.pos } : null;
+      for (const o of allies) {
+        if (o.alive && o.hp < o.maxHp && (!low || (o.hp / o.maxHp) < (low.hp / low.maxHp))) low = o;
+      }
+      if (low && a.pos.distanceTo(low.pos) < 18) {
+        a.healCd = 5.5;
+        if (low.isPlayer) player.hp = Math.min(player.maxHp, player.hp + 18);
+        else low.hp = Math.min(low.maxHp, low.hp + 24);
+        spawnBeam(a.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), low.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x4ade80, 0.35);
+      }
+    }
+
+    let tgt = (squadOrder === 'FOCUS' && playerFocusEnemy && playerFocusEnemy.alive) ? playerFocusEnemy : null;
+    if (!tgt && living.length > 0) {
+      let bd = Infinity;
+      living.forEach(e => { const d = a.pos.distanceTo(e.pos); if (d < bd) { bd = d; tgt = e; } });
+    }
+
+    let gx = a.pos.x, gz = a.pos.z;
+    if (squadOrder === 'FOLLOW') { gx = player.pos.x + a.offsetX; gz = player.pos.z + a.offsetZ; }
+    else if (squadOrder === 'FLANK' && tgt) { gx = tgt.pos.x + (a.offsetX * 2.2); gz = tgt.pos.z + 6; }
+    else if (squadOrder === 'FOCUS' && tgt) { gx = tgt.pos.x + a.offsetX; gz = tgt.pos.z + 9; }
+    else if (squadOrder === 'HOLD') { gx = a.pos.x; gz = a.pos.z; }
+
+    const mdx = gx - a.pos.x, mdz = gz - a.pos.z, md = Math.hypot(mdx, mdz);
+    if (md > 1.4) {
+      a.pos.x += (mdx / md) * a.speed * dt;
+      a.pos.z += (mdz / md) * a.speed * dt;
+      resolveHorizontal(a.pos, 0.45);
+    }
+    a.pos.y = getFloorHeightAt(a.pos.x, a.pos.z, a.pos.y);
+
+    if (tgt && tgt.alive) {
+      a.yaw = Math.atan2(-(tgt.pos.x - a.pos.x), -(tgt.pos.z - a.pos.z));
+      if (a.pos.distanceTo(tgt.pos) < 34 && a.fireCd <= 0 && hasLOS(a.pos, tgt.pos)) {
+        a.fireCd = a.role === 'MARKSMAN' ? 1.4 : 1.05;
+        spawnBeam(a.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), tgt.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x38bdf8, 0.09);
+        damageEnemy(tgt, a.role === 'MARKSMAN' ? 22 : 14, 'ALLY');
+      }
+    }
+    a.group.position.copy(a.pos);
+    a.group.rotation.y = a.yaw;
+  }
+}
+
+/* ============================================================================
+   13. PLAYER MOVEMENT, CANYON RIM BALLISTICS & EXTRACTION
+   ============================================================================ */
+const keys = {};
+const joy = { x: 0, y: 0 };
+
+function triggerJump() {
+  sfx.unlock();
+  if (!player.alive) return;
+  // Rim Launch Pad check
+  for (const pad of launchPads) {
+    if (Math.hypot(player.pos.x - pad.x, player.pos.z - pad.z) <= pad.r + 0.6 && Math.abs(player.pos.y - pad.y) < 1.5) {
+      executeRimLaunch(pad);
+      return;
+    }
+  }
+  if (player.onGround) { player.vel.y = 6.4; player.onGround = false; }
+}
+
+function executeRimLaunch(pad) {
+  if (player.launchCooldown > 0) return;
+  player.launchCooldown = 1.1;
+  sfx.launch();
+  const theta = THREE.MathUtils.degToRad(CANYON_PHYSICS.launchAngleDeg);
+  const vx = CANYON_PHYSICS.launchV0 * Math.cos(theta);
+  const vy = CANYON_PHYSICS.launchV0 * Math.sin(theta) + CANYON_PHYSICS.rimUpdraft * 0.35;
+  player.vel.x = pad.dirX * vx + CANYON_PHYSICS.windVec.x * CANYON_PHYSICS.valleyWind * 0.4;
+  player.vel.z = pad.dirZ * vx + CANYON_PHYSICS.windVec.z * CANYON_PHYSICS.valleyWind * 0.4;
+  player.vel.y = vy;
+  player.onGround = false;
+  toast(`CANYON RIM LAUNCH! v0=11.5m/s • 32° • UPDRAFT +4.8m/s`, 'success');
+}
+
+function updatePlayer(dt) {
+  if (!player.alive) return;
+  player.mp = Math.min(player.maxMp, player.mp + 5.8 * dt);
+  if (player.deflectTimer > 0) player.deflectTimer -= dt;
+  if (player.launchCooldown > 0) player.launchCooldown -= dt;
+  pShieldMesh.visible = player.deflectTimer > 0;
+  if (pShieldMesh.visible) pShieldMesh.rotation.y += dt * 4.0;
+  MOVES.forEach(m => { if (m.cdLeft > 0) m.cdLeft = Math.max(0, m.cdLeft - dt); });
+
+  // Auto-launch on Rim Launch Pad or Thermal Updraft Column
+  for (const pad of launchPads) {
+    if (player.onGround && player.launchCooldown <= 0 && Math.hypot(player.pos.x - pad.x, player.pos.z - pad.z) <= pad.r * 0.8 && Math.abs(player.pos.y - pad.y) < 1.0) {
+      executeRimLaunch(pad);
+    }
+  }
+  for (const u of updraftCols) {
+    if (Math.hypot(player.pos.x - u.x, player.pos.z - u.z) <= u.r) {
+      player.vel.y = Math.max(player.vel.y, 10.5);
+      player.onGround = false;
+    }
+  }
+
+  let ix = joy.x, iz = joy.y;
+  if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+  const ilen = Math.hypot(ix, iz);
+  if (ilen > 1) { ix /= ilen; iz /= ilen; }
+
+  const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
+  const rgtX = Math.cos(player.yaw),  rgtZ = -Math.sin(player.yaw);
+
+  const terrain = getTerrainAt(player.pos.x, player.pos.z);
+  const baseSpd = player.isCrouching ? 4.0 : (player.isAiming ? 4.6 : 6.9);
+  const wx = (rgtX * ix - fwdX * iz) * baseSpd * terrain.speedMod;
+  const wz = (rgtZ * ix - fwdZ * iz) * baseSpd * terrain.speedMod;
+
+  if (player.onGround) {
+    // Kaolin Sand (0.45) slides noticeably; Ripley Basin (0.80) stops crisply
+    const accel = terrain.friction * 16.0;
+    player.vel.x += (wx - player.vel.x) * Math.min(1, accel * dt);
+    player.vel.z += (wz - player.vel.z) * Math.min(1, accel * dt);
+  } else {
+    const drag = Math.exp(-CANYON_PHYSICS.canopyDrag * dt * 0.25);
+    player.vel.x = player.vel.x * drag + wx * dt * 0.8;
+    player.vel.z = player.vel.z * drag + wz * dt * 0.8;
+  }
+
+  player.vel.y -= CANYON_PHYSICS.gravity * dt;
+  player.pos.x += player.vel.x * dt;
+  player.pos.z += player.vel.z * dt;
+  player.pos.y += player.vel.y * dt;
+
+  const fy = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y);
+  if (player.pos.y <= fy) {
+    player.pos.y = fy;
+    player.vel.y = 0;
+    player.onGround = true;
+  } else player.onGround = false;
+
+  resolveHorizontal(player.pos, 0.44);
+
+  // Crouch Cover Check (-65% ranged damage)
+  player.inCover = false;
+  if (player.isCrouching) {
+    for (const c of coverSpots) {
+      if (Math.hypot(player.pos.x - c.x, player.pos.z - c.z) <= c.r && Math.abs(player.pos.y - c.y) < 1.8) {
+        player.inCover = true; break;
+      }
+    }
+  }
+
+  // Extraction Beacon Check (Level 1 East Ledge / Level 2 Lazio Flare)
+  if (extractionZone && extractionZone.unlocked && Math.hypot(player.pos.x - extractionZone.x, player.pos.z - extractionZone.z) <= extractionZone.r) {
+    endStage(true, `LEVEL ${currentLevel} EXTRACTED!`, currentLevel === 1
+      ? 'Sector 01 Courtyard cleared and extracted via East Escape Ledge.'
+      : 'Survived the 6v1 pursuit across FCO → Vicolo → Cortile → Pine Forest and extracted at Lazio Field!');
+  }
+
+  // Sync Player Mesh & OTS Camera
+  player.group.position.copy(player.pos);
+  player.group.rotation.y = player.yaw;
+  player.group.scale.y += ((player.isCrouching ? 0.68 : 1.0) - player.group.scale.y) * Math.min(1, dt * 14);
+  pVessel.material.color.setHex(getActiveMove().color);
+  pVessel.material.emissive.setHex(getActiveMove().color);
+
+  camera.fov += ((player.isAiming ? 38 : 58) - camera.fov) * Math.min(1, dt * 12);
+  camera.updateProjectionMatrix();
+
+  const camDist = player.isAiming ? 1.85 : 3.55;
+  const camRight = player.isAiming ? 0.62 : 0.78;
+  const camH = (player.isCrouching ? 1.25 : 1.75);
+  const pivot = new THREE.Vector3(player.pos.x + rgtX * camRight, player.pos.y + camH, player.pos.z + rgtZ * camRight);
+  const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+  const backDir = new THREE.Vector3(-fwdX * cp, -sp, -fwdZ * cp).normalize();
+  const desired = pivot.clone().addScaledVector(backDir, camDist);
+
+  raycaster.set(pivot, backDir);
+  raycaster.far = camDist;
+  const ch = raycaster.intersectObjects(solidMeshes, false);
+  if (ch.length > 0) desired.copy(pivot).addScaledVector(backDir, Math.max(0.55, ch[0].distance - 0.25));
+
+  camera.position.lerp(desired, Math.min(1, dt * 18));
+  camera.lookAt(pivot.clone().add(new THREE.Vector3(fwdX * cp * 28, sp * 28, fwdZ * cp * 28)));
+}
+
+function checkVictory() {
+  if (levelEnded) return;
+  const aliveFoes = enemies.filter(e => e.alive).length;
+  if (aliveFoes === 0 && currentLevel === 3) {
+    endStage(true, 'LEVEL 3 CLEARED — CANYON SECURED!', 'Your 5-operator squad defeated the 6 aggressive hostiles despite their 1-by-1 focus fire and fleeing flanks.');
+  }
+}
+
+function endStage(win, title, desc) {
+  levelEnded = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-title').style.color = win ? '#4ade80' : '#ef4444';
+  document.getElementById('end-desc').textContent = desc;
+  document.getElementById('end-modal').classList.add('show');
+}
+
+/* ============================================================================
+   14. FX TICK, WORLD LABELS, HUD & 25-MOVE MATRIX RENDERERS
+   ============================================================================ */
+function updateDynamicFX(dt) {
+  const tickList = (arr, onExpire) => {
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) {
+        if (arr[i].mesh) scene.remove(arr[i].mesh);
+        if (onExpire) onExpire(arr[i]);
+        arr.splice(i, 1);
+      }
+    }
+  };
+  tickList(fuelPuddles);
+  tickList(vaporClouds);
+  tickList(smokeClouds);
+  tickList(updraftCols);
+  tickList(decoyNodes);
+  tickList(tempWalls, w => {
+    colliders = colliders.filter(c => c !== w.collider);
+    coverSpots = coverSpots.filter(c => c !== w.cover);
+    solidMeshes = solidMeshes.filter(m => m !== w.mesh);
+  });
+
+  // Drift smoke gently with wind
+  smokeClouds.forEach(s => {
+    s.x += CANYON_PHYSICS.windVec.x * 0.35 * dt;
+    s.z += CANYON_PHYSICS.windVec.z * 0.35 * dt;
+    s.mesh.position.set(s.x, s.y + 1.4, s.z);
+  });
+
+  for (let i = fxList.length - 1; i >= 0; i--) {
+    const f = fxList[i];
+    f.life -= dt;
+    const r = Math.max(0, f.life / f.max);
+    if (f.kind === 'wave') {
+      f.mesh.scale.setScalar(f.maxR * (1 - r * 0.78));
+      f.mesh.material.opacity = r * 0.55;
+    } else f.mesh.material.opacity = r;
+    if (f.life <= 0) { scene.remove(f.mesh); fxList.splice(i, 1); }
+  }
+}
+
+function project2D(v3) {
+  const p = v3.clone().project(camera);
+  if (p.z > 1) return null;
+  return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+}
+
+function updateLabels() {
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    const p = project2D(new THREE.Vector3(e.pos.x, e.pos.y + 2.35, e.pos.z));
+    if (!p) { e.tagEl.style.opacity = '0'; return; }
+    e.tagEl.style.opacity = '1';
+    e.tagEl.style.left = `${p.x}px`; e.tagEl.style.top = `${p.y}px`;
+    const pill = e.tagEl.querySelector('.u-pill');
+    let st = e.state, col = '#f87171';
+    if (e.stagger > 0) { st = 'STAGGERED'; col = '#facc15'; }
+    else if (e.gasping > 0) { st = 'GASPING!'; col = '#a3e635'; }
+    else if (e.freeze > 0) { st = 'FROZEN -55%'; col = '#67e8f9'; }
+    else if (e.state === 'DORMANT') { st = 'DORMANT (4–6 SP)'; col = '#94a3b8'; }
+    else if (e.state === 'FLEE') { st = 'FLEEING (HEAL)'; col = '#fbbf24'; }
+    pill.textContent = st; pill.style.color = col; pill.style.borderColor = col;
+    e.tagEl.querySelector('.u-hp-fill').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+  });
+
+  allies.forEach(a => {
+    if (!a.alive) return;
+    const p = project2D(new THREE.Vector3(a.pos.x, a.pos.y + 2.25, a.pos.z));
+    if (!p) { a.tagEl.style.opacity = '0'; return; }
+    a.tagEl.style.opacity = '1';
+    a.tagEl.style.left = `${p.x}px`; a.tagEl.style.top = `${p.y}px`;
+    const focused = enemyFocusTarget === a;
+    const pill = a.tagEl.querySelector('.u-pill');
+    pill.textContent = focused ? '⚠ FOCUSED!' : squadOrder;
+    pill.style.color = focused ? '#ef4444' : '#38bdf8';
+    pill.style.borderColor = focused ? '#ef4444' : '#38bdf8';
+    a.tagEl.querySelector('.u-hp-fill').style.width = `${Math.max(0, (a.hp / a.maxHp) * 100)}%`;
+  });
+
+  hazards.forEach(h => {
+    if (!h.intact) return;
+    if (Math.hypot(h.x - player.pos.x, h.z - player.pos.z) > 28) { h.tagEl.style.opacity = '0'; return; }
+    const p = project2D(new THREE.Vector3(h.x, h.y + 2.2, h.z));
+    if (!p) { h.tagEl.style.opacity = '0'; return; }
+    h.tagEl.style.opacity = '0.9';
+    h.tagEl.style.left = `${p.x}px`; h.tagEl.style.top = `${p.y}px`;
+  });
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  player.hotbar.forEach((mid, idx) => {
+    const m = MOVES.find(x => x.id === mid);
+    const el = document.createElement('div');
+    el.className = `h-slot${idx === player.activeSlot ? ' selected' : ''}${m.suppressed ? ' suppressed' : ''}`;
+    el.innerHTML = `
+      <span class="h-key">${idx + 1}</span>
+      <span class="h-badge ${m.type === 'OFFENSIVE' ? 'off' : 'uti'}">${m.type === 'OFFENSIVE' ? 'OFF' : 'UTI'}</span>
+      <div class="h-name">#${m.id} ${m.name}</div>
+      <div class="h-meta">${m.minR}-${m.maxR}m • ${m.mp}MP</div>
+      <div class="h-cd" id="hcd-${idx}"></div>
+    `;
+    el.addEventListener('click', () => {
+      player.activeSlot = idx;
+      renderHotbar();
+    });
+    hb.appendChild(el);
+  });
+}
+
+let activeFilter = 'ALL';
+function renderMovesDrawer() {
+  const grid = document.getElementById('moves-grid');
+  grid.innerHTML = '';
+  const activeId = getActiveMove().id;
+  MOVES.filter(m => {
+    if (activeFilter === 'ALL') return true;
+    if (activeFilter === 'OFFENSIVE' || activeFilter === 'UTILITY') return m.type === activeFilter;
+    return `G${m.group}` === activeFilter;
+  }).forEach(m => {
+    const minSp = (m.minR / ATTACK_SPACE).toFixed(0);
+    const maxSp = (m.maxR / ATTACK_SPACE).toFixed(0);
+    const card = document.createElement('div');
+    card.className = `m-card${m.id === activeId ? ' active-move' : ''}${m.suppressed ? ' is-suppressed' : ''}`;
+    card.innerHTML = `
+      <div class="m-top">
+        <span class="m-title">#${m.id} ${m.name}</span>
+        <span class="${m.type === 'OFFENSIVE' ? 'tag-off' : 'tag-uti'}">${m.type}</span>
+      </div>
+      <div class="m-tags">
+        <span class="tag-ves">G${m.group} ${m.gName}</span>
+        <span class="tag-ves">${m.vessel}</span>
+        <span class="tag-rng">${m.minR}–${m.maxR}m (${minSp}–${maxSp}sp)</span>
+        <span class="tag-ves">${m.mp} MP</span>
+      </div>
+      <div class="m-desc">${m.desc}</div>
+      <div class="m-foot">
+        <button class="m-mini-btn btn-eq">EQUIP SLOT ${player.activeSlot + 1}</button>
+        <button class="m-mini-btn btn-sup ${m.suppressed ? 'sup-on' : ''}">${m.suppressed ? 'SUPPRESSED' : 'ACTIVE'}</button>
+      </div>
+    `;
+    card.querySelector('.btn-eq').addEventListener('click', ev => {
+      ev.stopPropagation();
+      player.hotbar[player.activeSlot] = m.id;
+      renderHotbar();
+      renderMovesDrawer();
+      toast(`EQUIPPED #${m.id} ${m.name} TO SLOT ${player.activeSlot + 1}`, 'success');
+    });
+    card.querySelector('.btn-sup').addEventListener('click', ev => {
+      ev.stopPropagation();
+      m.suppressed = !m.suppressed;
+      renderHotbar();
+      renderMovesDrawer();
+    });
+    card.addEventListener('click', () => {
+      player.hotbar[player.activeSlot] = m.id;
+      renderHotbar();
+      renderMovesDrawer();
+    });
+    grid.appendChild(card);
+  });
+}
+
+function renderAIHud() {
+  const hud = document.getElementById('ai-hud');
+  const terrain = getTerrainAt(player.pos.x, player.pos.z);
+  let body = '';
+
+  if (currentLevel === 1) {
+    const boss = enemies[0];
+    const bSp = boss && boss.alive ? (Math.hypot(player.pos.x - boss.pos.x, player.pos.z - boss.pos.z) / ATTACK_SPACE).toFixed(1) : '0.0';
+    body = `
+      <div class="hud-sec-title"><span>L1: 4-STEP AMBUSH</span><span>${bSp} SP</span></div>
+      <div class="chk-row ${ambush.step1Sump ? 'done' : ''}"><div class="chk-box">${ambush.step1Sump ? '✓' : '1'}</div><span>Seed Sunken Sump (#21 / #2)</span></div>
+      <div class="chk-row ${ambush.step2Fuel ? 'done' : ''}"><div class="chk-box">${ambush.step2Fuel ? '✓' : '2'}</div><span>Lay Fuel Trail on Stairs (#8)</span></div>
+      <div class="chk-row ${ambush.step3Gasp ? 'done' : ''}"><div class="chk-box">${ambush.step3Gasp ? '✓' : '3'}</div><span>Visor-Gasp Crouched &gt;6sp (#24)</span></div>
+      <div class="chk-row ${ambush.step4Ignite ? 'done' : ''}"><div class="chk-box">${ambush.step4Ignite ? '✓' : '4'}</div><span>Flashover (#9/#17) → Finish (#18/#20)</span></div>
+      <div style="font-size:9.5px;color:${ambush.failed ? '#f87171' : '#94a3b8'};margin-top:4px;">
+        Boss State: <strong>${boss && boss.alive ? boss.state : 'DEFEATED → EAST LEDGE'}</strong>
+      </div>
+    `;
+  } else if (currentLevel === 2) {
+    const alive = enemies.filter(e => e.alive);
+    const distFlare = Math.hypot(player.pos.x, player.pos.z + 172).toFixed(0);
+    body = `
+      <div class="hud-sec-title"><span>L2: 6v1 PURSUIT</span><span>FLARE ${distFlare}m</span></div>
+      ${enemies.map(e => `<div class="sq-row"><span>${e.name}</span><strong style="color:${e.alive ? '#fca5a5' : '#4ade80'}">${e.alive ? e.state : 'DOWN'}</strong></div>`).join('')}
+      <div style="font-size:9.5px;color:#94a3b8;margin-top:4px;">Alive: <strong>${alive.length}/6</strong> • Reach Lazio Flare (-172Z)</div>
+    `;
+  } else {
+    const aliveF = enemies.filter(e => e.alive).length;
+    const fleeing = enemies.filter(e => e.alive && e.state === 'FLEE').length;
+    body = `
+      <div class="hud-sec-title"><span>L3: 5v6 SQUAD</span><span>FOES ${aliveF} ${fleeing ? `(${fleeing} FLEE)` : ''}</span></div>
+      ${allies.map(a => `<div class="sq-row ${enemyFocusTarget === a ? 'targeted' : ''}"><span>${enemyFocusTarget === a ? '⚠ ' : ''}${a.name}</span><strong>${a.alive ? Math.round((a.hp / a.maxHp) * 100) + '%' : 'DOWN'}</strong></div>`).join('')}
+      <div class="cmd-grid">
+        <button class="cmd-btn ${squadOrder === 'FOLLOW' ? 'active' : ''}" data-sq="FOLLOW">[Q] FOLLOW</button>
+        <button class="cmd-btn ${squadOrder === 'FOCUS' ? 'active' : ''}" data-sq="FOCUS">[E] FOCUS</button>
+        <button class="cmd-btn ${squadOrder === 'HOLD' ? 'active' : ''}" data-sq="HOLD">[R] COVER</button>
+        <button class="cmd-btn ${squadOrder === 'FLANK' ? 'active' : ''}" data-sq="FLANK">[T] FLANK</button>
+      </div>
+    `;
+  }
+
+  hud.innerHTML = body + `
+    <div class="phys-mini">
+      <div><span>Terrain / Friction</span><strong>${terrain.name} (${terrain.friction})</strong></div>
+      <div><span>Elevation (Y)</span><strong>${player.pos.y.toFixed(1)}m</strong></div>
+    </div>
+  `;
+  hud.querySelectorAll('.cmd-btn').forEach(b => b.addEventListener('click', () => { squadOrder = b.dataset.sq; renderAIHud(); }));
+}
+
+let uiTick = 0;
+function updateHUD(dt) {
+  document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+  document.getElementById('hp-val').textContent = Math.ceil(player.hp);
+  document.getElementById('mp-fill').style.width = `${(player.mp / player.maxMp) * 100}%`;
+  document.getElementById('mp-val').textContent = Math.floor(player.mp);
+  document.getElementById('cover-pill').classList.toggle('show', player.inCover);
+
+  player.hotbar.forEach((mid, idx) => {
+    const m = MOVES.find(x => x.id === mid);
+    const cdEl = document.getElementById(`hcd-${idx}`);
+    if (cdEl) {
+      if (m.cdLeft > 0) { cdEl.style.display = 'flex'; cdEl.textContent = m.cdLeft.toFixed(1); }
+      else cdEl.style.display = 'none';
+    }
+  });
+
+  uiTick += dt;
+  if (uiTick > 0.25) { uiTick = 0; renderAIHud(); }
+}
+
+function syncPills() {
+  const vp = document.getElementById('vessel-pill');
+  vp.textContent = `VESSEL: ${player.vessel}`;
+  vp.className = `pill-tag ${player.vessel === 'OPEN' ? 'open' : 'closed'}`;
+  const sp = document.getElementById('stance-pill');
+  sp.textContent = player.isCrouching ? 'CROUCH' : 'STAND';
+  sp.classList.toggle('stealth', player.isCrouching);
+  document.getElementById('crosshair').classList.toggle('aiming', player.isAiming);
+  document.getElementById('btn-aim').classList.toggle('active', player.isAiming);
+  document.getElementById('btn-crouch').classList.toggle('active', player.isCrouching);
+}
+
+function toast(msg, tone = 'normal') {
+  const box = document.getElementById('toast-box');
+  box.innerHTML = `<div class="toast-msg ${tone === 'danger' ? 'danger' : tone === 'success' ? 'success' : ''}">${msg}</div>`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { box.innerHTML = ''; }, 3400);
+}
+
+function flashFx(rgba) {
+  const el = document.getElementById('screen-fx');
+  el.style.boxShadow = `inset 0 0 80px ${rgba}`;
+  setTimeout(() => { el.style.boxShadow = 'inset 0 0 0 rgba(0,0,0,0)'; }, 210);
+}
+
+/* ============================================================================
+   15. CLEAN SINGLE-FILE HTML DOWNLOADER (⬇ HTML BUTTON)
+   ============================================================================ */
+function downloadCleanHTML() {
+  try {
+    const clone = document.documentElement.cloneNode(true);
+    // Remove runtime WebGL canvas, floating world labels, and transient toasts
+    clone.querySelectorAll('canvas').forEach(c => c.remove());
+    const wl = clone.querySelector('#world-labels'); if (wl) wl.innerHTML = '';
+    const tb = clone.querySelector('#toast-box'); if (tb) tb.innerHTML = '';
+    const ah = clone.querySelector('#ai-hud'); if (ah) ah.innerHTML = '';
+    const hb = clone.querySelector('#hotbar'); if (hb) hb.innerHTML = '';
+    const mg = clone.querySelector('#moves-grid'); if (mg) mg.innerHTML = '';
+    const fx = clone.querySelector('#screen-fx'); if (fx) fx.removeAttribute('style');
+    clone.querySelectorAll('.modal-ov, #moves-drawer').forEach(el => el.classList.remove('show'));
+
+    const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const blob = new Blob([fullHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pragmatist_3d_tactical_game.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('DOWNLOADED CLEAN RUNNABLE FILE: pragmatist_3d_tactical_game.html', 'success');
+  } catch (err) {
+    toast('DOWNLOAD FAILED — CHECK BROWSER PERMISSIONS', 'danger');
+  }
+}
+
+/* ============================================================================
+   16. INPUT BINDINGS (DESKTOP KEYBOARD/MOUSE + MOBILE TOUCH)
+   ============================================================================ */
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyC') { player.isCrouching = !player.isCrouching; syncPills(); }
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { player.isAiming = true; syncPills(); }
+  if (e.code === 'KeyF') executeActiveMove();
+  if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+  if (e.code === 'KeyV') { player.vessel = player.vessel === 'OPEN' ? 'CLOSED' : 'OPEN'; syncPills(); }
+  if (e.code === 'KeyM') document.getElementById('moves-drawer').classList.toggle('show');
+  if (e.code >= 'Digit1' && e.code <= 'Digit6') {
+    player.activeSlot = Number(e.code.slice(-1)) - 1;
+    renderHotbar();
+  }
+  if (currentLevel === 3) {
+    if (e.code === 'KeyQ') { squadOrder = 'FOLLOW'; renderAIHud(); }
+    if (e.code === 'KeyE') { squadOrder = 'FOCUS';  renderAIHud(); }
+    if (e.code === 'KeyR') { squadOrder = 'HOLD';   renderAIHud(); }
+    if (e.code === 'KeyT') { squadOrder = 'FLANK';  renderAIHud(); }
+  }
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { player.isAiming = false; syncPills(); }
+});
+
+// Mouse Drag Look + Pointer Lock + Left Click Execute / Right Click Aim
+let dragging = false, moved = 0, lastM = { x: 0, y: 0 };
+const domCanvas = renderer.domElement;
+domCanvas.addEventListener('contextmenu', e => e.preventDefault());
+domCanvas.addEventListener('mousedown', e => {
+  sfx.unlock();
+  if (e.button === 2) { player.isAiming = true; syncPills(); return; }
+  if (e.button === 0) {
+    if (document.pointerLockElement === domCanvas) executeActiveMove();
+    else { dragging = true; moved = 0; lastM = { x: e.clientX, y: e.clientY }; }
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === domCanvas) {
+    player.yaw -= e.movementX * 0.0028;
+    player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0024, -0.82, 0.72);
+  } else if (dragging) {
+    const dx = e.clientX - lastM.x, dy = e.clientY - lastM.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    lastM = { x: e.clientX, y: e.clientY };
+    player.yaw -= dx * 0.0052;
+    player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0042, -0.82, 0.72);
+  }
+});
+window.addEventListener('mouseup', e => {
+  if (e.button === 2) { player.isAiming = false; syncPills(); }
+  if (e.button === 0 && dragging) { dragging = false; if (moved < 8) executeActiveMove(); }
+});
+
+// Mobile Touch Look on Canvas
+let lookId = null, lastT = { x: 0, y: 0 };
+domCanvas.addEventListener('touchstart', e => {
+  sfx.unlock();
+  for (const t of e.changedTouches) {
+    if (lookId === null) { lookId = t.identifier; lastT = { x: t.clientX, y: t.clientY }; }
+  }
+}, { passive: true });
+domCanvas.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookId) {
+      const dx = t.clientX - lastT.x, dy = t.clientY - lastT.y;
+      lastT = { x: t.clientX, y: t.clientY };
+      player.yaw -= dx * 0.0062;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.005, -0.82, 0.72);
+    }
+  }
+}, { passive: true });
+domCanvas.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
+}, { passive: true });
+
+// Mobile Virtual Joystick
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+let joyId = null, jCenter = { x: 0, y: 0 };
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault(); sfx.unlock();
+  const t = e.changedTouches[0]; joyId = t.identifier;
+  const r = joyZone.getBoundingClientRect();
+  jCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}, { passive: false });
+joyZone.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      let dx = t.clientX - jCenter.x, dy = t.clientY - jCenter.y;
+      const d = Math.hypot(dx, dy), maxR = 32;
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+      joy.x = dx / maxR; joy.y = dy / maxR;
+    }
+  }
+}, { passive: false });
+const endJoy = e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joyKnob.style.transform = 'translate(0,0)'; joy.x = 0; joy.y = 0; }
+  }
+};
+joyZone.addEventListener('touchend', endJoy);
+joyZone.addEventListener('touchcancel', endJoy);
+
+// Top-Bar & Drawer UI Events
+document.querySelectorAll('.t-btn[data-lvl]').forEach(b => b.addEventListener('click', () => loadLevel(Number(b.dataset.lvl))));
+document.getElementById('btn-reset').addEventListener('click', () => loadLevel(currentLevel));
+document.getElementById('btn-moves').addEventListener('click', () => document.getElementById('moves-drawer').classList.toggle('show'));
+document.getElementById('btn-close-moves').addEventListener('click', () => document.getElementById('moves-drawer').classList.remove('show'));
+document.getElementById('btn-aihud').addEventListener('click', ev => {
+  const hidden = document.getElementById('ai-hud').classList.toggle('hidden');
+  ev.currentTarget.classList.toggle('toggle-on', !hidden);
+});
+document.getElementById('btn-ray').addEventListener('click', ev => {
+  rayEnabled = !rayEnabled;
+  ev.currentTarget.classList.toggle('toggle-on', rayEnabled);
+  if (currentLevel === 1 && enemies[0] && enemies[0].state === 'DORMANT') bossRings.visible = rayEnabled;
+});
+document.getElementById('btn-download').addEventListener('click', downloadCleanHTML);
+document.getElementById('btn-lock').addEventListener('click', () => {
+  if (document.pointerLockElement === domCanvas) document.exitPointerLock();
+  else domCanvas.requestPointerLock?.();
+});
+document.getElementById('btn-help').addEventListener('click', () => document.getElementById('help-modal').classList.add('show'));
+document.getElementById('btn-close-help').addEventListener('click', () => document.getElementById('help-modal').classList.remove('show'));
+document.getElementById('btn-replay').addEventListener('click', () => loadLevel(currentLevel));
+document.getElementById('btn-next-lvl').addEventListener('click', () => loadLevel((currentLevel % 3) + 1));
+document.getElementById('vessel-pill').addEventListener('click', () => {
+  player.vessel = player.vessel === 'OPEN' ? 'CLOSED' : 'OPEN'; syncPills();
+});
+
+// Action Buttons
+document.getElementById('btn-exec').addEventListener('click', executeActiveMove);
+document.getElementById('btn-aim').addEventListener('click', () => { player.isAiming = !player.isAiming; syncPills(); });
+document.getElementById('btn-crouch').addEventListener('click', () => { player.isCrouching = !player.isCrouching; syncPills(); });
+document.getElementById('btn-jump').addEventListener('click', triggerJump);
+
+// 25-Move Filter & Selective Suppression Era Presets
+document.querySelectorAll('#move-filters .f-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#move-filters .f-btn').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  activeFilter = b.dataset.flt;
+  renderMovesDrawer();
+}));
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-preset]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  const p = b.dataset.preset;
+  MOVES.forEach(m => {
+    if (p === 'FULL') m.suppressed = false;
+    else if (p === 'M6') m.suppressed = m.group !== 1;
+    else if (p === 'M13') m.suppressed = m.group > 2;
+  });
+  renderHotbar();
+  renderMovesDrawer();
+  toast(`SUPPRESSION PRESET APPLIED: ${b.textContent} (MAX HP UNCHANGED)`, 'normal');
+}));
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================================================================
+   17. MAIN 60FPS GAME LOOP
+   ============================================================================ */
+let lastTime = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+  lastTime = now;
+
+  if (!levelEnded) {
+    updatePlayer(dt);
+    updateEnemies(dt);
+    updateAllies(dt);
+  }
+  updateDynamicFX(dt);
+  updateRayTrace();
+  renderer.render(scene, camera);
+  updateLabels();
+  updateHUD(dt);
+}
+
+window.onload = () => {
+  loadLevel(1);
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>

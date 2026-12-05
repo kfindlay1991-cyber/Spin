@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRAGMATIST MASTER CODEX: SCIENTIFIC PERMUTATIONS, DIFF COMPARATOR &amp; MASTER LORE (BOOKS 1-6 | M0-60)</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & WEATHERED DARK-SLATE / PARCHMENT-INK PALETTE
+       ========================================================================== */
+    :root {
+      --bg-void: #07090d;
+      --bg-obsidian: #0b0e14;
+      --bg-panel: #131722;
+      --bg-elevated: #1a202e;
+      --border-slate: #262f42;
+      --border-parchment: rgba(220, 203, 168, 0.36);
+      --ink-primary: #efeae0;
+      --ink-secondary: #a5aec0;
+      --ink-muted: #6c768a;
+      --parchment: #dccba8;
+      --amber: #e29b27;
+      --amber-soft: rgba(226, 155, 39, 0.14);
+      --emerald: #38a87a;
+      --emerald-soft: rgba(56, 168, 122, 0.14);
+      --crimson: #db4949;
+      --crimson-soft: rgba(219, 73, 73, 0.14);
+      --cyan: #48abe2;
+      --cyan-soft: rgba(72, 171, 226, 0.14);
+      --violet: #9f7aea;
+      --violet-soft: rgba(159, 122, 234, 0.14);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-obsidian);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(226, 155, 39, 0.07) 0%, transparent 42%),
+        radial-gradient(circle at 86% 74%, rgba(72, 171, 226, 0.06) 0%, transparent 45%),
+        linear-gradient(to right, rgba(38, 47, 66, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(38, 47, 66, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-obsidian); }
+    ::-webkit-scrollbar-thumb { background: #2b3346; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4963; }
+
+    .mono { font-family: var(--font-mono); }
+    .text-parchment { color: var(--parchment); }
+    .text-amber { color: var(--amber); }
+    .text-emerald { color: var(--emerald); }
+    .text-crimson { color: var(--crimson); }
+    .text-cyan { color: var(--cyan); }
+    .text-violet { color: var(--violet); }
+    .text-muted { color: var(--ink-secondary); }
+
+    /* ==========================================================================
+       2. TOP STICKY NAVIGATION BAR & GLOBAL ERA/DIFF FILTER
+       ========================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-parchment);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.64);
+    }
+
+    .header-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(226, 155, 39, 0.22), rgba(19, 23, 34, 0.92));
+      border: 1px solid var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .brand-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--parchment);
+      opacity: 0.9;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+
+    @media (min-width: 768px) {
+      .brand-title { font-size: 13.8px; }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .audit-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--emerald);
+      background: rgba(56, 168, 122, 0.16);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .audit-status-pill:hover {
+      background: rgba(56, 168, 122, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .audit-status-pill.has-warning {
+      border-color: var(--crimson);
+      background: rgba(219, 73, 73, 0.2);
+      color: #ff8585;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn-ghost {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-slate);
+      background: var(--bg-panel);
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    /* Global Era / Diff Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .filter-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .arc-filter-btn {
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-slate);
+      background: var(--bg-panel);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .arc-filter-btn:hover {
+      border-color: var(--amber);
+      color: var(--ink-primary);
+    }
+
+    .arc-filter-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0b0e14;
+    }
+
+    .module-jump-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding-top: 2px;
+    }
+
+    .mod-chip {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .mod-chip:hover {
+      border-color: var(--border-parchment);
+      color: var(--parchment);
+      background: rgba(220, 203, 168, 0.08);
+    }
+
+    /* ==========================================================================
+       3. MAIN LAYOUT, MODULE CONTAINERS & PARCHMENT-INK CARDS
+       ========================================================================== */
+    .codex-container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 16px 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .module-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
+      transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      scroll-margin-top: 146px;
+    }
+
+    @media (min-width: 768px) {
+      .module-section { padding: 26px; }
+    }
+
+    .module-section.filtered-out {
+      display: none;
+    }
+
+    .module-section.highlighted-focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(226, 155, 39, 0.45), 0 16px 40px rgba(0, 0, 0, 0.56);
+    }
+
+    .module-header {
+      background: linear-gradient(135deg, rgba(44, 37, 27, 0.76) 0%, rgba(19, 23, 34, 0.96) 100%);
+      border: 1px solid var(--border-parchment);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .module-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .badge-amber { background: var(--amber-soft); border: 1px solid rgba(226, 155, 39, 0.55); color: var(--amber); }
+    .badge-emerald { background: var(--emerald-soft); border: 1px solid rgba(56, 168, 122, 0.55); color: var(--emerald); }
+    .badge-crimson { background: var(--crimson-soft); border: 1px solid rgba(219, 73, 73, 0.55); color: #f67d7d; }
+    .badge-cyan { background: var(--cyan-soft); border: 1px solid rgba(72, 171, 226, 0.55); color: var(--cyan); }
+    .badge-violet { background: var(--violet-soft); border: 1px solid rgba(159, 122, 234, 0.55); color: var(--violet); }
+    .badge-parchment { background: rgba(220, 203, 168, 0.12); border: 1px solid var(--border-parchment); color: var(--parchment); }
+
+    .module-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    @media (min-width: 768px) {
+      .module-title { font-size: 22px; }
+    }
+
+    .module-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      max-width: 940px;
+    }
+
+    /* Responsive Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-split-7-5 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .grid-split-8-4 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1080px) {
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      .grid-split-7-5 { grid-template-columns: 7fr 5fr; }
+      .grid-split-8-4 { grid-template-columns: 8fr 4fr; }
+    }
+
+    /* Sub-panels & Cards */
+    .sub-card {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 15px;
+    }
+
+    .sub-card-elev {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sub-card h4, .sub-card-elev h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .sub-card p, .sub-card-elev p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .clean-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .clean-list li { margin-bottom: 5px; }
+
+    /* Interactive Segmented Toggles & Selects */
+    .toggle-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-obsidian);
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-slate);
+    }
+
+    .seg-btn {
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn:hover { color: #ffffff; }
+    .seg-btn.active-amber { background: var(--amber); color: #0b0e14; }
+    .seg-btn.active-emerald { background: var(--emerald); color: #0b0e14; }
+    .seg-btn.active-crimson { background: var(--crimson); color: #ffffff; }
+    .seg-btn.active-cyan { background: var(--cyan); color: #0b0e14; }
+    .seg-btn.active-violet { background: var(--violet); color: #0b0e14; }
+
+    select.codex-select {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-slate);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select.codex-select:focus {
+      border-color: var(--amber);
+    }
+
+    /* SVG Wrapper */
+    .svg-frame {
+      width: 100%;
+      overflow-x: auto;
+      background: #080a10;
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .svg-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Progress Bars */
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .check-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-slate);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .check-card:hover {
+      border-color: var(--amber);
+      background: rgba(226, 155, 39, 0.04);
+    }
+
+    .check-card input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--emerald);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .svg-node-btn { cursor: pointer; transition: filter 0.15s ease; }
+    .svg-node-btn:hover { filter: brightness(1.22); }
+
+    @keyframes dashMoveUp { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+    @keyframes dashMoveDown { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 36; } }
+    @keyframes pulseAura { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.92; } }
+
+    .flow-up { stroke-dasharray: 6 6; animation: dashMoveUp 1.3s linear infinite; }
+    .flow-down { stroke-dasharray: 6 6; animation: dashMoveDown 1.4s linear infinite; }
+    .pulse-aura { animation: pulseAura 2.2s ease-in-out infinite; }
+
+    /* Diff Comparator & Master Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-slate);
+      border-radius: var(--radius-md);
+      background: var(--bg-obsidian);
+    }
+
+    table.codex-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.codex-table th {
+      background: var(--bg-elevated);
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border-slate);
+    }
+
+    table.codex-table td {
+      padding: 11px 13px;
+      border-bottom: 1px solid rgba(38, 47, 66, 0.72);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+
+    table.codex-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .diff-delta-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(226, 155, 39, 0.14);
+      border: 1px solid rgba(226, 155, 39, 0.45);
+      color: var(--amber);
+    }
+
+    /* Non-blocking Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background: var(--bg-elevated);
+      border: 1px solid var(--amber);
+      color: var(--ink-primary);
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       1. TOP STICKY NAVIGATION BAR & GLOBAL ERA/DIFF FILTER
+       ========================================================================= -->
+  <header class="sticky-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand-cluster">
+          <div class="brand-crest" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/>
+              <path d="M9 4h6M10 4v4l-3.5 6A2.5 2.5 0 0 0 8.7 18h6.6a2.5 2.5 0 0 0 2.2-4L14 8V4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-kicker">Books 1–6 (Months 0–60) • Part 1–19 Master Architecture • Zero External Dependencies</div>
+            <h1 class="brand-title">PRAGMATIST MASTER CODEX: SCIENTIFIC PERMUTATIONS, DIFF COMPARATOR &amp; MASTER LORE (BOOKS 1–6 | M0–60)</h1>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="top-audit-pill" class="audit-status-pill" onclick="jumpToAudit()" title="Jump to 28-Point Canon & Physics Checklist">
+            <span class="status-dot"></span>
+            <span id="top-audit-text">28/28 CANON &amp; PHYSICS RULES LOCKED</span>
+          </button>
+          <button type="button" class="btn-ghost" onclick="copyLoreSummary()">COPY LORE SUMMARY</button>
+        </div>
+      </div>
+
+      <!-- Global Era/Diff Filter Bar -->
+      <div class="filter-bar" role="toolbar" aria-label="Global Era and Module Filter">
+        <span class="filter-label">FILTER VIEW:</span>
+        <button type="button" class="arc-filter-btn active" data-filter="all" onclick="applyGlobalFilter('all')">ALL MODULES</button>
+        <button type="button" class="arc-filter-btn" data-filter="diff" onclick="applyGlobalFilter('diff')">SIDE-BY-SIDE ERA DIFF</button>
+        <button type="button" class="arc-filter-btn" data-filter="perm" onclick="applyGlobalFilter('perm')">200-PERMUTATION LAB</button>
+        <button type="button" class="arc-filter-btn" data-filter="exploits" onclick="applyGlobalFilter('exploits')">8 SCIENTIFIC EXPLOITS</button>
+        <button type="button" class="arc-filter-btn" data-filter="blight" onclick="applyGlobalFilter('blight')">BLIGHT &amp; HARD-LOCKS</button>
+        <button type="button" class="arc-filter-btn" data-filter="squad" onclick="applyGlobalFilter('squad')">8-MAN SQUAD &amp; GEAR</button>
+        <button type="button" class="arc-filter-btn" data-filter="ledger" onclick="applyGlobalFilter('ledger')">60-MO / 12.5-FIGHT LEDGER</button>
+      </div>
+
+      <!-- Quick Direct Section Jump Links -->
+      <nav class="module-jump-strip" aria-label="Direct Module Links">
+        <span class="filter-label">JUMP TO:</span>
+        <a href="#mod-1" class="mod-chip" onclick="ensureVisible('mod-1')">01. Era Diff Comparator</a>
+        <a href="#mod-2" class="mod-chip" onclick="ensureVisible('mod-2')">02. 200-Permutation Lab</a>
+        <a href="#mod-3" class="mod-chip" onclick="ensureVisible('mod-3')">03. 10 Scientific Exploits</a>
+        <a href="#mod-4" class="mod-chip" onclick="ensureVisible('mod-4')">04. Blight, Hard-Locks &amp; 8-Man Squad</a>
+        <a href="#mod-5" class="mod-chip" onclick="ensureVisible('mod-5')">05. 60-Mo Ledger &amp; 28-Audit</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       MAIN CODEX CONTENT (5 INTERACTIVE MODULES)
+       ========================================================================= -->
+  <main class="codex-container">
+
+    <!-- =======================================================================
+         MODULE 1 — SIDE-BY-SIDE ERA EVOLUTION & DIFFERENCE COMPARATOR
+         ======================================================================= -->
+    <section id="mod-1" class="module-section" data-tags="all diff">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-amber">MODULE 01 • INTERACTIVE DIFF ENGINE • CHRONOLOGICAL EVOLUTION COMPARATOR</span>
+          <h2 class="module-title">Side-by-Side Era Evolution &amp; Difference Comparator</h2>
+          <p class="module-subtitle">
+            Compare any two timeline eras side-by-side to inspect exact shifts in <strong>Timeline &amp; Arc Role</strong>, <strong>Instructor &amp; Skill Gates</strong>, <strong>MP Pool &amp; Hard-Locks</strong>, <strong>Primary Weapons &amp; Logistics</strong>, and <strong>Combat Ceilings / Failure Modes</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick-Compare Presets -->
+      <div style="margin-bottom:14px;">
+        <div class="mono text-muted" style="font-size:10px; margin-bottom:6px;">QUICK-COMPARE PRESETS:</div>
+        <div class="toggle-group">
+          <button type="button" id="dp-0" class="diff-preset-btn seg-btn active-amber" onclick="setDiffPreset('m0_6', 'm6_11', 0)">M0–6 ZERO-TEACHER vs M6–11 SURA STEP-2</button>
+          <button type="button" id="dp-1" class="diff-preset-btn seg-btn" onclick="setDiffPreset('book1', 'book2', 1)">BOOK 1 [M0–12] vs BOOK 2 [M13–18 HARD STOP]</button>
+          <button type="button" id="dp-2" class="diff-preset-btn seg-btn" onclick="setDiffPreset('m13_14', 'm16_18', 2)">M13–14 SOLO 3-SITE [25–30%] vs M16–18 8-MAN SQUAD</button>
+          <button type="button" id="dp-3" class="diff-preset-btn seg-btn" onclick="setDiffPreset('book2', 'book3', 3)">BOOK 2 [M13–18] vs BOOK 3 CRUCIBLE [M18–23.5]</button>
+        </div>
+      </div>
+
+      <!-- Dual Era Dropdown Selectors -->
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="sub-card" style="border-color:rgba(226,155,39,0.5);">
+          <label for="era-select-a" class="mono text-amber" style="font-size:10.5px; font-weight:800; display:block; margin-bottom:6px;">BASELINE ERA (LEFT COLUMN A):</label>
+          <select id="era-select-a" class="codex-select" onchange="renderEraDiffTable()"></select>
+        </div>
+        <div class="sub-card" style="border-color:rgba(72,171,226,0.5);">
+          <label for="era-select-b" class="mono text-cyan" style="font-size:10.5px; font-weight:800; display:block; margin-bottom:6px;">TARGET ERA (RIGHT COLUMN B):</label>
+          <select id="era-select-b" class="codex-select" onchange="renderEraDiffTable()"></select>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Diff Table -->
+      <div class="table-wrap" id="era-diff-table-wrap"></div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 2 — THE 200-PERMUTATION GRIND FUNNEL & 6-AXIS KINEMATIC LAB
+         ======================================================================= -->
+    <section id="mod-2" class="module-section" data-tags="all perm">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-cyan">MODULE 02 • 32,400 → ~540 → 200 → 15–24 → 9 FUNNEL • 6-AXIS KINEMATIC SIMULATOR</span>
+          <h2 class="module-title">The 200-Permutation Grind Funnel &amp; 6-Axis Kinematic Lab</h2>
+          <p class="module-subtitle">
+            Crossing <strong>6 kinematic axes</strong> (<code>4 Spin × 3 Rotation × 3 Rate × 3 Torque × 4 Angle × 5 Path = 2,160</code>) with <strong>15 legal single/dual mediums</strong> yields <strong>32,400 theoretical variants</strong>, pruned via B-Lab heuristics to <strong>~540 plausible</strong>, stress-tested in a <strong>200-trial grind</strong>, narrowed to <strong>15–24 usable prototypes</strong>, and filtered to <strong>9 combat-canonical signature moves</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Funnel Schematic -->
+      <div class="svg-frame" style="margin-bottom:20px;">
+        <svg viewBox="0 0 920 190" role="img" aria-label="32,400 to 9 Combat-Canonical Moves Permutation Grind Funnel">
+          <rect x="4" y="4" width="912" height="182" rx="10" fill="#0c1018" stroke="#262f42"/>
+          <text x="460" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10.5" font-weight="800">B-LAB PERMUTATION GRIND FUNNEL (MONTHS 6–18 • ZERO CALCULUS PRUNING)</text>
+
+          <!-- Stage 1 -->
+          <rect x="18" y="42" width="154" height="126" rx="8" fill="#141824" stroke="#64748b"/>
+          <text x="95" y="64" text-anchor="middle" fill="#a5aec0" font-family="monospace" font-size="9" font-weight="800">RAW SPACE</text>
+          <text x="95" y="92" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="900">32,400</text>
+          <text x="95" y="112" text-anchor="middle" fill="#a5aec0" font-size="8.5">2,160 Kinematic ×</text>
+          <text x="95" y="125" text-anchor="middle" fill="#a5aec0" font-size="8.5">15 Legal Mediums</text>
+          <text x="95" y="148" text-anchor="middle" fill="#6c768a" font-family="monospace" font-size="8">Plasma/Elec Locked</text>
+
+          <path d="M 174 105 L 196 105" stroke="#48abe2" stroke-width="2.5" class="flow-down"/>
+
+          <!-- Stage 2 -->
+          <rect x="198" y="48" width="154" height="114" rx="8" fill="#131c28" stroke="#48abe2"/>
+          <text x="275" y="69" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="9" font-weight="800">HEURISTIC PRUNE</text>
+          <text x="275" y="96" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="900">~540</text>
+          <text x="275" y="116" text-anchor="middle" fill="#bae6fd" font-size="8.5">Cuts contradictory</text>
+          <text x="275" y="129" text-anchor="middle" fill="#bae6fd" font-size="8.5">angle/torque pairs</text>
+          <text x="275" y="148" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="8">Intuitive Geometry</text>
+
+          <path d="M 354 105 L 376 105" stroke="#e29b27" stroke-width="2.5" class="flow-down"/>
+
+          <!-- Stage 3 -->
+          <rect x="378" y="54" width="166" height="102" rx="8" fill="#1d1914" stroke="#e29b27" stroke-width="1.8"/>
+          <text x="461" y="74" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="9" font-weight="800">WORKBENCH GRIND</text>
+          <text x="461" y="100" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="900">200 TRIALS</text>
+          <text x="461" y="119" text-anchor="middle" fill="#f67d7d" font-size="8.3">57.5% Fail (~115)</text>
+          <text x="461" y="132" text-anchor="middle" fill="#fde68a" font-size="8.3">32.5% Too Slow (~65)</text>
+          <text x="461" y="147" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="7.8">Blistered Palms &amp; Reps</text>
+
+          <path d="M 546 105 L 568 105" stroke="#38a87a" stroke-width="2.5" class="flow-down"/>
+
+          <!-- Stage 4 -->
+          <rect x="570" y="60" width="154" height="90" rx="8" fill="#12211c" stroke="#38a87a" stroke-width="1.8"/>
+          <text x="647" y="79" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9" font-weight="800">USABLE PROTOTYPES</text>
+          <text x="647" y="104" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="900">15–24</text>
+          <text x="647" y="122" text-anchor="middle" fill="#6ee7b7" font-size="8.5">7.5–12% Yield</text>
+          <text x="647" y="137" text-anchor="middle" fill="#a5aec0" font-size="8">Repeatable &amp; Safe</text>
+
+          <path d="M 726 105 L 748 105" stroke="#38a87a" stroke-width="2.5" class="flow-down"/>
+
+          <!-- Stage 5 -->
+          <rect x="750" y="64" width="152" height="82" rx="8" fill="#142921" stroke="#38a87a" stroke-width="2.2"/>
+          <text x="826" y="83" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9" font-weight="800">COMBAT CANON</text>
+          <text x="826" y="108" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="900">9 MOVES</text>
+          <text x="826" y="128" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="8">≤1.5s • ≤3 MP • Compact</text>
+        </svg>
+      </div>
+
+      <!-- Interactive 6-Axis Permutation Simulator -->
+      <div class="grid-split-7-5" style="margin-bottom:20px;">
+        <div class="sub-card">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <span class="mono text-amber" style="font-size:11px; font-weight:800;">INTERACTIVE 6-AXIS PERMUTATION SIMULATOR</span>
+            <div class="toggle-group">
+              <button type="button" class="seg-btn" onclick="loadLabPreset('ccw_fire')">PRESET: CCW+CW FIRE</button>
+              <button type="button" class="seg-btn" onclick="loadLabPreset('blue_flame')">PRESET: BLUE FLAME</button>
+              <button type="button" class="seg-btn" onclick="loadLabPreset('snap_screen')">PRESET: 0–3 FT SNAP SCREEN</button>
+              <button type="button" class="seg-btn" onclick="loadLabPreset('bad_combo')">PRESET: FAILED OVERLOAD</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+            <div>
+              <label for="ax-spin" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">1. SPIN (4 STATES):</label>
+              <select id="ax-spin" class="codex-select" onchange="evaluatePermutation()">
+                <option value="ccw_cw">CCW + CW (Dual Counter-Shear)</option>
+                <option value="cw">CW (Clockwise Rotation)</option>
+                <option value="ccw">CCW (Counter-Clockwise Rotation)</option>
+                <option value="zero">0-Spin (Dead-Hang / Zero Rotation)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ax-rot" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">2. ROTATION SOURCE (3 STATES):</label>
+              <select id="ax-rot" class="codex-select" onchange="evaluatePermutation()">
+                <option value="sternum_wrist">Sternum Core Twist + Wrist/Wind-Seed</option>
+                <option value="wrist">Wrist / Forearm Flick</option>
+                <option value="staff">Charged Staff Axial Spin</option>
+              </select>
+            </div>
+            <div>
+              <label for="ax-rate" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">3. RATE / CADENCE (3 STATES):</label>
+              <select id="ax-rate" class="codex-select" onchange="evaluatePermutation()">
+                <option value="snap">1-Beat Acute Snap (≤1.0s)</option>
+                <option value="staccato">Fast Staccato Burst (Close-Quarters)</option>
+                <option value="throttled">Throttled Continuous Feed (2.5s+)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ax-torque" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">4. TORQUE / APERTURE (3 STATES):</label>
+              <select id="ax-torque" class="codex-select" onchange="evaluatePermutation()">
+                <option value="high">High Constriction Torque</option>
+                <option value="medium">Medium Cohesive Twist</option>
+                <option value="low">Low / Loose Aperture</option>
+              </select>
+            </div>
+            <div>
+              <label for="ax-angle" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">5. RELEASE ANGLE (4 STATES):</label>
+              <select id="ax-angle" class="codex-select" onchange="evaluatePermutation()">
+                <option value="direct">15–30° Direct Line</option>
+                <option value="floor">0–15° Floor-Skim</option>
+                <option value="arc">45–75° High Arc</option>
+                <option value="bank">90° Wall / Floor Bank</option>
+              </select>
+            </div>
+            <div>
+              <label for="ax-path" class="mono text-muted" style="font-size:10px; display:block; margin-bottom:4px;">6. TRAJECTORY PATH (5 STATES):</label>
+              <select id="ax-path" class="codex-select" onchange="evaluatePermutation()">
+                <option value="vortex">Helical / Collapsing Vortex</option>
+                <option value="linear">Linear Jet / Throw</option>
+                <option value="curved">Curved Draft-Steer</option>
+                <option value="cone">Expanding Cone</option>
+                <option value="drop">Vertical Dead-Drop</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="ax-medium" class="mono text-cyan" style="font-size:10px; font-weight:700; display:block; margin-bottom:4px;">LEGAL MEDIUM / SUBSTRATE (PLASMA &amp; LIGHTNING HARD-LOCKED):</label>
+            <select id="ax-medium" class="codex-select" onchange="evaluatePermutation()">
+              <option value="fire_wind">Fire / Blue Flame + Step-2 Wind-Spin Seed</option>
+              <option value="wind_mist">Step-2 Wind-Spin Seed + Acute Water Mist</option>
+              <option value="oil_acid">Calibrated Oil / Acid / Saltpeter Elixir</option>
+              <option value="catalysts">Quartz / Copper / Iron Filings / Blight-Ash</option>
+              <option value="wind_only">Standalone Step-2 Wind-Spin Seed (No Substrate)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Computed Output Panel -->
+        <div id="perm-lab-output" class="sub-card" style="display:flex; flex-direction:column; justify-content:space-between;"></div>
+      </div>
+
+      <!-- Standard Fireball vs CCW+CW Fire Shear SVG + Fast & Close + Partial Hard-Locks -->
+      <div class="grid-2">
+        <div class="sub-card">
+          <span class="module-badge badge-crimson">KINEMATIC MECHANICS • STANDARD FIREBALL VS. CCW + CW COUNTER-SHEAR</span>
+          <h4>Why Counter-Rotating Fire (`1–3 MP`) Beats a Full Fireball (`8+ MP`)</h4>
+          <div class="svg-frame" style="margin:10px 0;">
+            <svg viewBox="0 0 460 195" role="img" aria-label="Standard Fireball vs CCW + CW Counter-Shear Fire">
+              <rect x="4" y="4" width="452" height="187" rx="8" fill="#0c1018" stroke="#262f42"/>
+              <!-- Left: Standard Fireball -->
+              <rect x="14" y="16" width="206" height="162" rx="7" fill="#16141a" stroke="#db4949" stroke-opacity="0.6"/>
+              <text x="117" y="34" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="9" font-weight="800">STANDARD FIREBALL (8+ MP)</text>
+              <circle cx="117" cy="96" r="38" fill="rgba(219,73,73,0.18)" stroke="#db4949" stroke-width="2" stroke-dasharray="5 3" class="pulse-aura"/>
+              <text x="117" y="99" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8.5" font-weight="700">OPEN BLOOM</text>
+              <text x="117" y="150" text-anchor="middle" fill="#a5aec0" font-size="8.2">• Slow cast wind-up; 70% heat lost</text>
+              <text x="117" y="163" text-anchor="middle" fill="#f67d7d" font-size="8.2">• High corridor backdraft risk</text>
+
+              <!-- Right: CCW + CW Counter-Shear Fire -->
+              <rect x="236" y="16" width="210" height="162" rx="7" fill="#121e24" stroke="#38a87a" stroke-width="1.8"/>
+              <text x="341" y="34" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9" font-weight="800">CCW + CW FIRE SHEAR (1–3 MP)</text>
+              <circle cx="341" cy="96" r="28" fill="none" stroke="#48abe2" stroke-width="2.5" class="flow-up"/>
+              <circle cx="341" cy="96" r="18" fill="rgba(56,168,122,0.28)" stroke="#e29b27" stroke-width="2.5" class="flow-down"/>
+              <text x="341" y="99" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="8" font-weight="900">PINNED CORE</text>
+              <text x="341" y="150" text-anchor="middle" fill="#6ee7b7" font-size="8.2">• CW sternum + CCW wind-spin</text>
+              <text x="341" y="163" text-anchor="middle" fill="#efeae0" font-size="8.2">• Traps O₂ &amp; oil; zero backdraft</text>
+            </svg>
+          </div>
+          <p><strong>Fast &amp; Close (`0–3 ft`) Anti-Blitz Variants:</strong> <em>Snap-Shear Flash Screen</em> (`1 oz` smoke/oil + `1–2 MP` counter-spark), <em>Staff-Tip Whip Arc</em> (axial twist sweeping flame/acid `4–6 ft`), <em>Point-Blank Mist Burst</em> (`3 MP` Tier 1 fog or crushed vial), and <em>Low-Skim Heel Trip</em> (`0–10°` oil/acid floor skim).</p>
+        </div>
+
+        <div class="sub-card">
+          <span class="module-badge badge-violet">STAGED EVOLUTION • PARTIALLY HARD-LOCKED CEILINGS</span>
+          <h4>Active Discoveries vs. Locked Late-Game Evolutions</h4>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+            <div class="sub-card-elev">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                <strong class="text-cyan">Blue Flame (Unlocked M16)</strong>
+                <span class="mono text-amber" style="font-size:10px;">PARTIALLY LOCKED</span>
+              </div>
+              <p style="margin-top:3px;"><strong>Active:</strong> Soot-free, high-heat stoichiometric oil-vapor + Step-2 wind-spin flame. <strong>Locked:</strong> Sustained plasma-grade cutting lances (awaits M17–18 85% suppression &amp; M23.5 Engineer R&amp;D).</p>
+            </div>
+            <div class="sub-card-elev">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                <strong class="text-emerald">CCW + CW Fire Shear</strong>
+                <span class="mono text-amber" style="font-size:10px;">PARTIALLY LOCKED</span>
+              </div>
+              <p style="margin-top:3px;"><strong>Active:</strong> Compact `0–5 ft` high-turbulence thermal eddy &amp; snap-ignition. <strong>Locked:</strong> Ranged self-sustaining thermobaric vortex bombs (awaits sealed dual-chamber canisters in Book 3–4).</p>
+            </div>
+            <div class="sub-card-elev">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                <strong class="text-parchment">Step-2 Wind-Spin + Acute Mist</strong>
+                <span class="mono text-amber" style="font-size:10px;">PARTIALLY LOCKED</span>
+              </div>
+              <p style="margin-top:3px;"><strong>Active:</strong> Curves thrown mist globes `90°` around corners with zero backdraft. <strong>Locked:</strong> High-pressure *Hydro-Needle / Cavitation Lances* (awaits post-suppression Tier 3 `-ga` compression).</p>
+            </div>
+            <div class="sub-card-elev">
+              <div style="display:flex; justify-content:space-between; font-size:11.5px;">
+                <strong class="text-violet">Blight-Ash / Smog Dispersion</strong>
+                <span class="mono text-crimson" style="font-size:10px;">PERMANENT EXTERNAL</span>
+              </div>
+              <p style="margin-top:3px;"><strong>Active:</strong> Ward-dampening pouches &amp; corrosive smog screens. <strong>Locked:</strong> Direct internal sternum channeling (causes severe mana-channel fouling &amp; burnout).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 3 — APPLIED PHYSICS EXPLOITS: 10 UNUTILIZED SCIENTIFIC COMBINATIONS
+         ======================================================================= -->
+    <section id="mod-3" class="module-section" data-tags="all exploits">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-emerald">MODULE 03 • GROUND-LEVEL FLUIDS, THERMODYNAMICS, OPTICS &amp; ELECTROCHEMISTRY • ZERO CALCULUS</span>
+          <h2 class="module-title">Applied Physics Exploits: 10 Unutilized Scientific Combinations</h2>
+          <p class="module-subtitle">
+            Ten previously unutilized combinations engineered strictly from legal Month 0–18 substrates (<strong>Step-2 Wind-Spin</strong>, <strong>Fire / Blue Flame</strong>, <strong>Acute Mist</strong>, <strong>Acids / Oils / Saltpeter</strong>, <strong>Quartz / Copper / Iron / Blight-Ash</strong>, and <strong>Charged Staff / 5 Daggers</strong>)—each grounded in an accidental <em>B-Lab</em> workbench discovery rather than formal equations.
+          </p>
+        </div>
+      </div>
+
+      <!-- 10-Exploit Selector Grid -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:6px; margin-bottom:16px;" id="exploit-selector-grid"></div>
+
+      <!-- Interactive SVG Schematic Viewer + Detailed Lore/Discovery Breakdown -->
+      <div class="grid-split-7-5">
+        <div class="svg-frame" id="exploit-svg-viewer"></div>
+        <div id="exploit-detail-panel" class="sub-card" style="display:flex; flex-direction:column; justify-content:space-between;"></div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 4 — BOOK 2 ENCOUNTER MATRIX, BLIGHT ELEMENT, HARD-LOCKS & 8-MAN SQUAD
+         ======================================================================= -->
+    <section id="mod-4" class="module-section" data-tags="all blight squad">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-violet">MODULE 04 • BOOK 2 [M13–18 HARD STOP] • BLIGHT ELEMENT • HARD-LOCKS &amp; 8-MAN SQUAD</span>
+          <h2 class="module-title">Book 2 Encounter Matrix, Dark/Smog/Malice (`Blight`) Rules &amp; 8-Man Squad</h2>
+          <p class="module-subtitle">
+            Reconciles Book 2's <strong>50% Solo / 50% Group</strong> split ending strictly at <strong>Month 18</strong>: 3–5 non-damage debuff/utility casters (`85–220+ MP` combined pool vs. MC's `10–15 MP`), the asymmetric <strong>Dark / Smog / Malice (`Blight-Type`)</strong> element, hard lockouts on <strong>Plasma &amp; Lightning</strong>, bounded <strong>Acute Mist</strong> rules, and his <strong>Months 16–18 8-Man Squad</strong> support/control loadout.
+          </p>
+        </div>
+      </div>
+
+      <!-- Hard-Lock & Mist Rule Callouts -->
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="sub-card" style="border-color:rgba(219,73,73,0.55);">
+          <span class="module-badge badge-crimson">HARD ELEMENT LOCKOUT (M0–18)</span>
+          <h4>Plasma &amp; Lightning 100% Locked</h4>
+          <p>Zero access to the 25-Variant Lightning/Static matrix or Raw Plasma (`M42+`). The MC <strong>cannot</strong> electrify his water-mist clouds; his <strong>Charged Staff</strong> channels strictly thermal/wind seeds and acts as a long-reach blunt kinetic weapon.</p>
+        </div>
+        <div class="sub-card" style="border-color:rgba(72,171,226,0.55);">
+          <span class="module-badge badge-cyan">MIST DELIVERY BOUNDARY</span>
+          <h4>Acute Spell Burst OR Item / Elixir Only</h4>
+          <p>Mist is never a continuous passive domain. It deploys solely via a single-beat <strong>Tier 1 Base (`3–6 MP`)</strong> acute spell burst shaped by Step-2 wind-spin, or zero-MP throwable glass globes, squeeze-sprayers, and chemical elixirs.</p>
+        </div>
+        <div class="sub-card" style="border-color:rgba(159,122,234,0.6);">
+          <span class="module-badge badge-violet">NEW ELEMENT: DARK / SMOG / MALICE</span>
+          <h4>Blight-Type Category (3 Iron Rules)</h4>
+          <p><strong>1. No Innate Weakness ("Just Dodge"):</strong> Water won't wash it out; wind only pushes it. <strong>2. Can Tank, Never Worth It:</strong> Fouls sternum channels (spiking MP waste to 80%) &amp; corrodes vial seals. <strong>3. Shunned by Formal Mages:</strong> Used by rogue debuffers &amp; MC Blight-Ash.</p>
+        </div>
+      </div>
+
+      <!-- Book 2 Location Roster (3-5 Enemies) vs. MC 8-Man Squad Loadout -->
+      <div class="grid-split-7-5">
+        <div class="table-wrap">
+          <table class="codex-table" aria-label="Book 2 Location Encounter Roster">
+            <thead>
+              <tr>
+                <th>ENEMY ROLE (3–5 / SITE)</th>
+                <th>MP POOL</th>
+                <th>TIER CAP &amp; SPECIALTY</th>
+                <th>WHY SOLO MC STALLS (25–30% CEILING)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="text-emerald">Druid</strong> (Rot / Spore)</td>
+                <td class="mono">35–50 MP</td>
+                <td>Tier 1 Base offense; Tier 1–2 root snares, mud-slicks &amp; Blight smog</td>
+                <td>Locks down *Diagonal Wind-Step* footwork and contaminates floor vapor layers.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-cyan">Summoner</strong></td>
+                <td class="mono">40–55 MP</td>
+                <td>Tier 1 Base offense; Tier 1–2 ash-familiars &amp; swarm pests</td>
+                <td>Ruins action economy—forces MC to burn limited `4–6 oz` globes on disposable chaff.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-violet">Enchanter &amp; Bard</strong></td>
+                <td class="mono">30–50 MP</td>
+                <td>Tier 1 Base offense; Tier 1–2 lethargy/Malice hexes &amp; sonic stagger</td>
+                <td>Compounds setup latency and disrupts glass-fuse timing while hasting allies.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-amber">Herbalist &amp; Alchemist</strong></td>
+                <td class="mono">25–40 MP</td>
+                <td>Non-white-mage antitoxin salves, stimulants, smoke &amp; acid flasks</td>
+                <td>Cleanses MC's 3-poison vector kit and forces a resource trade his single satchel loses.</td>
+              </tr>
+              <tr>
+                <td><strong class="text-parchment">Civilians</strong> (1–2 / scene)</td>
+                <td class="mono">0–5 MP</td>
+                <td>Unarmed panic, doorway body-blocking, patrol alerts</td>
+                <td>Forbids indiscriminate fire/poison drops and draws town guards on loud blasts.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 8-Man Squad Loadout & Cash-for-Vials Logistics -->
+        <div class="sub-card" style="border-color:rgba(226,155,39,0.5);">
+          <span class="module-badge badge-amber">MONTHS 16–18 • 8-MAN SQUAD &amp; CASH-FOR-VIALS LOGISTICS</span>
+          <h4>Debuff, Control &amp; Support Loadout</h4>
+          <ul class="clean-list">
+            <li><strong>Primary Weapon — Charged Staff:</strong> Metal-banded hardwood conduit with copper/quartz fittings; channels Blue Flame &amp; wind seeds without palm burnout while serving as a long-reach <strong>non-bladed blunt weapon</strong>.</li>
+            <li><strong>Side Weapons — 5 Daggers:</strong> Belt/forearm sheaths for CQC parries, cutting, and puncturing stationary oil/acid bladders.</li>
+            <li><strong>Ordnance &amp; Support Kit:</strong> `4–6 oz` Alchemical Bombs, Smoke Bombs, Water Mist &amp; Acid Flasks, Slow slicks, and Buff / Heal / Antitoxin Cure poultices.</li>
+            <li><strong>Two-Tier Carry Rig:</strong> Active **Bookbag/Satchel + Quick-Release Bandolier + Inner-Pocket Coat** funded by **Cash-for-Vials** apothecary runs, backed by a pre-staged **Secondary Drop-Cache** (*Flee &amp; Retrieve*).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODULE 5 — COMPLETE 60-MONTH / 12.5-FIGHT MASTER LEDGER & 28-POINT AUDIT
+         ======================================================================= -->
+    <section id="mod-5" class="module-section" data-tags="all ledger">
+      <div class="module-header">
+        <div>
+          <span class="module-badge badge-emerald">MODULE 05 • 60-MONTH / 12.5-FIGHT MASTER LEDGER • INTERACTIVE 28-POINT CANON AUDIT</span>
+          <h2 class="module-title">Complete 60-Month / 12.5-Fight Master Architecture &amp; 28-Point Audit</h2>
+          <p class="module-subtitle">
+            Full 60-month roadmap reflecting <strong>Book 2's hard stop at Month 18</strong> (`3-Site Hit 25–30%` → `2nd Instructor M14–16` → `Blue Flame M16` → `8-Man Squad M16–18` → `#4 Sovereign II 85% Suppression`), leading into <strong>Book 3 Crucible (M18–23.5)</strong>, the <strong>Age/Month 23.5 Cap Lift + Engineer R&amp;D</strong>, <strong>Books 4–6 (M25.5–60)</strong>, and the live <strong>28-point canon verification checklist</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive 60-Month Master Ledger SVG -->
+      <div class="svg-frame" style="margin-bottom:20px;">
+        <svg viewBox="0 0 1000 320" role="img" aria-label="60-Month 12.5-Fight Master Architecture Ledger">
+          <rect x="4" y="4" width="992" height="312" rx="10" fill="#0c1018" stroke="#262f42"/>
+          <text x="500" y="25" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="11" font-weight="800">MASTER 60-MONTH / 12.5-FIGHT ARCHITECTURE (BOOK 2 HARD STOP AT MONTH 18)</text>
+
+          <!-- Book 1 (M0-12) -->
+          <rect x="16" y="42" width="182" height="225" rx="9" fill="rgba(226,155,39,0.07)" stroke="#e29b27" stroke-width="1.6"/>
+          <text x="107" y="61" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="9.5" font-weight="800">BOOK 1 (M0–12)</text>
+          <text x="107" y="75" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="8.2">117–123 IQ • 10 MP</text>
+          <text x="26" y="96" fill="#efeae0" font-size="8.5">• M0–6: #1 Vanguard (0-Teacher)</text>
+          <text x="26" y="111" fill="#48abe2" font-size="8.5">• M6–11: Sura Step-2 Spin Cutoff</text>
+          <text x="26" y="126" fill="#9f7aea" font-size="8.5">• End M11: 1–2d Cult Raid (#3)</text>
+          <text x="26" y="141" fill="#f67d7d" font-size="8.5">• M12: 2–3d Leyline Misfire (#2)</text>
+          <text x="26" y="162" fill="#a5aec0" font-size="8">Blunt Unspiked Mace + Scout Mail</text>
+
+          <!-- Book 2 (M13-18 HARD STOP) -->
+          <rect x="210" y="42" width="210" height="225" rx="9" fill="rgba(56,168,122,0.08)" stroke="#38a87a" stroke-width="2"/>
+          <text x="315" y="61" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9.5" font-weight="800">BOOK 2 (M13–18 HARD STOP)</text>
+          <text x="315" y="75" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.2">50% Solo / 50% Group</text>
+          <text x="220" y="96" fill="#efeae0" font-size="8.5">• M13–14: 3-Site Hit (25–30% Yield)</text>
+          <text x="220" y="111" fill="#e29b27" font-size="8.5">• M14–16: 2nd Inst. (Sternum/Fire)</text>
+          <text x="220" y="126" fill="#48abe2" font-size="8.5">• M16: Blue Flame Unlock (2-Mo Grind)</text>
+          <text x="220" y="141" fill="#efeae0" font-size="8.5">• M16–18: 8-Man Squad + Charged Staff</text>
+          <text x="220" y="156" fill="#6ee7b7" font-size="8.5" font-weight="700">★ M17–18: #4 Sov II (85% Supp.)</text>
+          <text x="220" y="176" fill="#f67d7d" font-size="8">Plasma/Elec Hard-Locked</text>
+
+          <!-- Book 3 Crucible (M18-23.5) -->
+          <rect x="432" y="42" width="176" height="225" rx="9" fill="rgba(72,171,226,0.06)" stroke="#48abe2" stroke-width="1.6"/>
+          <text x="520" y="61" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="9.5" font-weight="800">BOOK 3 (M18–23.5)</text>
+          <text x="520" y="75" text-anchor="middle" fill="#a5aec0" font-family="monospace" font-size="8.2">5-Cap • 123–133 IQ</text>
+          <text x="442" y="96" fill="#6ee7b7" font-size="8.5">• True MP Efficiency Active</text>
+          <text x="442" y="111" fill="#efeae0" font-size="8.5">• #5 Hunting Unit (6v5)</text>
+          <text x="442" y="126" fill="#a5aec0" font-size="8.5">  + Tavern Worker Carriers</text>
+          <text x="442" y="141" fill="#efeae0" font-size="8.5">• #6 Rival Guild Separation</text>
+          <text x="442" y="162" fill="#e29b27" font-size="8" font-weight="700">M23.5 Cap Lift + Engineer R&amp;D</text>
+
+          <!-- Book 4 & Year 4 Apex (M25.5-50) -->
+          <rect x="620" y="42" width="180" height="225" rx="9" fill="rgba(165,174,192,0.05)" stroke="#64748b" stroke-width="1.5"/>
+          <text x="710" y="61" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="9.5" font-weight="800">BK 4 &amp; Y4 APEX (M25.5–50)</text>
+          <text x="710" y="75" text-anchor="middle" fill="#a5aec0" font-family="monospace" font-size="8.2">133–145 IQ</text>
+          <text x="630" y="96" fill="#efeae0" font-size="8.5">• Engineer Modular + Chemist</text>
+          <text x="630" y="111" fill="#efeae0" font-size="8.5">• #7 Mob/Killer (2nd Blitz)</text>
+          <text x="630" y="126" fill="#efeae0" font-size="8.5">• #8 Wyvern (Aerial Scaling)</text>
+          <text x="630" y="141" fill="#e29b27" font-size="8.5">• #9/#10 Ozma/Eva ↔ Rudy</text>
+          <text x="630" y="156" fill="#a5aec0" font-size="8.2">  (M42+ Raw Plasma / ZPM Bait)</text>
+          <text x="630" y="172" fill="#38a87a" font-size="8.5">• M50: Full 9-Man Company</text>
+
+          <!-- Endgame Book 5-6 (M53-60) -->
+          <rect x="812" y="42" width="172" height="225" rx="9" fill="rgba(219,73,73,0.08)" stroke="#db4949" stroke-width="1.8"/>
+          <text x="898" y="61" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="9.5" font-weight="800">ENDGAME (M53–60)</text>
+          <text x="898" y="75" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8.2">147–151 IQ • 12.5-Fight</text>
+          <text x="822" y="96" fill="#efeae0" font-size="8.5">• #11 M53 3-Way Clash</text>
+          <text x="822" y="111" fill="#a5aec0" font-size="8.2">  (MC vs Angel vs Sov III)</text>
+          <text x="822" y="126" fill="#e29b27" font-size="8.5">• 12.5 Fight (M53–57): 3v1</text>
+          <text x="822" y="141" fill="#a5aec0" font-size="8.2">  Angel Ambush (QGP Shelved)</text>
+          <text x="822" y="156" fill="#f67d7d" font-size="8.5" font-weight="700">• #12 M60 Full Co. vs Sov IV</text>
+          <text x="822" y="171" fill="#fca5a5" font-size="8.2">  (Dirty Bomb + Backdoor Fail)</text>
+
+          <!-- Timeline Axis -->
+          <line x1="16" y1="288" x2="984" y2="288" stroke="#e29b27" stroke-width="2.5"/>
+          <text x="20" y="305" fill="#e29b27" font-family="monospace" font-size="9" font-weight="800">M0</text>
+          <text x="198" y="305" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="9" font-weight="800">M12 (BK 1 END)</text>
+          <text x="420" y="305" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9" font-weight="800">M18 (BK 2 HARD STOP)</text>
+          <text x="614" y="305" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="9" font-weight="800">M23.5 CAP LIFT</text>
+          <text x="806" y="305" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="9">M50</text>
+          <text x="980" y="305" text-anchor="end" fill="#f67d7d" font-family="monospace" font-size="9" font-weight="800">M60 ENDGAME</text>
+        </svg>
+      </div>
+
+      <!-- Interactive 28-Point Canon & Physics Verification Checklist -->
+      <div id="audit-28-anchor" class="sub-card" style="border-color:rgba(56,168,122,0.55); scroll-margin-top:145px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <div>
+            <span class="mono text-emerald" style="font-size:10.5px; font-weight:800;">QUADRUPLE-CHECKED SYSTEM &amp; PHYSICS VERIFICATION</span>
+            <h4 style="font-size:16px; margin-top:2px;">28-Point Canon &amp; Physics Rules Checklist</h4>
+          </div>
+          <span id="audit-28-badge" class="module-badge badge-emerald" style="margin:0; font-size:11px;">28 / 28 CANON &amp; PHYSICS RULES LOCKED</span>
+        </div>
+        <div id="audit-28-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- =========================================================================
+       SELF-CONTAINED VANILLA JAVASCRIPT ENGINE
+       ========================================================================= -->
+  <script>
+    /* =========================================================================
+       1. MODULE 1: SIDE-BY-SIDE ERA EVOLUTION & DIFF COMPARATOR ENGINE
+       ========================================================================= */
+    const ERA_PROFILES = {
+      m0_6: {
+        label: "Months 0–6 (Book 1, Arc 1 — Zero-Teacher Baseline)",
+        timeline: "Months 0–6 (Chapters 1–20 Midway Climax) • #1 Vanguard Fight.",
+        instructor: "ZERO Instructors, zero textbooks, zero fluid calculus ('B-Lab' 117–118 IQ intuitive workbench trial-and-error).",
+        mp: "10 MP C-Grade Pool with 40–80% waste & palm blowback → 100% MUNDANE COMBAT RULE (0 MP spent in fights). Plasma & Lightning 100% locked.",
+        weapons: "Smooth/Banded Blunt Iron Mace (NO spikes) + Concealed Scout Chainmail under dark leather jacket + Canvas Satchel & 1-sec toggle bandolier + 3 Poisons & 2 Fires.",
+        ceiling: "Severe setup latency / overthinking lag behind 0–3 ft blind corners; relies on 4-tier basement/stairwell geometry & 88 dB subsonic helm pop."
+      },
+      m6_11: {
+        label: "Months 6–11 (Book 1, Arc 2 — Sura Step-2 Spin Training)",
+        timeline: "Months 6–11 (Chapters 21–30) → bridges into 1–2 Day Cultist Raid (#3) & Month 12 Leyline Bomb (#2).",
+        instructor: "1st Instructor: Sura (Rogue Wind Mage). Teaches N-Step sequence & intentional Step-2 Initial Seed cutoff (spin + direction). Does NOT teach MP efficiency.",
+        mp: "10 MP C-Grade Pool; waste remains 40–80% on full spells, bypassed by aborting at Step 2 (1–3 MP wind seeds bridged into globes). Plasma & Lightning 100% locked.",
+        weapons: "Blunt unspiked iron mace + concealed Scout mail + Silenced Leather Heist Pack, Rigid Scroll Tubes, 1 oz Acid Dropper, 2 oz Sedative Vials, 4 oz Blackout Smoke & Blight-Ash Ward Pouch.",
+        ceiling: "Cures M0–6 corner backdrafts via Step-2 Draft-Steer & Diagonal Wind-Step Pivots, but rushed 2–3 day M12 circle imitation misfires vertically (150 dB) vs. Sovereign I."
+      },
+      book1: {
+        label: "Book 1 Complete [Months 0–12 | Part 1 of 19]",
+        timeline: "Months 0–12 (40 Chapters across 8 mini-arcs): #1 Vanguard (M6) → Sura Training (M6–11) → 1–2d Cult Raid (#3) → 2–3d M12 Leyline Misfire (#2 Sovereign I).",
+        instructor: "Zero Teachers (M0–6) → Sura N-Step Wind Sequence & Step-2 Spin Cutoff (M6–11). True MP efficiency remains completely locked.",
+        mp: "10 MP C-Grade Pool (40–80% waste). 0 MP combat in M0–6; 1–3 MP Step-2 wind seeds bridged into chemical globes in M6–12. Plasma & Lightning hard-locked.",
+        weapons: "Smooth/Banded Blunt Iron Mace (NO spikes), concealed Scout chainmail, 3-Poison + 2-Fire 50% buffer, Silenced Heist Pack & Blight-Ash Ward Dampeners.",
+        ceiling: "Solo ambush succeeds against single targets in tight terrain (#1 Vanguard), but fails when compressed into a 2–3 day sprint against apex wards (#2 Sovereign I)."
+      },
+      book2: {
+        label: "Book 2 Complete [Months 13–18 HARD STOP]",
+        timeline: "Months 13–18 (Hard Stop at M18): 50% Solo / 50% Group split → 3-Site Hit (M13–14) → 2nd Instructor (M14–16) → Blue Flame (M16) → 8-Man Squad (M16–18) → #4 Sovereign II.",
+        instructor: "2nd Instructor (M14–16): Teaches Fire as a whole via sternum rotation, pressure regulation & oil preps → 2-month grind unlocks Blue Flame at M16. True MP efficiency unlocks at M17–18 (85% Suppression).",
+        mp: "10–15 MP Pool; Plasma & Lightning remain 100% hard-locked; Mist restricted strictly to acute Tier 1 spell bursts (3–6 MP) or physical items/elixirs.",
+        weapons: "Cash-for-Vials economy + Secondary Drop-Cache ('Flee & Retrieve') → Charged Staff (Conduit + Blunt Weapon) + 5 Side Daggers + Alchemical/Smoke Bombs, Water/Acid Mists & Heal/Cure Poultices.",
+        ceiling: "Solo 3-site hit caps at 25–30% yield against 3–5 debuff/utility casters & Dark/Smog/Malice (Blight) hazards; solved by 200-permutation scientific exploits + 8-man frontline anchor."
+      },
+      m13_14: {
+        label: "Months 13–14 (Book 2 Opening — Solo 3-Site Hit [25–30%])",
+        timeline: "Months 13–14 (Book 2 Solo Track): Solo infiltration of 3 debuff/utility caster sites (Druid, Summoner, Enchanter, Bard, Herbalist, Alchemist, Civilians).",
+        instructor: "Pre-2nd Instructor: Relies solely on Sura's Step-2 wind-spin, crude oil-tinder, and early B-Lab alchemy (no Blue Flame or sternum fire shaping yet).",
+        mp: "10 MP Pool vs. 85–220+ MP combined location enemy pools. Faces Dark/Smog/Malice (Blight) with zero elemental weakness ('just dodge'). Plasma & Lightning hard-locked.",
+        weapons: "Blunt unspiked iron mace + Bookbag/Satchel + Inner-Pocket Coat + Cash-for-Vials supply + Secondary Flee-and-Retrieve Drop-Cache.",
+        ceiling: "Hard solo ceiling at 25–30% extraction yield: Herbalist antitoxins cleanse his 3-poison kit, summons drain globes, and Blight smog fouls sternum channels."
+      },
+      m16_18: {
+        label: "Months 16–18 (Book 2 Finale — 8-Man Squad & Blue Flame)",
+        timeline: "Months 16–18 (Book 2 Group Track): Joins/forms 8-Man Squad in Debuff/Control/Support role → culminates in #4 Sovereign II (85% Suppression) at M17–18.",
+        instructor: "Post-2nd Instructor: Blue Flame unlocked (M16), 200-permutation scientific exploits active, and True MP Efficiency finally unlocked at M17–18 (85% Suppression).",
+        mp: "10–15 MP Pool multiplied by Blue Flame stoichiometry, CCW+CW fire shear, and acute Mist bursts (3–6 MP) / elixirs. Plasma & Lightning still hard-locked.",
+        weapons: "Charged Staff (copper/quartz conduit + long-reach blunt weapon) + 5 Side Daggers + Alchemical Bombs, Smoke Bombs, Water/Acid Mists, Slow slicks & Buff/Heal/Cure poultices.",
+        ceiling: "8-man frontline teammates hold aggro and absorb organized pushback while MC acts as a terrain/chemical force multiplier—breaking his solo ceiling."
+      },
+      book3: {
+        label: "Book 3 Crucible [Months 18–23.5 | 5-Cap]",
+        timeline: "Months 18–23.5 (123–133 IQ, 5-Cap): Post-suppression efficiency integration → #5 Hunting Unit (6v5) with Tavern Worker Carriers → #6 Rival Guild Separation → M23.5 Cap Lift.",
+        instructor: "Self-directed Gunner Pushback inflection + Age/Month 23.5 Cap Lift followed by 1–2 months of off-screen Engineer R&D.",
+        mp: "True MP Efficiency active post-M17–18; compresses multi-step setups into crisp 1–2 beat calibrated saturation combos.",
+        weapons: "Standardized pressurized carriers, Tavern Worker covert delivery networks, Charged Staff & modular canisters.",
+        ceiling: "Tests the 5-Cap ceiling against drilled 6v5 Hunting Units and Rival Guilds until the M23.5 Cap Lift unlocks formal Engineer/Chemist scaling."
+      }
+    };
+
+    function populateDiffDropdowns() {
+      const selA = document.getElementById('era-select-a');
+      const selB = document.getElementById('era-select-b');
+      const opts = Object.entries(ERA_PROFILES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      selA.value = 'm0_6';
+      selB.value = 'm6_11';
+      renderEraDiffTable();
+    }
+
+    function setDiffPreset(keyA, keyB, btnIdx) {
+      document.getElementById('era-select-a').value = keyA;
+      document.getElementById('era-select-b').value = keyB;
+      document.querySelectorAll('.diff-preset-btn').forEach((b, idx) => {
+        b.className = idx === btnIdx ? 'diff-preset-btn seg-btn active-amber' : 'diff-preset-btn seg-btn';
+      });
+      renderEraDiffTable();
+    }
+
+    function renderEraDiffTable() {
+      const a = ERA_PROFILES[document.getElementById('era-select-a').value];
+      const b = ERA_PROFILES[document.getElementById('era-select-b').value];
+      if (!a || !b) return;
+
+      const rows = [
+        { dim: "Timeline & Arc Role", valA: a.timeline, valB: b.timeline, delta: "Chronological Scope & Mission Shift" },
+        { dim: "Instructor & Skill Gate", valA: a.instructor, valB: b.instructor, delta: "Pedagogy & Efficiency Gate Evolution" },
+        { dim: "MP Pool, Waste & Hard-Locks", valA: a.mp, valB: b.mp, delta: "Mana Economy & Element Lockouts" },
+        { dim: "Primary Weapons & Loadout", valA: a.weapons, valB: b.weapons, delta: "Hardware, Conduit & Logistics Upgrade" },
+        { dim: "Combat Ceiling & Failure Mode", valA: a.ceiling, valB: b.ceiling, delta: "Bottleneck Resolution & Tactical Scaling" }
+      ];
+
+      document.getElementById('era-diff-table-wrap').innerHTML = `
+        <table class="codex-table" aria-label="Side-by-Side Era Evolution Diff Table">
+          <thead>
+            <tr>
+              <th style="width:190px;">SYSTEM DIMENSION</th>
+              <th style="color:var(--amber);">${a.label}</th>
+              <th style="color:var(--cyan);">${b.label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td>
+                  <strong style="color:#fff;">${r.dim}</strong>
+                  <div><span class="diff-delta-pill">Δ ${r.delta}</span></div>
+                </td>
+                <td style="color:var(--ink-primary);">${r.valA}</td>
+                <td style="color:var(--ink-primary); border-left:1px solid var(--border-slate);">${r.valB}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /* =========================================================================
+       2. MODULE 2: 6-AXIS PERMUTATION SIMULATOR
+       ========================================================================= */
+    function loadLabPreset(preset) {
+      const s = document.getElementById('ax-spin');
+      const r = document.getElementById('ax-rot');
+      const f = document.getElementById('ax-rate');
+      const t = document.getElementById('ax-torque');
+      const a = document.getElementById('ax-angle');
+      const p = document.getElementById('ax-path');
+      const m = document.getElementById('ax-medium');
+
+      if (preset === 'ccw_fire') {
+        s.value = 'ccw_cw'; r.value = 'sternum_wrist'; f.value = 'snap'; t.value = 'high'; a.value = 'direct'; p.value = 'vortex'; m.value = 'fire_wind';
+      } else if (preset === 'blue_flame') {
+        s.value = 'ccw_cw'; r.value = 'sternum_wrist'; f.value = 'staccato'; t.value = 'high'; a.value = 'direct'; p.value = 'linear'; m.value = 'fire_wind';
+      } else if (preset === 'snap_screen') {
+        s.value = 'ccw_cw'; r.value = 'wrist'; f.value = 'snap'; t.value = 'low'; a.value = 'floor'; p.value = 'cone'; m.value = 'oil_acid';
+      } else if (preset === 'bad_combo') {
+        s.value = 'zero'; r.value = 'sternum_wrist'; f.value = 'throttled'; t.value = 'high'; a.value = 'arc'; p.value = 'drop'; m.value = 'wind_only';
+      }
+      evaluatePermutation();
+    }
+
+    function evaluatePermutation() {
+      const spin = document.getElementById('ax-spin').value;
+      const rot = document.getElementById('ax-rot').value;
+      const rate = document.getElementById('ax-rate').value;
+      const torque = document.getElementById('ax-torque').value;
+      const angle = document.getElementById('ax-angle').value;
+      const path = document.getElementById('ax-path').value;
+      const med = document.getElementById('ax-medium').value;
+
+      // Compute realistic MP cost, execution latency (s), backdraft risk (%), and grind outcome
+      let mpCost = med === 'oil_acid' ? 0 : (med === 'wind_only' ? 2 : 3);
+      if (torque === 'high' && med !== 'oil_acid') mpCost += 1;
+      if (rate === 'throttled' && med !== 'oil_acid') mpCost += 2;
+      if (spin === 'ccw_cw' && med !== 'oil_acid') mpCost = Math.max(1, mpCost - 1);
+
+      let latency = rate === 'snap' ? 0.8 : (rate === 'staccato' ? 1.3 : 2.8);
+      if (rot === 'staff') latency += 0.2;
+
+      let backdraft = 35;
+      if (spin === 'ccw_cw') backdraft -= 22;
+      if (spin === 'zero' && path === 'drop') backdraft -= 18;
+      if (angle === 'arc') backdraft += 28;
+      if (torque === 'low' && med === 'fire_wind') backdraft += 25;
+      backdraft = Math.max(6, Math.min(92, backdraft));
+
+      // Determine grind funnel verdict
+      const isContradictory = (spin === 'zero' && path === 'vortex') || (angle === 'floor' && path === 'drop') || (torque === 'high' && path === 'drop');
+      let badgeCls = 'badge-emerald';
+      let verdict = 'COMBAT-CANONICAL SIGNATURE MOVE (TOP 9 FILTERED)';
+      let explanation = 'Passes all three strict combat filters: ≤1.5s execution latency, ≤3 MP cost, and minimal backdraft drift. Ready for solo 0–3 ft CQC or 8-man squad deployment.';
+
+      if (isContradictory || mpCost >= 5 || backdraft >= 65) {
+        badgeCls = 'badge-crimson';
+        verdict = 'WORKBENCH FAILURE (57.5% IMMEDIATE DISCARD BUCKET)';
+        explanation = 'Rejected during the 200-trial grind: either contradictory geometry (e.g., high torque on a vertical drop), excessive sternum MP drain (40–80% C-grade waste), or severe corridor backdraft hazard.';
+      } else if (latency > 1.6) {
+        badgeCls = 'badge-amber';
+        verdict = 'TOO SLOW FOR CQC (32.5% REDUNDANT / LAG BUCKET)';
+        explanation = 'Works in static lab conditions, but 2.5s+ setup latency invites a 0–3 ft corner blitz or Druid root snare unless anchored behind an 8-man frontline.';
+      } else if (med === 'wind_only') {
+        badgeCls = 'badge-cyan';
+        verdict = 'USABLE STEP-2 UTILITY SEED (15–24 PROTOTYPE POOL)';
+        explanation = 'Clean 1–2 MP directional/spin seed, but lacks standalone damage until paired with an alchemical globe, oil mist, or catalyst substrate.';
+      }
+
+      document.getElementById('perm-lab-output').innerHTML = `
+        <div>
+          <span class="module-badge ${badgeCls}">${verdict}</span>
+          <h4 style="font-size:15.5px;">Live Permutation Telemetry</h4>
+          <div class="grid-3" style="margin:12px 0;">
+            <div class="sub-card-elev" style="text-align:center;">
+              <div class="mono text-muted" style="font-size:9.5px;">MP COST</div>
+              <div class="mono text-cyan" style="font-size:18px; font-weight:800; margin-top:2px;">${mpCost} MP</div>
+            </div>
+            <div class="sub-card-elev" style="text-align:center;">
+              <div class="mono text-muted" style="font-size:9.5px;">LATENCY</div>
+              <div class="mono ${latency <= 1.5 ? 'text-emerald' : 'text-amber'}" style="font-size:18px; font-weight:800; margin-top:2px;">${latency.toFixed(1)}s</div>
+            </div>
+            <div class="sub-card-elev" style="text-align:center;">
+              <div class="mono text-muted" style="font-size:9.5px;">BACKDRAFT RISK</div>
+              <div class="mono ${backdraft <= 30 ? 'text-emerald' : 'text-crimson'}" style="font-size:18px; font-weight:800; margin-top:2px;">${backdraft}%</div>
+            </div>
+          </div>
+          <div class="sub-card-elev" style="font-size:12.5px; color:var(--ink-primary); line-height:1.55;">
+            ${explanation}
+          </div>
+        </div>
+        <div class="mono text-muted" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-slate); font-size:10px;">
+          HARD-LOCK CHECK: Plasma = LOCKED • Lightning = LOCKED • Mist = Acute Spell / Elixir Only
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       3. MODULE 3: 10 UNUTILIZED SCIENTIFIC EXPLOITS (SVG + LORE VIEWER)
+       ========================================================================= */
+    const SCIENTIFIC_EXPLOITS = [
+      {
+        id: 1, short: "1. Coandă Wall-Crawler",
+        title: "1. Coandă Wall-Crawler (Boundary-Layer Jet Adhesion)",
+        principle: "Coandă Effect — A fluid/gas jet fired at <10° parallel to a wall or curved shield entrains air on only one side, creating low static pressure that glues the stream to the surface around 90° corners.",
+        formula: "CW/CCW • Wrist/Staff • Throttled • Medium Torque • 5–10° Grazing • Surface-Hug",
+        mediums: "Step-2 Wind-Spin Seed + Acid Mist / Blue-Flame Oil Jet / Irritant Fog",
+        discovery: "During windy-gorge drills with Sura, the MC missed a throw near a curved boulder and watched the vapor ribbon hug the rock face instead of blowing away.",
+        tactics: "Steps to a blind doorway edge and fires mist or Blue Flame along the stone wall—wrapping around cover into an ambusher's blind spot with zero corridor backdraft.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Coanda Wall-Crawler Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 01: COANDĂ WALL-CRAWLER (<10° SURFACE ADHESION)</text>
+            <!-- Curved Stone Corner Wall -->
+            <path d="M 140 230 L 140 120 Q 140 70, 195 70 L 390 70 L 390 125 L 205 125 Q 190 125, 190 140 L 190 230 Z" fill="#1c2230" stroke="#64748b" stroke-width="2"/>
+            <text x="275" y="102" text-anchor="middle" fill="#a5aec0" font-family="monospace" font-size="9">90° CURVED STONE CORNER / SHIELD</text>
+            <!-- Grazing Jet Hugging Wall -->
+            <path d="M 122 215 L 122 120 Q 122 52, 195 52 L 385 52" fill="none" stroke="#48abe2" stroke-width="6" stroke-opacity="0.45"/>
+            <path d="M 122 215 L 122 120 Q 122 52, 195 52 L 385 52" fill="none" stroke="#38a87a" stroke-width="2.5" class="flow-up"/>
+            <text x="260" y="42" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.5" font-weight="800">LOW-PRESSURE BOUNDARY LAYER HUGS CURVE</text>
+            <!-- MC & Hidden Enemy -->
+            <circle cx="115" cy="222" r="11" fill="#e29b27"/><text x="115" y="225" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8.5" font-weight="900">MC</text>
+            <circle cx="385" cy="54" r="12" fill="#db4949" stroke="#fff"/><text x="435" y="58" fill="#fca5a5" font-family="monospace" font-size="8.5" font-weight="800">BLIND TARGET</text>
+          </svg>
+        `
+      },
+      {
+        id: 2, short: "2. Leidenfrost Vapor-Skate",
+        title: "2. Leidenfrost Vapor-Skate (Superheated Floor Hydroplane)",
+        principle: "Leidenfrost Effect — Liquid droplets hitting stone superheated far above boiling point float silently on an insulating vapor cushion across the floor before flashing to scalding steam as the stone cools.",
+        formula: "0-Spin • Sternum + Wrist • 2-Beat Staccato • High → Low • 0–10° Floor-Skim • Linear",
+        mediums: "Blue Flame (Beat 1) + Acute Water Mist / Volatile Elixir (Beat 2)",
+        discovery: "Spilling water onto a brazier-heated stone slab in his B-Lab, he watched beads skitter silently across the table before erupting in a steam hiss at the cool edge.",
+        tactics: "Sweeps Blue Flame across stone corridor tiles, then skims water/irritant elixir underneath enemy guards—bypassing front shields before flashing into blinding steam beneath their boots.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Leidenfrost Vapor-Skate Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 02: LEIDENFROST VAPOR-SKATE (SUPERHEATED FLOOR HYDROPLANE)</text>
+            <!-- Superheated Stone Floor -->
+            <rect x="30" y="195" width="480" height="24" rx="4" fill="#3b1818" stroke="#db4949" stroke-width="1.5"/>
+            <text x="270" y="211" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8.5" font-weight="800">BEAT 1: BLUE-FLAME SUPERHEATED STONE FLAGS (>350°C)</text>
+            <!-- Hydroplaning Vapor Cushion -->
+            <path d="M 85 186 L 395 186" stroke="#48abe2" stroke-width="3.5" stroke-dasharray="8 4" class="flow-down"/>
+            <text x="235" y="176" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8.5" font-weight="700">BEAT 2: DROPLETS SKATE SILENTLY ON VAPOR CUSHION</text>
+            <!-- Steam Flash Burst Under Target -->
+            <circle cx="415" cy="155" r="36" fill="rgba(72,171,226,0.22)" stroke="#48abe2" stroke-dasharray="4 3" class="pulse-aura"/>
+            <text x="415" y="112" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.8" font-weight="800">SCALDING STEAM FLASH</text>
+            <circle cx="65" cy="175" r="11" fill="#e29b27"/><text x="65" y="178" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8.5" font-weight="900">MC</text>
+          </svg>
+        `
+      },
+      {
+        id: 3, short: "3. Endothermic Brittle-Shatter",
+        title: "3. Endothermic Brittle-Shatter (Thermal-Shock Armor Fracture)",
+        principle: "Endothermic Dissolution — Potassium nitrate (saltpeter) absorbs massive latent heat when dissolved in water, plunging temperature rapidly; following Blue Flame with freezing brine induces thermal-shock micro-fractures in steel.",
+        formula: "CCW + CW • Sternum + Globe • 2-Beat Staccato • High Torque • Direct • Cone",
+        mediums: "Blue Flame + Saltpeter-Water Mist Globe + Charged Staff (Blunt Impact)",
+        discovery: "Dissolving scavenged saltpeter into a water flask frosted the glass ice-cold in his palm—inspiring hot-to-cold thermal shock tests on scrap iron locks.",
+        tactics: "Superheats enemy plate armor, shields, or iron gate locks with Blue Flame, blasts them with freezing saltpeter mist, and shatters the embrittled metal with a blunt Charged Staff strike.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Endothermic Brittle-Shatter Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 03: ENDOTHERMIC BRITTLE-SHATTER (HOT-TO-COLD THERMAL SHOCK)</text>
+            <!-- Beat 1 Blue Flame -->
+            <rect x="26" y="54" width="145" height="68" rx="7" fill="#12212c" stroke="#48abe2"/>
+            <text x="98" y="75" text-anchor="middle" fill="#48abe2" font-family="monospace" font-size="9" font-weight="800">1. BLUE FLAME HEAT</text>
+            <text x="98" y="92" text-anchor="middle" fill="#efeae0" font-size="8.3">Expands steel lattice</text>
+            <!-- Beat 2 Endothermic Saltpeter Mist -->
+            <rect x="26" y="142" width="145" height="68" rx="7" fill="#12241d" stroke="#38a87a"/>
+            <text x="98" y="163" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="9" font-weight="800">2. SALTPETER BRINE</text>
+            <text x="98" y="180" text-anchor="middle" fill="#efeae0" font-size="8.3">Endothermic chill shock</text>
+            <path d="M 174 88 L 250 120" stroke="#48abe2" stroke-width="2.5" class="flow-down"/>
+            <path d="M 174 176 L 250 144" stroke="#38a87a" stroke-width="2.5" class="flow-down"/>
+            <!-- Target Plate Fracture + Blunt Staff -->
+            <rect x="255" y="76" width="110" height="118" rx="8" fill="#1e2432" stroke="#db4949" stroke-width="2"/>
+            <path d="M 285 95 L 315 130 L 295 165 M 315 130 L 340 145" stroke="#f67d7d" stroke-width="2.5" fill="none"/>
+            <text x="310" y="66" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8.5" font-weight="800">MICRO-FRACTURED STEEL</text>
+            <line x1="470" y1="65" x2="372" y2="132" stroke="#e29b27" stroke-width="6" stroke-linecap="round"/>
+            <text x="445" y="156" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="8.5" font-weight="800">3. BLUNT STAFF SHATTER</text>
+          </svg>
+        `
+      },
+      {
+        id: 4, short: "4. Galvanic Copper-Rot",
+        title: "4. Galvanic Copper-Rot (Accelerated Dissimilar-Metal Corrosion)",
+        principle: "Galvanic Corrosion & Hydrogen Embrittlement — Contacting dissimilar metals (copper filings on iron/steel) in an acidic electrolyte creates microscopic galvanic cells that pit iron 10x–50x faster than acid alone.",
+        formula: "CW • Wrist Flick • 2-Beat • Low Torque • Direct • Expanding Cone",
+        mediums: "Copper Filings + Acid/Salt Mist + Blunt Staff / 1 oz Acid Dropper",
+        discovery: "Spilling acidic reagent onto a tray holding copper filings and scrap iron, he observed the iron fizzing violently and crumbling where copper touched it.",
+        tactics: "Dusts iron hinges, gate bars, or heavy shields with copper filings before hitting them with acid mist—rapidly rotting structural locks and weapon guards in seconds.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Galvanic Copper-Rot Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 04: GALVANIC COPPER-ROT (10X–50X ACCELERATED PITTING)</text>
+            <rect x="140" y="135" width="260" height="65" rx="6" fill="#252c3a" stroke="#64748b" stroke-width="2"/>
+            <text x="270" y="172" text-anchor="middle" fill="#efeae0" font-family="monospace" font-size="10" font-weight="800">IRON GATE / SHIELD / ARMOR PLATE</text>
+            <!-- Copper Filings + Acid Electrolyte -->
+            <circle cx="200" cy="130" r="6" fill="#e29b27"/><circle cx="245" cy="130" r="6" fill="#e29b27"/>
+            <circle cx="290" cy="130" r="6" fill="#e29b27"/><circle cx="335" cy="130" r="6" fill="#e29b27"/>
+            <path d="M 175 118 Q 270 104, 365 118" fill="none" stroke="#38a87a" stroke-width="4" class="pulse-aura"/>
+            <text x="270" y="92" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.8" font-weight="800">COPPER FILINGS + ACID ELECTROLYTE CELL</text>
+            <text x="270" y="224" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="8.5" font-weight="700">H₂ EMBRITTLEMENT + DEEP PITTING → BLUNT STAFF BREAKS</text>
+          </svg>
+        `
+      },
+      {
+        id: 5, short: "5. Magnus Over-Shield Dive",
+        title: "5. Magnus Over-Shield Dive (High-RPM Topspin Trajectory)",
+        principle: "Magnus Effect — Imparting rapid topspin to a spherical globe creates a downward aerodynamic pressure differential that curves the projectile sharply downward after clearing a barrier.",
+        formula: "High-RPM Topspin • Wrist / Staff-Sling • 1-Beat • Medium Torque • 25–35° • Magnus Dive Arc",
+        mediums: "4–6 oz Acid / Irritant Globe + Step-2 Wind-Spin Seed",
+        discovery: "Practicing spin throws in Sura's wind gorge, he noticed heavy topspin caused globes to clear boulders and drop steeply behind them instead of sailing past.",
+        tactics: "Lobs a `4–6 oz` globe over a frontline tower shield or Druid root-wall so it snap-dives vertically onto backline Enchanters, Bards, and Herbalists.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Magnus Over-Shield Dive Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 05: MAGNUS OVER-SHIELD DIVE (HIGH-RPM TOPSPIN DROP)</text>
+            <line x1="24" y1="226" x2="516" y2="226" stroke="#334155" stroke-width="2"/>
+            <!-- Tower Shield / Root Wall Barrier -->
+            <rect x="255" y="128" width="22" height="98" rx="4" fill="#1e2533" stroke="#e29b27" stroke-width="2"/>
+            <text x="266" y="118" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="8.5" font-weight="800">SHIELD / ROOT WALL</text>
+            <!-- Magnus Curved Trajectory -->
+            <path d="M 75 196 Q 245 48, 345 216" fill="none" stroke="#48abe2" stroke-width="3.2" class="flow-down"/>
+            <circle cx="345" cy="216" r="22" fill="rgba(56,168,122,0.24)" stroke="#38a87a" stroke-dasharray="3 3" class="pulse-aura"/>
+            <text x="395" y="160" fill="#7dd3fc" font-family="monospace" font-size="8.5" font-weight="800">MAGNUS DOWNWARD FORCE</text>
+            <circle cx="65" cy="204" r="11" fill="#e29b27"/><text x="65" y="207" text-anchor="middle" fill="#0b0e14" font-family="monospace" font-size="8.5" font-weight="900">MC</text>
+            <circle cx="355" cy="210" r="11" fill="#db4949"/><text x="415" y="214" fill="#fca5a5" font-family="monospace" font-size="8.5" font-weight="800">BACKLINE CASTER</text>
+          </svg>
+        `
+      },
+      {
+        id: 6, short: "6. Tyndall One-Way Glare",
+        title: "6. Tyndall One-Way Glare (Particulate Mie Optical Strobe)",
+        principle: "Tyndall / Mie Optical Scattering — Reflective quartz and copper particulates suspended in water mist scatter intense light forward into an opaque glare wall while observers behind the light source retain silhouette visibility.",
+        formula: "CW • Palm + Sternum • 2-Beat • Low Torque • Direct • Broad Cloud",
+        mediums: "Acute Water Mist + Quartz / Copper Dust + Blue-Flame Flash",
+        discovery: "Illuminating a dusty mist cloud with a bright test flare blinded his view from the front while his assistant behind the lamp saw clear silhouettes.",
+        tactics: "Suspends quartz/copper dust in an acute mist screen and pulses a Blue-Flame flash on his side—blinding enemy casters while his 8-man frontline advances safely.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Tyndall One-Way Glare Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 06: TYNDALL ONE-WAY GLARE (DIRECTIONAL OPTICAL STROBE)</text>
+            <!-- Reflective Mist Cloud -->
+            <ellipse cx="265" cy="142" rx="52" ry="74" fill="rgba(72,171,226,0.22)" stroke="#48abe2" stroke-width="2" stroke-dasharray="4 3" class="pulse-aura"/>
+            <text x="265" y="56" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8.5" font-weight="800">QUARTZ + COPPER MIST SCREEN</text>
+            <!-- Blue-Flame Flash on MC Side -->
+            <circle cx="155" cy="142" r="18" fill="rgba(72,171,226,0.4)" stroke="#ffffff" stroke-width="2"/>
+            <text x="115" y="182" text-anchor="middle" fill="#38a87a" font-family="monospace" font-size="8.5" font-weight="800">SQUAD SEES SILHOUETTES</text>
+            <!-- Scattered Glare Rays Blinding Enemies -->
+            <path d="M 315 110 L 455 82 M 318 142 L 465 142 M 315 174 L 455 202" stroke="#fde68a" stroke-width="3" class="flow-down"/>
+            <text x="445" y="68" text-anchor="middle" fill="#f67d7d" font-family="monospace" font-size="8.5" font-weight="800">BLINDING SCATTER GLARE</text>
+          </svg>
+        `
+      },
+      {
+        id: 7, short: "7. Rijke Pulse-Jet Horn",
+        title: "7. Rijke Pulse-Jet Horn (Thermoacoustic Tube Resonance)",
+        principle: "Rijke Thermoacoustic Oscillation — Pulsing combustion inside an open-ended metal tube excites a standing acoustic wave (`115–125 dB`), projecting a directional low-frequency roar without high-explosive cave-in risk.",
+        formula: "CW • Sternum Pulse • Fast Staccato • High Constriction • Direct • Bore Jet",
+        mediums: "Oil Vapor + Blue Flame + Hollow Charged Staff / 8–12 oz Iron-Banded Tube",
+        discovery: "Drying a damp 8–12 oz iron-banded tube over a Blue-Flame burner caused the open cylinder to howl like a war horn—turning resonance into an anti-Bard disruptor.",
+        tactics: "Projects a directional `115–125 dB` acoustic blast that drowns out Bard verses and shatters enemy concentration without reaching the `165 dB` basement collapse threshold.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Rijke Pulse-Jet Horn Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 07: RIJKE PULSE-JET HORN (115–125 dB ANTI-BARD RESONANCE)</text>
+            <!-- Hollow Staff / Banded Tube -->
+            <rect x="55" y="122" width="175" height="32" rx="5" fill="#1e2432" stroke="#e29b27" stroke-width="2"/>
+            <text x="142" y="142" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="8.5" font-weight="800">HOLLOW STAFF / 8–12 OZ TUBE</text>
+            <circle cx="115" cy="138" r="10" fill="#48abe2" class="pulse-aura"/>
+            <!-- Acoustic Standing Waves -->
+            <path d="M 245 105 Q 275 138, 245 171" fill="none" stroke="#38a87a" stroke-width="3" class="flow-down"/>
+            <path d="M 285 88 Q 325 138, 285 188" fill="none" stroke="#38a87a" stroke-width="3" class="flow-down"/>
+            <path d="M 330 70 Q 380 138, 330 206" fill="none" stroke="#38a87a" stroke-width="3" class="flow-down"/>
+            <text x="415" y="125" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9" font-weight="800">115–125 dB ROAR</text>
+            <text x="415" y="142" text-anchor="middle" fill="#fca5a5" font-size="8.3">Drowns Bard Verses</text>
+            <text x="415" y="156" text-anchor="middle" fill="#a5aec0" font-size="8.2">Safe vs 165 dB Collapse</text>
+          </svg>
+        `
+      },
+      {
+        id: 8, short: "8. Buoyancy Vise",
+        title: "8. Buoyancy Vise (Ceiling Hydrogen + Floor Toxin Stratification)",
+        principle: "Gas-Density Stratification — Dropping acid onto iron filings generates buoyant hydrogen gas that pools at the ceiling while heavy suffocating toxin sinks to the floor, compressing vertical safe zones.",
+        formula: "0-Spin + CW • Wrist + Sternum • 2-Beat • Medium Torque • 0° & 75° • Dual-Layer",
+        mediums: "Acid + Iron Filings (Ceiling Gas) + Heavy Sinking Vapor (Floor Pool)",
+        discovery: "Noticing acid-iron reaction bubbles lifting a light paper cover while heavy sulfur fumes stayed glued to the cellar floor.",
+        tactics: "Traps both grounded melee fighters (floor toxin) and 30-second hovering casters/dragoons (ceiling gas + Blue-Flame ignition trigger) inside enclosed halls.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Buoyancy Vise Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 08: BUOYANCY VISE (CEILING + FLOOR GAS STRATIFICATION)</text>
+            <rect x="40" y="44" width="460" height="190" fill="#121620" stroke="#475569" stroke-width="2"/>
+            <!-- Ceiling Light Gas -->
+            <rect x="42" y="46" width="456" height="46" fill="rgba(72,171,226,0.22)" class="pulse-aura"/>
+            <text x="270" y="72" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="9" font-weight="800">CEILING LAYER: BUOYANT ACID-IRON GAS (TRAPS 30s HOVER)</text>
+            <!-- Floor Heavy Vapor -->
+            <rect x="42" y="186" width="456" height="46" fill="rgba(56,168,122,0.26)" class="pulse-aura"/>
+            <text x="270" y="213" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9" font-weight="800">FLOOR LAYER: HEAVY SINKING TOXIN (TRAPS GROUNDED FOES)</text>
+            <text x="270" y="142" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="800">VERTICAL VISE — ZERO SAFE ALTITUDE</text>
+          </svg>
+        `
+      },
+      {
+        id: 9, short: "9. Triboluminescent Dry-Spark",
+        title: "9. Triboluminescent Dry-Spark Ignition (0 MP Mechanical Backup)",
+        principle: "Piezoelectric & Triboluminescent Shear — Quartz crystals emit sharp sparks under mechanical shear while fine iron filings ignite pyrophorically under high friction, giving a 0 MP ignition source.",
+        formula: "0-Spin • Staff Ferrule / Dagger Flat • 1-Beat Snap • High Friction • Contact • Point",
+        mediums: "Quartz Dust + Iron Filings + Resin Paste on Charged Staff / Side Dagger",
+        discovery: "Grinding quartz dust and iron filings together in a stone mortar produced bright dry sparks in a dark cellar with zero mana spent.",
+        tactics: "Coats the iron ferrule of his Charged Staff or dagger flat—allowing instant 0 MP ignition of oil trails or Leidenfrost pools even when his 10–15 MP pool is empty.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Triboluminescent Dry-Spark Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 09: TRIBOLUMINESCENT DRY-SPARK IGNITION (0 MP BACKUP)</text>
+            <rect x="40" y="195" width="460" height="24" fill="#1e2432" stroke="#64748b"/>
+            <text x="270" y="211" text-anchor="middle" fill="#a5aec0" font-family="monospace" font-size="8.5">STONE FLOOR / OIL TRAIL</text>
+            <line x1="150" y1="60" x2="270" y2="192" stroke="#e29b27" stroke-width="8" stroke-linecap="round"/>
+            <text x="155" y="115" fill="#e29b27" font-family="monospace" font-size="9" font-weight="800">QUARTZ-IRON COATED FERRULE</text>
+            <circle cx="270" cy="192" r="24" fill="rgba(226,155,39,0.35)" stroke="#fde68a" stroke-dasharray="3 3" class="pulse-aura"/>
+            <text x="360" y="155" fill="#6ee7b7" font-family="monospace" font-size="9.5" font-weight="800">0 MP SPARK SHOWER</text>
+            <text x="360" y="172" fill="#efeae0" font-size="8.4">Zero Sternum Strain • Zero Mana Cost</text>
+          </svg>
+        `
+      },
+      {
+        id: 10, short: "10. Saponified Napalm-Soap Gel",
+        title: "10. Saponified Napalm-Soap & Acid Gel (Vertical Surface Adhesion)",
+        principle: "Saponification — Leaching wood-ash potash lye with fats/oils produces an adhesive soap-gel that thickens liquid fuels and acids so they cling vertically to shields, walls, and boots.",
+        formula: "CCW + CW Bottle Shake • Wrist Throw • 1-Beat • Low Torque • Direct • Splash",
+        mediums: "Wood-Ash Potash Lye + Plant Oil / Acid + 4–6 oz Globe",
+        discovery: "Cleaning greasy oil flasks with wood-ash lye created a sticky, clinging paste that refused to rinse off vertical glass walls.",
+        tactics: "Prevents burning oil or acid from running harmlessly off smooth steel plate or sloped tower shields—forcing enemies to drop shields or burn stamina scraping gel.",
+        svg: `
+          <svg viewBox="0 0 540 270" role="img" aria-label="Saponified Napalm-Soap Gel Schematic">
+            <rect x="4" y="4" width="532" height="262" rx="8" fill="#0c1018" stroke="#262f42"/>
+            <text x="270" y="24" text-anchor="middle" fill="#dccba8" font-family="monospace" font-size="10" font-weight="800">EXPLOIT 10: SAPONIFIED NAPALM-SOAP &amp; ACID GEL (VERTICAL CLING)</text>
+            <!-- Vertical Shield / Plate -->
+            <rect x="310" y="64" width="28" height="156" rx="6" fill="#252c3a" stroke="#64748b" stroke-width="2"/>
+            <text x="395" y="142" fill="#efeae0" font-family="monospace" font-size="9" font-weight="800">VERTICAL SHIELD / PLATE</text>
+            <!-- Adhesive Gel Patch -->
+            <path d="M 308 92 Q 286 125, 308 158 Q 290 180, 308 202" fill="none" stroke="#e29b27" stroke-width="8" stroke-linecap="round" class="pulse-aura"/>
+            <text x="165" y="125" text-anchor="middle" fill="#e29b27" font-family="monospace" font-size="9" font-weight="800">POTASH LYE + OIL/ACID GEL</text>
+            <text x="165" y="142" text-anchor="middle" fill="#6ee7b7" font-size="8.4">Clings Vertically (Zero Run-Off)</text>
+            <text x="165" y="157" text-anchor="middle" fill="#fca5a5" font-size="8.4">Forces Shield Discard / Burn</text>
+          </svg>
+        `
+      }
+    ];
+
+    function renderExploitSelector() {
+      document.getElementById('exploit-selector-grid').innerHTML = SCIENTIFIC_EXPLOITS.map((ex, idx) => `
+        <button type="button" class="ex-btn seg-btn ${idx === 0 ? 'active-emerald' : ''}" data-eid="${ex.id}" onclick="selectExploit(${ex.id})" style="border:1px solid var(--border-slate); text-align:left;">
+          ${ex.short}
+        </button>
+      `).join('');
+    }
+
+    function selectExploit(id) {
+      const ex = SCIENTIFIC_EXPLOITS.find(item => item.id === id);
+      if (!ex) return;
+
+      document.querySelectorAll('.ex-btn').forEach(btn => {
+        btn.className = Number(btn.dataset.eid) === id ? 'ex-btn seg-btn active-emerald' : 'ex-btn seg-btn';
+      });
+
+      document.getElementById('exploit-svg-viewer').innerHTML = ex.svg;
+      document.getElementById('exploit-detail-panel').innerHTML = `
+        <div>
+          <span class="module-badge badge-emerald">GROUND-LEVEL APPLIED PHYSICS • ZERO CALCULUS</span>
+          <h4 style="font-size:15.5px;">${ex.title}</h4>
+          <div class="sub-card-elev" style="margin-top:8px;">
+            <div class="mono text-cyan" style="font-size:10px; font-weight:700;">REAL-WORLD PRINCIPLE</div>
+            <p style="margin-top:2px; color:var(--ink-primary);">${ex.principle}</p>
+          </div>
+          <div class="sub-card-elev" style="margin-top:8px;">
+            <div class="mono text-amber" style="font-size:10px; font-weight:700;">6-AXIS FORMULA &amp; LEGAL MEDIUMS</div>
+            <div class="mono" style="font-size:11px; color:#fff; margin-top:2px;">${ex.formula}</div>
+            <div style="font-size:11.5px; color:var(--emerald); margin-top:3px;">Mediums: ${ex.mediums}</div>
+          </div>
+          <div class="sub-card-elev" style="margin-top:8px;">
+            <div class="mono text-parchment" style="font-size:10px; font-weight:700;">B-LAB ACCIDENTAL DISCOVERY</div>
+            <p style="margin-top:2px;">${ex.discovery}</p>
+          </div>
+          <div class="sub-card-elev" style="margin-top:8px;">
+            <div class="mono text-emerald" style="font-size:10px; font-weight:700;">SOLO &amp; 8-MAN SQUAD DEPLOYMENT</div>
+            <p style="margin-top:2px; color:var(--ink-primary);">${ex.tactics}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       4. MODULE 5: 28-POINT CANON & PHYSICS RULES CHECKLIST
+       ========================================================================= */
+    const AUDIT_28 = [
+      { id: 1, title: "Book 1 = Months 0–12 (Part 1 of 19)", desc: "40 chapters across 8 mini-arcs: #1 Vanguard (M6) -> Sura (M6–11) -> 1–2d Cult Raid (#3) -> 2–3d M12 Leyline Bomb (#2)." },
+      { id: 2, title: "Book 2 Hard Stop at Month 18", desc: "Book 2 spans Months 13–18 (50% Solo / 50% Group) and terminates strictly at Month 18 (#4 Sovereign II)." },
+      { id: 3, title: "Book 3 Crucible = Months 18–23.5 (5-Cap)", desc: "Post-suppression efficiency -> #5 Hunting Unit (6v5) + Tavern Carriers -> #6 Rival Guild -> M23.5 Cap Lift." },
+      { id: 4, title: "Plasma & Lightning 100% Hard-Locked (M0–18)", desc: "Zero electromagnetic/static casting and zero raw plasma (M42+); Charged Staff cannot electrify water mist." },
+      { id: 5, title: "Mist Restricted to Acute Spell or Item/Elixir", desc: "Never a passive domain; deployed via Tier 1 Base (3–6 MP) acute spell burst or throwable glass/sprayers." },
+      { id: 6, title: "Zero-Teacher / Zero-Calculus B-Lab Profile (117–123 IQ)", desc: "Empirical workbench learner ('Act First, Diagnose Later'); discovers exploits via sensory lab accidents." },
+      { id: 7, title: "100% Mundane Combat in Months 0–6", desc: "C-grade 10 MP pool has 40–80% waste & palm blowback -> 0 MP combat ban in Arc 1." },
+      { id: 8, title: "1st Instructor Sura: N-Step & Step-2 Cutoff (No Efficiency)", desc: "Sura teaches N-step sequence without efficiency; MC aborts at Step 2 for raw spin & directional vectors." },
+      { id: 9, title: "True MP Efficiency Unlocks at M17–18 (85% Suppression)", desc: "Unlocked via #4 Sovereign II (85% suppression) at the Book 2 climax." },
+      { id: 10, title: "Solo 3-Site Hit Caps at 25–30% Yield (M13–14)", desc: "Against 3–5 debuff/utility casters (Druid, Summoner, Enchanter, Bard, Herbalist, Alchemist, Civilians)." },
+      { id: 11, title: "2nd Instructor (M14–16): Fire as a Whole & Sternum Rotation", desc: "Teaches sternum rotation, pressure regulation & oil preps; full Fireballs rejected as too slow/costly." },
+      { id: 12, title: "Blue Flame Unlocked at Month 16 (2-Month Grind)", desc: "Stoichiometric light-fraction oil vapor + Step-2 wind-spin vortex; partially locked from plasma-grade lances." },
+      { id: 13, title: "200-Permutation Grind Funnel (32,400 → 200 → 15–24 → 9)", desc: "6 kinematic axes (4 Spin × 3 Rotation × 3 Rate × 3 Torque × 4 Angle × 5 Path) × 15 legal mediums." },
+      { id: 14, title: "CCW + CW Counter-Shear Fire (1–3 MP Collapsing Ring)", desc: "CW sternum twist + CCW wrist/wind-spin pins oxygen & fuel with zero corridor backdraft." },
+      { id: 15, title: "Fast & Close (0–3 ft) Anti-Blitz Permutations", desc: "Snap-Shear Flash Screen, Staff-Tip Whip Arc, Point-Blank Mist Burst, and Low-Skim Heel Trip." },
+      { id: 16, title: "10 Applied Physics Exploits Integrated (Zero Calculus)", desc: "Coandă, Leidenfrost, Endothermic Brittle-Shatter, Galvanic Copper-Rot, Magnus, Tyndall, Rijke, Buoyancy Vise, Dry-Spark, Saponified Gel." },
+      { id: 17, title: "Dark / Smog / Malice (Blight-Type) Rules Locked", desc: "No innate weakness ('just dodge'); tanking fouls sternum channels; shunned by formal mages." },
+      { id: 18, title: "Smooth/Banded Blunt Iron Mace (NO Spikes) in Book 1", desc: "Locked in dominant hand in M0–12; Scout chainmail worn concealed under leather jacket in Ch 11–20." },
+      { id: 19, title: "Charged Staff (Conduit + Blunt Weapon) & 5 Daggers (M16–18)", desc: "8-man squad loadout: metal-banded conduit staff + 5 side daggers + bombs, smoke, water/acid mists & cures." },
+      { id: 20, title: "Cash-for-Vials Economy & Secondary Drop-Cache", desc: "Active Bookbag/Satchel + Inner-Pocket Coat backed by pre-staged Flee & Retrieve stash." },
+      { id: 21, title: "4-Tier Courtyard/Basement Cutaway & Anti-Earth Pivot", desc: "Tier 1 Basement Sink, Tier 2 Stairwell/Alcove, Tier 3 Landing, Tier 4 Balcony vs. Vanguard 2/10 Earth magic." },
+      { id: 22, title: "Acoustic Discipline (88 dB Helm Pop vs. 165 dB Dynamite)", desc: "No underground dynamite; M12 Leyline Misfire vents vertically at 150 dB." },
+      { id: 23, title: "Zero Heavy Armor Looting & Thermal Loot Triage", desc: "Vanguard plate left behind; 15s strip grabs ore coins/keys, singed map & cloth-wrapped hot vials." },
+      { id: 24, title: "Horse → Creek Scent-Scrub → Foot South Extraction", desc: "3–5 mi perimeter sprint -> creek false trail & chemical wash -> off-road southbound foot travel." },
+      { id: 25, title: "30-Second Verticality Cap on Mages & Dragoons", desc: "No true flight; max 30s hover/jump before forced landing (encountered outside Book 2's debuff roster)." },
+      { id: 26, title: "Age/Month 23.5 Cap Lift + Engineer R&D Gate", desc: "Unlocks modular combos & Chemist standardization in Book 4 (M25.5–36)." },
+      { id: 27, title: "Year 4 Apex (M37–50): #9/#10 Ozma/Eva ↔ Rudy & 9-Man Co.", desc: "M42+ Raw Plasma / ZPM bait interface leading to Month 50 full 9-man company." },
+      { id: 28, title: "Endgame (M53–60): #11 3-Way, 12.5 Fight & #12 Sovereign IV", desc: "12.5 Fight (3v1 Angel; QGP shelved) -> M60 Full Company vs. Sovereign IV (Dirty Bomb + Backdoor Failure)." }
+    ];
+
+    const audit28State = {};
+    AUDIT_28.forEach(r => audit28State[r.id] = true);
+
+    function renderAudit28() {
+      document.getElementById('audit-28-grid').innerHTML = AUDIT_28.map(r => {
+        const ok = audit28State[r.id];
+        return `
+          <label class="check-card" style="border-color:${ok ? 'rgba(56,168,122,0.45)' : 'var(--crimson)'};">
+            <input type="checkbox" ${ok ? 'checked' : ''} onchange="toggleAudit28(${r.id})" />
+            <div>
+              <div style="font-size:12px; font-weight:700; color:${ok ? '#fff' : '#f67d7d'};">${String(r.id).padStart(2,'0')}. ${r.title}</div>
+              <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${r.desc}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+      syncAudit28Header();
+    }
+
+    function toggleAudit28(id) {
+      audit28State[id] = !audit28State[id];
+      renderAudit28();
+    }
+
+    function syncAudit28Header() {
+      const passed = Object.values(audit28State).filter(Boolean).length;
+      const topPill = document.getElementById('top-audit-pill');
+      const topText = document.getElementById('top-audit-text');
+      const bottomBadge = document.getElementById('audit-28-badge');
+
+      if (passed === 28) {
+        topPill.classList.remove('has-warning');
+        topText.textContent = '28/28 CANON & PHYSICS RULES LOCKED';
+        bottomBadge.className = 'module-badge badge-emerald';
+        bottomBadge.textContent = '28 / 28 CANON & PHYSICS RULES LOCKED';
+      } else {
+        topPill.classList.add('has-warning');
+        topText.textContent = `${passed}/28 RULES (${28 - passed} FLAG)`;
+        bottomBadge.className = 'module-badge badge-crimson';
+        bottomBadge.textContent = `${passed} / 28 VERIFIED (${28 - passed} FLAG)`;
+      }
+    }
+
+    function jumpToAudit() {
+      applyGlobalFilter('all');
+      const el = document.getElementById('audit-28-anchor');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* =========================================================================
+       5. GLOBAL ERA/DIFF FILTER BAR & CLIPBOARD EXPORT
+       ========================================================================= */
+    function applyGlobalFilter(filterKey) {
+      document.querySelectorAll('.arc-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filterKey);
+      });
+
+      document.querySelectorAll('.module-section').forEach(sec => {
+        const tags = (sec.dataset.tags || '').split(' ');
+        if (filterKey === 'all') {
+          sec.classList.remove('filtered-out', 'highlighted-focus');
+        } else if (tags.includes(filterKey)) {
+          sec.classList.remove('filtered-out');
+          sec.classList.add('highlighted-focus');
+        } else {
+          sec.classList.add('filtered-out');
+          sec.classList.remove('highlighted-focus');
+        }
+      });
+    }
+
+    function ensureVisible(modId) {
+      const el = document.getElementById(modId);
+      if (el && el.classList.contains('filtered-out')) {
+        applyGlobalFilter('all');
+      }
+    }
+
+    function copyLoreSummary() {
+      const summary = [
+        "PRAGMATIST MASTER CODEX: SCIENTIFIC PERMUTATIONS, DIFF COMPARATOR & MASTER LORE (BOOKS 1–6 | M0–60)",
+        "=================================================================================================",
+        "• Timeline Structure: Book 1 (M0–12: #1 Vanguard -> Sura Step-2 Spin Cutoff -> 1–2d Cult Raid -> 2–3d M12 Leyline Misfire) -> Book 2 (M13–18 HARD STOP: 50% Solo / 50% Group -> Solo 3-Site Hit 25–30% -> 2nd Instructor M14–16 -> Blue Flame M16 -> 8-Man Squad M16–18 -> #4 Sovereign II 85% Suppression) -> Book 3 Crucible (M18–23.5) -> M23.5 Cap Lift + Engineer R&D -> Books 4–6 (M25.5–60).",
+        "• Hard-Locks & Mist Rules: Plasma & Lightning 100% hard-locked through M18; Mist restricted to acute Tier 1 spell burst (3–6 MP) or physical items/elixirs; Dark/Smog/Malice (Blight) has no innate weakness ('just dodge') and fouls sternum channels if tanked.",
+        "• 200-Permutation Grind Funnel: 32,400 raw variants (4 Spin × 3 Rotation × 3 Rate × 3 Torque × 4 Angle × 5 Path × 15 legal mediums) -> ~540 plausible -> 200 trials -> 15–24 prototypes -> 9 combat-canonical moves (including CCW+CW Counter-Shear Fire & 0–3 ft Fast & Close anti-blitz moves).",
+        "• 10 Applied Physics Exploits: Coandă Wall-Crawler, Leidenfrost Vapor-Skate, Endothermic Brittle-Shatter, Galvanic Copper-Rot, Magnus Over-Shield Dive, Tyndall One-Way Glare, Rijke Pulse-Jet Horn, Buoyancy Vise, Triboluminescent Dry-Spark (0 MP), and Saponified Napalm-Soap/Acid Gel."
+      ].join("\n");
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast("Master Lore & Scientific Permutations summary copied to clipboard.");
+      } catch (e) {
+        showToast("Clipboard unavailable in this preview context.");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-banner');
+      box.textContent = msg;
+      box.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('visible'), 2800);
+    }
+
+    /* =========================================================================
+       6. INITIALIZATION ON DOM READY
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      populateDiffDropdowns();
+      evaluatePermutation();
+      renderExploitSelector();
+      selectExploit(1);
+      renderAudit28();
+    });
+  </script>
+</body>
+</html>

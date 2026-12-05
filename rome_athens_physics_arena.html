@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist 3D — Greco-Roman 4-Level Arena × Physics & Combat Sandbox</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #131b2e;
+    --border: #263554;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --l-minus1: #38bdf8; /* Subterranean Aqueduct (-4m) */
+    --l-0: #34d399;      /* Trevi-Parthenon Basin & Alleys (0m) */
+    --l-plus1: #fbbf24;  /* Baroque Church Mezzanine & Agora (+5m) */
+    --l-plus2: #f87171;  /* Elevated Railway Viaduct (+11m) */
+    --slide: #f472b6;    /* Marble & Stone Slides */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; height: 100dvh; overflow: hidden; touch-action: none; }
+  canvas#gl { display: block; width: 100vw; height: 100vh; }
+
+  /* Persistent top-right toggles */
+  #corner-bar {
+    position: fixed; top: 8px; right: 8px; z-index: 35;
+    display: flex; gap: 4px; pointer-events: auto;
+  }
+  .btn {
+    background: rgba(19, 27, 46, 0.88); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .btn:hover { border-color: #60a5fa; }
+  .btn.active { background: #eab308; color: #0b101b; border-color: #fef08a; }
+  .btn.on { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+  .btn.dl { border-color: #34d399; color: #6ee7b7; }
+  .btn.warn { border-color: #f87171; color: #fca5a5; }
+  .btn.phys-on { border-color: #22c55e; color: #86efac; }
+  .btn.phys-off { border-color: #f59e0b; color: #fde68a; }
+
+  /* Top control strip */
+  #top-bar {
+    position: fixed; top: 8px; left: 8px; right: 190px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center; pointer-events: auto;
+  }
+
+  /* Compact HUD status */
+  #status-hud {
+    position: fixed; top: 44px; left: 8px; z-index: 15; pointer-events: none;
+    background: rgba(19, 27, 46, 0.84); border-left: 3px solid var(--l-0);
+    border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 6px 9px; border-radius: 7px; font-size: 11px; max-width: 285px;
+  }
+  #zone-title { font-weight: 800; color: #f8fafc; font-size: 11px; }
+  #zone-spec { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  #stats-line { display: flex; gap: 8px; margin-top: 3px; font-weight: 700; font-size: 11px; }
+  #equip-line { font-size: 10px; color: #cbd5e1; margin-top: 2px; }
+
+  /* Crosshair & Ray Readout */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; width: 10px; height: 10px;
+    border: 2px solid #38bdf8; border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  #ray-hud {
+    position: fixed; top: 53%; left: 50%; transform: translate(-50%, 8px); z-index: 15;
+    background: rgba(11, 16, 27, 0.84); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 5px; font-family: monospace; font-size: 10px; color: #7dd3fc;
+    pointer-events: none; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Hint banner */
+  #hint-hud {
+    position: fixed; bottom: 102px; left: 50%; transform: translateX(-50%); z-index: 18;
+    background: rgba(19, 27, 46, 0.9); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 7px; font-size: 11px; color: #fde68a;
+    pointer-events: none; max-width: 82vw; text-align: center;
+  }
+
+  /* Bottom dock: Level (-1..+2) + View (Top/Iso/Cut) + Move/Place mode */
+  #bottom-dock {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: auto;
+    max-width: 62vw;
+  }
+  .dock-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .lvl-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .lvl-pill.active { background: #1c2742; color: #fff; border-color: #64748b; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  /* Left joystick */
+  #joy-zone {
+    position: fixed; bottom: 14px; left: 12px; width: 88px; height: 88px; z-index: 18;
+    border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.22);
+  }
+  #joy-knob {
+    position: absolute; top: 28px; left: 28px; width: 30px; height: 30px;
+    border-radius: 50%; background: rgba(250, 204, 21, 0.88); pointer-events: none;
+  }
+
+  /* Combat / Placement buttons stacked above bottom-right mini-schematic */
+  #action-pad {
+    position: fixed; bottom: calc(28vh + 16px); right: 10px; z-index: 20;
+    display: grid; grid-template-columns: repeat(2, 66px); gap: 5px;
+  }
+  .act {
+    padding: 7px 3px; border-radius: 7px; border: 1px solid var(--border);
+    background: rgba(19, 27, 46, 0.9); color: #fff; font-size: 10px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .act.melee { border-color: #f97316; color: #fdba74; }
+  .act.cannon { border-color: #c084fc; color: #e9d5ff; }
+  .act.throw { border-color: #34d399; color: #a7f3d0; }
+  .act.cast { border-color: #38bdf8; color: #bae6fd; }
+
+  /* Bottom-right interactive 2D Schematic (~10% screen area, toggleable) */
+  #schematic-wrap {
+    position: fixed; bottom: 10px; right: 10px; z-index: 22;
+    width: 31vw; height: 28vh; max-width: 215px; max-height: 165px; min-width: 120px; min-height: 98px;
+    background: rgba(11, 16, 27, 0.88); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  #schematic-wrap.hidden { display: none !important; }
+  #schematic-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px; font-size: 9px; font-weight: 700; color: var(--muted);
+    background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  #schematic-2d { width: 100%; height: 100%; display: block; }
+
+  /* Floating damage popups */
+  #dmg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 25; overflow: hidden; }
+  .dmg-pop {
+    position: absolute; font-weight: 900; font-size: 13px; text-shadow: 0 2px 4px #000;
+    transform: translate(-50%, -50%); transition: transform 0.7s ease-out, opacity 0.7s ease-out;
+  }
+
+  /* Start overlay (enables Physics & Damage) */
+  #start-overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(7, 10, 16, 0.84);
+    backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  #start-overlay.hidden { display: none; }
+  .start-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: min(620px, 95vw); max-height: 88vh; overflow-y: auto; padding: 15px;
+  }
+  .start-card h1 { font-size: 16px; color: #fff; margin-bottom: 8px; }
+  .box-note { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-bottom: 8px; font-size: 11.5px; line-height: 1.42; }
+  .box-note b { color: #38bdf8; }
+  .go-btn {
+    width: 100%; padding: 12px; border-radius: 8px; border: none; margin-top: 6px;
+    background: #eab308; color: #0b101b; font-size: 14px; font-weight: 900; cursor: pointer;
+  }
+
+  /* Modals (Inventory & Moves/Roles) */
+  .modal {
+    position: fixed; inset: 0; z-index: 45; display: none;
+    background: rgba(7, 10, 16, 0.82); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    width: min(740px, 96vw); max-height: 86vh; overflow-y: auto; padding: 14px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+  .card-head h2 { font-size: 14px; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 8px; }
+  .item { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 8px; font-size: 11px; }
+  .item.eq { border-color: #eab308; }
+  .item h4 { font-size: 12px; color: #fff; margin-bottom: 3px; }
+  .item p { font-size: 10px; color: var(--muted); margin-bottom: 6px; line-height: 1.35; }
+  .mini { padding: 4px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; margin-right: 4px; }
+
+  body.hud-off #top-bar, body.hud-off #status-hud, body.hud-off #hint-hud,
+  body.hud-off #bottom-dock, body.hud-off #ray-hud, body.hud-off #action-pad, body.hud-off #joy-zone { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="corner-bar">
+  <button class="btn" onclick="toggleSchematic()">SCHEMATIC</button>
+  <button class="btn" onclick="toggleHUD()">HUD</button>
+  <button class="btn dl" onclick="downloadCleanHTML()">⬇ HTML</button>
+</div>
+
+<div id="top-bar">
+  <button class="btn active" id="mode-btn" onclick="toggleInteractMode()">MODE: COMBAT</button>
+  <button class="btn" onclick="toggleModal('inv-modal')">INV</button>
+  <button class="btn" onclick="toggleModal('moves-modal')">MOVES &amp; ROLES</button>
+  <button class="btn" onclick="openStart()">BRIEFING</button>
+  <button class="btn phys-off" id="phys-btn" onclick="togglePhysics()">PHYSICS: PAUSED</button>
+</div>
+
+<div id="status-hud">
+  <div id="zone-title">ROME × ATHENS — 4-Level Arena</div>
+  <div id="zone-spec">Lvl -1 Tunnel • Lvl 0 Trevi • Lvl +1 Agora/Church • Lvl +2 Rail</div>
+  <div id="stats-line">
+    <span style="color:#f87171" id="hud-hp">HP 100</span>
+    <span style="color:#60a5fa" id="hud-mp">MP 180</span>
+    <span style="color:#34d399" id="hud-chain">CHAIN 1.0x</span>
+  </div>
+  <div id="equip-line">Melee: Conduit Staff | Cannon: Earth Sphere (6) | Throw: Knives (5)</div>
+</div>
+
+<div id="crosshair"></div>
+<div id="ray-hud">RAY: --.-m (-- SP) | PRESS START FOR PHYSICS &amp; DAMAGE</div>
+<div id="dmg-layer"></div>
+<div id="hint-hud">Press START SIMULATION to enable damage &amp; physics. Slide down marble slides (pink) or wall-run alleys!</div>
+
+<div id="bottom-dock">
+  <div class="dock-row">
+    <button class="lvl-pill active" data-lvl="-1" onclick="toggleLevelFilter(-1)"><span class="dot" style="background:var(--l-minus1)"></span>LVL -1 (-4m)</button>
+    <button class="lvl-pill active" data-lvl="0"  onclick="toggleLevelFilter(0)"><span class="dot" style="background:var(--l-0)"></span>LVL 0 (0m)</button>
+    <button class="lvl-pill active" data-lvl="1"  onclick="toggleLevelFilter(1)"><span class="dot" style="background:var(--l-plus1)"></span>LVL +1 (+5m)</button>
+    <button class="lvl-pill active" data-lvl="2"  onclick="toggleLevelFilter(2)"><span class="dot" style="background:var(--l-plus2)"></span>LVL +2 (+11m)</button>
+  </div>
+  <div class="dock-row" id="bank-row">
+    <button class="btn active" id="b-OFF" onclick="setBank('OFF')">OFFENSIVE</button>
+    <button class="btn" id="b-CHAIN" onclick="setBank('CHAIN')">CHAINED SEQ</button>
+    <button class="btn" id="b-UTIL" onclick="setBank('UTIL')">UTILITY</button>
+    <button class="btn" id="v-top" onclick="setSchematicView('top')">TOP</button>
+    <button class="btn" id="v-iso" onclick="setSchematicView('iso')">ISO</button>
+    <button class="btn" id="v-side" onclick="setSchematicView('side')">CUT</button>
+  </div>
+  <div class="dock-row" id="hotbar"></div>
+</div>
+
+<div id="joy-zone"><div id="joy-knob"></div></div>
+
+<div id="action-pad">
+  <div class="act melee" onclick="useMelee()">MELEE [F]</div>
+  <div class="act cannon" onclick="useSideCannon()">CANNON [G]</div>
+  <div class="act throw" onclick="useThrowable()">THROW [X]</div>
+  <div class="act cast" onclick="castMove()">CAST</div>
+  <div class="act" onclick="toggleCrouch()">CROUCH [C]</div>
+  <div class="act" onclick="doJump()">JUMP [SPC]</div>
+</div>
+
+<!-- BOTTOM-RIGHT MINI SCHEMATIC (~10% OF SCREEN, TOGGLEABLE) -->
+<div id="schematic-wrap">
+  <div id="schematic-bar">
+    <span id="sch-label">ARENA SCHEMATIC (TOP)</span>
+    <span style="cursor:pointer;color:#fca5a5" onclick="toggleSchematic()">✕</span>
+  </div>
+  <canvas id="schematic-2d" width="210" height="150"></canvas>
+</div>
+
+<!-- START INPUT OVERLAY -->
+<div id="start-overlay">
+  <div class="start-card">
+    <h1>Rome × Athens 4-Level Arena + Physics &amp; Combat</h1>
+    <div class="box-note">
+      <b>4-LEVEL GRECO-ROMAN TOPOLOGY:</b><br>
+      • <b>Lvl -1 (-4m):</b> Aqua Virgo Subterranean Tunnel &amp; Crypt Slide.<br>
+      • <b>Lvl 0 (0m):</b> Sunken Trevi-Parthenon Basin + angled Vicolo/Plaka wall-run alleys.<br>
+      • <b>Lvl +1 (+5m):</b> Baroque-Doric Church Mezzanine &amp; Agora Stoa + stone slides.<br>
+      • <b>Lvl +2 (+11m):</b> Elevated Railway Viaduct + speed-boost drop chutes.
+    </div>
+    <div class="box-note">
+      <b>PHYSICS, MELEE, SIDE CANNON &amp; AUTO-SWITCH AMMO:</b><br>
+      • <b>Melee [F]:</b> 3D swing, knockback &amp; damage numbers.<br>
+      • <b>Side Cannon [G]:</b> Fires <b>Compressed Earth Spheres</b>, Catalyst Shots, or <b>Chain-Whip</b> (yanks hovering <code>[AERIAL]</code> enemies down). Auto-switches when ammo hits 0.<br>
+      • <b>Throwables [X]:</b> Knives, Bombs &amp; Vials (auto-switches on empty) + 3-beat <b>Chained Sequences</b>.
+    </div>
+    <button class="go-btn" onclick="startSim()">▶ START SIMULATION (ENABLE PHYSICS &amp; DAMAGE)</button>
+  </div>
+</div>
+
+<!-- INVENTORY MODAL -->
+<div class="modal" id="inv-modal">
+  <div class="card">
+    <div class="card-head">
+      <h2>Inventory (Auto-Switches on Empty)</h2>
+      <button class="btn warn" onclick="toggleModal('inv-modal')">CLOSE</button>
+    </div>
+    <h3 style="font-size:12px;color:#fdba74;margin:6px 0;">MELEE [F]</h3>
+    <div class="grid" id="inv-melee"></div>
+    <h3 style="font-size:12px;color:#e9d5ff;margin:10px 0 6px;">SIDE CANNON &amp; SIDEARMS [G]</h3>
+    <div class="grid" id="inv-side"></div>
+    <h3 style="font-size:12px;color:#a7f3d0;margin:10px 0 6px;">THROWABLES — KNIVES, BOMBS &amp; VIALS [X]</h3>
+    <div class="grid" id="inv-throw"></div>
+  </div>
+</div>
+
+<!-- MOVES & ENEMY PLACEMENT MODAL -->
+<div class="modal" id="moves-modal">
+  <div class="card">
+    <div class="card-head">
+      <h2>Moves &amp; Enemy Marker Placement</h2>
+      <button class="btn warn" onclick="toggleModal('moves-modal')">CLOSE</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+      <button class="mini" onclick="pickRole('BOSS')">Place: Boss (8/10)</button>
+      <button class="mini" onclick="pickRole('RUSHER')">Place: Rusher</button>
+      <button class="mini" onclick="pickRole('AERIAL')">Place: Aerial (+4.5m)</button>
+      <button class="mini" onclick="pickRole('SUPPORT')">Place: Support</button>
+      <button class="mini" onclick="pickRole('SNIPER')">Place: Sniper</button>
+      <button class="mini" onclick="clearMapMarkers()">Clear Map Markers</button>
+    </div>
+    <div class="grid" id="moves-list"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================================
+   1. GRECO-ROMAN 4-LEVEL ARENA ZONES (Scaled cleanly to 3D world meters)
+   ============================================================================ */
+const ARENA_ZONES = [
+  // LVL -1 (-4m)
+  { id:'aqueduct', lvl:-1, name:'Aqua Virgo Subterranean Tunnel', spec:'Depth -4m • Subterranean flank', color:'#38bdf8',
+    poly:[[-28,-24],[28,-24],[32,4],[16,28],[-16,28],[-32,4]], yFloor:-4.0, hWall:3.6 },
+  { id:'crypt_slide', lvl:-1, name:'Crypt Drop Slide (0m → -4m)', spec:'30° Marble Chute • Slide physics', color:'#f472b6', isSlide:true,
+    poly:[[-22,-8],[-14,-8],[-12,6],[-20,6]], yTop:0.0, yBot:-4.0 },
+
+  // LVL 0 (0m)
+  { id:'trevi', lvl:0, name:'Sunken Trevi-Parthenon Basin', spec:'38m × 24m • Fountain & colonnade', color:'#34d399',
+    poly:[[-19,-13],[19,-13],[23,9],[0,17],[-23,9]], yFloor:0.0, hWall:5.5 },
+  { id:'alley_sw', lvl:0, name:'Roman Vicolo Alley (135° Bend)', spec:'Wall-run panels • Tight flank lane', color:'#34d399',
+    poly:[[-23,9],[-15,13],[-30,36],[-39,31]], yFloor:0.0, hWall:7.5 },
+  { id:'alley_se', lvl:0, name:'Athens Plaka Lane (120° Bend)', spec:'Angled cover • Wall-run panels', color:'#34d399',
+    poly:[[15,13],[23,9],[39,31],[30,36]], yFloor:0.0, hWall:7.5 },
+  { id:'alley_s', lvl:0, name:'Central Vicolo Approach', spec:'Direct sightline to Trevi basin', color:'#34d399',
+    poly:[[-5,16],[5,16],[6.5,38],[-6.5,38]], yFloor:0.0, hWall:6.5 },
+
+  // LVL +1 (+5m)
+  { id:'church', lvl:1, name:'Baroque-Doric Church & Oval Dome', spec:'+5m Mezzanine • Wall-run nave', color:'#fbbf24',
+    poly:[[-44,-18],[-23,-22],[-21,7],[-42,11]], yFloor:5.0, hWall:6.0 },
+  { id:'agora', lvl:1, name:'Agora Stoa & Enclosed Courtyard', spec:'+5m Ring • Doric pillar cover', color:'#fbbf24',
+    poly:[[23,-22],[44,-18],[42,11],[21,7]], yFloor:5.0, hWall:5.5 },
+  { id:'plaza_slide_w', lvl:1, name:'Church Travertine Slide (+5m → 0m)', spec:'28° Stone Slide • Speed boost', color:'#f472b6', isSlide:true,
+    poly:[[-22.4,-5],[-15,-4],[-16,5],[-23,4]], yTop:5.0, yBot:0.0 },
+  { id:'plaza_slide_e', lvl:1, name:'Agora Terracotta Slide (+5m → 0m)', spec:'28° Plaza Slide • Speed boost', color:'#f472b6', isSlide:true,
+    poly:[[15,-4],[22.4,-5],[23,4],[16,5]], yTop:5.0, yBot:0.0 },
+
+  // LVL +2 (+11m)
+  { id:'railway', lvl:2, name:'Elevated Roman-Greek Railway Viaduct', spec:'+11m High Ground • Track bed', color:'#f87171',
+    poly:[[-48,-37],[48,-37],[48,-26],[-48,-26]], yFloor:11.0, hWall:3.2 },
+  { id:'rail_slide_w', lvl:2, name:'West Viaduct Drop Chute (+11m → +5m)', spec:'32° Drop Chute • High-speed slide', color:'#f472b6', isSlide:true,
+    poly:[[-37,-26],[-29,-26],[-32,-19],[-40,-19]], yTop:11.0, yBot:5.0 },
+  { id:'rail_slide_e', lvl:2, name:'East Acropolis Ramp (+11m → +5m)', spec:'32° Marble Chute • High-speed slide', color:'#f472b6', isSlide:true,
+    poly:[[29,-26],[37,-26],[40,-19],[32,-19]], yTop:11.0, yBot:5.0 }
+];
+
+/* ============================================================================
+   2. INVENTORY & SEPARATED MOVES (OFFENSIVE / CHAINED / UTILITY)
+   ============================================================================ */
+const INVENTORY = {
+  melee: [
+    { id:'conduit_staff', name:'Conduit Charged Staff', reach:4.2, dmg:28, tag:'CONDUIT', desc:'High-reach staff; 2.2x shatter on brittle foes.' },
+    { id:'iron_mace',     name:'Smooth Blunt Iron Mace', reach:3.6, dmg:38, tag:'STAGGER', desc:'Heavy knockback & 2.2x finisher on GROUNDED/stunned foes.' },
+    { id:'galvanic_staff',name:'Temp Galvanic Staff',    reach:4.0, dmg:32, tag:'COAT',    desc:'Coats struck targets (+40% next fire/thermal hit).' }
+  ],
+  side: [
+    { id:'earth_cannon',   name:'Side Cannon: Earth Sphere', ammo:6, maxAmmo:6, range:32, dmg:42, tag:'SPHERE', desc:'Launches compressed-earth SPHERE with arc physics & knockback.' },
+    { id:'catalyst_cannon',name:'Side Cannon: Catalyst Shot', ammo:5, maxAmmo:5, range:26, dmg:22, tag:'2.5x VAPOR', desc:'Primes nearby vapor pools to 2.5x density.' },
+    { id:'chain_whip',     name:'Tethered Chain-Whip', ammo:Infinity, maxAmmo:Infinity, range:22, dmg:20, tag:'AERIAL PULL', desc:'Latches hovering [AERIAL] enemies & slams them down (6s GROUNDED).' },
+    { id:'flint_spark',    name:'Flint Spark Striker', ammo:Infinity, maxAmmo:Infinity, range:20, dmg:12, tag:'IGNITE', desc:'Ignites vapor/fuel pools at range for chain AoE.' }
+  ],
+  throwables: [
+    { id:'throwing_knives', cat:'KNIFE', name:'Throwing Knives', ammo:5, maxAmmo:5, range:28, dmg:28, tag:'KNIFE', desc:'Ballistic throwing knives (5). Fast & crisp aerial hit.' },
+    { id:'frag_bomb',       cat:'BOMB',  name:'4-6oz Blast Bomb', ammo:4, maxAmmo:4, range:24, dmg:48, tag:'BOMB', desc:'Ignites primed vapor pools for chain AoE.' },
+    { id:'smoke_bomb',      cat:'BOMB',  name:'Blackout Smoke Bomb', ammo:4, maxAmmo:4, range:20, dmg:0, tag:'BOMB', desc:'Breaks sniper laser locks for 8.5s.' },
+    { id:'vapor_vial',      cat:'VIAL',  name:'Heavy Vapor Vial', ammo:5, maxAmmo:5, range:24, dmg:8, tag:'VIAL 1.0x', desc:'Seeds sinking 1.0x vapor pool.' },
+    { id:'oil_vial',        cat:'VIAL',  name:'Blue-Flame Oil Vial', ammo:5, maxAmmo:5, range:22, dmg:10, tag:'VIAL 2.5x', desc:'Spikes vapor pools to 2.5x PRIMED density.' },
+    { id:'cold_fog_vial',   cat:'VIAL',  name:'Saltpeter Cold-Fog Vial', ammo:4, maxAmmo:4, range:22, dmg:24, tag:'VIAL CRYO', desc:'Freezes/brittles foes; 2.5x shock on burning targets.' }
+  ]
+};
+
+const BANKS = {
+  OFF: [
+    { id:1, bank:'OFF', name:'Earth Sphere Shot', mp:16, range:30, dmg:44, sphere:true, desc:'Compressed-earth sphere with gravity arc.' },
+    { id:2, bank:'OFF', name:'Cobalt Blue Core',  mp:24, range:24, dmg:48, ignite:true, desc:'Ignites primed vapor chains for AoE.' },
+    { id:3, bank:'OFF', name:'Mach-Stem Blast',   mp:26, range:22, dmg:52, ignite:true, desc:'Shockwave breacher across linked pools.' },
+    { id:4, bank:'OFF', name:'Cryo Shatter',      mp:20, range:22, dmg:34, cryo:true,   desc:'2.5x brittle shatter on burning foes.' }
+  ],
+  CHAIN: [
+    {
+      id:11, bank:'CHAIN', name:'Smother → Quartz → Sweep', mp:12, range:22, step:0,
+      steps:[
+        { label:'1. Vapor Seal', dmg:20, mult:1.0,  fx:0x38bdf8, kind:'vapor' },
+        { label:'2. Quartz 2.5x', dmg:32, mult:1.5,  fx:0xf59e0b, kind:'compress' },
+        { label:'3. Blunt Sweep', dmg:56, mult:2.25, fx:0xf97316, kind:'ignite' }
+      ],
+      desc:'3-beat escalating combo (1.0x → 1.5x → 2.25x).'
+    },
+    {
+      id:12, bank:'CHAIN', name:'Wall-Hug → Cold → Shatter', mp:14, range:24, step:0,
+      steps:[
+        { label:'1. Wall Stream', dmg:24, mult:1.0,  fx:0x38bdf8, kind:'burn' },
+        { label:'2. Cold-Fog',    dmg:36, mult:1.55, fx:0x67e8f9, kind:'cryo' },
+        { label:'3. Shatter Hit', dmg:64, mult:2.4,  fx:0xfacc15, kind:'ignite' }
+      ],
+      desc:'3-beat escalating combo (1.0x → 1.55x → 2.4x).'
+    }
+  ],
+  UTIL: [
+    { id:21, bank:'UTIL', name:'Siphon Chain Yank', mp:12, range:22, dmg:14, chain:true, desc:'Pulls hovering [AERIAL] enemies to ground.' },
+    { id:22, bank:'UTIL', name:'Slipstream Dash',   mp:12, range:10, dmg:0,  dash:true,   desc:'Fast burst along aim direction.' },
+    { id:23, bank:'UTIL', name:'Steam Launch',      mp:15, range:12, dmg:10, launch:true, desc:'Vertical steam boost onto higher tiers.' },
+    { id:24, bank:'UTIL', name:'Smoke Veil',        mp:12, range:20, dmg:0,  smoke:true,  desc:'Breaks sniper locks for 8.5s.' }
+  ]
+};
+
+/* ============================================================================
+   3. THREE.JS r128 3D ARENA BUILDER (FROM THE 4-LEVEL GRECO-ROMAN SCHEMATIC)
+   ============================================================================ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b101b);
+scene.fog = new THREE.FogExp2(0x0b101b, 0.008);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.domElement.id = 'gl';
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.95));
+const sun = new THREE.DirectionalLight(0xfff5e4, 0.75);
+sun.position.set(25, 45, 20);
+scene.add(sun);
+
+const arenaGroup = new THREE.Group();
+scene.add(arenaGroup);
+
+const rayLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+);
+scene.add(rayLine);
+
+// Player with visible melee weapon
+const player = new THREE.Group();
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.38, 1.2, 10), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+pBody.position.y = 0.85; player.add(pBody);
+const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+pHead.position.y = 1.62; player.add(pHead);
+const swingArm = new THREE.Group();
+swingArm.position.set(0.45, 1.15, -0.2);
+const staffMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+staffMesh.rotation.x = Math.PI / 2.6; staffMesh.position.set(0, 0.3, -0.85);
+swingArm.add(staffMesh);
+player.add(swingArm);
+scene.add(player);
+
+let simActive = false;
+let interactMode = 'COMBAT'; // 'COMBAT' | 'PLACE'
+let placeRole = 'BOSS';
+let activeLevels = new Set([-1, 0, 1, 2]);
+let schematicView = 'top';
+let schCam = { x: 0, y: 0, zoom: 1.5 };
+
+let raySurfaces = [], floorVolumes = [], slideVolumes = [], wallColliders = [];
+let enemies = [], vaporZones = [], smokeZones = [], projectiles = [], fxList = [];
+let customMarkers = [];
+
+const state = {
+  hp: 100, maxHp: 100, mp: 180, maxMp: 180,
+  yaw: 0, pitch: -0.15, vy: 0, onGround: true, crouch: false,
+  swingT: 0, meleeCd: 0,
+  meleeId: 'conduit_staff', sideId: 'earth_cannon', throwId: 'throwing_knives',
+  bank: 'OFF', slot: 0,
+  comboCount: 0, comboMult: 1.0, comboTimer: 0,
+  lastRay: { dist: 0, spaces: 0, point: new THREE.Vector3(), hitObj: null }
+};
+
+function polygonBounds(poly) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  poly.forEach(([x, z]) => {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  });
+  return { minX, maxX, minZ, maxZ, cx: (minX+maxX)/2, cz: (minZ+maxZ)/2, w: maxX-minX, d: maxZ-minZ };
+}
+
+function buildArena3D() {
+  while (arenaGroup.children.length) arenaGroup.remove(arenaGroup.children[0]);
+  raySurfaces = []; floorVolumes = []; slideVolumes = []; wallColliders = [];
+  enemies = []; vaporZones = []; smokeZones = []; projectiles = []; fxList = [];
+
+  ARENA_ZONES.forEach(z => {
+    if (!activeLevels.has(z.lvl)) return;
+    const b = polygonBounds(z.poly);
+    const col = new THREE.Color(z.color);
+
+    if (z.isSlide) {
+      const steps = 10;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const yy = THREE.MathUtils.lerp(z.yTop, z.yBot, t);
+        const zz = THREE.MathUtils.lerp(b.minZ, b.maxZ, t);
+        const geo = new THREE.BoxGeometry(b.w, 0.35, b.d / steps + 0.35);
+        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xf472b6 }));
+        m.position.set(b.cx, yy - 0.15, zz);
+        m.userData = { tag: z.name };
+        arenaGroup.add(m); raySurfaces.push(m);
+        slideVolumes.push({ minX:b.minX, maxX:b.maxX, minZ:b.minZ, maxZ:b.maxZ, yTop:z.yTop, yBot:z.yBot, topY: yy });
+      }
+      return;
+    }
+
+    // Floor slab + wireframe outline
+    const fGeo = new THREE.BoxGeometry(b.w, 0.5, b.d);
+    const fMesh = new THREE.Mesh(fGeo, new THREE.MeshLambertMaterial({ color: col.clone().multiplyScalar(0.35) }));
+    fMesh.position.set(b.cx, z.yFloor - 0.25, b.cz);
+    fMesh.userData = { tag: `${z.name} (${z.yFloor}m)` };
+    arenaGroup.add(fMesh); raySurfaces.push(fMesh);
+
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(fGeo), new THREE.LineBasicMaterial({ color: col }));
+    edges.position.copy(fMesh.position);
+    arenaGroup.add(edges);
+
+    floorVolumes.push({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, topY: z.yFloor, lvl: z.lvl });
+
+    // Low cutaway perimeter outline rails
+    const hW = Math.min(z.hWall, 3.2);
+    const wallMat = new THREE.MeshLambertMaterial({ color: col.clone().multiplyScalar(0.5), transparent: true, opacity: 0.45 });
+    const nW = new THREE.Mesh(new THREE.BoxGeometry(b.w, hW, 0.4), wallMat);
+    nW.position.set(b.cx, z.yFloor + hW/2, b.minZ); arenaGroup.add(nW);
+    const sW = new THREE.Mesh(new THREE.BoxGeometry(b.w, hW, 0.4), wallMat);
+    sW.position.set(b.cx, z.yFloor + hW/2, b.maxZ); arenaGroup.add(sW);
+    const wW = new THREE.Mesh(new THREE.BoxGeometry(0.4, hW, b.d), wallMat);
+    wW.position.set(b.minX, z.yFloor + hW/2, b.cz); arenaGroup.add(wW);
+    const eW = new THREE.Mesh(new THREE.BoxGeometry(0.4, hW, b.d), wallMat);
+    eW.position.set(b.maxX, z.yFloor + hW/2, b.cz); arenaGroup.add(eW);
+  });
+
+  // Default test targets across the levels
+  addEnemy({ name:'Trevi Warden (8/10)', role:'BOSS', x:0, y:0, z:-4, hp:240, speed:4.2, range:3.5, dmg:20, color:0xef4444, dormant:true });
+  addEnemy({ name:'Aerial Dragoon', role:'AERIAL', x:-18, y:4.5, z:-2, hp:110, speed:2.2, range:16, dmg:10, color:0xc084fc, aerial:true });
+  addEnemy({ name:'Agora Guard', role:'RUSHER', x:26, y:5.0, z:-6, hp:120, speed:2.6, range:3.2, dmg:12, color:0xf97316 });
+
+  // Restore any user-placed markers on active levels
+  customMarkers.forEach(m => {
+    if (activeLevels.has(m.lvl)) placeEnemyMarker(m.role, m.x, m.y, m.z, false);
+  });
+}
+
+function addEnemy(cfg) {
+  const g = new THREE.Group();
+  const bMat = new THREE.MeshLambertMaterial({ color: cfg.color });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.35, 10), bMat);
+  body.position.y = 0.95; g.add(body);
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.12), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+  hpFill.position.y = 2.15; g.add(hpFill);
+  g.position.set(cfg.x, cfg.y || 0, cfg.z);
+  arenaGroup.add(g);
+
+  const e = {
+    mesh: g, body, bMat, baseColor: cfg.color, hpFill,
+    name: cfg.name, role: cfg.role, hp: cfg.hp, maxHp: cfg.hp,
+    speed: cfg.speed, range: cfg.range, dmg: cfg.dmg,
+    dormant: !!cfg.dormant, aerial: !!cfg.aerial, hoverY: cfg.y || 0, baseY: cfg.y || 0,
+    groundedTimer: 0, burnTimer: 0, brittleTimer: 0, vaporCoat: false,
+    flashTimer: 0, vel: new THREE.Vector3(), cd: 1.6
+  };
+  body.userData = { enemyRef: e, tag: `${e.name} (${Math.ceil(e.hp)} HP)` };
+  raySurfaces.push(body);
+  enemies.push(e);
+  return e;
+}
+
+function placeEnemyMarker(role, x, y, z, record = true) {
+  const map = {
+    BOSS:    { name:'Custom Boss',   role:'BOSS',    hp:220, speed:3.6, range:3.5, dmg:18, color:0xef4444 },
+    RUSHER:  { name:'Custom Rusher', role:'RUSHER',  hp:110, speed:2.8, range:3.0, dmg:12, color:0xf97316 },
+    AERIAL:  { name:'Aerial Unit',   role:'AERIAL',  hp:100, speed:2.2, range:16,  dmg:10, color:0xc084fc, aerial:true },
+    SUPPORT: { name:'Support Mage',  role:'SUPPORT', hp:95,  speed:2.0, range:18,  dmg:11, color:0x38bdf8 },
+    SNIPER:  { name:'Overwatch Gun', role:'SNIPER',  hp:85,  speed:1.5, range:35,  dmg:16, color:0xfacc15 }
+  };
+  const cfg = map[role] || map.RUSHER;
+  const yy = cfg.aerial ? y + 4.2 : y;
+  addEnemy({ ...cfg, x: +x.toFixed(1), y: +yy.toFixed(1), z: +z.toFixed(1) });
+  if (record) {
+    const lvl = [...activeLevels].find(l => l === Math.round(y / 5)) ?? 0;
+    customMarkers.push({ role, x: +x.toFixed(1), y: +yy.toFixed(1), z: +z.toFixed(1), lvl });
+  }
+}
+
+/* ============================================================================
+   4. DAMAGE, PROJECTILES, AUTO-SWITCH AMMO & CHAINED SEQUENCES
+   ============================================================================ */
+function bumpChain(mult = null) {
+  state.comboCount++; state.comboTimer = 5.0;
+  state.comboMult = mult ? Math.max(state.comboMult, mult) : Math.min(2.6, 1 + (state.comboCount - 1)*0.25);
+  updateHUD();
+}
+
+function dmgPop(pos, txt, color = '#facc15') {
+  const v = pos.clone().project(camera);
+  if (v.z > 1) return;
+  const el = document.createElement('div');
+  el.className = 'dmg-pop';
+  el.style.left = ((v.x*0.5+0.5)*window.innerWidth) + 'px';
+  el.style.top  = ((-v.y*0.5+0.5)*window.innerHeight) + 'px';
+  el.style.color = color; el.textContent = txt;
+  document.getElementById('dmg-layer').appendChild(el);
+  requestAnimationFrame(() => { el.style.transform = 'translate(-50%, -130%)'; el.style.opacity = '0'; });
+  setTimeout(() => el.remove(), 700);
+}
+
+function hitEnemy(e, raw, opts = {}) {
+  if (!simActive || e.hp <= 0) return;
+  let d = raw * (opts.noChain ? 1 : state.comboMult);
+  if (e.groundedTimer > 0) d *= 1.5;
+  if (e.brittleTimer > 0 && opts.blunt) d *= 2.2;
+  if (e.vaporCoat && opts.fire) d *= 1.45;
+  if (e.burnTimer > 0 && opts.cryo) d *= 2.5;
+  d = Math.max(1, Math.round(d));
+
+  e.hp = Math.max(0, e.hp - d); e.dormant = false; e.flashTimer = 0.15;
+  if (opts.fire) e.burnTimer = 5.0;
+  if (opts.cryo) { e.brittleTimer = 6.0; e.groundedTimer = Math.max(e.groundedTimer, 3.0); }
+  if (opts.coat) e.vaporCoat = true;
+  if (opts.kb && opts.from) {
+    const dir = e.mesh.position.clone().sub(opts.from).setY(0);
+    if (dir.lengthSq() > 0.001) e.vel.add(dir.normalize().multiplyScalar(opts.kb));
+  }
+  e.hpFill.scale.x = Math.max(0.01, e.hp / e.maxHp);
+  dmgPop(e.mesh.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `-${d}`, opts.color || '#facc15');
+  if (e.hp <= 0) { e.mesh.visible = false; setHint(`${e.name} down!`); }
+}
+
+function autoSwitch(cat) {
+  const list = INVENTORY[cat];
+  const prop = cat === 'side' ? 'sideId' : 'throwId';
+  const idx = list.findIndex(x => x.id === state[prop]);
+  if (idx < 0 || list[idx].ammo > 0) return;
+  for (let i = 1; i < list.length; i++) {
+    const nxt = list[(idx + i) % list.length];
+    if (nxt.ammo > 0) { state[prop] = nxt.id; setHint(`Empty — auto-switched to ${nxt.name}!`); updateHUD(); return; }
+  }
+}
+
+function spawnProj(cfg) {
+  const geo = cfg.knife ? new THREE.BoxGeometry(0.08, 0.08, 0.55) : new THREE.SphereGeometry(cfg.r || 0.25, 10, 10);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: cfg.color || 0xa8a29e }));
+  m.position.copy(cfg.origin); arenaGroup.add(m);
+  const vel = cfg.target.clone().sub(cfg.origin).normalize().multiplyScalar(cfg.spd || 28);
+  if (cfg.lift) vel.y += cfg.lift;
+  projectiles.push({ mesh: m, vel, g: cfg.g ?? 9.8, ttl: 2.5, r: cfg.r || 0.3, fn: cfg.fn });
+}
+
+function spawnFX(pos, color, r = 1.5, ttl = 0.4) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+  m.position.copy(pos); arenaGroup.add(m);
+  fxList.push({ mesh: m, ttl, max: ttl });
+}
+
+function requireGo() {
+  if (!simActive) { setHint('Tap START SIMULATION (or PHYSICS: PAUSED) first!'); return false; }
+  return true;
+}
+
+function useMelee() {
+  if (!requireGo() || state.meleeCd > 0) return;
+  state.meleeCd = 0.3; state.swingT = 0.26;
+  const w = INVENTORY.melee.find(x => x.id === state.meleeId);
+  const p = player.position;
+  spawnFX(p.clone().add(new THREE.Vector3(-Math.sin(state.yaw)*1.6, 1.2, -Math.cos(state.yaw)*1.6)), 0xfb923c, 0.9, 0.2);
+
+  let n = 0;
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    if (Math.hypot(e.mesh.position.x - p.x, e.mesh.position.z - p.z) <= w.reach + 0.9 && Math.abs(e.mesh.position.y - p.y) <= 2.8) {
+      n++; bumpChain();
+      hitEnemy(e, w.dmg, { blunt: w.id !== 'galvanic_staff', coat: w.id === 'galvanic_staff', kb: w.id === 'iron_mace' ? 7 : 4.5, from: p, color: '#fdba74' });
+    }
+  });
+  setHint(n ? `${w.name} struck x${n}!` : `${w.name} swung.`);
+}
+
+function useSideCannon() {
+  if (!requireGo()) return;
+  const s = INVENTORY.side.find(x => x.id === state.sideId);
+  if (s.ammo <= 0) { autoSwitch('side'); return; }
+  const r = state.lastRay, orig = player.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+
+  if (s.id === 'earth_cannon') {
+    s.ammo--;
+    spawnProj({ origin: orig, target: r.point, spd: 30, g: 7.5, r: 0.3, color: 0xa8a29e, fn: (pos, he) => {
+      spawnFX(pos, 0xd6d3d1, 1.8, 0.35); bumpChain();
+      if (he) hitEnemy(he, s.dmg, { blunt: true, kb: 8.5, from: orig, color: '#e9d5ff' });
+      else enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(pos)<3.5) hitEnemy(e, s.dmg*0.8, { blunt: true, kb: 6, from: pos }); });
+    }});
+    setHint(`Earth Sphere fired (${s.ammo} left)`);
+  } else if (s.id === 'catalyst_cannon') {
+    s.ammo--;
+    spawnProj({ origin: orig, target: r.point, spd: 28, g: 4.0, r: 0.25, color: 0xf59e0b, fn: (pos, he) => {
+      primeVaporAt(pos); if (he) { bumpChain(); hitEnemy(he, s.dmg, { coat: true }); }
+    }});
+  } else if (s.id === 'chain_whip') {
+    const e = r.hitObj?.userData?.enemyRef;
+    if (e && r.dist <= s.range) {
+      bumpChain(); hitEnemy(e, s.dmg, { color: '#c084fc' });
+      if (e.aerial) { e.mesh.position.y = e.baseY; e.groundedTimer = 6.0; spawnFX(e.mesh.position, 0xc084fc, 1.7, 0.4); setHint(`CHAINED ${e.name} to ground (6s)!`); }
+      else e.mesh.position.add(player.position.clone().sub(e.mesh.position).setY(0).normalize().multiplyScalar(2.8));
+    } else setHint('Aim at an [AERIAL] or [GROUND] target within 22m for Chain-Whip.');
+  } else if (s.id === 'flint_spark') { igniteAt(r.point, 34); }
+  updateHUD();
+  if (s.ammo <= 0) autoSwitch('side');
+}
+
+function useThrowable() {
+  if (!requireGo()) return;
+  const t = INVENTORY.throwables.find(x => x.id === state.throwId);
+  if (t.ammo <= 0) { autoSwitch('throwables'); return; }
+  t.ammo--;
+  const r = state.lastRay, orig = player.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+  spawnProj({
+    origin: orig, target: r.point, spd: t.cat==='KNIFE'?34:21, g: t.cat==='KNIFE'?2.5:11, lift: t.cat==='KNIFE'?0.4:3.0,
+    knife: t.cat==='KNIFE', r: 0.22, color: t.cat==='KNIFE'?0xe2e8f0:t.cat==='BOMB'?0xef4444:0x14b8a6,
+    fn: (pos, he) => {
+      if (t.id === 'throwing_knives') { bumpChain(); if (he) hitEnemy(he, t.dmg*(he.aerial?1.4:1), { color: '#f8fafc' }); }
+      else if (t.id === 'frag_bomb') { bumpChain(); igniteAt(pos, t.dmg); }
+      else if (t.id === 'smoke_bomb') {
+        const sm = new THREE.Mesh(new THREE.SphereGeometry(4.0, 10, 10), new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.5 }));
+        sm.position.copy(pos).add(new THREE.Vector3(0, 1.4, 0)); arenaGroup.add(sm);
+        smokeZones.push({ mesh: sm, pos: sm.position.clone(), r: 4.2, ttl: 8.5 });
+      } else if (t.id === 'vapor_vial') spawnVapor(pos);
+      else if (t.id === 'oil_vial') primeVaporAt(pos);
+      else if (t.id === 'cold_fog_vial') { bumpChain(); spawnFX(pos, 0x67e8f9, 3.8, 0.5); enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(pos)<5) hitEnemy(e, t.dmg, { cryo: true, color: '#67e8f9' }); }); }
+    }
+  });
+  setHint(`Threw ${t.name} (${t.ammo} left)`);
+  updateHUD();
+  if (t.ammo <= 0) autoSwitch('throwables');
+}
+
+function castMove() {
+  if (!requireGo()) return;
+  const list = BANKS[state.bank];
+  const m = list[state.slot] || list[0];
+  if (state.mp < m.mp) { setHint('Not enough MP.'); return; }
+  state.mp -= m.mp;
+  const r = state.lastRay, orig = player.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+
+  if (m.bank === 'CHAIN') {
+    const st = m.steps[m.step];
+    bumpChain(st.mult);
+    spawnFX(r.point, st.fx, 2.4, 0.45);
+    if (st.kind === 'vapor') spawnVapor(r.point);
+    else if (st.kind === 'compress') primeVaporAt(r.point);
+    else if (st.kind === 'ignite') igniteAt(r.point, st.dmg);
+    else if (st.kind === 'cryo') enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(r.point)<4.8) hitEnemy(e, st.dmg, { cryo: true, color: '#67e8f9' }); });
+    else enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(r.point)<4.5) hitEnemy(e, st.dmg, { fire: true, kb: 5, from: orig }); });
+    setHint(`${m.name}: ${st.label} (${st.mult}x)`);
+    m.step = (m.step + 1) % m.steps.length;
+    renderHotbar(); updateHUD(); return;
+  }
+
+  if (m.sphere) spawnProj({ origin: orig, target: r.point, spd: 30, g: 7, r: 0.32, color: 0xa8a29e, fn: (pos, he) => { spawnFX(pos, 0xd6d3d1, 2, 0.35); bumpChain(); if (he) hitEnemy(he, m.dmg, { blunt: true, kb: 8.5, from: orig }); else enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(pos)<3.6) hitEnemy(e, m.dmg*0.85, { blunt: true, kb: 6, from: pos }); }); }});
+  else if (m.ignite) { bumpChain(); igniteAt(r.point, m.dmg); }
+  else if (m.cryo) { bumpChain(); spawnFX(r.point, 0x67e8f9, 3.6, 0.45); enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(r.point)<4.8) hitEnemy(e, m.dmg, { cryo: true, color: '#67e8f9' }); }); }
+  else if (m.chain) { const e = r.hitObj?.userData?.enemyRef; if (e) { bumpChain(); hitEnemy(e, m.dmg, { color: '#c084fc' }); if (e.aerial) { e.mesh.position.y = e.baseY; e.groundedTimer = 6.0; } } }
+  else if (m.dash) { player.position.add(new THREE.Vector3(-Math.sin(state.yaw)*7, 0, -Math.cos(state.yaw)*7)); spawnFX(player.position, 0x38bdf8, 1.3, 0.3); }
+  else if (m.launch) { state.vy = 11.5; state.onGround = false; spawnFX(player.position, 0xe0f2fe, 2.0, 0.4); }
+  else if (m.smoke) { const sm = new THREE.Mesh(new THREE.SphereGeometry(4.0, 10, 10), new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.5 })); sm.position.copy(r.point).add(new THREE.Vector3(0,1.4,0)); arenaGroup.add(sm); smokeZones.push({ mesh: sm, pos: sm.position.clone(), r: 4.2, ttl: 8.5 }); }
+  updateHUD();
+}
+
+function spawnVapor(pos) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 0.75, 14), new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.35 }));
+  m.position.set(pos.x, pos.y + 0.4, pos.z);
+  const v = { mesh: m, pos: m.position.clone(), r: 4.4, fueled: false, ttl: 24 };
+  m.userData = { vaporRef: v, tag: 'VAPOR (1.0x)' };
+  arenaGroup.add(m); raySurfaces.push(m); vaporZones.push(v);
+}
+
+function primeVaporAt(pos) {
+  let found = 0;
+  vaporZones.forEach(v => { if (v.pos.distanceTo(pos) < 6.5) { v.fueled = true; v.r = 6.0; v.mesh.scale.set(1.35, 1.3, 1.35); v.mesh.material.color.set(0xf59e0b); found++; }});
+  if (!found) { spawnVapor(pos); const v = vaporZones[vaporZones.length-1]; v.fueled = true; v.mesh.material.color.set(0xf59e0b); }
+}
+
+function igniteAt(pos, dmg) {
+  const q = vaporZones.filter(v => v.pos.distanceTo(pos) < v.r + 3.5);
+  if (!q.length) { spawnFX(pos, 0xf97316, 2.4, 0.4); enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(pos)<4.2) hitEnemy(e, dmg, { fire: true, kb: 6, from: pos }); }); return; }
+  const seen = new Set();
+  while (q.length) {
+    const v = q.shift(); if (seen.has(v)) continue; seen.add(v);
+    spawnFX(v.pos, v.fueled ? 0x38bdf8 : 0xf97316, v.r * 0.7, 0.6);
+    enemies.forEach(e => { if (e.hp>0 && e.mesh.position.distanceTo(v.pos)<v.r+2.2) hitEnemy(e, dmg*(v.fueled?2.1:1.3), { fire: true, kb: 8, from: v.pos, color: '#38bdf8' }); });
+    vaporZones.forEach(o => { if (!seen.has(o) && o.pos.distanceTo(v.pos)<8.5) q.push(o); });
+    v.ttl = 0;
+  }
+}
+
+/* ============================================================================
+   5. RAY-TRACER, AI, SLIDES, MOVEMENT & INTERACTIVE 2D SCHEMATIC
+   ============================================================================ */
+const raycaster = new THREE.Raycaster();
+function updateRay() {
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(raySurfaces, false);
+  const orig = player.position.clone().add(new THREE.Vector3(0, state.crouch ? 0.95 : 1.45, 0));
+  if (hits.length > 0) {
+    const h = hits[0], d = orig.distanceTo(h.point);
+    state.lastRay = { dist: d, spaces: +(d/1.25).toFixed(1), point: h.point.clone(), hitObj: h.object };
+    document.getElementById('ray-hud').textContent = `RAY: ${d.toFixed(1)}m (${(d/1.25).toFixed(1)} SP) | ${h.object.userData.tag || 'SURFACE'}`;
+    rayLine.geometry.setFromPoints([orig, h.point]);
+  } else {
+    const far = orig.clone().add(raycaster.ray.direction.clone().multiplyScalar(40));
+    state.lastRay = { dist: 40, spaces: 32, point: far, hitObj: null };
+    document.getElementById('ray-hud').textContent = `RAY: >40m (32+ SP) | OPEN`;
+    rayLine.geometry.setFromPoints([orig, far]);
+  }
+}
+
+function updateAI(dt) {
+  if (!simActive) return;
+  const smoked = smokeZones.some(s => s.pos.distanceTo(player.position) < s.r + 1.2);
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    if (e.flashTimer > 0) { e.flashTimer -= dt; e.bMat.color.set(0xffffff); }
+    else e.bMat.color.set(e.brittleTimer > 0 ? 0x67e8f9 : e.baseColor);
+    if (e.vel.lengthSq() > 0.01) { e.mesh.position.add(e.vel.clone().multiplyScalar(dt)); e.vel.multiplyScalar(Math.max(0, 1 - 6*dt)); }
+    if (e.burnTimer > 0) { e.burnTimer -= dt; e.hp -= 3*dt; if (e.hp <= 0) e.mesh.visible = false; }
+    if (e.brittleTimer > 0) e.brittleTimer -= dt;
+    if (e.groundedTimer > 0) { e.groundedTimer -= dt; e.mesh.position.y = e.baseY; }
+    else if (e.aerial) e.mesh.position.y = e.hoverY + Math.sin(performance.now()*0.003)*0.35;
+    e.hpFill.lookAt(camera.position);
+
+    const d = e.mesh.position.distanceTo(player.position);
+    if (e.dormant) { if (d <= 5.0 || (!state.crouch && d <= 7.5)) e.dormant = false; return; }
+    const dir = player.position.clone().sub(e.mesh.position); dir.y = 0;
+    if (d > (e.role === 'AERIAL' ? 10 : 2.6) && d < 40) e.mesh.position.add(dir.normalize().multiplyScalar(e.speed * dt));
+    e.cd -= dt;
+    if (e.cd <= 0 && d <= e.range && (!smoked || d < 4)) {
+      e.cd = 1.6 + Math.random()*0.7;
+      state.hp = Math.max(0, state.hp - (state.crouch && d > 5 ? e.dmg*0.35 : e.dmg));
+      if (state.hp <= 0) { setHint('Defeated! Resetting HP...'); state.hp = state.maxHp; }
+      updateHUD();
+    }
+  });
+}
+
+function drawSchematic2D() {
+  const wrap = document.getElementById('schematic-wrap');
+  if (wrap.classList.contains('hidden')) return;
+  const c = document.getElementById('schematic-2d');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height, sc = schCam.zoom, cx = W/2 + schCam.x, cy = H/2 + schCam.y;
+  ctx.fillStyle = '#0b101b'; ctx.fillRect(0, 0, W, H);
+
+  ARENA_ZONES.forEach(z => {
+    if (!activeLevels.has(z.lvl) || !z.poly.length) return;
+    ctx.beginPath();
+    z.poly.forEach(([px, pz], idx) => {
+      let sx = cx + (px - player.position.x)*sc;
+      let sy = cy + (pz - player.position.z)*sc;
+      if (schematicView === 'iso') {
+        const dx = px - player.position.x, dz = pz - player.position.z, elev = (z.yFloor ?? 0)*1.6;
+        sx = cx + (dx - dz)*0.78*sc; sy = cy + ((dx + dz)*0.42 - elev)*sc;
+      } else if (schematicView === 'side') {
+        sx = cx + (px - player.position.x)*0.85*sc;
+        sy = cy - ((z.yFloor ?? 0)*3.2)*sc;
+      }
+      if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    ctx.fillStyle = z.color + '28'; ctx.fill();
+    ctx.strokeStyle = z.color; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    ctx.fillStyle = e.aerial ? '#c084fc' : '#ef4444';
+    ctx.beginPath(); ctx.arc(cx + (e.mesh.position.x - player.position.x)*sc, cy + (e.mesh.position.z - player.position.z)*sc, 3.2, 0, Math.PI*2); ctx.fill();
+  });
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI*2); ctx.fill();
+}
+
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+function doJump() { if (state.onGround) { state.vy = 6.5; state.onGround = false; } }
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); keys[k] = true;
+  if (k === 'c') toggleCrouch();
+  if (k === 'f') useMelee();
+  if (k === 'g') useSideCannon();
+  if (k === 'x') useThrowable();
+  if (k === ' ') doJump();
+  if (k >= '1' && k <= '4') { state.slot = +k - 1; renderHotbar(); }
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let drag = false, moved = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('mousedown', e => { if (e.button === 2) { useSideCannon(); return; } drag = true; moved = false; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - lx, e.clientY - ly) > 4) moved = true;
+  state.yaw -= (e.clientX - lx)*0.0045;
+  state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - ly)*0.0038, -1.1, 0.85);
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => {
+  if (drag && !moved && interactMode === 'PLACE') placeEnemyMarker(placeRole, state.lastRay.point.x, state.lastRay.point.y, state.lastRay.point.z);
+  drag = false;
+});
+
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+let joyId = null, joyC = { x:0, y:0 }, lookId = null, lookP = { x:0, y:0 }, tMoved = false;
+joyZone.addEventListener('touchstart', e => { const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); joyC = { x: r.left+r.width/2, y: r.top+r.height/2 }; });
+window.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      let dx = t.clientX - joyC.x, dy = t.clientY - joyC.y; const d = Math.hypot(dx, dy), max = 28;
+      if (d > max) { dx *= max/d; dy *= max/d; }
+      joyKnob.style.left = (28+dx)+'px'; joyKnob.style.top = (28+dy)+'px'; joyVec = { x: dx/max, y: dy/max };
+    } else if (t.identifier === lookId) {
+      tMoved = true; state.yaw -= (t.clientX - lookP.x)*0.0055; state.pitch = THREE.MathUtils.clamp(state.pitch - (t.clientY - lookP.y)*0.0045, -1.0, 0.8);
+      lookP = { x: t.clientX, y: t.clientY };
+    }
+  }
+});
+renderer.domElement.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.clientX > window.innerWidth*0.28) { lookId = t.identifier; lookP = { x: t.clientX, y: t.clientY }; tMoved = false; }});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joyVec = { x:0, y:0 }; joyKnob.style.left = '28px'; joyKnob.style.top = '28px'; }
+    if (t.identifier === lookId) { if (!tMoved && interactMode === 'PLACE') placeEnemyMarker(placeRole, state.lastRay.point.x, state.lastRay.point.y, state.lastRay.point.z); lookId = null; }
+  }
+});
+
+let lastT = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+
+  state.mp = Math.min(state.maxMp, state.mp + 8*dt);
+  if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) { state.comboCount = 0; state.comboMult = 1.0; updateHUD(); } }
+  if (state.swingT > 0) { state.swingT -= dt; swingArm.rotation.y = Math.sin((1 - state.swingT/0.26)*Math.PI)*1.8; } else swingArm.rotation.y *= 0.8;
+
+  if (simActive) {
+    let mx = (keys['d']?1:0)-(keys['a']?1:0)+joyVec.x, mz = (keys['s']?1:0)-(keys['w']?1:0)+joyVec.y;
+    const spd = state.crouch ? 3.5 : 6.5, sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+    player.position.x += (mx*cos + mz*sin)*spd*dt;
+    player.position.z += (-mx*sin + mz*cos)*spd*dt;
+    player.rotation.y = state.yaw;
+    pBody.scale.y = state.crouch ? 0.65 : 1.0;
+
+    state.vy -= 18*dt; player.position.y += state.vy*dt;
+    let supY = -6;
+    floorVolumes.forEach(f => {
+      if (player.position.x>=f.minX && player.position.x<=f.maxX && player.position.z>=f.minZ && player.position.z<=f.maxZ && f.topY<=player.position.y+0.9 && f.topY>supY) supY = f.topY;
+    });
+    slideVolumes.forEach(s => {
+      if (player.position.x>=s.minX && player.position.x<=s.maxX && player.position.z>=s.minZ && player.position.z<=s.maxZ) {
+        const prog = THREE.MathUtils.clamp((player.position.z - s.minZ)/(s.maxZ - s.minZ), 0, 1);
+        const sy = THREE.MathUtils.lerp(s.yTop, s.yBot, prog);
+        if (sy <= player.position.y+1.0 && sy > supY) { supY = sy; player.position.z += 5.5*dt; }
+      }
+    });
+    if (player.position.y <= supY) { player.position.y = supY; state.vy = 0; state.onGround = true; }
+
+    for (let i = projectiles.length-1; i >= 0; i--) {
+      const pr = projectiles[i]; pr.ttl -= dt; pr.vel.y -= pr.g*dt; pr.mesh.position.add(pr.vel.clone().multiplyScalar(dt));
+      const he = enemies.find(e => e.hp>0 && e.mesh.position.clone().add(new THREE.Vector3(0,1,0)).distanceTo(pr.mesh.position) < pr.r+0.6);
+      if (he || pr.mesh.position.y <= -4.5 || pr.ttl <= 0) { pr.fn(pr.mesh.position.clone(), he); arenaGroup.remove(pr.mesh); projectiles.splice(i,1); }
+    }
+  }
+
+  camera.position.lerp(new THREE.Vector3(
+    player.position.x + Math.sin(state.yaw)*4.2 + Math.cos(state.yaw)*0.45,
+    player.position.y + (state.crouch?1.35:1.85) - Math.sin(state.pitch)*4.2,
+    player.position.z + Math.cos(state.yaw)*4.2 - Math.sin(state.yaw)*0.45
+  ), 0.28);
+  camera.lookAt(player.position.x - Math.sin(state.yaw)*14, player.position.y + 1.7 + Math.sin(state.pitch)*14, player.position.z - Math.cos(state.yaw)*14);
+
+  for (let i = vaporZones.length-1; i >= 0; i--) { vaporZones[i].ttl -= dt; if (vaporZones[i].ttl <= 0) { arenaGroup.remove(vaporZones[i].mesh); vaporZones.splice(i,1); } }
+  for (let i = smokeZones.length-1; i >= 0; i--) { smokeZones[i].ttl -= dt; if (smokeZones[i].ttl <= 0) { arenaGroup.remove(smokeZones[i].mesh); smokeZones.splice(i,1); } }
+  for (let i = fxList.length-1; i >= 0; i--) {
+    fxList[i].ttl -= dt; fxList[i].mesh.scale.multiplyScalar(1 + dt*1.7); fxList[i].mesh.material.opacity = Math.max(0, fxList[i].ttl/fxList[i].max);
+    if (fxList[i].ttl <= 0) { arenaGroup.remove(fxList[i].mesh); fxList.splice(i,1); }
+  }
+
+  updateRay(); updateAI(dt); drawSchematic2D();
+  renderer.render(scene, camera);
+}
+
+/* ============================================================================
+   6. UI & CLEAN HTML EXPORT
+   ============================================================================ */
+function startSim() { simActive = true; document.getElementById('start-overlay').classList.add('hidden'); syncPhysBtn(); setHint('Simulation ACTIVE — test slides, melee [F], earth spheres [G], and chains!'); }
+function openStart() { simActive = false; syncPhysBtn(); document.getElementById('start-overlay').classList.remove('hidden'); }
+function togglePhysics() { simActive = !simActive; syncPhysBtn(); setHint(simActive ? 'Physics & Damage ACTIVE!' : 'Physics PAUSED.'); }
+function syncPhysBtn() { const b = document.getElementById('phys-btn'); b.textContent = simActive ? 'PHYSICS: ON' : 'PHYSICS: PAUSED'; b.className = 'btn ' + (simActive ? 'phys-on' : 'phys-off'); }
+function toggleInteractMode() {
+  interactMode = interactMode === 'COMBAT' ? 'PLACE' : 'COMBAT';
+  const b = document.getElementById('mode-btn');
+  b.textContent = interactMode === 'COMBAT' ? 'MODE: COMBAT' : `MODE: PLACE (${placeRole})`;
+  b.classList.toggle('on', interactMode === 'PLACE');
+}
+function pickRole(r) { placeRole = r; interactMode = 'PLACE'; toggleInteractMode(); interactMode = 'PLACE'; document.getElementById('mode-btn').textContent = `MODE: PLACE (${r})`; document.getElementById('mode-btn').classList.add('on'); toggleModal('moves-modal'); }
+function clearMapMarkers() { customMarkers = []; buildArena3D(); }
+function toggleLevelFilter(lvl) {
+  if (activeLevels.has(lvl) && activeLevels.size > 1) activeLevels.delete(lvl); else activeLevels.add(lvl);
+  document.querySelectorAll('.lvl-pill').forEach(p => p.classList.toggle('active', activeLevels.has(+p.dataset.lvl)));
+  buildArena3D();
+}
+function setBank(b) { state.bank = b; state.slot = 0; ['OFF','CHAIN','UTIL'].forEach(k => document.getElementById('b-'+k).classList.toggle('active', k===b)); renderHotbar(); }
+function setSchematicView(v) { schematicView = v; ['top','iso','side'].forEach(k => document.getElementById('v-'+k).classList.toggle('active', k===v)); document.getElementById('sch-label').textContent = `ARENA SCHEMATIC (${v.toUpperCase()})`; }
+function renderHotbar() {
+  const hb = document.getElementById('hotbar'); hb.innerHTML = '';
+  BANKS[state.bank].forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'btn' + (i === state.slot ? ' active' : '');
+    el.textContent = m.bank === 'CHAIN' ? `${m.steps[m.step].label} (${m.steps[m.step].mult}x)` : m.name;
+    el.onclick = () => { state.slot = i; renderHotbar(); castMove(); };
+    hb.appendChild(el);
+  });
+}
+function updateHUD() {
+  document.getElementById('hud-hp').textContent = `HP ${Math.ceil(state.hp)}`;
+  document.getElementById('hud-mp').textContent = `MP ${Math.floor(state.mp)}`;
+  document.getElementById('hud-chain').textContent = `CHAIN ${state.comboMult.toFixed(2)}x`;
+  const m = INVENTORY.melee.find(x => x.id === state.meleeId);
+  const s = INVENTORY.side.find(x => x.id === state.sideId);
+  const t = INVENTORY.throwables.find(x => x.id === state.throwId);
+  document.getElementById('equip-line').textContent = `Melee: ${m.name} | Cannon: ${s.name} (${s.ammo===Infinity?'∞':s.ammo}) | Throw: ${t.name} (${t.ammo})`;
+}
+function renderInv() {
+  const mk = (list, actId, cat) => list.map(it => `<div class="item ${it.id===actId?'eq':''}"><h4>${it.name} ${it.ammo!==undefined?`(${it.ammo===Infinity?'∞':it.ammo})`:''}</h4><p>${it.desc}</p><button class="mini" onclick="eq('${cat}','${it.id}')">${it.id===actId?'EQUIPPED':'EQUIP'}</button></div>`).join('');
+  document.getElementById('inv-melee').innerHTML = mk(INVENTORY.melee, state.meleeId, 'melee');
+  document.getElementById('inv-side').innerHTML  = mk(INVENTORY.side, state.sideId, 'side');
+  document.getElementById('inv-throw').innerHTML = mk(INVENTORY.throwables, state.throwId, 'throw');
+}
+function renderMovesModal() {
+  const all = [...BANKS.OFF, ...BANKS.CHAIN, ...BANKS.UTIL];
+  document.getElementById('moves-list').innerHTML = all.map(m => `<div class="item"><h4>${m.name}</h4><p>${m.desc}</p><button class="mini" onclick="quickUse('${m.bank}',${BANKS[m.bank].indexOf(m)})">Select &amp; Cast</button></div>`).join('');
+}
+function eq(cat, id) { if (cat==='melee') state.meleeId=id; if (cat==='side') state.sideId=id; if (cat==='throw') state.throwId=id; renderInv(); updateHUD(); }
+function quickUse(b, i) { setBank(b); state.slot = i; renderHotbar(); toggleModal('moves-modal'); castMove(); }
+function toggleModal(id) { const el = document.getElementById(id); const open = !el.classList.contains('open'); document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); if (open) { if (id==='inv-modal') renderInv(); if (id==='moves-modal') renderMovesModal(); el.classList.add('open'); } }
+function toggleCrouch() { state.crouch = !state.crouch; }
+function toggleHUD() { document.body.classList.toggle('hud-off'); }
+function toggleSchematic() { document.getElementById('schematic-wrap').classList.toggle('hidden'); }
+function setHint(t) { document.getElementById('hint-hud').textContent = t; }
+
+function downloadCleanHTML() {
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('canvas#gl').forEach(c => c.remove());
+  clone.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  clone.querySelector('#start-overlay').classList.remove('hidden');
+  const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rome_athens_physics_arena.html'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+player.position.set(0, 0, 12);
+buildArena3D();
+renderHotbar();
+updateHUD();
+animate();
+</script>
+</body>
+</html>

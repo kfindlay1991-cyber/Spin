@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pragmatist 3D — Moveset & Style Lab (360°)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a12;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .serif-title {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    /* Theme-adaptive Glass / Grimoire Panels */
+    .hud-panel {
+      background: rgba(10, 16, 28, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    body.theme-realism .hud-panel {
+      background: rgba(15, 19, 25, 0.84);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    body.theme-parchment .hud-panel {
+      background: rgba(243, 232, 208, 0.93);
+      border-color: rgba(120, 82, 42, 0.55);
+      color: #291d12;
+      box-shadow: 0 8px 28px rgba(41, 29, 18, 0.35);
+    }
+    body.theme-parchment .text-slate-400,
+    body.theme-parchment .text-slate-300 {
+      color: #5c432b !important;
+    }
+    body.theme-parchment .text-white {
+      color: #1f140a !important;
+    }
+    body.theme-parchment .bg-slate-900\/70,
+    body.theme-parchment .bg-slate-800\/90 {
+      background-color: rgba(224, 208, 176, 0.85) !important;
+      border-color: rgba(133, 94, 54, 0.35) !important;
+    }
+    body.theme-fantasy .hud-panel {
+      background: rgba(22, 14, 38, 0.84);
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+
+    /* Custom Scrollbar for Moveset Drawer */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Range Input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(51, 65, 85, 0.75);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+    }
+    body.theme-parchment input[type="range"] {
+      background: rgba(146, 108, 68, 0.4);
+    }
+    body.theme-parchment input[type="range"]::-webkit-slider-thumb {
+      background: #9a3412;
+      border-color: #fef3c7;
+    }
+
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+  </style>
+</head>
+<body class="theme-blueprint">
+
+  <!-- Fullscreen 360° 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- TOP HUD: Title, Visual Style Switcher, Camera Angles & Live SI Telemetry -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none flex flex-col gap-1.5">
+    
+    <!-- Row 1: App Title + 4-Style Switcher + Camera Presets -->
+    <div class="flex flex-wrap items-center justify-between gap-1.5">
+      <!-- Brand & Active Move Badge -->
+      <div class="hud-panel rounded-xl px-2.5 py-1.5 pointer-events-auto flex items-center gap-2">
+        <span id="live-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot shrink-0"></span>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white">PRAGMATIST 3D</h1>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 mono font-semibold">360° LAB</span>
+          </div>
+          <p id="active-move-subtitle" class="text-[10px] text-slate-400 mono truncate max-w-[180px] sm:max-w-xs">
+            T1: Draft-Steer (DMG 1/10 • Utility)
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Visual Styles Switcher -->
+      <div class="hud-panel rounded-xl p-1 pointer-events-auto flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button data-style="blueprint" class="style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500 text-slate-950 transition whitespace-nowrap">1. Blueprint</button>
+        <button data-style="realism" class="style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">2. Realism</button>
+        <button data-style="parchment" class="style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">3. Grimoire</button>
+        <button data-style="fantasy" class="style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap">4. Fantasy</button>
+      </div>
+
+      <!-- Camera Angle Presets + Drawer Toggle -->
+      <div class="hud-panel rounded-xl p-1 pointer-events-auto flex items-center gap-1">
+        <button data-cam="tactical" class="cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40 transition">3/4</button>
+        <button data-cam="top" class="cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition">Top</button>
+        <button data-cam="low" class="cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition">Low</button>
+        <button data-cam="pov" class="cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition">POV</button>
+        <button id="btn-toggle-hud" class="ml-0.5 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-slate-800/90 text-amber-300 border border-amber-400/30 transition">
+          HUD
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Compact Live SI Physics & MP Efficiency Telemetry Strip -->
+    <div id="telemetry-bar" class="hud-panel rounded-xl px-2 py-1.5 pointer-events-auto grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-[10px] sm:text-xs">
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">Temp (K)</div>
+        <div id="tel-temp" class="mono font-bold text-amber-300">293.15 K</div>
+      </div>
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">Angular (ω)</div>
+        <div id="tel-omega" class="mono font-bold text-sky-300">+62.8 rad/s</div>
+      </div>
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">Tangential (vₜ)</div>
+        <div id="tel-vt" class="mono font-bold text-emerald-300">18.8 m/s</div>
+      </div>
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">Pressure (Pa)</div>
+        <div id="tel-pressure" class="mono font-bold text-purple-300">100,899 Pa</div>
+      </div>
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">MP Efficiency</div>
+        <div id="tel-mp" class="mono font-bold text-emerald-400">2 MP vs 18 MP</div>
+      </div>
+      <div class="bg-slate-900/70 rounded-lg px-2 py-1 border border-slate-800/80">
+        <div class="text-[9px] uppercase text-slate-400">Outcome / 360°</div>
+        <div id="tel-outcome" class="mono font-bold text-cyan-300 truncate">SYNERGY • 045°</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Combo / Escalation Status Pill -->
+  <div id="combo-banner" class="hidden fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-20 hud-panel rounded-full px-3.5 py-1 border border-amber-400/60 flex items-center gap-2 pointer-events-none">
+    <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+    <span id="combo-text" class="mono text-[11px] font-bold text-amber-200">AUTO-COMBO: STEP 1/10</span>
+  </div>
+
+  <!-- BOTTOM-LEFT: Compact 360° Orbit D-Pad -->
+  <div id="orbit-dpad" class="fixed bottom-3 left-2.5 sm:bottom-4 sm:left-4 z-20 hud-panel rounded-2xl p-1.5 pointer-events-auto flex flex-col items-center gap-1">
+    <div class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">360° Orbit</div>
+    <button id="dpad-up" aria-label="Orbit Up" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 active:bg-sky-500 text-xs flex items-center justify-center border border-slate-700/70">▲</button>
+    <div class="flex items-center gap-1">
+      <button id="dpad-left" aria-label="Orbit Left" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 active:bg-sky-500 text-xs flex items-center justify-center border border-slate-700/70">◀</button>
+      <button id="dpad-sweep" aria-label="Toggle 360 Auto Sweep" title="360° Auto-Orbit Sweep" class="w-8 h-8 rounded-lg bg-sky-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center border border-sky-300">360°</button>
+      <button id="dpad-right" aria-label="Orbit Right" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 active:bg-sky-500 text-xs flex items-center justify-center border border-slate-700/70">▶</button>
+    </div>
+    <button id="dpad-down" aria-label="Orbit Down" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 active:bg-sky-500 text-xs flex items-center justify-center border border-slate-700/70">▼</button>
+  </div>
+
+  <!-- BOTTOM-RIGHT / RESPONSIVE DRAWER: Moveset Selector & Physics Test Controls -->
+  <aside id="lab-drawer" class="fixed bottom-3 right-2.5 left-32 sm:left-auto sm:bottom-4 sm:right-4 sm:w-96 z-20 hud-panel rounded-2xl p-2.5 sm:p-3 pointer-events-auto flex flex-col gap-2 max-h-[54vh] sm:max-h-[76vh]">
+    
+    <!-- Drawer Header + Collapse Toggle -->
+    <div class="flex items-center justify-between gap-2 border-b border-slate-700/50 pb-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="move-tier-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 mono text-[10px] font-bold shrink-0">TIER 1</span>
+        <h2 id="move-title" class="text-xs sm:text-sm font-bold text-white truncate">Draft-Steer</h2>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <span id="move-dmg-badge" class="mono text-[10px] font-semibold text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-400/30">DMG 1/10</span>
+        <button id="btn-collapse-drawer" class="px-2 py-0.5 rounded-lg bg-slate-800/90 text-[10px] font-semibold text-slate-300 hover:text-white border border-slate-700">
+          ▼
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Content -->
+    <div id="drawer-body" class="flex flex-col gap-2 overflow-y-auto no-scrollbar">
+      
+      <!-- Move Physics Description -->
+      <p id="move-desc" class="text-[11px] leading-snug text-slate-300">
+        Coandă wall-hugging vapor stream curves around a stone pillar obstacle to deliver low-MP utility payload behind cover.
+      </p>
+
+      <!-- Action Buttons: Cast / Hold-Charge / Invert Spin / Auto-Combo -->
+      <div class="grid grid-cols-4 gap-1">
+        <button id="btn-cast" class="py-1.5 px-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold transition shadow-md shadow-emerald-950/50">
+          ⚡ Cast
+        </button>
+        <button id="btn-charge" class="py-1.5 px-1 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-[11px] font-semibold transition">
+          🔥 Hold
+        </button>
+        <button id="btn-polarity" class="py-1.5 px-1 rounded-xl bg-purple-500/25 hover:bg-purple-500/35 border border-purple-400/50 text-purple-200 text-[11px] font-semibold transition">
+          ↻ CW +
+        </button>
+        <button id="btn-combo" class="py-1.5 px-1 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[11px] font-bold transition">
+          ▶ Combo
+        </button>
+      </div>
+
+      <!-- 10-Move Scrollable Pill Grid -->
+      <div>
+        <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+          <span class="font-semibold uppercase tracking-wider">Testable Moveset (10 Abilities)</span>
+          <span id="move-index-label" class="mono">1 / 10</span>
+        </div>
+        <div id="moves-grid" class="grid grid-cols-2 gap-1 max-h-28 overflow-y-auto pr-0.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Target Formation Selector -->
+      <div>
+        <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Arena Target Setup</div>
+        <div class="grid grid-cols-4 gap-1">
+          <button data-target="pillar" class="target-btn py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-slate-950 transition">Pillar</button>
+          <button data-target="knight" class="target-btn py-1 rounded-lg text-[10px] font-medium bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">Knight</button>
+          <button data-target="phalanx" class="target-btn py-1 rounded-lg text-[10px] font-medium bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">5-Shield</button>
+          <button data-target="vessels" class="target-btn py-1 rounded-lg text-[10px] font-medium bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition">3 Vessels</button>
+        </div>
+      </div>
+
+      <!-- Spin RPM Slider (0 - 2400 RPM) -->
+      <div>
+        <div class="flex items-center justify-between text-[10px] mb-1">
+          <span class="text-slate-400 font-semibold uppercase tracking-wider">Vortex Angular Spin</span>
+          <span id="rpm-label" class="mono font-bold text-sky-300">600 RPM (62.8 rad/s)</span>
+        </div>
+        <input id="rpm-slider" type="range" min="0" max="2400" step="20" value="600" class="w-full" />
+      </div>
+
+      <!-- Bottom Hint -->
+      <div class="flex items-center justify-between text-[9px] text-slate-400 pt-1 border-t border-slate-800/80">
+        <span>Drag: 360° • Pinch/Scroll: Zoom • WASD: Move</span>
+        <button id="btn-reset" class="text-sky-400 hover:underline font-semibold">Reset Lab</button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * PRAGMATIST 3D — MOVESET & STYLE LAB (360°)
+     * Single-file WebGL/Three.js 3D Physics & Combat Moveset Simulation
+     * Metric Scale: 1.0 unit = 1.0 meter | Arena: 24m x 24m (±12.0m bounds)
+     */
+
+    // =========================================================================
+    // 1. MOVESET DEFINITIONS (ALL 10 REFERENCE MOVES) & VISUAL STYLES
+    // =========================================================================
+    const MOVESET = [
+      {
+        id: 'draft_steer',
+        tier: 'TIER 1',
+        name: 'Draft-Steer',
+        dmg: 'DMG 1/10',
+        category: 'Utility',
+        defaultTarget: 'pillar',
+        baseRpm: 480,
+        pragmatistMp: 2,
+        mageMp: 14,
+        primaryColor: 0x34d399,
+        secondaryColor: 0x38bdf8,
+        outcomeLabel: 'COANDĂ CURVE',
+        desc: 'Coandă wall-hugging green vapor stream bends smoothly around a stone pillar obstacle to reach targets behind cover.'
+      },
+      {
+        id: 'gale_sling',
+        tier: 'TIER 1',
+        name: 'Gale-Sling',
+        dmg: 'DMG 3/10',
+        category: 'Range',
+        defaultTarget: 'knight',
+        baseRpm: 840,
+        pragmatistMp: 2,
+        mageMp: 16,
+        primaryColor: 0xe2e8f0,
+        secondaryColor: 0x38bdf8,
+        outcomeLabel: 'MAGNUS BOOST',
+        desc: 'High-velocity wind sling whips a dense catalyst sphere/flask with rotational Magnus lift for rapid ranged impact.'
+      },
+      {
+        id: 'toxin_funnel',
+        tier: 'TIER 2',
+        name: 'Toxin Funnel',
+        dmg: 'DMG 5/10',
+        category: 'Armor Bypass',
+        defaultTarget: 'knight',
+        baseRpm: 1120,
+        pragmatistMp: 2,
+        mageMp: 22,
+        primaryColor: 0x10b981,
+        secondaryColor: 0xa3e635,
+        outcomeLabel: 'VISOR BYPASS',
+        desc: 'Compressed emerald helical vortex concentrates aerosolized reagent directly into an armored knight’s helmet visor gap.'
+      },
+      {
+        id: 'aerosol_flash',
+        tier: 'TIER 2',
+        name: 'Aerosol Flash-Ignite',
+        dmg: 'DMG 6/10',
+        category: 'Area Burn',
+        defaultTarget: 'phalanx',
+        baseRpm: 720,
+        pragmatistMp: 2,
+        mageMp: 26,
+        primaryColor: 0xf97316,
+        secondaryColor: 0xfacc15,
+        outcomeLabel: 'THERMAL FLASH',
+        desc: 'Disperses a suspended fuel-air vapor cloud and triggers a 2-MP flint spark into a radial deflagration fireball.'
+      },
+      {
+        id: 'staff_funnel',
+        tier: 'PLATE 3535',
+        name: 'Staff Vortex Funnel',
+        dmg: 'DMG 7/10',
+        category: 'Vortex Launch',
+        defaultTarget: 'knight',
+        baseRpm: 1360,
+        pragmatistMp: 2,
+        mageMp: 30,
+        primaryColor: 0x2dd4bf,
+        secondaryColor: 0xf97316,
+        outcomeLabel: 'ADDITIVE JET',
+        desc: 'Dual-ended staff spin generates an emerald suction funnel that compresses and slingshots an orange plasma fireball arc.'
+      },
+      {
+        id: 'galvanic_dip',
+        tier: 'PLATE 3534',
+        name: 'Galvanic Dip & Shock',
+        dmg: 'DMG 7/10',
+        category: 'Conductor',
+        defaultTarget: 'knight',
+        baseRpm: 960,
+        pragmatistMp: 2,
+        mageMp: 28,
+        primaryColor: 0x38bdf8,
+        secondaryColor: 0xf59e0b,
+        outcomeLabel: 'ARC DISCHARGE',
+        desc: 'Dips staff head into an electrolyte basin, spins up triboelectric charge, and arcs blue lightning across a metal tower shield.'
+      },
+      {
+        id: 'phalanx_breacher',
+        tier: 'PLATE 3531',
+        name: 'Phalanx Coandă Breacher',
+        dmg: 'DMG 8/10',
+        category: 'Line Pierce',
+        defaultTarget: 'phalanx',
+        baseRpm: 1500,
+        pragmatistMp: 2,
+        mageMp: 35,
+        primaryColor: 0x3b82f6,
+        secondaryColor: 0x34d399,
+        outcomeLabel: 'FLANK VORTEX',
+        desc: 'Sustained blue flame lance slips past a 5-knight shield wall and feeds a low-pressure emerald suction vortex behind their line.'
+      },
+      {
+        id: 'dual_split',
+        tier: 'PLATE 3532',
+        name: 'Dual-Hand Plasma & Arc',
+        dmg: 'DMG 8/10',
+        category: 'Bilateral',
+        defaultTarget: 'vessels',
+        baseRpm: 1680,
+        pragmatistMp: 2,
+        mageMp: 38,
+        primaryColor: 0x2563eb,
+        secondaryColor: 0xc084fc,
+        outcomeLabel: 'DUAL SYNERGY',
+        desc: 'Right-hand pressurized blue plasma jet pairs simultaneously with left-hand branching electrostatic lightning arcs.'
+      },
+      {
+        id: 'cyclone_slash',
+        tier: 'PLATE 3335',
+        name: 'Cyclone Deflect & Slash',
+        dmg: 'DMG 9/10',
+        category: 'Counter Arc',
+        defaultTarget: 'knight',
+        baseRpm: 1850,
+        pragmatistMp: 2,
+        mageMp: 40,
+        primaryColor: 0x34d399,
+        secondaryColor: 0x38bdf8,
+        outcomeLabel: 'DEFLECT + ARC',
+        desc: 'Central green cyclone intercepts incoming orange embers while whipping a sweeping crescent blue-flame blade along the stone floor.'
+      },
+      {
+        id: 'core_escalation',
+        tier: 'VIDEO 2',
+        name: '4-Stage Core Escalation',
+        dmg: 'DMG 10/10',
+        category: 'Overdrive',
+        defaultTarget: 'vessels',
+        baseRpm: 2200,
+        pragmatistMp: 2,
+        mageMp: 50,
+        primaryColor: 0xa855f7,
+        secondaryColor: 0x38bdf8,
+        outcomeLabel: 'PLASMA DISCHARGE',
+        desc: 'Continuous 4-stage escalation: Vapor Spin → Orange Combustion Vortex → Blue High-Density Core → Violet Plasma Disk & Lightning.'
+      }
+    ];
+
+    const STYLE_CONFIGS = {
+      blueprint: {
+        bg: 0x060b14,
+        fog: 0x060b14,
+        fogDensity: 0.014,
+        floorColor: 0x0c1526,
+        floorRoughness: 0.78,
+        floorMetalness: 0.2,
+        gridMain: 0x38bdf8,
+        gridSub: 0x16243d,
+        showVectors: true,
+        particleSize: 0.22,
+        ambientIntensity: 0.85,
+        dirColor: 0xbae6fd,
+        dirIntensity: 1.0
+      },
+      realism: {
+        bg: 0x0b0e13,
+        fog: 0x11161f,
+        fogDensity: 0.024,
+        floorColor: 0x1c2129,
+        floorRoughness: 0.22, // Rain-slick wet stone reflection
+        floorMetalness: 0.55,
+        gridMain: 0x334155,
+        gridSub: 0x1e293b,
+        showVectors: false,
+        particleSize: 0.28,
+        ambientIntensity: 0.65,
+        dirColor: 0xcbd5e1,
+        dirIntensity: 1.25
+      },
+      parchment: {
+        bg: 0xd8c7a3,
+        fog: 0xd8c7a3,
+        fogDensity: 0.011,
+        floorColor: 0xc9b48c,
+        floorRoughness: 0.92,
+        floorMetalness: 0.05,
+        gridMain: 0x78522a,
+        gridSub: 0xa88b5e,
+        showVectors: true,
+        particleSize: 0.24,
+        ambientIntensity: 1.15,
+        dirColor: 0xfffbeb,
+        dirIntensity: 0.95
+      },
+      fantasy: {
+        bg: 0x0c071a,
+        fog: 0x130b29,
+        fogDensity: 0.017,
+        floorColor: 0x17102b,
+        floorRoughness: 0.45,
+        floorMetalness: 0.4,
+        gridMain: 0xf59e0b,
+        gridSub: 0x3b1d6e,
+        showVectors: false,
+        particleSize: 0.3,
+        ambientIntensity: 0.9,
+        dirColor: 0xfde68a,
+        dirIntensity: 1.35
+      }
+    };
+
+    // =========================================================================
+    // 2. SIMULATION STATE (SI UNITS)
+    // =========================================================================
+    const AMBIENT_TEMP_K = 293.15;
+    const AMBIENT_PRESSURE_PA = 101325;
+    const AIR_DENSITY = 1.204;
+    const ARENA_HALF = 12.0;
+
+    const state = {
+      currentStyle: 'blueprint',
+      currentMoveIdx: 0,
+      targetMode: 'pillar',
+      polarity: 1,          // +1 = CW, -1 = CCW
+      rpm: 600,
+      isCharging: false,
+      chargeLevel: 0,       // 0..1
+      castPulse: 0,         // 0..1 decaying burst timer
+      comboActive: false,
+      comboTimer: 0,
+      autoSweep360: true,
+      drawerOpen: true,
+      hudVisible: true,
+      coreTempK: AMBIENT_TEMP_K,
+      escalationStage: 0    // 0..3 for 4-Stage Core Escalation
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, RENDERER & LIGHTING
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(STYLE_CONFIGS.blueprint.bg);
+    scene.fog = new THREE.FogExp2(STYLE_CONFIGS.blueprint.fog, STYLE_CONFIGS.blueprint.fogDensity);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xbae6fd, 1.0);
+    dirLight.position.set(14, 22, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    const d = 16;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const actionLight = new THREE.PointLight(0x38bdf8, 2.5, 24, 1.4);
+    actionLight.position.set(0, 2.2, 0);
+    scene.add(actionLight);
+
+    // =========================================================================
+    // 4. METRIC 24m x 24m SUNKEN COURTYARD ARENA & BOUNDARY CAGE
+    // =========================================================================
+    const arenaGroup = new THREE.Group();
+    scene.add(arenaGroup);
+
+    const floorMaterials = [];
+    const tierSpecs = [
+      { size: 24.0, y: 0.0,  height: 0.5 },
+      { size: 18.0, y: -0.5, height: 0.5 },
+      { size: 13.0, y: -1.0, height: 0.5 },
+      { size: 8.5,  y: -1.5, height: 0.4 }
+    ];
+
+    tierSpecs.forEach((tier, idx) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: STYLE_CONFIGS.blueprint.floorColor,
+        roughness: 0.78,
+        metalness: 0.2
+      });
+      floorMaterials.push(mat);
+
+      if (idx === tierSpecs.length - 1) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(tier.size, tier.height, tier.size), mat);
+        mesh.position.y = tier.y - tier.height / 2;
+        mesh.receiveShadow = true;
+        arenaGroup.add(mesh);
+      } else {
+        const outer = tier.size;
+        const inner = tierSpecs[idx + 1].size;
+        const shape = new THREE.Shape();
+        shape.moveTo(-outer / 2, -outer / 2);
+        shape.lineTo(outer / 2, -outer / 2);
+        shape.lineTo(outer / 2, outer / 2);
+        shape.lineTo(-outer / 2, outer / 2);
+        shape.closePath();
+
+        const hole = new THREE.Path();
+        hole.moveTo(-inner / 2, -inner / 2);
+        hole.lineTo(-inner / 2, inner / 2);
+        hole.lineTo(inner / 2, inner / 2);
+        hole.lineTo(inner / 2, -inner / 2);
+        hole.closePath();
+        shape.holes.push(hole);
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: tier.height, bevelEnabled: false });
+        geo.rotateX(Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.y = tier.y;
+        mesh.receiveShadow = true;
+        arenaGroup.add(mesh);
+      }
+
+      const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(tier.size, 0.02, tier.size));
+      const borderMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 });
+      const border = new THREE.LineSegments(borderGeo, borderMat);
+      border.position.y = tier.y + 0.01;
+      arenaGroup.add(border);
+    });
+
+    let gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x16243d);
+    gridHelper.position.y = 0.02;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.35;
+    arenaGroup.add(gridHelper);
+
+    const boundsCage = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(24, 13, 24)),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16 })
+    );
+    boundsCage.position.y = 5.0;
+    arenaGroup.add(boundsCage);
+
+    function getFloorY(x, z) {
+      const m = Math.max(Math.abs(x), Math.abs(z));
+      if (m <= 4.25) return -1.5;
+      if (m <= 6.5) return -1.0;
+      if (m <= 9.0) return -0.5;
+      return 0.0;
+    }
+
+    // =========================================================================
+    // 5. CASTER RIG (PRAGMATIST DUELIST + DUAL-END STAFF + ELECTROLYTE BASIN)
+    // =========================================================================
+    const casterGroup = new THREE.Group();
+    casterGroup.position.set(-4.2, -1.0, 0);
+    scene.add(casterGroup);
+
+    // Stylized articulated duelist figure
+    const cloakMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.75 });
+    const trimMat  = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.85 });
+
+    // Torso & armored coat
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.05, 16), cloakMat);
+    torso.position.y = 1.15;
+    torso.castShadow = true;
+    casterGroup.add(torso);
+
+    // Shoulder pauldrons
+    [-0.36, 0.36].forEach((sx) => {
+      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), armorMat);
+      pauldron.position.set(sx, 1.62, 0);
+      casterGroup.add(pauldron);
+    });
+
+    // Head & hood/crown silhouette
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), armorMat);
+    head.position.y = 1.88;
+    casterGroup.add(head);
+
+    const crest = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 8, 20), trimMat);
+    crest.rotation.x = Math.PI * 0.42;
+    crest.position.y = 1.96;
+    casterGroup.add(crest);
+
+    // Dual-ended Pragmatist Catalyst Staff (pivots dynamically per move)
+    const staffPivot = new THREE.Group();
+    staffPivot.position.set(0.35, 1.35, 0.25);
+    casterGroup.add(staffPivot);
+
+    const staffShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.045, 2.5, 14),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.25 })
+    );
+    staffShaft.rotation.z = Math.PI / 2;
+    staffPivot.add(staffShaft);
+
+    const staffTipFront = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.06, 0.24, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    staffTipFront.rotation.z = -Math.PI / 2;
+    staffTipFront.position.x = 1.28;
+    staffPivot.add(staffTipFront);
+
+    const staffTipRear = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.06, 0.22, 16),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    staffTipRear.rotation.z = Math.PI / 2;
+    staffTipRear.position.x = -1.28;
+    staffPivot.add(staffTipRear);
+
+    // Electrolyte / Reagent Basin beside caster (used in Plate 3534 Galvanic Dip)
+    const basinGroup = new THREE.Group();
+    basinGroup.position.set(0.75, 0.0, 1.15);
+    casterGroup.add(basinGroup);
+
+    const basinWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58, 0.48, 0.28, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3, side: THREE.DoubleSide })
+    );
+    basinWall.position.y = 0.14;
+    basinGroup.add(basinWall);
+
+    const basinLiquid = new THREE.Mesh(
+      new THREE.CircleGeometry(0.54, 24),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.8 })
+    );
+    basinLiquid.rotation.x = -Math.PI / 2;
+    basinLiquid.position.y = 0.2;
+    basinGroup.add(basinLiquid);
+
+    // =========================================================================
+    // 6. FOUR INTERACTIVE TARGET FORMATIONS (PILLAR, KNIGHT, 5-SHIELD, 3 VESSELS)
+    // =========================================================================
+    const targetsRoot = new THREE.Group();
+    scene.add(targetsRoot);
+
+    const targetGroups = {
+      pillar: new THREE.Group(),
+      knight: new THREE.Group(),
+      phalanx: new THREE.Group(),
+      vessels: new THREE.Group()
+    };
+    Object.values(targetGroups).forEach((g) => targetsRoot.add(g));
+
+    // Helper to build a stylized armored knight with tower shield
+    function createKnightMesh(x, y, z, hasShield = true) {
+      const kGroup = new THREE.Group();
+      kGroup.position.set(x, y, z);
+
+      const plateMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.28 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.25, 16), plateMat);
+      body.position.y = 0.65;
+      body.castShadow = true;
+      kGroup.add(body);
+
+      const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.38, 16), plateMat);
+      helm.position.y = 1.48;
+      kGroup.add(helm);
+
+      // Glowing visor slit (target for Toxin Funnel!)
+      const visor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.06, 0.32),
+        new THREE.MeshBasicMaterial({ color: 0x34d399 })
+      );
+      visor.position.set(-0.21, 1.5, 0);
+      kGroup.add(visor);
+
+      if (hasShield) {
+        const shield = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 1.35, 0.78),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+        );
+        shield.position.set(-0.42, 0.78, 0);
+        shield.castShadow = true;
+        kGroup.add(shield);
+      }
+      return kGroup;
+    }
+
+    // 1. Stone Pillar Obstacle + Rear Dummy (for Draft-Steer Coandă curve)
+    const pillarMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 0.95, 3.4, 20),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.15 })
+    );
+    pillarMesh.position.set(0.0, -1.5 + 1.7, 0.0);
+    pillarMesh.castShadow = true;
+    pillarMesh.receiveShadow = true;
+    targetGroups.pillar.add(pillarMesh);
+    targetGroups.pillar.add(createKnightMesh(3.8, -1.5, 0.0, false));
+
+    // 2. Single Armored Knight with Tower Shield (at x = 3.2m)
+    const singleKnight = createKnightMesh(3.2, -1.5, 0.0, true);
+    targetGroups.knight.add(singleKnight);
+
+    // 3. 5-Knight Shield Phalanx Wall (for Plate 3531 Coandă Breacher & Aerosol Flash)
+    const phalanxKnights = [];
+    for (let i = 0; i < 5; i++) {
+      const zOffset = (i - 2) * 1.05;
+      const pk = createKnightMesh(1.8, -1.5, zOffset, true);
+      targetGroups.phalanx.add(pk);
+      phalanxKnights.push(pk);
+    }
+
+    // 4. Three Stationary Catalyst Vessels (A2, A3, A4 anchors)
+    const vesselCoords = [
+      { x: 3.5, z: -3.5, y: -1.5 },
+      { x: 3.5, z: 3.5,  y: -1.5 },
+      { x: 5.2, z: 0.0,  y: -1.0 }
+    ];
+    const vesselRings = [];
+    vesselCoords.forEach((vc) => {
+      const vg = new THREE.Group();
+      vg.position.set(vc.x, vc.y, vc.z);
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.8, 2.1, 20),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 })
+      );
+      cyl.position.y = 1.05;
+      vg.add(cyl);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.76, 0.05, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 1.5;
+      vg.add(ring);
+      vesselRings.push(ring);
+      targetGroups.vessels.add(vg);
+    });
+
+    function setTargetMode(mode) {
+      state.targetMode = mode;
+      Object.entries(targetGroups).forEach(([k, grp]) => {
+        grp.visible = k === mode;
+      });
+      document.querySelectorAll('.target-btn').forEach((btn) => {
+        const active = btn.dataset.target === mode;
+        btn.className = active
+          ? 'target-btn py-1 rounded-lg text-[10px] font-bold bg-sky-500 text-slate-950 transition'
+          : 'target-btn py-1 rounded-lg text-[10px] font-medium bg-slate-800/90 text-slate-300 hover:bg-slate-700 transition';
+      });
+    }
+
+    // =========================================================================
+    // 7. TACTICAL BLUEPRINT VECTOR OVERLAY (RINGS, RETICLES, COANDĂ ARCS)
+    // =========================================================================
+    const vectorOverlayGroup = new THREE.Group();
+    scene.add(vectorOverlayGroup);
+
+    // Concentric blueprint rotation rings around active effect zone
+    const bpRings = [];
+    [1.4, 2.6, 3.8, 5.2].forEach((rad, i) => {
+      const rGeo = new THREE.RingGeometry(rad - 0.03, rad + 0.03, 64);
+      rGeo.rotateX(-Math.PI / 2);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0x38bdf8 : 0x34d399,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55
+      });
+      const rMesh = new THREE.Mesh(rGeo, rMat);
+      rMesh.position.set(0.5, -1.46, 0);
+      vectorOverlayGroup.add(rMesh);
+      bpRings.push(rMesh);
+    });
+
+    // Target reticle crosshair on target floor
+    const reticleGroup = new THREE.Group();
+    reticleGroup.position.set(3.2, -1.45, 0);
+    const retCircle = new THREE.Mesh(
+      new THREE.RingGeometry(0.85, 0.92, 48),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+    );
+    retCircle.rotation.x = -Math.PI / 2;
+    reticleGroup.add(retCircle);
+    vectorOverlayGroup.add(reticleGroup);
+
+    // =========================================================================
+    // 8. MULTI-PURPOSE 3D FX ENGINE (PARTICLES, STREAMLINES, PROJECTILE, LIGHTNING)
+    // =========================================================================
+    const fxGroup = new THREE.Group();
+    scene.add(fxGroup);
+
+    // Primary 520-particle fluid/plasma/vapor field
+    const PARTICLE_COUNT = 520;
+    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+    const pColors = new Float32Array(PARTICLE_COUNT * 3);
+    const pMeta = [];
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      pMeta.push({
+        t: Math.random(),
+        angle: Math.random() * Math.PI * 2,
+        radius: 0.2 + Math.random() * 1.8,
+        speed: 0.5 + Math.random() * 1.2,
+        offset: (Math.random() - 0.5) * 0.8
+      });
+    }
+
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+    const pMat = new THREE.PointsMaterial({
+      size: 0.22,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const particlePoints = new THREE.Points(pGeo, pMat);
+    fxGroup.add(particlePoints);
+
+    // 6 Dynamic 3D Streamline Ribbons (for Coandă curves, helical funnels, crescent slashes)
+    const RIBBON_COUNT = 6;
+    const RIBBON_SEGS = 48;
+    const ribbons = [];
+    for (let r = 0; r < RIBBON_COUNT; r++) {
+      const pos = new Float32Array(RIBBON_SEGS * 3);
+      const col = new Float32Array(RIBBON_SEGS * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 });
+      const line = new THREE.Line(geo, mat);
+      fxGroup.add(line);
+      ribbons.push({ line, geo, index: r });
+    }
+
+    // Physical Catalyst Orb / Flask Projectile (for Gale-Sling & Staff Vortex Launch)
+    const projectileGroup = new THREE.Group();
+    const projCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf97316 })
+    );
+    const projHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.04, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    projectileGroup.add(projCore);
+    projectileGroup.add(projHalo);
+    projectileGroup.visible = false;
+    fxGroup.add(projectileGroup);
+
+    // Suspended Fantasy Catalysts (Flasks & Daggers shown in Style 4: Fantasy)
+    const fantasyPropsGroup = new THREE.Group();
+    scene.add(fantasyPropsGroup);
+    const floatingProps = [];
+    for (let i = 0; i < 6; i++) {
+      const isFlask = i % 2 === 0;
+      const mesh = isFlask
+        ? new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.16, 0.36, 12),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 })
+          )
+        : new THREE.Mesh(
+            new THREE.ConeGeometry(0.08, 0.55, 6),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.6 })
+          );
+      fantasyPropsGroup.add(mesh);
+      floatingProps.push({ mesh, angle: (i / 6) * Math.PI * 2, radius: 2.2 + (i % 2) * 0.8, y: 1.4 + (i % 3) * 0.45 });
+    }
+    fantasyPropsGroup.visible = false;
+
+    // Jagged Lightning Bolt Line (for Galvanic Dip, Dual Split, Core Escalation)
+    const BOLT_SEGS = 24;
+    const boltPos = new Float32Array(BOLT_SEGS * 3);
+    const boltGeo = new THREE.BufferGeometry();
+    boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
+    const boltMat = new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.95 });
+    const lightningLine = new THREE.Line(boltGeo, boltMat);
+    lightningLine.visible = false;
+    fxGroup.add(lightningLine);
+
+    // =========================================================================
+    // 9. FULL 360° CAMERA ORBIT, PINCH-ZOOM, WASD & D-PAD NAVIGATION
+    // =========================================================================
+    const camState = {
+      azimuth: 0.68,
+      polar: 1.02,
+      distance: 14.5,
+      target: new THREE.Vector3(0.2, 0.2, 0),
+      targetAzimuth: 0.68,
+      targetPolar: 1.02,
+      targetDistance: 14.5,
+      targetLookAt: new THREE.Vector3(0.2, 0.2, 0),
+      isDragging: false,
+      lastX: 0,
+      lastY: 0,
+      lastPinch: 0
+    };
+
+    const keysDown = {};
+    window.addEventListener('keydown', (e) => { keysDown[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', (e) => { keysDown[e.key.toLowerCase()] = false; });
+
+    function updateCamera(dt) {
+      // WASD / Arrow movement on XZ plane
+      const moveSpeed = 8.0 * dt;
+      const forward = new THREE.Vector3(-Math.sin(camState.azimuth), 0, -Math.cos(camState.azimuth));
+      const right = new THREE.Vector3(Math.cos(camState.azimuth), 0, -Math.sin(camState.azimuth));
+
+      if (keysDown['w'] || keysDown['arrowup']) camState.targetLookAt.addScaledVector(forward, moveSpeed);
+      if (keysDown['s'] || keysDown['arrowdown']) camState.targetLookAt.addScaledVector(forward, -moveSpeed);
+      if (keysDown['a'] || keysDown['arrowleft']) camState.targetLookAt.addScaledVector(right, -moveSpeed);
+      if (keysDown['d'] || keysDown['arrowright']) camState.targetLookAt.addScaledVector(right, moveSpeed);
+
+      camState.targetLookAt.x = Math.max(-10, Math.min(10, camState.targetLookAt.x));
+      camState.targetLookAt.z = Math.max(-10, Math.min(10, camState.targetLookAt.z));
+
+      if (state.autoSweep360 && !camState.isDragging) {
+        camState.targetAzimuth += dt * 0.26;
+      }
+
+      camState.azimuth += (camState.targetAzimuth - camState.azimuth) * 0.14;
+      camState.polar += (camState.targetPolar - camState.polar) * 0.14;
+      camState.distance += (camState.targetDistance - camState.distance) * 0.14;
+      camState.target.lerp(camState.targetLookAt, 0.14);
+
+      camState.polar = Math.max(0.12, Math.min(Math.PI * 0.48, camState.polar));
+      camState.targetPolar = Math.max(0.12, Math.min(Math.PI * 0.48, camState.targetPolar));
+      camState.distance = Math.max(4.5, Math.min(38.0, camState.distance));
+      camState.targetDistance = Math.max(4.5, Math.min(38.0, camState.targetDistance));
+
+      const sinP = Math.sin(camState.polar);
+      const cosP = Math.cos(camState.polar);
+      camera.position.set(
+        camState.target.x + camState.distance * sinP * Math.sin(camState.azimuth),
+        Math.max(0.25, camState.target.y + camState.distance * cosP),
+        camState.target.z + camState.distance * sinP * Math.cos(camState.azimuth)
+      );
+      camera.lookAt(camState.target);
+    }
+
+    const domEl = renderer.domElement;
+    domEl.addEventListener('pointerdown', (e) => {
+      state.autoSweep360 = false;
+      syncSweepBtn();
+      camState.isDragging = true;
+      camState.lastX = e.clientX;
+      camState.lastY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!camState.isDragging) return;
+      const dx = e.clientX - camState.lastX;
+      const dy = e.clientY - camState.lastY;
+      camState.lastX = e.clientX;
+      camState.lastY = e.clientY;
+      camState.targetAzimuth -= dx * 0.008;
+      camState.targetPolar -= dy * 0.0065;
+    });
+
+    window.addEventListener('pointerup', () => { camState.isDragging = false; });
+    domEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camState.targetDistance += e.deltaY * 0.014;
+    }, { passive: false });
+
+    domEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        camState.isDragging = false;
+        camState.lastPinch = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    domEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (camState.lastPinch > 0) {
+          camState.targetDistance += (camState.lastPinch - dist) * 0.04;
+        }
+        camState.lastPinch = dist;
+      }
+    }, { passive: true });
+
+    // Camera Presets
+    function setCameraPreset(preset) {
+      state.autoSweep360 = false;
+      syncSweepBtn();
+      document.querySelectorAll('.cam-btn').forEach((b) => {
+        const active = b.dataset.cam === preset;
+        b.className = active
+          ? 'cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40 transition'
+          : 'cam-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition';
+      });
+
+      if (preset === 'tactical') {
+        camState.targetAzimuth = 0.68;
+        camState.targetPolar = 1.02;
+        camState.targetDistance = 14.5;
+        camState.targetLookAt.set(0.2, 0.2, 0);
+      } else if (preset === 'top') {
+        camState.targetAzimuth = 0.0;
+        camState.targetPolar = 0.14;
+        camState.targetDistance = 17.5;
+        camState.targetLookAt.set(0.2, 0, 0);
+      } else if (preset === 'low') {
+        camState.targetAzimuth = 0.35;
+        camState.targetPolar = 1.42;
+        camState.targetDistance = 11.5;
+        camState.targetLookAt.set(0.4, 0.4, 0);
+      } else if (preset === 'pov') {
+        camState.targetAzimuth = -Math.PI * 0.46;
+        camState.targetPolar = 1.35;
+        camState.targetDistance = 5.4;
+        camState.targetLookAt.set(0.8, 0.4, 0);
+      }
+    }
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+
+    // D-Pad Hold Bindings
+    function bindHold(id, fn) {
+      const el = document.getElementById(id);
+      let timer = null;
+      const down = (e) => {
+        e.preventDefault();
+        state.autoSweep360 = false;
+        syncSweepBtn();
+        fn();
+        timer = setInterval(fn, 40);
+      };
+      const up = () => { if (timer) { clearInterval(timer); timer = null; } };
+      el.addEventListener('pointerdown', down);
+      window.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+    }
+    bindHold('dpad-left', () => { camState.targetAzimuth -= 0.07; });
+    bindHold('dpad-right', () => { camState.targetAzimuth += 0.07; });
+    bindHold('dpad-up', () => { camState.targetPolar -= 0.05; });
+    bindHold('dpad-down', () => { camState.targetPolar += 0.05; });
+
+    function syncSweepBtn() {
+      const btn = document.getElementById('dpad-sweep');
+      btn.className = state.autoSweep360
+        ? 'w-8 h-8 rounded-lg bg-sky-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center border border-sky-300'
+        : 'w-8 h-8 rounded-lg bg-slate-800/90 text-sky-300 text-[9px] font-bold flex items-center justify-center border border-slate-700';
+    }
+    document.getElementById('dpad-sweep').addEventListener('click', () => {
+      state.autoSweep360 = !state.autoSweep360;
+      syncSweepBtn();
+    });
+
+    // =========================================================================
+    // 10. STYLE SWITCHER & MOVESET SELECTION LOGIC
+    // =========================================================================
+    function applyVisualStyle(styleKey) {
+      const cfg = STYLE_CONFIGS[styleKey];
+      if (!cfg) return;
+      state.currentStyle = styleKey;
+
+      document.body.className = `theme-${styleKey}`;
+      scene.background.setHex(cfg.bg);
+      scene.fog.color.setHex(cfg.fog);
+      scene.fog.density = cfg.fogDensity;
+
+      floorMaterials.forEach((m) => {
+        m.color.setHex(cfg.floorColor);
+        m.roughness = cfg.floorRoughness;
+        m.metalness = cfg.floorMetalness;
+      });
+
+      arenaGroup.remove(gridHelper);
+      gridHelper = new THREE.GridHelper(24, 24, cfg.gridMain, cfg.gridSub);
+      gridHelper.position.y = 0.02;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = styleKey === 'parchment' ? 0.55 : 0.35;
+      arenaGroup.add(gridHelper);
+
+      vectorOverlayGroup.visible = cfg.showVectors;
+      fantasyPropsGroup.visible = styleKey === 'fantasy';
+      pMat.size = cfg.particleSize;
+      pMat.blending = styleKey === 'parchment' ? THREE.NormalBlending : THREE.AdditiveBlending;
+      pMat.needsUpdate = true;
+
+      hemiLight.intensity = cfg.ambientIntensity;
+      dirLight.color.setHex(cfg.dirColor);
+      dirLight.intensity = cfg.dirIntensity;
+
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        const active = btn.dataset.style === styleKey;
+        btn.className = active
+          ? 'style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500 text-slate-950 transition whitespace-nowrap'
+          : 'style-btn px-2 py-1 rounded-lg text-[10px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition whitespace-nowrap';
+      });
+    }
+
+    document.querySelectorAll('.style-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyVisualStyle(btn.dataset.style));
+    });
+
+    function selectMove(idx, keepCombo = false) {
+      if (!keepCombo && state.comboActive) stopCombo();
+      state.currentMoveIdx = idx;
+      const move = MOVESET[idx];
+
+      state.rpm = move.baseRpm;
+      state.castPulse = 1.0;
+      state.escalationStage = 0;
+
+      document.getElementById('rpm-slider').value = state.rpm;
+      syncRpmReadout();
+
+      document.getElementById('move-tier-badge').textContent = move.tier;
+      document.getElementById('move-title').textContent = move.name;
+      document.getElementById('move-dmg-badge').textContent = move.dmg;
+      document.getElementById('move-desc').textContent = move.desc;
+      document.getElementById('move-index-label').textContent = `${idx + 1} / ${MOVESET.length}`;
+      document.getElementById('active-move-subtitle').textContent = `${move.tier}: ${move.name} (${move.dmg} • ${move.category})`;
+      document.getElementById('tel-mp').textContent = `${move.pragmatistMp} MP vs ${move.mageMp} MP`;
+
+      setTargetMode(move.defaultTarget);
+
+      // Highlight active pill in Moveset Grid
+      document.querySelectorAll('.move-pill').forEach((pill, pIdx) => {
+        const active = pIdx === idx;
+        pill.className = active
+          ? 'move-pill text-left px-2 py-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-white text-[10px] font-bold transition truncate'
+          : 'move-pill text-left px-2 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/70 text-slate-300 hover:bg-slate-700/80 text-[10px] font-medium transition truncate';
+      });
+    }
+
+    // Populate 10-move grid
+    const movesGridEl = document.getElementById('moves-grid');
+    MOVESET.forEach((m, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'move-pill';
+      btn.textContent = `${idx + 1}. ${m.name}`;
+      btn.addEventListener('click', () => selectMove(idx));
+      movesGridEl.appendChild(btn);
+    });
+
+    // Interactive Controls Wiring
+    function syncRpmReadout() {
+      const omega = (state.rpm * 2 * Math.PI) / 60;
+      document.getElementById('rpm-label').textContent = `${Math.round(state.rpm)} RPM (${omega.toFixed(1)} rad/s)`;
+    }
+
+    document.getElementById('rpm-slider').addEventListener('input', (e) => {
+      state.rpm = parseFloat(e.target.value);
+      syncRpmReadout();
+    });
+
+    document.getElementById('btn-cast').addEventListener('click', () => {
+      state.castPulse = 1.0;
+      state.chargeLevel = Math.min(1.0, state.chargeLevel + 0.45);
+      if (MOVESET[state.currentMoveIdx].id === 'core_escalation') {
+        state.escalationStage = (state.escalationStage + 1) % 4;
+      }
+    });
+
+    const btnCharge = document.getElementById('btn-charge');
+    btnCharge.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      state.isCharging = true;
+      btnCharge.classList.add('ring-2', 'ring-sky-300');
+    });
+    window.addEventListener('pointerup', () => {
+      if (state.isCharging) {
+        state.isCharging = false;
+        state.castPulse = 1.0;
+        btnCharge.classList.remove('ring-2', 'ring-sky-300');
+      }
+    });
+
+    document.getElementById('btn-polarity').addEventListener('click', () => {
+      state.polarity *= -1;
+      document.getElementById('btn-polarity').textContent = state.polarity > 0 ? '↻ CW +' : '↺ CCW -';
+    });
+
+    function startCombo() {
+      state.comboActive = true;
+      state.comboTimer = 0;
+      state.autoSweep360 = true;
+      syncSweepBtn();
+      selectMove(0, true);
+      document.getElementById('combo-banner').classList.remove('hidden');
+      document.getElementById('btn-combo').classList.add('ring-2', 'ring-amber-300');
+    }
+
+    function stopCombo() {
+      state.comboActive = false;
+      document.getElementById('combo-banner').classList.add('hidden');
+      document.getElementById('btn-combo').classList.remove('ring-2', 'ring-amber-300');
+    }
+
+    document.getElementById('btn-combo').addEventListener('click', () => {
+      if (state.comboActive) stopCombo();
+      else startCombo();
+    });
+
+    document.querySelectorAll('.target-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setTargetMode(btn.dataset.target));
+    });
+
+    document.getElementById('btn-collapse-drawer').addEventListener('click', () => {
+      state.drawerOpen = !state.drawerOpen;
+      document.getElementById('drawer-body').classList.toggle('hidden', !state.drawerOpen);
+      document.getElementById('btn-collapse-drawer').textContent = state.drawerOpen ? '▼' : '▲';
+    });
+
+    document.getElementById('btn-toggle-hud').addEventListener('click', () => {
+      state.hudVisible = !state.hudVisible;
+      document.getElementById('telemetry-bar').classList.toggle('hidden', !state.hudVisible);
+      document.getElementById('lab-drawer').classList.toggle('hidden', !state.hudVisible);
+      document.getElementById('orbit-dpad').classList.toggle('hidden', !state.hudVisible);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      stopCombo();
+      state.polarity = 1;
+      state.chargeLevel = 0;
+      state.castPulse = 1.0;
+      state.coreTempK = AMBIENT_TEMP_K;
+      document.getElementById('btn-polarity').textContent = '↻ CW +';
+      applyVisualStyle('blueprint');
+      selectMove(0);
+      setCameraPreset('tactical');
+      state.autoSweep360 = true;
+      syncSweepBtn();
+    });
+
+    // =========================================================================
+    // 11. REAL-TIME PHYSICS & 10-MOVE 3D PARTICLE/RIBBON CHOREOGRAPHY
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const c1 = new THREE.Color();
+    const c2 = new THREE.Color();
+
+    function updateSimulation(dt, elapsed) {
+      // Auto-Combo cycles through all 10 moves (2.8s per move)
+      if (state.comboActive) {
+        state.comboTimer += dt;
+        const stepDuration = 2.8;
+        const stepIdx = Math.floor(state.comboTimer / stepDuration);
+        if (stepIdx >= MOVESET.length) {
+          stopCombo();
+          selectMove(0);
+        } else {
+          if (stepIdx !== state.currentMoveIdx) {
+            selectMove(stepIdx, true);
+          }
+          document.getElementById('combo-text').textContent =
+            `AUTO-COMBO ${stepIdx + 1}/10: ${MOVESET[stepIdx].name.toUpperCase()}`;
+        }
+      }
+
+      // Charge & Cast pulse dynamics
+      if (state.isCharging) {
+        state.chargeLevel = Math.min(1.0, state.chargeLevel + dt * 0.85);
+        state.rpm = Math.min(2400, state.rpm + dt * 650);
+        document.getElementById('rpm-slider').value = state.rpm;
+        syncRpmReadout();
+      } else {
+        state.chargeLevel = Math.max(0, state.chargeLevel - dt * 0.25);
+      }
+      state.castPulse = Math.max(0, state.castPulse - dt * 0.55);
+
+      const move = MOVESET[state.currentMoveIdx];
+      const boost = 1.0 + state.chargeLevel * 0.65 + state.castPulse * 0.55;
+      const omega = ((state.rpm * 2 * Math.PI) / 60) * state.polarity;
+      const vt = Math.abs(omega) * 0.30; // 0.30m core radius tangential velocity
+      const deltaP = AIR_DENSITY * vt * vt * 0.15;
+      const pressurePa = Math.max(91000, AMBIENT_PRESSURE_PA - deltaP);
+
+      // Core Escalation automatic stage cycling when active
+      if (move.id === 'core_escalation') {
+        state.escalationStage = Math.floor((elapsed * 0.65) % 4);
+      }
+
+      // Determine active palette based on move or escalation stage
+      let hexA = move.primaryColor;
+      let hexB = move.secondaryColor;
+      let outcomeStr = move.outcomeLabel;
+
+      if (move.id === 'core_escalation') {
+        const stages = [
+          { a: 0x94a3b8, b: 0xe2e8f0, label: 'STAGE 1: VAPOR SPIN' },
+          { a: 0xf97316, b: 0xfacc15, label: 'STAGE 2: COMBUSTION' },
+          { a: 0x2563eb, b: 0x38bdf8, label: 'STAGE 3: BLUE CORE' },
+          { a: 0xa855f7, b: 0xe879f9, label: 'STAGE 4: PLASMA ARC' }
+        ];
+        const st = stages[state.escalationStage];
+        hexA = st.a;
+        hexB = st.b;
+        outcomeStr = st.label;
+      }
+
+      c1.setHex(hexA);
+      c2.setHex(hexB);
+      actionLight.color.copy(c1);
+      actionLight.intensity = 2.0 + boost * 1.4;
+
+      // Thermal calculation
+      const targetTemp = AMBIENT_TEMP_K + (Math.abs(omega) * 0.45 * boost) + (move.id.includes('flash') || move.id.includes('breacher') ? 85 : 22);
+      state.coreTempK += (targetTemp - state.coreTempK) * Math.min(1, dt * 3.0);
+
+      // Animate Staff Posture per Move
+      basinGroup.visible = move.id === 'galvanic_dip';
+      projectileGroup.visible = move.id === 'gale_sling' || move.id === 'staff_funnel';
+      lightningLine.visible = move.id === 'galvanic_dip' || move.id === 'dual_split' || (move.id === 'core_escalation' && state.escalationStage === 3);
+
+      if (move.id === 'galvanic_dip') {
+        // Dip into basin on cycle, then thrust toward shield
+        const dipPhase = Math.sin(elapsed * 3.2);
+        staffPivot.rotation.z = dipPhase < 0 ? -0.85 : 0.08;
+        staffPivot.rotation.y = dipPhase < 0 ? 0.55 : 0.0;
+      } else if (move.id === 'staff_funnel' || move.id === 'cyclone_slash') {
+        // Continuous energetic staff spin
+        staffPivot.rotation.z = Math.sin(elapsed * 5.0) * 0.35;
+        staffPivot.rotation.y = elapsed * omega * 0.08;
+      } else {
+        staffPivot.rotation.z = 0.05;
+        staffPivot.rotation.y = Math.sin(elapsed * 1.5) * 0.08;
+      }
+
+      // Origin & Target World Coordinates
+      const origin = new THREE.Vector3(-2.8, 0.35, 0);
+      const targetPos = new THREE.Vector3(3.2, 0.1, 0);
+      actionLight.position.lerpVectors(origin, targetPos, 0.5);
+
+      // Update Projectile (Gale-Sling / Staff Vortex Funnel)
+      if (projectileGroup.visible) {
+        const cycle = (elapsed * (1.1 + boost * 0.45)) % 1.0;
+        const px = THREE.MathUtils.lerp(origin.x + 0.4, targetPos.x - 0.3, cycle);
+        const arcY = origin.y + Math.sin(cycle * Math.PI) * (move.id === 'staff_funnel' ? 1.35 : 0.45);
+        const curveZ = Math.sin(cycle * Math.PI) * 0.85 * state.polarity;
+        projectileGroup.position.set(px, arcY, curveZ);
+        projectileGroup.rotation.z += omega * dt * 0.25;
+        projCore.material.color.copy(move.id === 'staff_funnel' ? c2 : c1);
+        projHalo.material.color.copy(c1);
+      }
+
+      // Update Lightning Bolt Geometry
+      if (lightningLine.visible) {
+        const bAttr = boltGeo.attributes.position;
+        const startPt = move.id === 'dual_split'
+          ? new THREE.Vector3(-3.6, 0.5, -0.7)
+          : (move.id === 'core_escalation' ? new THREE.Vector3(-1.8, 0.4, 0) : origin);
+        const endPt = move.id === 'core_escalation'
+          ? new THREE.Vector3(2.8, 0.8, Math.sin(elapsed * 7) * 2.4)
+          : new THREE.Vector3(2.8, 0.2, move.id === 'dual_split' ? -1.4 : 0);
+
+        for (let s = 0; s < BOLT_SEGS; s++) {
+          const f = s / (BOLT_SEGS - 1);
+          const jitter = Math.sin(f * Math.PI) * 0.48;
+          bAttr.setXYZ(
+            s,
+            THREE.MathUtils.lerp(startPt.x, endPt.x, f) + (Math.random() - 0.5) * jitter * 0.4,
+            THREE.MathUtils.lerp(startPt.y, endPt.y, f) + (Math.random() - 0.5) * jitter,
+            THREE.MathUtils.lerp(startPt.z, endPt.z, f) + (Math.random() - 0.5) * jitter
+          );
+        }
+        bAttr.needsUpdate = true;
+      }
+
+      // Update 6 Streamline Ribbons
+      ribbons.forEach((rib) => {
+        const pos = rib.geo.attributes.position;
+        const col = rib.geo.attributes.color;
+        const phase = (rib.index / RIBBON_COUNT) * Math.PI * 2;
+
+        for (let s = 0; s < RIBBON_SEGS; s++) {
+          const f = s / (RIBBON_SEGS - 1);
+          let rx = 0, ry = 0, rz = 0;
+
+          if (move.id === 'draft_steer' || move.id === 'phalanx_breacher') {
+            // Coandă curved path bending around obstacle/phalanx
+            rx = THREE.MathUtils.lerp(origin.x, targetPos.x + 1.2, f);
+            const curveAmp = move.id === 'phalanx_breacher' ? 3.2 : 1.75;
+            rz = Math.sin(f * Math.PI) * curveAmp * state.polarity + Math.cos(f * 8 - elapsed * 6 + phase) * 0.16;
+            ry = 0.15 + Math.sin(f * Math.PI * 2 + phase) * 0.25;
+          } else if (move.id === 'cyclone_slash') {
+            // Sweeping crescent slash along floor + central green vortex
+            const angle = (f - 0.5) * Math.PI * 1.25 * state.polarity + Math.sin(elapsed * 3.5) * 0.6;
+            const rad = 2.2 + rib.index * 0.22;
+            rx = -1.2 + Math.cos(angle) * rad;
+            rz = Math.sin(angle) * rad;
+            ry = -1.35 + f * 1.1;
+          } else {
+            // Helical vortex funnel / core spiral
+            rx = THREE.MathUtils.lerp(origin.x, targetPos.x, f);
+            const funnelRad = move.id === 'toxin_funnel'
+              ? (1.0 - f * 0.85) * 1.15
+              : (0.25 + f * 1.15);
+            const spinAngle = f * 7.0 * state.polarity - elapsed * (omega * 0.12) + phase;
+            ry = 0.25 + Math.sin(spinAngle) * funnelRad;
+            rz = Math.cos(spinAngle) * funnelRad;
+          }
+
+          // Clamp above floor
+          const floorH = getFloorY(rx, rz);
+          ry = Math.max(floorH + 0.08, ry);
+          pos.setXYZ(s, rx, ry, rz);
+
+          const mixC = c1.clone().lerp(c2, f);
+          col.setXYZ(s, mixC.r, mixC.g, mixC.b);
+        }
+        pos.needsUpdate = true;
+        col.needsUpdate = true;
+      });
+
+      // Update 520 Reactive Particles
+      const pPos = pGeo.attributes.position;
+      const pCol = pGeo.attributes.color;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = pMeta[i];
+        p.t = (p.t + dt * p.speed * (0.45 + boost * 0.35)) % 1.0;
+        p.angle += omega * dt * 0.12;
+
+        let px = 0, py = 0, pz = 0;
+
+        if (move.id === 'aerosol_flash') {
+          // Expanding spherical fuel-air detonation cloud at target
+          const burstR = p.t * (3.2 * boost);
+          px = 1.6 + Math.cos(p.angle) * Math.sin(p.radius * 2) * burstR;
+          py = 0.1 + Math.cos(p.radius * 2) * burstR * 0.7;
+          pz = Math.sin(p.angle) * Math.sin(p.radius * 2) * burstR;
+        } else if (move.id === 'core_escalation') {
+          // Dense spinning disk/sphere core in front of caster
+          const r = 0.35 + p.radius * (0.65 + state.escalationStage * 0.25);
+          px = -1.6 + Math.cos(p.angle) * r * 0.55;
+          py = 0.35 + Math.sin(p.angle) * r;
+          pz = Math.cos(p.angle * 1.5 + p.offset) * r;
+        } else if (move.id === 'dual_split' && i % 2 === 0) {
+          // Left-hand static discharge particles
+          px = THREE.MathUtils.lerp(-3.5, 2.2, p.t);
+          py = 0.5 + (Math.random() - 0.5) * 1.1;
+          pz = -0.8 - p.t * 1.6 + (Math.random() - 0.5) * 0.9;
+        } else {
+          // Directed jet / Coandă curve / helical cone from caster to target
+          px = THREE.MathUtils.lerp(origin.x, targetPos.x + 0.6, p.t);
+          const spread = move.id === 'toxin_funnel'
+            ? (1.0 - p.t * 0.85) * 0.95
+            : (0.18 + p.t * 0.85);
+          const curveZ = (move.id === 'draft_steer' || move.id === 'phalanx_breacher')
+            ? Math.sin(p.t * Math.PI) * (move.id === 'phalanx_breacher' ? 3.1 : 1.7) * state.polarity
+            : 0;
+          py = 0.25 + Math.sin(p.angle + p.t * 6) * spread;
+          pz = curveZ + Math.cos(p.angle + p.t * 6) * spread;
+        }
+
+        // Enforce ±12.0m bounds & floor collision
+        px = Math.max(-ARENA_HALF + 0.2, Math.min(ARENA_HALF - 0.2, px));
+        pz = Math.max(-ARENA_HALF + 0.2, Math.min(ARENA_HALF - 0.2, pz));
+        py = Math.max(getFloorY(px, pz) + 0.06, py);
+
+        pPos.setXYZ(i, px, py, pz);
+        const pc = c1.clone().lerp(c2, p.t);
+        pCol.setXYZ(i, pc.r, pc.g, pc.b);
+      }
+      pPos.needsUpdate = true;
+      pCol.needsUpdate = true;
+
+      // Animate Blueprint Rings, Fantasy Floating Props, & Vessel Rings
+      bpRings.forEach((ring, idx) => {
+        ring.rotation.z += omega * dt * 0.05 * (idx % 2 === 0 ? 1 : -1);
+      });
+
+      if (fantasyPropsGroup.visible) {
+        floatingProps.forEach((fp, idx) => {
+          fp.angle += dt * 1.4 * state.polarity;
+          fp.mesh.position.set(
+            casterGroup.position.x + Math.cos(fp.angle) * fp.radius,
+            fp.y + Math.sin(elapsed * 2.5 + idx) * 0.2,
+            casterGroup.position.z + Math.sin(fp.angle) * fp.radius
+          );
+          fp.mesh.rotation.y += dt * 2.2;
+          fp.mesh.rotation.z = 0.4;
+        });
+      }
+
+      vesselRings.forEach((vr) => vr.material.color.copy(c1));
+
+      // Update Live SI Telemetry HUD
+      const sign = omega >= 0 ? '+' : '';
+      const deg = (((camState.azimuth * 180) / Math.PI) % 360 + 360) % 360;
+      document.getElementById('tel-temp').textContent = `${state.coreTempK.toFixed(2)} K`;
+      document.getElementById('tel-omega').textContent = `${sign}${omega.toFixed(1)} rad/s`;
+      document.getElementById('tel-vt').textContent = `${vt.toFixed(1)} m/s`;
+      document.getElementById('tel-pressure').textContent = `${Math.round(pressurePa).toLocaleString()} Pa`;
+      document.getElementById('tel-outcome').textContent = `${outcomeStr} • ${String(Math.round(deg)).padStart(3, '0')}°`;
+    }
+
+    // =========================================================================
+    // 12. MAIN ANIMATION LOOP & WINDOW RESIZE
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      updateSimulation(dt, elapsed);
+      updateCamera(dt);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      applyVisualStyle('blueprint');
+      selectMove(0);
+      syncSweepBtn();
+      animate();
+    };
+  </script>
+</body>
+</html>

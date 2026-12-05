@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>LIVE 3D FIELD VISUALIZATION &amp; SANDBOX</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg: #060b14;
+    --card: #0c1526;
+    --card-inner: #101b30;
+    --card-hover: #15233d;
+    --viewport: #060d19;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-bright: rgba(56, 189, 248, 0.35);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #d8c39e;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --emerald: #34d399;
+    --violet: #c084fc;
+    --rose: #fb7185;
+    --lime: #a3e635;
+    --sky: #7dd3fc;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding: 12px 10px 44px;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Main Responsive Shell: Centered 560px on mobile/tablet, 2-column sticky on desktop >= 1040px */
+  .sim-shell {
+    width: 100%;
+    max-width: 560px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.6);
+  }
+
+  .left-pane,
+  .right-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  @media (min-width: 1040px) {
+    body {
+      padding: 18px 22px 36px;
+    }
+    .sim-shell {
+      max-width: 1320px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(390px, 0.92fr);
+      align-items: start;
+      gap: 18px;
+    }
+    .left-pane {
+      position: sticky;
+      top: 18px;
+    }
+  }
+
+  /* Top Header & Status Pills */
+  .top-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gold-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 1.45px;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .header-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .top-pill {
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  }
+  .top-pill:active {
+    transform: scale(0.97);
+  }
+  .top-pill.stage-pill {
+    background: rgba(14, 116, 144, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    color: #5eead4;
+  }
+  .top-pill.stage-pill:hover {
+    background: rgba(14, 116, 144, 0.34);
+  }
+  .top-pill.form-pill {
+    background: rgba(16, 27, 48, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    color: #cbd5e1;
+  }
+  .top-pill.form-pill:hover {
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  /* Pure Scientific 3D Viewport */
+  .viewport-box {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    background: var(--viewport);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  @media (min-width: 1040px) {
+    .viewport-box {
+      height: 520px;
+    }
+  }
+
+  #fieldCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #fieldCanvas:active {
+    cursor: grabbing;
+  }
+  #fieldCanvas.spin-mode {
+    cursor: crosshair;
+  }
+
+  /* Viewport Floating Translucent Overlay Pills */
+  .vp-overlays {
+    position: absolute;
+    top: 9px;
+    left: 9px;
+    right: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .vp-left-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: calc(100% - 118px);
+  }
+
+  .vp-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .vp-right-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 112px;
+  }
+
+  .vp-pill {
+    pointer-events: auto;
+    background: rgba(6, 13, 25, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .vp-pill:hover {
+    background: rgba(21, 35, 61, 0.92);
+    border-color: var(--cyan);
+  }
+  .vp-pill.orbit-on {
+    background: rgba(14, 116, 144, 0.34);
+    border-color: var(--cyan);
+    color: #7dd3fc;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+  }
+  .vp-pill.spin-on {
+    background: rgba(180, 83, 9, 0.32);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+  .vp-pill.drill-on {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: var(--emerald);
+    color: #6ee7b7;
+  }
+  .vp-pill.auto-on {
+    background: rgba(14, 116, 144, 0.32);
+    border-color: var(--cyan);
+    color: #bae6fd;
+  }
+  .vp-pill.mastery-badge {
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+    cursor: default;
+  }
+
+  .micro-pill {
+    pointer-events: auto;
+    background: rgba(6, 13, 25, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #cbd5e1;
+    border-radius: 7px;
+    padding: 4px 6px;
+    min-width: 24px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.12s ease;
+  }
+  .micro-pill:hover {
+    border-color: var(--cyan);
+    color: #fff;
+    background: rgba(21, 35, 61, 0.94);
+  }
+
+  /* Bottom-Left Legend */
+  .vp-legend {
+    position: absolute;
+    left: 9px;
+    bottom: 9px;
+    z-index: 3;
+    pointer-events: none;
+    background: rgba(6, 13, 25, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 9.2px;
+    line-height: 1.38;
+    color: var(--muted);
+    max-width: 175px;
+  }
+
+  /* Bottom-Right Translucent Training Drill Card */
+  .drill-overlay {
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    z-index: 4;
+    width: min(258px, calc(100% - 18px));
+    background: rgba(6, 13, 25, 0.88);
+    border: 1px solid rgba(216, 195, 158, 0.34);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .drill-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+  }
+  .drill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .drill-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #fbbf24;
+  }
+  .drill-body {
+    font-size: 9.8px;
+    line-height: 1.38;
+    color: #cbd5e1;
+  }
+  .drill-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.9);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .drill-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    transition: width 0.15s linear;
+  }
+
+  /* 2x2 Telemetry Metric Cards */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .metric-card {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .metric-lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metric-val.c-cyan { color: var(--cyan); }
+  .metric-val.c-amber { color: #fbbf24; }
+  .metric-val.c-emerald { color: var(--emerald); }
+  .metric-val.c-emergent {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #f1f5f9;
+  }
+
+  /* Action Buttons Row */
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .act-btn {
+    background: #132036;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease;
+  }
+  .act-btn:hover:not(:disabled) {
+    background: #1b2d4b;
+    border-color: var(--cyan);
+  }
+  .act-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .act-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .act-btn.b-cyan {
+    background: rgba(14, 116, 144, 0.24);
+    border-color: rgba(56, 189, 248, 0.52);
+    color: #e0f2fe;
+  }
+  .act-btn.b-teal {
+    background: rgba(15, 118, 110, 0.22);
+    border-color: rgba(45, 212, 191, 0.42);
+    color: #99f6e4;
+  }
+  .act-btn.b-rose {
+    background: rgba(136, 19, 55, 0.24);
+    border-color: rgba(251, 113, 133, 0.42);
+    color: #fecdd3;
+  }
+  .act-btn.b-amber {
+    background: rgba(180, 83, 9, 0.22);
+    border-color: rgba(245, 158, 11, 0.52);
+    color: #fde68a;
+  }
+  .act-btn.b-violet {
+    background: rgba(139, 92, 246, 0.22);
+    border-color: rgba(192, 132, 252, 0.5);
+    color: #f3e8ff;
+  }
+  .act-btn.recording {
+    background: #e11d48;
+    border-color: #fda4af;
+    color: #fff;
+    animation: recPulse 1s infinite;
+  }
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.58; }
+  }
+
+  /* Model Rule Callout */
+  .rule-box {
+    background: rgba(16, 27, 48, 0.72);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--amber);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+  .rule-box strong {
+    color: #fbbf24;
+  }
+
+  /* Section Headers */
+  .sec-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.35px;
+    text-transform: uppercase;
+    color: var(--gold);
+    line-height: 1.3;
+  }
+  .sec-pill {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  /* Spin Polarity Presets Matrix */
+  .preset-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .preset-card {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  }
+  .preset-card:hover {
+    background: var(--card-hover);
+    border-color: rgba(56, 189, 248, 0.42);
+  }
+  .preset-card:active {
+    transform: scale(0.99);
+  }
+  .preset-card.selected {
+    background: rgba(14, 116, 144, 0.18);
+    border-color: var(--cyan);
+  }
+  .preset-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .preset-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .preset-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.8px;
+    font-weight: 700;
+    color: var(--sky);
+    background: rgba(14, 116, 144, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .preset-desc {
+    font-size: 10.8px;
+    color: var(--muted);
+    line-height: 1.36;
+  }
+
+  /* Gas Laws & Thermodynamic Medium Card */
+  .thermo-card {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .thermo-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .t-chip {
+    background: rgba(6, 13, 25, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .t-chip-lbl {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .t-chip-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+
+  .reaction-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .react-btn {
+    background: rgba(6, 13, 25, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-size: 10.2px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s ease;
+  }
+  .react-btn:hover {
+    background: var(--card-hover);
+    border-color: var(--cyan);
+  }
+  .react-btn.r-spark { border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+  .react-btn.r-cryo  { border-color: rgba(125, 211, 252, 0.45); color: #bae6fd; }
+  .react-btn.r-ion   { border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff; }
+
+  /* Independent Axis Editor Cards (1 to 7) */
+  .axis-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .axis-card {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .axis-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .axis-name-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .axis-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .axis-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    background: rgba(6, 13, 25, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+
+  /* Custom Styled Scientific Sliders */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .slider-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+
+  input[type="range"].sci-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    outline: none;
+    cursor: pointer;
+    margin: 5px 0;
+  }
+  input[type="range"].sci-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--thumb-col, #38bdf8);
+    border: 2px solid #060d19;
+    box-shadow: 0 0 8px var(--thumb-col, #38bdf8);
+    cursor: pointer;
+  }
+  input[type="range"].sci-range::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--thumb-col, #38bdf8);
+    border: 2px solid #060d19;
+    box-shadow: 0 0 8px var(--thumb-col, #38bdf8);
+    cursor: pointer;
+  }
+
+  /* Recording Playback Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 16, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 40;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .modal-bg.open {
+    display: flex;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 500px;
+    background: var(--card);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.72);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .modal-video {
+    width: 100%;
+    max-height: 310px;
+    border-radius: 10px;
+    background: #060d19;
+    border: 1px solid var(--border);
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(12, 21, 38, 0.96);
+    border: 1px solid var(--border-bright);
+    color: #f8fafc;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<main class="sim-shell">
+  <!-- LEFT PANE (Sticky on Desktop >= 1040px): Header, 3D Viewport, 2x2 Metrics & Action Buttons -->
+  <div class="left-pane">
+    <header class="top-header">
+      <div class="gold-title">LIVE 3D FIELD VISUALIZATION &amp; SANDBOX</div>
+      <div class="header-pills">
+        <button id="btnStagePill" class="top-pill stage-pill" title="Cycle Stage 1–3">STAGE 1 &middot; WIND ONLY</button>
+        <button id="btnFormPill" class="top-pill form-pill" title="Cycle Rotation Form">VORTEX &middot; FORWARD</button>
+      </div>
+    </header>
+
+    <!-- Pure Scientific 3D Viewport -->
+    <section class="viewport-box" id="viewportBox">
+      <canvas id="fieldCanvas"></canvas>
+
+      <!-- Floating Translucent Overlay Pills -->
+      <div class="vp-overlays">
+        <div class="vp-left-stack">
+          <div class="vp-row">
+            <button id="btnOrbitPill" class="vp-pill orbit-on">&bull; Orbit Camera</button>
+            <button id="btnSpinPill" class="vp-pill">&#10022; Fingertip Spin</button>
+            <button id="btnDrillPill" class="vp-pill drill-on">&#9670; Training Drill</button>
+          </div>
+          <div class="vp-row">
+            <button id="btnResetView" class="vp-pill">&#8634; View</button>
+            <button id="btnAuto360" class="vp-pill">&#10226; 360&deg;</button>
+            <span id="masteryPill" class="vp-pill mastery-badge">&#9733; 0 / 3 Mastery</span>
+          </div>
+        </div>
+        <div class="vp-right-tools">
+          <button id="btnZoomOut" class="micro-pill" title="Zoom Out">&minus;</button>
+          <button id="btnZoomIn" class="micro-pill" title="Zoom In">+</button>
+          <button id="btnRollL" class="micro-pill" title="Roll -15&deg;">&#8634;R</button>
+          <button id="btnRollR" class="micro-pill" title="Roll +15&deg;">&#8635;R</button>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Legend -->
+      <div class="vp-legend">
+        Drag to orbit 3D camera<br />
+        &middot; Scroll/pinch to zoom<br />
+        &middot; 1 grid square = 1 m
+      </div>
+
+      <!-- Bottom-Right Translucent Training Drill Card -->
+      <div class="drill-overlay" id="drillOverlay">
+        <div class="drill-head">
+          <span id="drillTitle">Stage 1 Drill &middot; Clean Wind Rings</span>
+          <span id="drillPct" class="drill-pct">0%</span>
+        </div>
+        <div class="drill-body" id="drillDesc">
+          Sustain clean wind-spin (4&ndash;18 rad/s) through the 3D wind rings using axes or Fingertip Spin. Zero sparks.
+        </div>
+        <div class="drill-track">
+          <div class="drill-fill" id="drillFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2x2 Telemetry Metrics -->
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-lbl">Net angular rate &middot; rad/s</div>
+        <div class="metric-val c-cyan" id="mOmega">0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-lbl">Applied torque &middot; N&middot;m</div>
+        <div class="metric-val c-amber" id="mTorque">0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-lbl">Rotational energy &middot; J (model)</div>
+        <div class="metric-val c-emerald" id="mEnergy">0.0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-lbl">Emergent interaction</div>
+        <div class="metric-val c-emergent" id="mEmergent">Tri-Shear Cascade</div>
+      </div>
+    </section>
+
+    <!-- Action Buttons Row -->
+    <section class="action-bar">
+      <button id="btnPause" class="act-btn b-cyan">&#9208; Pause</button>
+      <button id="btnResetDyn" class="act-btn">&#8634; Reset dynamics</button>
+      <button id="btnAddAxis" class="act-btn b-teal">+ Add rotation axis</button>
+      <button id="btnRemAxis" class="act-btn b-rose">&minus; Remove axis</button>
+      <button id="btnSwitchMode" class="act-btn b-amber">&#10022; Switch to Fingertip Spin</button>
+      <button id="btnToggleDrill" class="act-btn">&#9670; Stop Drill</button>
+      <button id="btnRecord" class="act-btn b-rose">&#9210; Record (.webm)</button>
+      <button id="btn7Laws" class="act-btn b-violet">7-Law Vectors: OFF</button>
+      <button id="btnTracer" class="act-btn">Tracer: Off</button>
+    </section>
+  </div>
+
+  <!-- RIGHT PANE: Model Rule, Presets Matrix, Gas Laws & Independent Axis Controllers -->
+  <div class="right-pane">
+    <!-- Model Rule Callout -->
+    <section class="rule-box">
+      <strong>Model rule:</strong> 1&ndash;7 rotations coexist independently. Each has its own 3D axis orientation, angular velocity, torque, inertia (mass distribution), and friction. Their phases are not synchronized. The displayed composite field is the vector sum plus thermodynamic gas-law interaction terms; emergent patterns are measured from relative phase, axis alignment, and rate differences.
+    </section>
+
+    <!-- Spin Polarity Presets Matrix -->
+    <div class="sec-header">
+      <span class="sec-title">SPIN POLARITY PRESETS MATRIX</span>
+      <span class="sec-pill">ALL AXES REMAIN INDEPENDENTLY EDITABLE</span>
+    </div>
+    <section class="preset-stack" id="presetStack"></section>
+
+    <!-- Gas Laws & Thermodynamic Medium Card -->
+    <div class="sec-header">
+      <span class="sec-title">GAS LAWS &amp; THERMODYNAMIC MEDIUM</span>
+      <span class="sec-pill">PV = nRT &middot; BUOYANCY &middot; COAND&#258;</span>
+    </div>
+    <section class="thermo-card">
+      <div class="slider-row">
+        <div class="slider-head"><span>Temperature (T)</span><span class="slider-val" id="valTemp">293 K</span></div>
+        <input type="range" id="rngTemp" class="sci-range" style="--thumb-col:#f59e0b;" min="250" max="11500" step="10" value="293" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Gas Density (&rho;)</span><span class="slider-val" id="valRho">1.20 kg/m&sup3;</span></div>
+        <input type="range" id="rngRho" class="sci-range" style="--thumb-col:#34d399;" min="0.15" max="2.20" step="0.01" value="1.20" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Ambient Drift (v)</span><span class="slider-val" id="valDrift">0.0 m/s</span></div>
+        <input type="range" id="rngDrift" class="sci-range" style="--thumb-col:#38bdf8;" min="-12" max="12" step="0.5" value="0" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Fuel Equivalence (&Phi;)</span><span class="slider-val" id="valPhi">0.00</span></div>
+        <input type="range" id="rngPhi" class="sci-range" style="--thumb-col:#fb7185;" min="0.00" max="2.00" step="0.05" value="0.00" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Coand&#259; Wall Coupling</span><span class="slider-val" id="valCoanda">0.00</span></div>
+        <input type="range" id="rngCoanda" class="sci-range" style="--thumb-col:#7dd3fc;" min="0.00" max="1.00" step="0.05" value="0.00" />
+      </div>
+
+      <!-- Compact Live Physics Readout Strip -->
+      <div class="thermo-strip">
+        <div class="t-chip">
+          <span class="t-chip-lbl">P / P&#8320; (PV=nRT)</span>
+          <span class="t-chip-val" id="readPV" style="color:#fbbf24;">1.00x (101.3 kPa)</span>
+        </div>
+        <div class="t-chip">
+          <span class="t-chip-lbl">Buoyancy a_b</span>
+          <span class="t-chip-val" id="readBuoy" style="color:#34d399;">+0.00 m/s&sup2;</span>
+        </div>
+        <div class="t-chip">
+          <span class="t-chip-lbl">Core &Delta;P</span>
+          <span class="t-chip-val" id="readDP" style="color:#38bdf8;">0 Pa</span>
+        </div>
+        <div class="t-chip">
+          <span class="t-chip-lbl">Flammability / State</span>
+          <span class="t-chip-val" id="readFlam" style="color:#c084fc;">Inert &middot; Ambient</span>
+        </div>
+      </div>
+
+      <!-- Reaction Triggers -->
+      <div class="reaction-row">
+        <button id="btnIgniteSpark" class="react-btn r-spark">Ignite Spark</button>
+        <button id="btnCryoQuench" class="react-btn r-cryo">Cryo Quench</button>
+        <button id="btnIonizedMist" class="react-btn r-ion">Ionized Mist</button>
+      </div>
+    </section>
+
+    <!-- Independent Axis Controllers -->
+    <div class="sec-header">
+      <span class="sec-title">INDEPENDENT AXIS CONTROLLERS (<span id="axisCountLbl">3 / 7</span>)</span>
+      <span class="sec-pill">d&omega;/dt = (&tau; &minus; c&middot;&omega;) / I</span>
+    </div>
+    <section class="axis-stack" id="axisStack"></section>
+  </div>
+</main>
+
+<!-- In-App Recording Playback & Download Modal -->
+<div class="modal-bg" id="recModal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+  <div class="modal-card">
+    <div class="modal-head" id="recModalTitle">
+      <span>RECORDING READY</span>
+      <span id="recMeta" style="font-family:ui-monospace,monospace; color:var(--cyan); font-size:11px;">.webm</span>
+    </div>
+    <video id="recVideo" class="modal-video" controls loop playsinline></video>
+    <div class="modal-foot">
+      <button id="btnDownloadClip" class="act-btn b-cyan">Download Video</button>
+      <button id="btnCloseModal" class="act-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Non-Blocking Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     1. 3x3 ORTHONORMAL ROTATION MATRIX ENGINE (TRUE 360° YAW, PITCH, ROLL)
+     ========================================================================== */
+  function matMul(a, b) {
+    return [
+      a[0]*b[0] + a[1]*b[3] + a[2]*b[6], a[0]*b[1] + a[1]*b[4] + a[2]*b[7], a[0]*b[2] + a[1]*b[5] + a[2]*b[8],
+      a[3]*b[0] + a[4]*b[3] + a[5]*b[6], a[3]*b[1] + a[4]*b[4] + a[5]*b[7], a[3]*b[2] + a[4]*b[5] + a[5]*b[8],
+      a[6]*b[0] + a[7]*b[3] + a[8]*b[6], a[6]*b[1] + a[7]*b[4] + a[8]*b[7], a[6]*b[2] + a[7]*b[5] + a[8]*b[8]
+    ];
+  }
+  function matRotX(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [1, 0, 0,  0, c, -s,  0, s, c];
+  }
+  function matRotY(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, 0, s,  0, 1, 0,  -s, 0, c];
+  }
+  function matRotZ(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, -s, 0,  s, c, 0,  0, 0, 1];
+  }
+  function matOrthonormalize(m) {
+    let x0 = m[0], y0 = m[1], z0 = m[2];
+    const l0 = Math.hypot(x0, y0, z0) || 1;
+    x0 /= l0; y0 /= l0; z0 /= l0;
+
+    let x1 = m[3], y1 = m[4], z1 = m[5];
+    const d = x0*x1 + y0*y1 + z0*z1;
+    x1 -= d*x0; y1 -= d*y0; z1 -= d*z0;
+    const l1 = Math.hypot(x1, y1, z1) || 1;
+    x1 /= l1; y1 /= l1; z1 /= l1;
+
+    const x2 = y0*z1 - z0*y1;
+    const y2 = z0*x1 - x0*z1;
+    const z2 = x0*y1 - y0*x1;
+    return [x0, y0, z0,  x1, y1, z1,  x2, y2, z2];
+  }
+  function defaultCamMat() {
+    return matOrthonormalize(matMul(matRotX(0.36), matRotY(0.54)));
+  }
+
+  /* ==========================================================================
+     2. SCIENTIFIC CONSTANTS, STAGES, FORMS, 7 AXES & 9 PRESETS
+     ========================================================================== */
+  const GRAVITY = 9.81;
+  const AIR_RHO = 1.204;
+  const T0_K = 293.0;
+  const P0_KPA = 101.325;
+
+  const STAGES = [
+    {
+      id: 1,
+      pill: 'STAGE 1 \u00b7 WIND ONLY',
+      drillTitle: 'Stage 1 Drill \u00b7 Clean Wind Rings',
+      drillDesc: 'Sustain clean wind-spin (4\u201318 rad/s) through the 3D wind rings using axes or Fingertip Spin. Zero sparks.'
+    },
+    {
+      id: 2,
+      pill: 'STAGE 2 \u00b7 W+F+E THERMO',
+      drillTitle: 'Stage 2 Drill \u00b7 Counter-Shear Thermo',
+      drillDesc: 'Sustain opposing counter-shear (\u22652 opposing axes, 25\u201370 rad/s) with elevated thermal core (\u2265900 K).'
+    },
+    {
+      id: 3,
+      pill: 'STAGE 3 \u00b7 FULL GAS & MEDIA',
+      drillTitle: 'Stage 3 Drill \u00b7 Multi-Axis Synthesis',
+      drillDesc: 'Stabilize \u22653 axes (or full 7-axis synthesis) with coupled gas-law pressure and harmonic energy (800\u201314,000 J).'
+    }
+  ];
+
+  const FORMS = [
+    { id: 'vortex', pill: 'VORTEX \u00b7 FORWARD' },
+    { id: 'sheet',  pill: 'SHEET \u00b7 SHEAR' },
+    { id: 'shell',  pill: 'SHELL \u00b7 CONTAIN' },
+    { id: 'helix',  pill: 'HELIX \u00b7 CORKSCREW' }
+  ];
+
+  const TRACER_MODES = [
+    { id: 'off',    label: 'Tracer: Off' },
+    { id: 'magnus', label: 'Tracer: Magnus' },
+    { id: 'skim',   label: 'Tracer: Skim' },
+    { id: 'return', label: 'Tracer: Return' }
+  ];
+
+  const AXIS_COLORS = [
+    '#38bdf8', // A1 Cyan
+    '#f59e0b', // A2 Amber
+    '#34d399', // A3 Emerald
+    '#c084fc', // A4 Violet
+    '#fb7185', // A5 Rose
+    '#a3e635', // A6 Lime
+    '#7dd3fc'  // A7 Sky
+  ];
+
+  const DEFAULT_AXIS_SPECS = [
+    { pitch:  84, yaw:    0, torque:  14.0, inertia: 2.0, friction: 0.45, omega:  24.1, phase: 4.46 },
+    { pitch:  12, yaw:   85, torque: -12.0, inertia: 1.0, friction: 0.48, omega: -41.2, phase: 5.98 },
+    { pitch: -18, yaw: -180, torque:  15.0, inertia: 3.1, friction: 0.42, omega:  48.0, phase: 2.60 },
+    { pitch:  42, yaw:  -45, torque: -16.0, inertia: 1.8, friction: 0.50, omega: -22.5, phase: 1.15 },
+    { pitch: -36, yaw:  130, torque:  18.5, inertia: 2.2, friction: 0.46, omega:  29.5, phase: 3.70 },
+    { pitch:  24, yaw: -120, torque: -14.5, inertia: 1.6, friction: 0.44, omega: -24.0, phase: 0.55 },
+    { pitch: -62, yaw:   35, torque:  20.0, inertia: 2.4, friction: 0.40, omega:  36.0, phase: 2.10 }
+  ];
+
+  const PRESETS = [
+    {
+      id: 'single_wind',
+      name: 'Single Wind-Spin',
+      tag: '1 Axis \u00b7 Vortex',
+      desc: 'Clean single-axis initiation vortex for fingertip spin control.',
+      form: 'vortex', coanda: 0.0, tempK: 293, rho: 1.20,
+      axes: [{ pitch: 78, yaw: 0, torque: 5.5, inertia: 1.5, friction: 0.48, omega: 11.4, phase: 0.4 }]
+    },
+    {
+      id: 'counter_shear',
+      name: 'Counter-Rotating Shear',
+      tag: '2 Axes \u00b7 Shear',
+      desc: 'Opposing polarity torques generating a high-shear boundary layer.',
+      form: 'sheet', coanda: 0.0, tempK: 1450, rho: 0.92,
+      axes: [
+        { pitch: 65, yaw: 15, torque: 16.0, inertia: 1.4, friction: 0.45, omega: 33.0, phase: 0.6 },
+        { pitch: 62, yaw: -165, torque: -16.5, inertia: 1.4, friction: 0.45, omega: -34.0, phase: 3.7 }
+      ]
+    },
+    {
+      id: 'gyro_cross',
+      name: 'Orthogonal Gyro-Cross',
+      tag: '2 Axes \u00b7 Precess',
+      desc: 'Perpendicular spin vectors producing coupled gyroscopic precession.',
+      form: 'vortex', coanda: 0.0, tempK: 293, rho: 1.20,
+      axes: [
+        { pitch: 86, yaw: 0, torque: 14.0, inertia: 1.8, friction: 0.42, omega: 28.0, phase: 1.1 },
+        { pitch: 0, yaw: 90, torque: 14.0, inertia: 1.8, friction: 0.42, omega: 26.0, phase: 2.8 }
+      ]
+    },
+    {
+      id: 'dual_helix',
+      name: 'Dual Co-Spin Helix',
+      tag: '2 Axes \u00b7 Helix',
+      desc: 'Offset co-rotating vectors driving an advancing helical corkscrew.',
+      form: 'helix', coanda: 0.0, tempK: 340, rho: 1.05,
+      axes: [
+        { pitch: 35, yaw: 20, torque: 15.0, inertia: 1.5, friction: 0.46, omega: 29.0, phase: 0.3 },
+        { pitch: 28, yaw: 55, torque: 13.5, inertia: 1.6, friction: 0.46, omega: 25.0, phase: 2.1 }
+      ]
+    },
+    {
+      id: 'tri_shell',
+      name: 'Tri-Axis Containment Shell',
+      tag: '3 Axes \u00b7 Shell',
+      desc: 'Three near-orthogonal axes weaving a radial containment envelope.',
+      form: 'shell', coanda: 0.0, tempK: 293, rho: 1.20,
+      axes: DEFAULT_AXIS_SPECS.slice(0, 3).map(a => ({ ...a }))
+    },
+    {
+      id: 'coanda_hugger',
+      name: 'Coand\u0103 Wall Hugger',
+      tag: '2 Axes \u00b7 Wall-Hug',
+      desc: 'Skewed twin spin attaching streamlines smoothly to the virtual wall.',
+      form: 'vortex', coanda: 0.90, tempK: 310, rho: 1.18,
+      axes: [
+        { pitch: 48, yaw: -30, torque: 14.5, inertia: 1.6, friction: 0.44, omega: 28.0, phase: 0.9 },
+        { pitch: 18, yaw: 40, torque: 10.5, inertia: 1.4, friction: 0.44, omega: 21.0, phase: 3.2 }
+      ]
+    },
+    {
+      id: 'boomerang_return',
+      name: 'Boomerang Return Loop',
+      tag: '2 Axes \u00b7 Return',
+      desc: 'Asymmetric torque envelope looping outward and sweeping back.',
+      form: 'vortex', coanda: 0.25, tempK: 293, rho: 1.20,
+      axes: [
+        { pitch: 58, yaw: 110, torque: 18.0, inertia: 1.9, friction: 0.42, omega: 34.0, phase: 1.7 },
+        { pitch: -24, yaw: -65, torque: -11.0, inertia: 1.3, friction: 0.48, omega: -20.5, phase: 4.9 }
+      ]
+    },
+    {
+      id: 'harmonic_beat',
+      name: 'Harmonic Beat Oscillator',
+      tag: '3 Axes \u00b7 Beat',
+      desc: 'Mismatched inertias & medium coupling yielding rhythmic phase beats.',
+      form: 'vortex', coanda: 0.0, tempK: 420, rho: 0.95,
+      axes: [
+        { pitch: 70, yaw: 0, torque: 11.0, inertia: 0.9, friction: 0.35, omega: 26.0, phase: 0.2 },
+        { pitch: 25, yaw: 120, torque: -13.0, inertia: 2.4, friction: 0.38, omega: -22.0, phase: 2.3 },
+        { pitch: -40, yaw: -120, torque: 15.0, inertia: 4.2, friction: 0.40, omega: 19.0, phase: 4.1 }
+      ]
+    },
+    {
+      id: 'full_7axis',
+      name: '7-Axis Full-Law Synthesis',
+      tag: '7 Axes \u00b7 All Laws',
+      desc: 'All seven independent axes active simultaneously with coupled thermodynamics and 7-Law vectors.',
+      form: 'shell', coanda: 0.55, tempK: 1920, rho: 0.62,
+      axes: DEFAULT_AXIS_SPECS.map(a => ({ ...a }))
+    }
+  ];
+
+  /* ==========================================================================
+     3. SIMULATION STATE, 440 STREAMLINES & SCIENTIFIC TRACER
+     ========================================================================== */
+  const state = {
+    stageIdx: 0,
+    formIdx: 0,
+    tracerIdx: 0,
+    interactionMode: 'orbit', // 'orbit' | 'spin'
+    drillActive: true,
+    show7Laws: false,
+    auto360: false,
+    paused: false,
+    selectedPreset: 'tri_shell',
+    mastery: [false, false, false],
+    drillProgress: [0, 0, 0],
+    camMat: defaultCamMat(),
+    camDist: 14.5,
+    zoom: 1.0,
+    gas: {
+      tempK: 293,
+      rho: 1.20,
+      drift: 0.0,
+      phi: 0.0,
+      coanda: 0.0,
+      ionizedMist: 0.0,
+      pulseWave: 0.0
+    },
+    axes: DEFAULT_AXIS_SPECS.slice(0, 3).map((a, i) => createAxis(i, a)),
+    tracer: {
+      x: -3.4, y: 0.4, z: 0.0,
+      vx: 6.5, vy: 1.4, vz: 0.4,
+      fx: 0, fy: 0, fz: 0,
+      trail: [],
+      age: 0
+    }
+  };
+
+  function createAxis(idx, s) {
+    const ax = {
+      idx,
+      color: AXIS_COLORS[idx % AXIS_COLORS.length],
+      pitch: s.pitch,
+      yaw: s.yaw,
+      torque: s.torque,
+      inertia: s.inertia,
+      friction: s.friction,
+      omega: s.omega,
+      phase: s.phase,
+      dir: { x: 0, y: 1, z: 0 }
+    };
+    updateAxisDir(ax);
+    return ax;
+  }
+
+  function updateAxisDir(ax) {
+    const p = (ax.pitch * Math.PI) / 180;
+    const y = (ax.yaw * Math.PI) / 180;
+    const cp = Math.cos(p);
+    ax.dir.x = cp * Math.cos(y);
+    ax.dir.y = Math.sin(p);
+    ax.dir.z = cp * Math.sin(y);
+  }
+
+  // 440 Crisp Luminous 3D Streamlines
+  const STREAK_COUNT = 440;
+  const streaks = Array.from({ length: STREAK_COUNT }, () => resetStreak({}));
+  const swirlTrails = [];
+  const thermalPulses = [];
+
+  function resetStreak(s, isMist = false) {
+    const r = 0.55 + Math.pow(Math.random(), 0.72) * 4.5;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    s.x = r * Math.sin(ph) * Math.cos(th);
+    s.y = r * Math.cos(ph) * 0.86;
+    s.z = r * Math.sin(ph) * Math.sin(th);
+    s.px = s.x; s.py = s.y; s.pz = s.z;
+    s.life = 0.45 + Math.random() * 1.45;
+    s.maxLife = s.life;
+    s.alpha = 0.35 + Math.random() * 0.58;
+    s.mist = isMist || (state.gas.ionizedMist > 0.2 && Math.random() < state.gas.ionizedMist * 0.45);
+    return s;
+  }
+
+  function resetTracer() {
+    const mode = TRACER_MODES[state.tracerIdx].id;
+    const tr = state.tracer;
+    tr.trail = [];
+    tr.age = 0;
+    if (mode === 'magnus') {
+      tr.x = -3.6; tr.y = 0.6; tr.z = -1.0;
+      tr.vx = 7.4; tr.vy = 1.8; tr.vz = 0.8;
+    } else if (mode === 'skim') {
+      tr.x = -3.6; tr.y = -0.8; tr.z = 0.0;
+      tr.vx = 7.8; tr.vy = -2.2; tr.vz = 0.3;
+    } else if (mode === 'return') {
+      tr.x = -2.6; tr.y = 0.2; tr.z = 0.0;
+      tr.vx = 7.2; tr.vy = 0.5; tr.vz = 0.2;
+    }
+  }
+
+  /* ==========================================================================
+     4. CANVAS SETUP, TOAST & 3D PERSPECTIVE PROJECTION
+     ========================================================================== */
+  const canvas = document.getElementById('fieldCanvas');
+  const ctx = canvas.getContext('2d');
+  const viewportBox = document.getElementById('viewportBox');
+
+  let CW = 0, CH = 0, DPR = 1;
+  function resizeCanvas() {
+    const rect = viewportBox.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    CW = Math.max(240, rect.width);
+    CH = Math.max(240, rect.height);
+    canvas.width = Math.floor(CW * DPR);
+    canvas.height = Math.floor(CH * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let toastTimer = null;
+  const toastEl = document.getElementById('toast');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function project3D(x, y, z) {
+    const m = state.camMat;
+    const cx = m[0]*x + m[1]*y + m[2]*z;
+    const cy = m[3]*x + m[4]*y + m[5]*z;
+    const cz = m[6]*x + m[7]*y + m[8]*z;
+
+    const effDist = state.camDist / state.zoom;
+    const depth = effDist + cz;
+    if (depth < 1.2) {
+      return { sx: -9999, sy: -9999, scale: 0, depth, visible: false };
+    }
+    const fov = Math.min(CW, CH) * 1.18;
+    const scale = fov / depth;
+    return {
+      sx: CW * 0.5 + cx * scale,
+      sy: CH * 0.50 - cy * scale,
+      scale,
+      depth,
+      visible: true
+    };
+  }
+
+  /* ==========================================================================
+     5. PHYSICS ENGINE: AXES, 3D VECTOR FIELD, GAS LAWS, TRACER & DRILLS
+     ========================================================================== */
+  function getEffectiveRho() {
+    return Math.max(0.04, Math.min(2.6, state.gas.rho * (T0_K / Math.max(250, state.gas.tempK))));
+  }
+
+  function stepAxes(dt) {
+    if (state.paused) return;
+    for (const ax of state.axes) {
+      const alpha = (ax.torque - ax.friction * ax.omega) / Math.max(0.25, ax.inertia);
+      ax.omega = Math.max(-95, Math.min(95, ax.omega + alpha * dt));
+      ax.phase = (ax.phase + ax.omega * dt * 0.12) % (Math.PI * 2);
+      if (ax.phase < 0) ax.phase += Math.PI * 2;
+    }
+  }
+
+  function sampleField3D(x, y, z, t) {
+    let vx = 0, vy = 0, vz = 0;
+    const form = FORMS[state.formIdx].id;
+    const r = Math.hypot(x, y, z) || 0.001;
+    const norm = 1 / Math.sqrt(Math.max(1, state.axes.length * 0.65));
+
+    for (let i = 0; i < state.axes.length; i++) {
+      const ax = state.axes[i];
+      const dx = ax.dir.x, dy = ax.dir.y, dz = ax.dir.z;
+
+      let tx = dy * z - dz * y;
+      let ty = dz * x - dx * z;
+      let tz = dx * y - dy * x;
+
+      let mod = 1.0;
+      if (form === 'sheet') {
+        const projAlong = x * dx + y * dy + z * dz;
+        mod = Math.exp(-projAlong * projAlong * 0.65);
+      } else if (form === 'shell') {
+        mod = 0.35 + 1.15 * Math.exp(-Math.pow(r - 2.6, 2) * 0.9);
+      } else if (form === 'helix') {
+        const axial = 0.22 * ax.omega * 0.04;
+        tx += dx * axial * Math.cos(r * 1.4 - t * 3.0 + ax.phase);
+        ty += dy * axial;
+        tz += dz * axial;
+      }
+
+      const wScale = ax.omega * 0.044 * mod * norm;
+      vx += tx * wScale;
+      vy += ty * wScale;
+      vz += tz * wScale;
+    }
+
+    // Shell radial equilibrium
+    if (form === 'shell') {
+      const pull = (2.6 - r) * 0.36;
+      vx += (x / r) * pull;
+      vy += (y / r) * pull;
+      vz += (z / r) * pull;
+    }
+
+    // Boomerang preset asymmetric return sweep
+    if (state.selectedPreset === 'boomerang_return') {
+      vx += Math.sin(z * 0.65) * 1.05 - x * 0.2;
+      vz += Math.cos(x * 0.65) * 1.05 - z * 0.16;
+    }
+
+    // Coanda virtual wall coupling at x = +3.6m
+    if (state.gas.coanda > 0.02 && x > 0.4) {
+      const wPull = Math.min(1.0, (x - 0.4) / 3.2) * state.gas.coanda;
+      vx += (3.35 - x) * 0.62 * wPull;
+      vz += 1.8 * wPull;
+      vy *= 0.85;
+    }
+
+    // Ambient drift + Archimedes Buoyancy + Thermal expansion pulse
+    const effRho = getEffectiveRho();
+    const buoy = Math.max(-3.0, Math.min(4.2, GRAVITY * (AIR_RHO - effRho) / Math.max(0.15, effRho) * 0.18));
+    vx += state.gas.drift * 0.26;
+    vy += buoy;
+
+    if (state.gas.pulseWave > 0.02) {
+      const radOut = state.gas.pulseWave * 3.8;
+      vx += (x / r) * radOut;
+      vy += (y / r) * radOut;
+      vz += (z / r) * radOut;
+    }
+
+    return { vx, vy, vz };
+  }
+
+  function stepStreamlines(dt, t) {
+    if (state.paused) return;
+    if (state.gas.pulseWave > 0) {
+      state.gas.pulseWave = Math.max(0, state.gas.pulseWave - dt * 1.8);
+    }
+
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const s = streaks[i];
+      s.px = s.x; s.py = s.y; s.pz = s.z;
+      const f = sampleField3D(s.x, s.y, s.z, t);
+      s.x += f.vx * dt;
+      s.y += f.vy * dt;
+      s.z += f.vz * dt;
+      s.life -= dt;
+
+      if (state.gas.coanda > 0.15 && s.x > 3.55) s.x = 3.55;
+      if (s.y < -2.95) s.y = -2.95;
+
+      if (s.life <= 0 || Math.hypot(s.x, s.y, s.z) > 6.3) {
+        resetStreak(s);
+      }
+    }
+
+    for (let i = thermalPulses.length - 1; i >= 0; i--) {
+      const tp = thermalPulses[i];
+      tp.age += dt;
+      if (tp.age >= tp.dur) { thermalPulses.splice(i, 1); continue; }
+      const p = tp.age / tp.dur;
+      tp.r = tp.inward ? tp.maxR * (1 - p) : 0.2 + tp.maxR * p;
+    }
+  }
+
+  function stepTracer(dt, t) {
+    const mode = TRACER_MODES[state.tracerIdx].id;
+    if (mode === 'off' || state.paused) return;
+
+    const tr = state.tracer;
+    tr.age += dt;
+    const f = sampleField3D(tr.x, tr.y, tr.z, t);
+    const relVx = tr.vx - f.vx;
+    const relVy = tr.vy - f.vy;
+    const relVz = tr.vz - f.vz;
+
+    // Composite omega vector from active axes
+    let wx = 0, wy = 0, wz = 0;
+    for (const ax of state.axes) {
+      wx += ax.dir.x * ax.omega;
+      wy += ax.dir.y * ax.omega;
+      wz += ax.dir.z * ax.omega;
+    }
+
+    // Magnus force: F_m = S * (omega x v_rel)
+    const mScale = 0.015 * (getEffectiveRho() / AIR_RHO);
+    let fx = (wy * relVz - wz * relVy) * mScale;
+    let fy = (wz * relVx - wx * relVz) * mScale;
+    let fz = (wx * relVy - wy * relVx) * mScale;
+
+    let gEff = GRAVITY * 0.42;
+    if (mode === 'skim') {
+      // Boundary skim plane at y = -2.35m
+      if (tr.y <= -2.35 && tr.vy < 0) {
+        tr.y = -2.35;
+        tr.vy = Math.max(2.0, Math.abs(tr.vy) * 0.84);
+        tr.vx *= 0.90;
+        tr.vz *= 0.90;
+      }
+    } else if (mode === 'return') {
+      // Yo-Yo / Boomerang orbital return toward launch origin (-2.6, 0.2, 0)
+      gEff = GRAVITY * 0.05;
+      fx += (-2.6 - tr.x) * 3.4;
+      fy += (0.2 - tr.y) * 2.2;
+      fz += (0.0 - tr.z) * 2.2 + Math.sin(tr.age * 4.2) * 1.6;
+    }
+
+    tr.vx += (fx - relVx * 0.14) * dt;
+    tr.vy += (fy - relVy * 0.14 - gEff) * dt;
+    tr.vz += (fz - relVz * 0.14) * dt;
+
+    tr.x += tr.vx * dt;
+    tr.y += tr.vy * dt;
+    tr.z += tr.vz * dt;
+    tr.fx = fx; tr.fy = fy; tr.fz = fz;
+
+    tr.trail.push({ x: tr.x, y: tr.y, z: tr.z });
+    if (tr.trail.length > 64) tr.trail.shift();
+
+    if (Math.abs(tr.x) > 5.0 || Math.abs(tr.z) > 5.0 || tr.y < -3.2 || tr.age > 5.8) {
+      resetTracer();
+    }
+  }
+
+  function computeMetrics() {
+    let wSq = 0, tSum = 0, eSum = 0, pos = 0, neg = 0;
+    for (const ax of state.axes) {
+      wSq += ax.omega * ax.omega;
+      tSum += Math.abs(ax.torque);
+      eSum += 0.5 * ax.inertia * ax.omega * ax.omega * 2.5;
+      if (ax.omega > 2.5) pos++;
+      if (ax.omega < -2.5) neg++;
+    }
+    const netOmega = Math.sqrt(wSq);
+    const effRho = getEffectiveRho();
+    const pRatio = state.gas.tempK / T0_K;
+    const pKPa = P0_KPA * pRatio;
+    const buoy = GRAVITY * (AIR_RHO - effRho) / Math.max(0.12, effRho);
+    const vTheta = netOmega * 0.42;
+    const coreDP = ((pos > 0 && neg > 0) ? -1 : -0.65) * 0.5 * effRho * vTheta * vTheta;
+
+    const phi = state.gas.phi;
+    let flamState = 'Inert \u00b7 Ambient';
+    if (state.gas.tempK >= 7500) flamState = 'Ionized Plasma';
+    else if (state.gas.tempK >= 1650) flamState = 'Blue Flame Shear';
+    else if (state.gas.tempK >= 850) flamState = 'Thermal Expansion';
+    else if (state.gas.tempK <= 275) flamState = 'Cryo Contraction';
+    else if (phi >= 0.5 && phi <= 2.0) flamState = 'Explosive (LEL\u2013UEL)';
+    else if (phi > 0.05) flamState = 'Lean Mixture';
+
+    const form = FORMS[state.formIdx].id;
+    const n = state.axes.length;
+    let emergent = 'Single Wind-Vortex';
+    if (state.gas.tempK >= 7500) emergent = 'Ionized Plasma';
+    else if (state.gas.tempK >= 1650) emergent = 'Thermal Expansion';
+    else if (n === 7) emergent = '7-Axis Law Synthesis';
+    else if (state.gas.coanda >= 0.65) emergent = 'Coand\u0103 Boundary';
+    else if (state.selectedPreset === 'boomerang_return') emergent = 'Boomerang Return';
+    else if (n >= 3) emergent = (pos > 0 && neg > 0) ? 'Tri-Shear Cascade' : 'Harmonic Phase Beat';
+    else if (n === 2) emergent = (pos > 0 && neg > 0) ? 'Counter-Shear Layer' : (form === 'helix' ? 'Dual Co-Spin Helix' : 'Vortex Lock');
+
+    return { netOmega, tSum, eSum, pRatio, pKPa, buoy, coreDP, flamState, emergent, pos, neg };
+  }
+
+  function stepDrill(dt, m) {
+    if (!state.drillActive || state.paused) return;
+    const i = state.stageIdx;
+    if (state.mastery[i]) return;
+
+    let ok = false;
+    if (i === 0) ok = m.netOmega >= 4.0 && m.netOmega <= 18.0 && state.gas.tempK < 600;
+    else if (i === 1) ok = m.pos >= 1 && m.neg >= 1 && m.netOmega >= 25.0 && m.netOmega <= 70.0 && state.gas.tempK >= 900;
+    else ok = state.axes.length >= 3 && m.eSum >= 800 && m.eSum <= 14000;
+
+    if (ok) {
+      state.drillProgress[i] = Math.min(100, state.drillProgress[i] + dt * 22);
+      if (state.drillProgress[i] >= 100) {
+        state.mastery[i] = true;
+        updateMasteryUI();
+        showToast(`\u2605 Stage ${i + 1} Mastery Achieved!`);
+      }
+    } else {
+      state.drillProgress[i] = Math.max(0, state.drillProgress[i] - dt * 5);
+    }
+  }
+
+  /* ==========================================================================
+     6. PURE SCIENTIFIC 3D STREAMLINE & VECTOR RENDERER
+     ========================================================================== */
+  function drawArrow3D(p1, p2, color, width, headLen, label, alpha = 0.94) {
+    if (!p1.visible || !p2.visible) return;
+    const dx = p2.sx - p1.sx;
+    const dy = p2.sy - p1.sy;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const ang = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(p2.sx, p2.sy);
+    ctx.lineTo(p2.sx - Math.cos(ang - 0.4) * headLen, p2.sy - Math.sin(ang - 0.4) * headLen);
+    ctx.lineTo(p2.sx - Math.cos(ang + 0.4) * headLen, p2.sy - Math.sin(ang + 0.4) * headLen);
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = dx >= 0 ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, p2.sx + (dx >= 0 ? 7 : -7), p2.sy - 3);
+    }
+    ctx.restore();
+  }
+
+  function getStreamlineColor(isMist) {
+    const T = state.gas.tempK;
+    if (T >= 7500) return isMist ? '#e9d5ff' : '#c084fc'; // Violet Plasma
+    if (T >= 1650) return isMist ? '#bae6fd' : '#38bdf8'; // Cobalt Blue Flame
+    if (T >= 850)  return isMist ? '#fde68a' : '#fb923c'; // Warm Amber Thermal
+    if (T <= 275)  return '#93c5fd';                      // Cryo Ice Blue
+    if (isMist)    return '#7dd3fc';                      // Cool Ionized Mist
+    return '#d8f3ff';                                     // Crisp Luminous White-Cyan
+  }
+
+  function render3D(t, dt, m) {
+    // 1. Dark Scientific Chamber Background (#060d19)
+    const bg = ctx.createRadialGradient(CW * 0.5, CH * 0.48, 18, CW * 0.5, CH * 0.48, Math.max(CW, CH) * 0.72);
+    bg.addColorStop(0, '#0c1a30');
+    bg.addColorStop(0.65, '#060d19');
+    bg.addColorStop(1, '#040811');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, CW, CH);
+
+    // 2. Subtle Perspective Floor Grid (y = -3.0m, 1 grid square = 1 m, 8m x 8m)
+    const floorY = -3.0;
+    const half = 4;
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let i = -half; i <= half; i++) {
+      ctx.strokeStyle = i === 0 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(148, 163, 184, 0.11)';
+      const a1 = project3D(-half, floorY, i);
+      const a2 = project3D( half, floorY, i);
+      if (a1.visible && a2.visible) {
+        ctx.beginPath(); ctx.moveTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy); ctx.stroke();
+      }
+      const b1 = project3D(i, floorY, -half);
+      const b2 = project3D(i, floorY,  half);
+      if (b1.visible && b2.visible) {
+        ctx.beginPath(); ctx.moveTo(b1.sx, b1.sy); ctx.lineTo(b2.sx, b2.sy); ctx.stroke();
+      }
+    }
+    const marker = project3D(half + 0.3, floorY + 0.12, half);
+    if (marker.visible) {
+      ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.fillText('8m', marker.sx, marker.sy);
+    }
+    ctx.restore();
+
+    // 3. Subtle Virtual Coanda Boundary Line (when Coanda coupling > 0.2)
+    if (state.gas.coanda > 0.2) {
+      const wx = 3.6;
+      const p1 = project3D(wx, -3.0, -3.2), p2 = project3D(wx, 2.8, -3.2);
+      const p3 = project3D(wx,  2.8,  3.2), p4 = project3D(wx, -3.0, 3.2);
+      if (p1.visible && p2.visible && p3.visible && p4.visible) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.18 + state.gas.coanda * 0.32})`;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+        ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4. Subtle 3D Wind Rings (when Training Drill is active)
+    if (state.drillActive) {
+      [2.1, 3.0].forEach((rad, rIdx) => {
+        ctx.save();
+        ctx.strokeStyle = state.drillProgress[state.stageIdx] > 5 ? 'rgba(52, 211, 153, 0.32)' : 'rgba(56, 189, 248, 0.20)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * Math.PI * 2 + t * (rIdx === 0 ? 0.3 : -0.22);
+          const p = project3D(Math.cos(a) * rad, rIdx === 0 ? Math.sin(a) * 0.45 : Math.cos(a) * 0.72, Math.sin(a) * rad);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // 5. 440 Crisp Luminous 3D Streamline Streaks (pure scientific field lines)
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < STREAK_COUNT; i++) {
+      const s = streaks[i];
+      const p1 = project3D(s.px, s.py, s.pz);
+      const p2 = project3D(s.x, s.y, s.z);
+      if (!p1.visible || !p2.visible) continue;
+
+      const dx = p2.sx - p1.sx;
+      const dy = p2.sy - p1.sy;
+      const tx = p2.sx - dx * 4.6;
+      const ty = p2.sy - dy * 4.6;
+      if (Math.hypot(p2.sx - tx, p2.sy - ty) > 130) continue;
+
+      const lifeA = Math.sin((s.life / s.maxLife) * Math.PI);
+      const depthA = Math.max(0.18, Math.min(1.0, 14 / Math.max(6, p2.depth)));
+      ctx.strokeStyle = getStreamlineColor(s.mist);
+      ctx.globalAlpha = s.alpha * lifeA * depthA * 0.86;
+      ctx.lineWidth = Math.max(0.9, Math.min(2.4, p2.scale * 0.028));
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 6. Central Core Subtle Glow & Thermal Expansion Pulses
+    const oProj = project3D(0, 0, 0);
+    if (oProj.visible) {
+      const glowR = Math.max(20, Math.min(58, 20 + m.netOmega * 0.34));
+      const col = getStreamlineColor(false);
+      const g = ctx.createRadialGradient(oProj.sx, oProj.sy, 2, oProj.sx, oProj.sy, glowR);
+      g.addColorStop(0, col + '66');
+      g.addColorStop(0.45, col + '1f');
+      g.addColorStop(1, 'rgba(6, 13, 25, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(oProj.sx, oProj.sy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const tp of thermalPulses) {
+      if (!oProj.visible) continue;
+      const a = Math.max(0, 1 - tp.age / tp.dur);
+      ctx.save();
+      ctx.strokeStyle = tp.color;
+      ctx.globalAlpha = a * 0.72;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(oProj.sx, oProj.sy, Math.max(4, tp.r * oProj.scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Optional 7-Law Ultra-Thin 3D Vector Arrows from Origin
+    if (state.show7Laws && oProj.visible) {
+      const scaleF = 0.75 + Math.min(0.65, m.netOmega / 70);
+      const lawVecs = [
+        { lbl: 'V1 g',        col: '#94a3b8', x: 0, y: -2.0, z: 0 },
+        { lbl: 'V2 Fb',       col: '#34d399', x: 0, y: Math.max(-2.2, Math.min(2.6, m.buoy * 0.35)) || 1.2, z: 0 },
+        { lbl: 'V3 PV=nRT',   col: '#f59e0b', x: Math.min(2.8, 0.9 + m.pRatio * 0.16), y: 0.35, z: 0.35 },
+        { lbl: 'V4 Shear',    col: '#38bdf8', x: -1.8 * scaleF, y: 0.4, z: 0.8 },
+        { lbl: 'V5 \u0394P',  col: '#60a5fa', x: 0.3, y: -0.3, z: -1.7 * scaleF },
+        { lbl: 'V6 Coand\u0103', col: '#2dd4bf', x: 1.5 + state.gas.coanda * 1.2, y: -0.35, z: -0.9 },
+        { lbl: 'V7 E\u00d7B', col: '#c084fc', x: -0.45, y: 1.5 * scaleF, z: 1.4 * scaleF }
+      ];
+      for (const lv of lawVecs) {
+        drawArrow3D(oProj, project3D(lv.x, lv.y, lv.z), lv.col, 1.35, 5.5, lv.lbl, 0.82);
+      }
+    }
+
+    // 8. Independent 3D Rotation Axes (1 to 7) with Orbital Phase Rings & Clean Labels
+    state.axes.forEach((ax, idx) => {
+      const len = 3.15 + idx * 0.16;
+      const pS = project3D(-ax.dir.x * len * 0.5, -ax.dir.y * len * 0.5, -ax.dir.z * len * 0.5);
+      const pE = project3D(ax.dir.x * len, ax.dir.y * len, ax.dir.z * len);
+
+      // Orthonormal basis for orbital phase ring
+      const rx = Math.abs(ax.dir.y) < 0.9 ? 0 : 1;
+      const ry = Math.abs(ax.dir.y) < 0.9 ? 1 : 0;
+      let ux = -ax.dir.z * ry;
+      let uy = ax.dir.z * rx;
+      let uz = ax.dir.x * ry - ax.dir.y * rx;
+      const ul = Math.hypot(ux, uy, uz) || 1;
+      ux /= ul; uy /= ul; uz /= ul;
+      const vx = ax.dir.y * uz - ax.dir.z * uy;
+      const vy = ax.dir.z * ux - ax.dir.x * uz;
+      const vz = ax.dir.x * uy - ax.dir.y * ux;
+
+      const ringR = 1.05 + idx * 0.24;
+      ctx.save();
+      ctx.strokeStyle = ax.color;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let s = 0; s <= 36; s++) {
+        const a = (s / 36) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const rp = project3D((ux*ca + vx*sa)*ringR, (uy*ca + vy*sa)*ringR, (uz*ca + vz*sa)*ringR);
+        if (s === 0) ctx.moveTo(rp.sx, rp.sy); else ctx.lineTo(rp.sx, rp.sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Orbiting phase tick dot
+      const cp = Math.cos(ax.phase), sp = Math.sin(ax.phase);
+      const dP = project3D((ux*cp + vx*sp)*ringR, (uy*cp + vy*sp)*ringR, (uz*cp + vz*sp)*ringR);
+      if (dP.visible) {
+        ctx.save();
+        ctx.fillStyle = ax.color;
+        ctx.shadowColor = ax.color;
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(dP.sx, dP.sy, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawArrow3D(pS, pE, ax.color, 2.1, 7.5, `A${idx + 1} (${ax.omega.toFixed(1)} r/s)`, 0.96);
+    });
+
+    // 9. Optional Pure Scientific Point-Mass Tracer Ribbon (NO polygon/cartoon shapes)
+    if (TRACER_MODES[state.tracerIdx].id !== 'off') {
+      const tr = state.tracer;
+      if (tr.trail.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 1; i < tr.trail.length; i++) {
+          const a = project3D(tr.trail[i - 1].x, tr.trail[i - 1].y, tr.trail[i - 1].z);
+          const b = project3D(tr.trail[i].x, tr.trail[i].y, tr.trail[i].z);
+          if (!a.visible || !b.visible) continue;
+          const frac = i / tr.trail.length;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.globalAlpha = frac * 0.8;
+          ctx.lineWidth = 1.0 + frac * 1.8;
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const tp = project3D(tr.x, tr.y, tr.z);
+      if (tp.visible) {
+        // Minimal luminous point-mass node
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(tp.sx, tp.sy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Thin velocity vector v and Magnus/Coanda force vector Fm
+        drawArrow3D(tp, project3D(tr.x + tr.vx * 0.18, tr.y + tr.vy * 0.18, tr.z + tr.vz * 0.18), '#34d399', 1.6, 5.5, 'v', 0.92);
+        drawArrow3D(tp, project3D(tr.x + tr.fx * 0.16, tr.y + tr.fy * 0.16, tr.z + tr.fz * 0.16), '#f59e0b', 1.6, 5.5, 'Fm', 0.92);
+      }
+    }
+
+    // 10. Fingertip Spin Glowing Trails
+    for (let i = swirlTrails.length - 1; i >= 0; i--) {
+      const tr = swirlTrails[i];
+      tr.life -= dt * 2.6;
+      if (tr.life <= 0) { swirlTrails.splice(i, 1); continue; }
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${tr.life * 0.85})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1);
+      ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 11. On-Canvas REC 00:00 Indicator (captured directly in .webm video)
+    if (isRecording) {
+      const sec = Math.floor((performance.now() - recStartMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      ctx.save();
+      ctx.fillStyle = 'rgba(136, 19, 55, 0.9)';
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(10, CH - 64, 92, 22, 6);
+      else ctx.rect(10, CH - 64, 92, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.arc(22, CH - 53, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`REC ${mm}:${ss}`, 32, CH - 53);
+      ctx.restore();
+    }
+  }
+
+  /* ==========================================================================
+     7. DYNAMIC UI BUILDERS (9 PRESETS & 1–7 AXIS CONTROLLER CARDS)
+     ========================================================================== */
+  const presetStack = document.getElementById('presetStack');
+  const axisStack = document.getElementById('axisStack');
+  const axisCountLbl = document.getElementById('axisCountLbl');
+  const btnAddAxis = document.getElementById('btnAddAxis');
+  const btnRemAxis = document.getElementById('btnRemAxis');
+
+  function renderPresetMatrix() {
+    presetStack.innerHTML = '';
+    PRESETS.forEach(pr => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-card' + (state.selectedPreset === pr.id ? ' selected' : '');
+      btn.innerHTML = `
+        <div class="preset-top">
+          <span class="preset-name">${pr.name}</span>
+          <span class="preset-tag">${pr.tag}</span>
+        </div>
+        <div class="preset-desc">${pr.desc}</div>
+      `;
+      btn.addEventListener('click', () => applyPreset(pr.id));
+      presetStack.appendChild(btn);
+    });
+  }
+
+  function applyPreset(id) {
+    const pr = PRESETS.find(p => p.id === id);
+    if (!pr) return;
+    state.selectedPreset = pr.id;
+    const fIdx = FORMS.findIndex(f => f.id === pr.form);
+    if (fIdx >= 0) state.formIdx = fIdx;
+    state.gas.coanda = pr.coanda;
+    state.gas.tempK = pr.tempK;
+    state.gas.rho = pr.rho;
+    state.axes = pr.axes.map((a, idx) => createAxis(idx, a));
+
+    renderPresetMatrix();
+    renderAxisCards();
+    syncGasSliders();
+    syncUI();
+    showToast(`Applied: ${pr.name}`);
+  }
+
+  function renderAxisCards() {
+    axisStack.innerHTML = '';
+    const n = state.axes.length;
+    axisCountLbl.textContent = `${n} / 7`;
+    btnAddAxis.disabled = n >= 7;
+    btnRemAxis.disabled = n <= 1;
+
+    state.axes.forEach((ax, idx) => {
+      const card = document.createElement('div');
+      card.className = 'axis-card';
+      const pDeg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+
+      card.innerHTML = `
+        <div class="axis-card-head">
+          <span class="axis-name-wrap">
+            <span class="axis-dot" style="background:${ax.color}; box-shadow:0 0 8px ${ax.color};"></span>
+            <span>Axis ${idx + 1}</span>
+          </span>
+          <span class="axis-badge" id="axLive_${idx}">&omega; ${ax.omega.toFixed(1)} &middot; ${pDeg}&deg;</span>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head"><span>Pitch</span><span class="slider-val" id="axP_${idx}">${ax.pitch}&deg;</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-90" max="90" step="1" value="${ax.pitch}" data-i="${idx}" data-k="pitch" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Yaw</span><span class="slider-val" id="axY_${idx}">${ax.yaw}&deg;</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-180" max="180" step="1" value="${ax.yaw}" data-i="${idx}" data-k="yaw" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Torque (N&middot;m)</span><span class="slider-val" id="axT_${idx}">${ax.torque >= 0 ? '+' : ''}${ax.torque.toFixed(1)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-40" max="40" step="0.5" value="${ax.torque}" data-i="${idx}" data-k="torque" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Inertia (kg&middot;m&sup2;)</span><span class="slider-val" id="axI_${idx}">${ax.inertia.toFixed(1)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="0.5" max="5.0" step="0.1" value="${ax.inertia}" data-i="${idx}" data-k="inertia" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Friction</span><span class="slider-val" id="axF_${idx}">${ax.friction.toFixed(2)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="0.05" max="1.00" step="0.01" value="${ax.friction}" data-i="${idx}" data-k="friction" />
+        </div>
+      `;
+
+      card.querySelectorAll('input[type="range"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.i);
+          const k = inp.dataset.k;
+          const v = Number(inp.value);
+          const target = state.axes[i];
+          if (!target) return;
+          target[k] = v;
+
+          if (k === 'pitch') { document.getElementById(`axP_${i}`).textContent = `${v}\u00b0`; updateAxisDir(target); }
+          else if (k === 'yaw') { document.getElementById(`axY_${i}`).textContent = `${v}\u00b0`; updateAxisDir(target); }
+          else if (k === 'torque') document.getElementById(`axT_${i}`).textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+          else if (k === 'inertia') document.getElementById(`axI_${i}`).textContent = v.toFixed(1);
+          else if (k === 'friction') document.getElementById(`axF_${i}`).textContent = v.toFixed(2);
+        });
+      });
+
+      axisStack.appendChild(card);
+    });
+  }
+
+  /* ==========================================================================
+     8. CONTROLS, THERMODYNAMICS, CAMERA & RECORDING WIRING
+     ========================================================================== */
+  const btnStagePill = document.getElementById('btnStagePill');
+  const btnFormPill = document.getElementById('btnFormPill');
+  const btnOrbitPill = document.getElementById('btnOrbitPill');
+  const btnSpinPill = document.getElementById('btnSpinPill');
+  const btnDrillPill = document.getElementById('btnDrillPill');
+  const btnAuto360 = document.getElementById('btnAuto360');
+  const masteryPill = document.getElementById('masteryPill');
+  const drillOverlay = document.getElementById('drillOverlay');
+  const drillTitle = document.getElementById('drillTitle');
+  const drillDesc = document.getElementById('drillDesc');
+  const drillPct = document.getElementById('drillPct');
+  const drillFill = document.getElementById('drillFill');
+
+  const btnPause = document.getElementById('btnPause');
+  const btnSwitchMode = document.getElementById('btnSwitchMode');
+  const btnToggleDrill = document.getElementById('btnToggleDrill');
+  const btn7Laws = document.getElementById('btn7Laws');
+  const btnTracer = document.getElementById('btnTracer');
+
+  function syncUI() {
+    const st = STAGES[state.stageIdx];
+    const fm = FORMS[state.formIdx];
+    btnStagePill.textContent = st.pill;
+    btnFormPill.textContent = fm.pill;
+    drillTitle.textContent = st.drillTitle;
+    drillDesc.textContent = st.drillDesc;
+
+    const isOrbit = state.interactionMode === 'orbit';
+    btnOrbitPill.classList.toggle('orbit-on', isOrbit);
+    btnSpinPill.classList.toggle('spin-on', !isOrbit);
+    canvas.classList.toggle('spin-mode', !isOrbit);
+    btnSwitchMode.innerHTML = isOrbit ? '&#10022; Switch to Fingertip Spin' : '&bull; Switch to Orbit Camera';
+
+    btnDrillPill.classList.toggle('drill-on', state.drillActive);
+    drillOverlay.classList.toggle('hidden', !state.drillActive);
+    btnToggleDrill.innerHTML = state.drillActive ? '&#9670; Stop Drill' : '&#9670; Start Drill';
+
+    btnAuto360.classList.toggle('auto-on', state.auto360);
+    btn7Laws.textContent = `7-Law Vectors: ${state.show7Laws ? 'ON' : 'OFF'}`;
+    btn7Laws.classList.toggle('b-violet', state.show7Laws);
+    btnTracer.textContent = TRACER_MODES[state.tracerIdx].label;
+    btnTracer.classList.toggle('b-cyan', state.tracerIdx > 0);
+  }
+
+  function updateMasteryUI() {
+    const count = state.mastery.filter(Boolean).length;
+    masteryPill.innerHTML = `&#9733; ${count} / 3 Mastery`;
+  }
+
+  btnStagePill.addEventListener('click', () => {
+    state.stageIdx = (state.stageIdx + 1) % STAGES.length;
+    syncUI();
+  });
+  btnFormPill.addEventListener('click', () => {
+    state.formIdx = (state.formIdx + 1) % FORMS.length;
+    syncUI();
+  });
+
+  btnOrbitPill.addEventListener('click', () => { state.interactionMode = 'orbit'; syncUI(); });
+  btnSpinPill.addEventListener('click', () => { state.interactionMode = 'spin'; syncUI(); });
+  btnSwitchMode.addEventListener('click', () => {
+    state.interactionMode = state.interactionMode === 'orbit' ? 'spin' : 'orbit';
+    syncUI();
+  });
+
+  function toggleDrill() { state.drillActive = !state.drillActive; syncUI(); }
+  btnDrillPill.addEventListener('click', toggleDrill);
+  btnToggleDrill.addEventListener('click', toggleDrill);
+
+  btnAuto360.addEventListener('click', () => { state.auto360 = !state.auto360; syncUI(); });
+  btn7Laws.addEventListener('click', () => { state.show7Laws = !state.show7Laws; syncUI(); });
+  btnTracer.addEventListener('click', () => {
+    state.tracerIdx = (state.tracerIdx + 1) % TRACER_MODES.length;
+    resetTracer();
+    syncUI();
+  });
+
+  // 3D View Reset, Zoom & Roll Buttons
+  function rotateCam(delta) {
+    state.camMat = matOrthonormalize(matMul(delta, state.camMat));
+  }
+  function setZoom(z) {
+    state.zoom = Math.max(0.45, Math.min(2.8, z));
+  }
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    state.camMat = defaultCamMat();
+    setZoom(1.0);
+    showToast('3D View Reset');
+  });
+  document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(state.zoom * 1.18));
+  document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(state.zoom / 1.18));
+  const ROLL_STEP = (15 * Math.PI) / 180;
+  document.getElementById('btnRollL').addEventListener('click', () => rotateCam(matRotZ(-ROLL_STEP)));
+  document.getElementById('btnRollR').addEventListener('click', () => rotateCam(matRotZ(ROLL_STEP)));
+
+  // Pause, Reset, Add/Remove Axis
+  btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    btnPause.innerHTML = state.paused ? '&#9654; Resume' : '&#9208; Pause';
+  });
+
+  document.getElementById('btnResetDyn').addEventListener('click', () => {
+    applyPreset(state.selectedPreset || 'tri_shell');
+    state.gas.drift = 0;
+    state.gas.phi = 0;
+    state.gas.ionizedMist = 0;
+    state.drillProgress[state.stageIdx] = 0;
+    streaks.forEach(s => resetStreak(s));
+    syncGasSliders();
+    showToast('Dynamics Reset');
+  });
+
+  btnAddAxis.addEventListener('click', () => {
+    if (state.axes.length >= 7) return;
+    const idx = state.axes.length;
+    state.axes.push(createAxis(idx, DEFAULT_AXIS_SPECS[idx]));
+    renderAxisCards();
+    showToast(`Added Axis ${idx + 1}`);
+  });
+
+  btnRemAxis.addEventListener('click', () => {
+    if (state.axes.length <= 1) return;
+    state.axes.pop();
+    renderAxisCards();
+  });
+
+  // Gas Law Sliders & Reaction Triggers
+  const rngTemp = document.getElementById('rngTemp');
+  const valTemp = document.getElementById('valTemp');
+  const rngRho = document.getElementById('rngRho');
+  const valRho = document.getElementById('valRho');
+  const rngDrift = document.getElementById('rngDrift');
+  const valDrift = document.getElementById('valDrift');
+  const rngPhi = document.getElementById('rngPhi');
+  const valPhi = document.getElementById('valPhi');
+  const rngCoanda = document.getElementById('rngCoanda');
+  const valCoanda = document.getElementById('valCoanda');
+
+  function syncGasSliders() {
+    rngTemp.value = state.gas.tempK;
+    valTemp.textContent = `${Math.round(state.gas.tempK).toLocaleString()} K`;
+    rngRho.value = state.gas.rho.toFixed(2);
+    valRho.textContent = `${state.gas.rho.toFixed(2)} kg/m\u00b3`;
+    rngDrift.value = state.gas.drift;
+    valDrift.textContent = `${state.gas.drift.toFixed(1)} m/s`;
+    rngPhi.value = state.gas.phi.toFixed(2);
+    valPhi.textContent = state.gas.phi.toFixed(2);
+    rngCoanda.value = state.gas.coanda.toFixed(2);
+    valCoanda.textContent = state.gas.coanda.toFixed(2);
+  }
+
+  rngTemp.addEventListener('input', () => { state.gas.tempK = Number(rngTemp.value); valTemp.textContent = `${Math.round(state.gas.tempK).toLocaleString()} K`; });
+  rngRho.addEventListener('input', () => { state.gas.rho = Number(rngRho.value); valRho.textContent = `${state.gas.rho.toFixed(2)} kg/m\u00b3`; });
+  rngDrift.addEventListener('input', () => { state.gas.drift = Number(rngDrift.value); valDrift.textContent = `${state.gas.drift.toFixed(1)} m/s`; });
+  rngPhi.addEventListener('input', () => { state.gas.phi = Number(rngPhi.value); valPhi.textContent = state.gas.phi.toFixed(2); });
+  rngCoanda.addEventListener('input', () => { state.gas.coanda = Number(rngCoanda.value); valCoanda.textContent = state.gas.coanda.toFixed(2); });
+
+  document.getElementById('btnIgniteSpark').addEventListener('click', () => {
+    if (state.gas.phi >= 0.5 && state.gas.phi <= 2.0) {
+      const peakT = Math.abs(state.gas.phi - 1.0) < 0.35 ? 1920 : 1480;
+      state.gas.tempK = Math.max(state.gas.tempK, peakT);
+      state.gas.pulseWave = 1.0;
+      thermalPulses.push({ r: 0.2, maxR: 4.5, color: peakT >= 1650 ? '#38bdf8' : '#fb923c', inward: false, age: 0, dur: 0.7 });
+      syncGasSliders();
+      showToast(`Thermal Expansion Pulse (${peakT} K)`);
+    } else {
+      state.gas.tempK = Math.max(state.gas.tempK, 1173);
+      state.gas.pulseWave = 0.45;
+      thermalPulses.push({ r: 0.2, maxR: 2.6, color: '#fbbf24', inward: false, age: 0, dur: 0.55 });
+      syncGasSliders();
+      showToast('Spark ignited (raise \u03a6 to 0.5\u20132.0 for full expansion)');
+    }
+  });
+
+  document.getElementById('btnCryoQuench').addEventListener('click', () => {
+    state.gas.tempK = 262;
+    state.gas.rho = 1.52;
+    state.gas.ionizedMist = 0;
+    thermalPulses.push({ r: 4.0, maxR: 4.0, color: '#7dd3fc', inward: true, age: 0, dur: 0.65 });
+    syncGasSliders();
+    showToast('Cryo Quench: Rapid Cooling Contraction (262 K)');
+  });
+
+  document.getElementById('btnIonizedMist').addEventListener('click', () => {
+    state.gas.ionizedMist = Math.min(1.0, state.gas.ionizedMist + 0.5);
+    if (state.gas.tempK >= 1600) {
+      state.gas.tempK = 8800;
+      thermalPulses.push({ r: 0.2, maxR: 4.2, color: '#c084fc', inward: false, age: 0, dur: 0.72 });
+      showToast('Ionized Mist condensed into Violet Plasma (8,800 K)');
+    } else {
+      for (let i = 0; i < 90; i++) resetStreak(streaks[Math.floor(Math.random() * STREAK_COUNT)], true);
+      showToast('Ionized Mist streaks injected');
+    }
+    syncGasSliders();
+  });
+
+  /* ==========================================================================
+     9. WORKING .WEBM RECORDING + IN-APP PLAYBACK MODAL
+     ========================================================================== */
+  let mediaRecorder = null;
+  let recChunks = [];
+  let isRecording = false;
+  let recStartMs = 0;
+  let lastRecUrl = null;
+  let lastRecExt = 'webm';
+
+  const btnRecord = document.getElementById('btnRecord');
+  const recModal = document.getElementById('recModal');
+  const recVideo = document.getElementById('recVideo');
+  const recMeta = document.getElementById('recMeta');
+
+  function setRecUI(active) {
+    isRecording = active;
+    btnRecord.classList.toggle('recording', active);
+    btnRecord.innerHTML = active ? '&#9632; Stop Rec' : '&#9210; Record (.webm)';
+  }
+
+  function downloadClip() {
+    if (!lastRecUrl) return;
+    const a = document.createElement('a');
+    a.href = lastRecUrl;
+    a.download = `live-3d-field-sandbox-${Date.now()}.${lastRecExt}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  btnRecord.addEventListener('click', () => {
+    try {
+      if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('Canvas recording is not supported in this browser.');
+        return;
+      }
+      const candidates = [
+        { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' },
+        { mime: 'video/mp4', ext: 'mp4' }
+      ];
+      let chosen = { mime: '', ext: 'webm' };
+      for (const c of candidates) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mime)) {
+          chosen = c;
+          break;
+        }
+      }
+      recChunks = [];
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, chosen.mime ? { mimeType: chosen.mime, videoBitsPerSecond: 5000000 } : {});
+      lastRecExt = chosen.ext;
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = () => {
+        setRecUI(false);
+        const blob = new Blob(recChunks, { type: chosen.mime || 'video/webm' });
+        if (lastRecUrl) URL.revokeObjectURL(lastRecUrl);
+        lastRecUrl = URL.createObjectURL(blob);
+        downloadClip();
+        recVideo.src = lastRecUrl;
+        recMeta.textContent = `.${lastRecExt} \u00b7 ${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+        recModal.classList.add('open');
+        showToast('Recording Ready!');
+      };
+
+      recStartMs = performance.now();
+      mediaRecorder.start(200);
+      setRecUI(true);
+      showToast('Recording 3D field...');
+    } catch (_) {
+      setRecUI(false);
+      showToast('Unable to start video recording on this device.');
+    }
+  });
+
+  document.getElementById('btnDownloadClip').addEventListener('click', downloadClip);
+  document.getElementById('btnCloseModal').addEventListener('click', () => {
+    recVideo.pause();
+    recModal.classList.remove('open');
+  });
+
+  /* ==========================================================================
+     10. 360° POINTER ORBIT, PINCH-TO-ZOOM, TWIST ROLL & FINGERTIP SPIN
+     ========================================================================== */
+  const pointers = new Map();
+  let lastPx = 0, lastPy = 0, pinchDist = 0, pinchAng = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      lastPx = e.clientX; lastPy = e.clientY;
+    } else if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchAng = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const a = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+      setZoom(state.zoom * (d / pinchDist));
+      rotateCam(matRotZ(a - pinchAng));
+      pinchDist = d; pinchAng = a;
+      return;
+    }
+
+    if (pointers.size !== 1) return;
+    const dx = e.clientX - lastPx;
+    const dy = e.clientY - lastPy;
+
+    if (state.interactionMode === 'orbit') {
+      if (e.shiftKey) rotateCam(matRotZ(dx * 0.009));
+      else rotateCam(matMul(matRotX(dy * 0.0075), matRotY(-dx * 0.0075)));
+    } else {
+      const rect = canvas.getBoundingClientRect();
+      const x1 = lastPx - rect.left, y1 = lastPy - rect.top;
+      const x2 = e.clientX - rect.left, y2 = e.clientY - rect.top;
+      swirlTrails.push({ x1, y1, x2, y2, life: 1.0 });
+
+      const rx = (x2 - CW * 0.5) / Math.max(60, CW * 0.35);
+      const ry = (y2 - CH * 0.5) / Math.max(60, CH * 0.35);
+      const cross = rx * dy - ry * dx;
+      state.axes.forEach((ax, i) => {
+        const w = 1 / (1 + i * 0.35);
+        ax.omega = Math.max(-95, Math.min(95, ax.omega + cross * 0.14 * w));
+        ax.phase = (ax.phase + cross * 0.006 * w + Math.PI * 2) % (Math.PI * 2);
+      });
+    }
+
+    lastPx = e.clientX; lastPy = e.clientY;
+  });
+
+  function clearPtr(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const rem = Array.from(pointers.values())[0];
+      lastPx = rem.x; lastPy = rem.y;
+    }
+  }
+  window.addEventListener('pointerup', clearPtr);
+  window.addEventListener('pointercancel', clearPtr);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.shiftKey) rotateCam(matRotZ(e.deltaY > 0 ? 0.12 : -0.12));
+    else setZoom(state.zoom * (e.deltaY < 0 ? 1.1 : 0.91));
+  }, { passive: false });
+
+  /* ==========================================================================
+     11. TELEMETRY REFRESH & MAIN LOOP
+     ========================================================================== */
+  const mOmegaEl = document.getElementById('mOmega');
+  const mTorqueEl = document.getElementById('mTorque');
+  const mEnergyEl = document.getElementById('mEnergy');
+  const mEmergentEl = document.getElementById('mEmergent');
+  const readPV = document.getElementById('readPV');
+  const readBuoy = document.getElementById('readBuoy');
+  const readDP = document.getElementById('readDP');
+  const readFlam = document.getElementById('readFlam');
+
+  function updateHUD(m) {
+    mOmegaEl.textContent = m.netOmega.toFixed(2);
+    mTorqueEl.textContent = m.tSum.toFixed(2);
+    mEnergyEl.textContent = m.eSum.toFixed(1);
+    mEmergentEl.textContent = m.emergent;
+
+    const pct = Math.round(state.drillProgress[state.stageIdx]);
+    drillPct.textContent = `${pct}%`;
+    drillFill.style.width = `${pct}%`;
+
+    readPV.textContent = `${m.pRatio.toFixed(2)}x (${m.pKPa.toFixed(1)} kPa)`;
+    readBuoy.textContent = `${m.buoy >= 0 ? '+' : ''}${m.buoy.toFixed(2)} m/s\u00b2`;
+    readDP.textContent = `${Math.round(m.coreDP)} Pa`;
+    readFlam.textContent = m.flamState;
+
+    state.axes.forEach((ax, idx) => {
+      const el = document.getElementById(`axLive_${idx}`);
+      if (el) {
+        const deg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+        el.textContent = `\u03c9 ${ax.omega.toFixed(1)} \u00b7 ${deg}\u00b0`;
+      }
+    });
+  }
+
+  let lastTs = performance.now();
+  let uiAcc = 0;
+
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const t = now * 0.001;
+
+    if (state.auto360 && !state.paused) {
+      rotateCam(matRotY(dt * 0.42));
+    }
+
+    stepAxes(dt);
+    stepStreamlines(dt, t);
+    stepTracer(dt, t);
+    const m = computeMetrics();
+    stepDrill(dt, m);
+    render3D(t, dt, m);
+
+    uiAcc += dt;
+    if (uiAcc >= 0.08) {
+      uiAcc = 0;
+      updateHUD(m);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    resizeCanvas();
+    renderPresetMatrix();
+    renderAxisCards();
+    syncGasSliders();
+    syncUI();
+    updateMasteryUI();
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pragmatist Elemental Chain &amp; 18-Vector Physics Simulator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #080d16;
+    --bg-deep: #05080f;
+    --panel: #0f1726;
+    --card: #141f33;
+    --card-hi: #1b2a44;
+    --border: rgba(240, 234, 214, 0.15);
+    --border-ochre: rgba(229, 181, 103, 0.45);
+    --parchment: #f0ead6;
+    --muted: #94a3b8;
+    --ochre: #e5b567;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --violet: #c084fc;
+    /* Strict Blackbody Output Colors */
+    --bb-orange: #f97316;
+    --bb-white: #f8fafc;
+    --bb-blue: #38bdf8;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--parchment);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Viewport */
+  #viewport-wrap {
+    position: relative;
+    width: 100%;
+    height: 47dvh;
+    min-height: 250px;
+    flex-shrink: 0;
+    background: radial-gradient(circle at 50% 50%, #101b30 0%, #05080f 100%);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #simCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Top Floating Viewport Header */
+  .vp-top {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .vp-badge {
+    background: rgba(8, 13, 22, 0.84);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 9.5px;
+    line-height: 1.3;
+    pointer-events: auto;
+  }
+  .vp-badge strong {
+    display: block;
+    color: var(--ochre);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .vp-controls {
+    display: flex;
+    gap: 4px;
+    pointer-events: auto;
+  }
+
+  .mini-btn {
+    background: rgba(15, 23, 38, 0.88);
+    border: 1px solid var(--border);
+    color: var(--parchment);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .mini-btn:hover { border-color: var(--ochre); }
+  .mini-btn.active { background: rgba(229, 181, 103, 0.2); border-color: var(--ochre); color: var(--ochre); }
+
+  /* Bottom Final Output HUD Overlay */
+  .final-hud {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .out-pill {
+    background: rgba(8, 13, 22, 0.88);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-radius: 8px;
+    padding: 5px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .out-lbl {
+    font-size: 8.2px;
+    color: var(--muted);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .out-val {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--parchment);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .color-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* Control Drawer */
+  #control-drawer {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    overflow: hidden;
+  }
+
+  @media (min-width: 960px) {
+    .app-shell { flex-direction: row; }
+    #viewport-wrap {
+      flex: 1;
+      width: auto;
+      height: 100dvh;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+    #control-drawer {
+      flex: none;
+      width: 430px;
+      max-width: 46vw;
+      height: 100dvh;
+    }
+    .out-val { font-size: 12px; }
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    padding: 7px 10px;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 4px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: rgba(229, 181, 103, 0.18);
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+
+  .drawer-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 10px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(240, 234, 214, 0.22); border-radius: 4px; }
+
+  .tab-pane { display: none; flex-direction: column; gap: 10px; }
+  .tab-pane.active { display: flex; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(240, 234, 214, 0.1);
+  }
+  .card-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+  .card-sub { font-size: 9px; color: var(--muted); }
+
+  /* 5 Element Tap Buttons */
+  .elem-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .elem-btn {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 3px;
+    font-family: inherit;
+    color: var(--parchment);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 64px;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+  }
+  .elem-btn:active:not(:disabled) { transform: scale(0.95); }
+  .elem-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .elem-icon { font-size: 16px; line-height: 1; }
+  .elem-name { font-size: 9px; font-weight: 800; letter-spacing: 0.3px; }
+  .elem-stat { font-size: 7.8px; color: var(--muted); }
+
+  .elem-btn[data-el="wind"]:hover:not(:disabled)      { border-color: #67e8f9; background: rgba(103, 232, 249, 0.12); }
+  .elem-btn[data-el="fire"]:hover:not(:disabled)      { border-color: #fb923c; background: rgba(251, 146, 60, 0.14); }
+  .elem-btn[data-el="water"]:hover:not(:disabled)     { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+  .elem-btn[data-el="earth"]:hover:not(:disabled)     { border-color: #a3e635; background: rgba(163, 230, 53, 0.12); }
+  .elem-btn[data-el="lightning"]:hover:not(:disabled) { border-color: #c084fc; background: rgba(192, 132, 252, 0.15); }
+
+  /* 5-Slot Ordered Sequence Track */
+  .chain-slots {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .slot-box {
+    background: var(--bg-deep);
+    border: 1px dashed rgba(240, 234, 214, 0.22);
+    border-radius: 8px;
+    padding: 6px 4px;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .slot-box.filled {
+    border-style: solid;
+    background: var(--card-hi);
+  }
+  .slot-box.inspected {
+    border-color: var(--ochre) !important;
+    box-shadow: 0 0 0 1px var(--ochre);
+  }
+  .slot-idx { font-size: 7.8px; color: var(--muted); }
+  .slot-el  { font-size: 9.2px; font-weight: 800; }
+  .slot-rx  { font-size: 7.5px; color: var(--cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .btn {
+    background: var(--card-hi);
+    color: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 1;
+    min-width: 72px;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--ochre); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.b-ochre { background: rgba(229, 181, 103, 0.18); border-color: var(--ochre); color: var(--ochre); }
+  .btn.b-rose  { background: rgba(251, 113, 133, 0.16); border-color: var(--rose); color: #fecdd3; }
+  .btn.b-cyan  { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: #bae6fd; }
+
+  /* Step Reaction Log */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .step-item {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--ochre);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 9.2px;
+    line-height: 1.38;
+    cursor: pointer;
+  }
+  .step-item.active-step { background: rgba(229, 181, 103, 0.12); border-color: var(--ochre); }
+  .step-item.rx-fuse { border-left-color: #38bdf8; }
+  .step-item.rx-quench { border-left-color: #fb7185; }
+  .step-item.rx-neutral { border-left-color: #a3e635; }
+  .step-top {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  /* Element Physics Matrix Table */
+  .prop-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9px;
+  }
+  .prop-table th, .prop-table td {
+    padding: 5px 4px;
+    text-align: left;
+    border-bottom: 1px solid rgba(240, 234, 214, 0.08);
+  }
+  .prop-table th { color: var(--muted); font-weight: 700; }
+
+  /* Preset Chips */
+  .preset-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .chip {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    color: var(--parchment);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 8.8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--ochre); color: var(--ochre); }
+
+  /* 18-Vector List in Tab 2 */
+  .vec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .vec-card {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .vec-card.selected { border-color: var(--ochre); background: rgba(229, 181, 103, 0.14); }
+  .vec-name { font-size: 8.6px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vec-val  { font-size: 10px; font-weight: 800; color: var(--parchment); }
+
+  /* Collision Tab Controls */
+  .slider-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.8px;
+  }
+  .slider-head span:last-child { color: var(--ochre); font-weight: 800; }
+
+  input[type="range"].sci-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: rgba(240, 234, 214, 0.16);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    margin: 4px 0;
+  }
+  input[type="range"].sci-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ochre);
+    border: 2px solid var(--bg-deep);
+    box-shadow: 0 0 8px rgba(229, 181, 103, 0.6);
+    cursor: pointer;
+  }
+  input[type="range"].sci-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ochre);
+    border: 2px solid var(--bg-deep);
+    cursor: pointer;
+  }
+
+  .outcome-banner {
+    background: var(--bg-deep);
+    border: 1px solid var(--ochre);
+    border-radius: 9px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .outcome-badge {
+    display: inline-block;
+    width: fit-content;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.9px;
+  }
+  .out-extinguish { background: rgba(251, 113, 133, 0.22); border: 1px solid #fb7185; color: #fecdd3; }
+  .out-absorb     { background: rgba(192, 132, 252, 0.22); border: 1px solid #c084fc; color: #f3e8ff; }
+  .out-enhance    { background: rgba(56, 189, 248, 0.24);  border: 1px solid #38bdf8; color: #e0f2fe; }
+  .out-deflect    { background: rgba(229, 181, 103, 0.24); border: 1px solid #e5b567; color: #fef3c7; }
+  .out-pass       { background: rgba(52, 211, 153, 0.22);  border: 1px solid #34d399; color: #d1fae5; }
+
+  .outcome-pills {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .opill {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 2px;
+    text-align: center;
+    font-size: 8px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .opill.lit {
+    border-color: var(--ochre);
+    color: var(--parchment);
+    background: var(--card-hi);
+  }
+
+  select.sci-select {
+    width: 100%;
+    background: var(--bg-deep);
+    color: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 8px;
+    font-family: inherit;
+    font-size: 10px;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(15, 23, 38, 0.96);
+    border: 1px solid var(--ochre);
+    color: var(--parchment);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- LIVE CANVAS VIEWPORT -->
+  <section id="viewport-wrap">
+    <canvas id="simCanvas"></canvas>
+
+    <div class="vp-top">
+      <div class="vp-badge" id="vpStateBadge">
+        <strong>CHAIN STEP 0 / 5 · IDLE</strong>
+        Tap elements below to build an ordered sequence
+      </div>
+      <div class="vp-controls">
+        <button class="mini-btn active" id="btnModeVectors">18 Vectors</button>
+        <button class="mini-btn" id="btnModeCollision">Collision Sim</button>
+      </div>
+    </div>
+
+    <!-- FINAL OUTPUT TELEMETRY HUD -->
+    <div class="final-hud">
+      <div class="out-pill">
+        <span class="out-lbl">Final Temp</span>
+        <span class="out-val" id="hudTemp">300 K</span>
+      </div>
+      <div class="out-pill">
+        <span class="out-lbl">Final Force</span>
+        <span class="out-val" id="hudForce">0.0 N</span>
+      </div>
+      <div class="out-pill">
+        <span class="out-lbl">Final Radius</span>
+        <span class="out-val" id="hudRadius">0.50 m</span>
+      </div>
+      <div class="out-pill">
+        <span class="out-lbl">Blackbody Color</span>
+        <span class="out-val" id="hudColor"><span class="color-dot" style="background:#f97316;"></span>ORANGE</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE CONTROL DRAWER -->
+  <aside id="control-drawer">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="chain">1. Chain Builder</button>
+      <button class="tab-btn" data-tab="vectors">2. 18 Axes</button>
+      <button class="tab-btn" data-tab="collision">3. Collision Lab</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB 1: ELEMENTAL CHAIN BUILDER -->
+      <div class="tab-pane active" id="pane-chain">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Tap Elements (Order Matters)</span>
+            <span class="card-sub" id="chainCountLabel">0 / 5 Slots</span>
+          </div>
+
+          <div class="elem-grid" id="elementButtons">
+            <button class="elem-btn" data-el="wind">
+              <span class="elem-icon">&#127744;</span>
+              <span class="elem-name">WIND</span>
+              <span class="elem-stat">310K · 28m/s</span>
+            </button>
+            <button class="elem-btn" data-el="fire">
+              <span class="elem-icon">&#128293;</span>
+              <span class="elem-name">FIRE</span>
+              <span class="elem-stat">1450K · +0.75q</span>
+            </button>
+            <button class="elem-btn" data-el="water">
+              <span class="elem-icon">&#128167;</span>
+              <span class="elem-name">WATER</span>
+              <span class="elem-stat">288K · -0.85q</span>
+            </button>
+            <button class="elem-btn" data-el="earth">
+              <span class="elem-icon">&#129704;</span>
+              <span class="elem-name">EARTH</span>
+              <span class="elem-stat">2650kg/m&sup3;</span>
+            </button>
+            <button class="elem-btn" data-el="lightning">
+              <span class="elem-icon">&#9889;</span>
+              <span class="elem-name">LIGHTNING</span>
+              <span class="elem-stat">6800K · 94m/s</span>
+            </button>
+          </div>
+
+          <!-- 5 Ordered Chain Slots -->
+          <div class="chain-slots" id="chainSlots"></div>
+
+          <div class="action-row">
+            <button class="btn" id="btnUndoStep" disabled>Undo Last</button>
+            <button class="btn b-rose" id="btnClearChain" disabled>Clear Chain</button>
+            <button class="btn b-ochre" id="btnPulseBurst">Pulse Core</button>
+          </div>
+        </div>
+
+        <!-- Preset Order Experiments -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Order &amp; Multiplier Experiments</span>
+            <span class="card-sub">No Multiplier Cap</span>
+          </div>
+          <div class="preset-wrap" id="presetChips">
+            <button class="chip" data-seq="wind,fire">Wind &rarr; Fire (Blue Fuse)</button>
+            <button class="chip" data-seq="fire,wind">Fire &rarr; Wind (Plume)</button>
+            <button class="chip" data-seq="fire,water">Fire &rarr; Water (Steam Quench)</button>
+            <button class="chip" data-seq="water,fire">Water &rarr; Fire (Boil-Off)</button>
+            <button class="chip" data-seq="wind,fire,lightning,fire,lightning">5-Step Uncapped Blue Cascade</button>
+            <button class="chip" data-seq="earth,water,wind,fire,lightning">All 5 Elements Sequential</button>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Reaction Breakdown -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Step-by-Step Vector Evolution</span>
+            <span class="card-sub" id="multTag">Multiplier: 1.00&times;</span>
+          </div>
+          <div class="step-list" id="stepBreakdownList"></div>
+        </div>
+
+        <!-- Base Element Physics Table -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Element Physics Constants</span>
+            <span class="card-sub">Base Properties</span>
+          </div>
+          <table class="prop-table">
+            <thead>
+              <tr>
+                <th>Element</th>
+                <th>Temp</th>
+                <th>Density</th>
+                <th>Polarity</th>
+                <th>Speed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Wind</strong></td><td>310 K</td><td>1.22 kg/m&sup3;</td><td>+0.35</td><td>28.0 m/s</td></tr>
+              <tr><td><strong>Fire</strong></td><td>1,450 K</td><td>0.38 kg/m&sup3;</td><td>+0.75</td><td>18.5 m/s</td></tr>
+              <tr><td><strong>Water</strong></td><td>288 K</td><td>998 kg/m&sup3;</td><td>-0.85</td><td>8.2 m/s</td></tr>
+              <tr><td><strong>Earth</strong></td><td>295 K</td><td>2,650 kg/m&sup3;</td><td>-0.20</td><td>3.4 m/s</td></tr>
+              <tr><td><strong>Lightning</strong></td><td>6,800 K</td><td>0.09 kg/m&sup3;</td><td>+1.00</td><td>94.0 m/s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: 18 LABELED RADIAL VECTORS -->
+      <div class="tab-pane" id="pane-vectors">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">18 Labeled Radial Vector Axes</span>
+            <span class="card-sub">Tap any axis to highlight</span>
+          </div>
+          <div style="font-size:9px; color:var(--muted); line-height:1.4;" id="axisInspectorNote">
+            All 18 vectors project outward from the reaction core. Multipliers are completely uncapped; radial arrow lengths use dynamic logarithmic scaling so extreme cascades remain legible.
+          </div>
+          <div class="vec-grid" id="vectorListGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: COLLISION LAB -->
+      <div class="tab-pane" id="pane-collision">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Chain-to-Target Collision Lab</span>
+            <span class="card-sub">5 Outcome Regimes</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>Opposing Target Medium / Chain</span>
+              <span id="targetSummaryTag">Water Barrier (288 K)</span>
+            </div>
+            <select class="sci-select" id="selTargetPreset">
+              <option value="water_wall">Water Barrier (Water &rarr; Water · Quench Medium)</option>
+              <option value="fire_core">Fire Crucible (Wind &rarr; Fire · 3,840 K Core)</option>
+              <option value="earth_monolith">Earth Monolith (Earth &rarr; Earth · High Inertia)</option>
+              <option value="lightning_arc">Lightning Conduit (Lightning &rarr; Wind · Ion Stream)</option>
+              <option value="mirror_chain">Mirror of Active Chain (Self-Resonance)</option>
+            </select>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>Impact Angle (&theta;)</span>
+              <span id="valAngle">25&deg; (Direct Impact)</span>
+            </div>
+            <input type="range" class="sci-slider" id="rngAngle" min="0" max="180" step="1" value="25" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>Force / Energy Ratio (Incoming : Target)</span>
+              <span id="valRatio">1.20&times;</span>
+            </div>
+            <input type="range" class="sci-slider" id="rngRatio" min="0.1" max="10.0" step="0.05" value="1.20" />
+          </div>
+
+          <!-- 5 Outcome Pills -->
+          <div class="outcome-pills" id="outcomePills">
+            <div class="opill" data-out="EXTINGUISH">EXTINGUISH</div>
+            <div class="opill" data-out="ABSORB">ABSORB</div>
+            <div class="opill" data-out="ENHANCE">ENHANCE</div>
+            <div class="opill" data-out="DEFLECT">DEFLECT</div>
+            <div class="opill" data-out="PASS">PASS</div>
+          </div>
+
+          <!-- Live Outcome Diagnostic -->
+          <div class="outcome-banner" id="collisionOutcomeBox">
+            <span class="outcome-badge out-enhance" id="outcomeBadge">ENHANCE</span>
+            <div style="font-size:9.6px; line-height:1.42;" id="outcomeDesc">
+              Build a chain or adjust angle &amp; ratio to evaluate collision interaction.
+            </div>
+            <div style="font-size:8.8px; color:var(--muted);" id="outcomeMetrics">
+              Deflection Exit: 0&deg; &middot; Post-Impact Multiplier: 1.00&times;
+            </div>
+          </div>
+
+          <button class="btn b-cyan" id="btnTriggerCollisionWave">Trigger Impact Shockwave</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="toast">Ready</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. UTILITIES & SAFE FORMATTING (NO CAPS ON MULTIPLIERS)
+     ============================================================================ */
+  const safeNum = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, safeNum(v, lo)));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  let toastTimer = null;
+  const toastEl = document.getElementById('toast');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function formatSci(val, decimals = 1) {
+    const n = safeNum(val, 0);
+    const abs = Math.abs(n);
+    if (abs === 0) return '0';
+    if (abs >= 1e6 || (abs > 0 && abs < 1e-2)) {
+      return n.toExponential(2);
+    }
+    if (abs >= 1000) {
+      return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+    return n.toFixed(decimals);
+  }
+
+  /**
+   * Strict Blackbody Temperature -> Color Rule:
+   *  < 2200 K        -> Orange (#f97316)
+   *  2200 K - 4500 K -> White  (#f8fafc)
+   *  > 4500 K        -> Blue   (#38bdf8)
+   */
+  function getBlackbodyColor(tempK) {
+    const t = safeNum(tempK, 300);
+    if (t < 2200) {
+      return {
+        label: 'ORANGE',
+        hex: '#f97316',
+        core: '#fdba74',
+        glow: 'rgba(249, 115, 22, 0.42)',
+        rangeText: '< 2,200 K'
+      };
+    }
+    if (t <= 4500) {
+      return {
+        label: 'WHITE',
+        hex: '#f8fafc',
+        core: '#ffffff',
+        glow: 'rgba(248, 250, 252, 0.48)',
+        rangeText: '2,200 – 4,500 K'
+      };
+    }
+    return {
+      label: 'BLUE',
+      hex: '#38bdf8',
+      core: '#bae6fd',
+      glow: 'rgba(56, 189, 248, 0.55)',
+      rangeText: '> 4,500 K'
+    };
+  }
+
+  /* ============================================================================
+     2. BASE ELEMENTS & ORDER-DEPENDENT PAIRWISE REACTION MATRIX
+     ============================================================================ */
+  const ELEMENTS = {
+    wind: {
+      id: 'wind',
+      name: 'Wind',
+      short: 'WIND',
+      icon: '🌀',
+      color: '#67e8f9',
+      tempK: 310,
+      density: 1.22,
+      polarity: 0.35,
+      speed: 28.0,
+      viscosity: 0.018,
+      spacing: 3.4
+    },
+    fire: {
+      id: 'fire',
+      name: 'Fire',
+      short: 'FIRE',
+      icon: '🔥',
+      color: '#fb923c',
+      tempK: 1450,
+      density: 0.38,
+      polarity: 0.75,
+      speed: 18.5,
+      viscosity: 0.045,
+      spacing: 6.2
+    },
+    water: {
+      id: 'water',
+      name: 'Water',
+      short: 'WATER',
+      icon: '💧',
+      color: '#38bdf8',
+      tempK: 288,
+      density: 998.0,
+      polarity: -0.85,
+      speed: 8.2,
+      viscosity: 1.00,
+      spacing: 0.31
+    },
+    earth: {
+      id: 'earth',
+      name: 'Earth',
+      short: 'EARTH',
+      icon: '🪨',
+      color: '#a3e635',
+      tempK: 295,
+      density: 2650.0,
+      polarity: -0.20,
+      speed: 3.4,
+      viscosity: 8.50,
+      spacing: 0.14
+    },
+    lightning: {
+      id: 'lightning',
+      name: 'Lightning',
+      short: 'BOLT',
+      icon: '⚡',
+      color: '#c084fc',
+      tempK: 6800,
+      density: 0.09,
+      polarity: 1.00,
+      speed: 94.0,
+      viscosity: 0.004,
+      spacing: 12.5
+    }
+  };
+
+  /**
+   * Ordered Pair Reaction Rules: `prev -> next`
+   * Order strictly matters! (e.g., wind->fire is blue-shift stoichiometric fusion,
+   * whereas fire->wind is thermal plume expansion; fire->water is steam quench).
+   */
+  const ORDERED_REACTIONS = {
+    'wind->fire': {
+      type: 'FUSE',
+      name: 'Stoichiometric Blue Ignition',
+      desc: 'Pressurized oxygen jet superheats flame past 4500 K threshold.',
+      multFactor: 2.65,
+      tempMul: 3.35,
+      forceMul: 1.95,
+      radiusMul: 1.25,
+      speedMul: 1.60,
+      pressureMul: 1.85,
+      polarityShift: 0.35
+    },
+    'fire->wind': {
+      type: 'FUSE',
+      name: 'Thermal Updraft Plume',
+      desc: 'Heat expands ambient air volume into a buoyant convective vortex.',
+      multFactor: 1.55,
+      tempMul: 1.42,
+      forceMul: 1.45,
+      radiusMul: 1.75,
+      speedMul: 1.50,
+      pressureMul: 1.20,
+      polarityShift: 0.15
+    },
+    'fire->water': {
+      type: 'QUENCH',
+      name: 'Flash Steam Quench',
+      desc: 'Water extinguishes flame temperature while converting enthalpy into steam expansion.',
+      multFactor: 0.72,
+      tempMul: 0.28,
+      forceMul: 1.55,
+      radiusMul: 2.15,
+      speedMul: 0.85,
+      pressureMul: 2.60,
+      polarityShift: -0.65
+    },
+    'water->fire': {
+      type: 'QUENCH',
+      name: 'Boil-Off Dampening',
+      desc: 'High-heat-capacity water core absorbs ignition, yielding dense wet vapor.',
+      multFactor: 0.64,
+      tempMul: 0.45,
+      forceMul: 1.15,
+      radiusMul: 1.65,
+      speedMul: 0.75,
+      pressureMul: 1.90,
+      polarityShift: -0.35
+    },
+    'fire->lightning': {
+      type: 'FUSE',
+      name: 'Magneto-Plasma Pinch',
+      desc: 'Ionizing arc locks onto thermal plasma, skyrocketing temperature & Lorentz force.',
+      multFactor: 3.40,
+      tempMul: 3.80,
+      forceMul: 2.85,
+      radiusMul: 0.82,
+      speedMul: 2.10,
+      pressureMul: 2.50,
+      polarityShift: 0.70
+    },
+    'lightning->fire': {
+      type: 'FUSE',
+      name: 'Arc-Ignited Detonation',
+      desc: 'Dielectric breakdown detonates fuel core with massive outward shockwave.',
+      multFactor: 2.95,
+      tempMul: 2.60,
+      forceMul: 3.10,
+      radiusMul: 1.68,
+      speedMul: 1.85,
+      pressureMul: 2.80,
+      polarityShift: 0.55
+    },
+    'wind->lightning': {
+      type: 'FUSE',
+      name: 'Ionized Jetstream',
+      desc: 'High-velocity shear channels charge carriers into a focused beam.',
+      multFactor: 2.30,
+      tempMul: 2.10,
+      forceMul: 2.15,
+      radiusMul: 1.12,
+      speedMul: 2.35,
+      pressureMul: 1.50,
+      polarityShift: 0.50
+    },
+    'lightning->wind': {
+      type: 'FUSE',
+      name: 'Corona Acoustic Blast',
+      desc: 'Arc discharge superheats surrounding air into a supersonic pressure ring.',
+      multFactor: 2.05,
+      tempMul: 1.75,
+      forceMul: 2.30,
+      radiusMul: 1.85,
+      speedMul: 1.90,
+      pressureMul: 2.25,
+      polarityShift: 0.30
+    },
+    'water->lightning': {
+      type: 'FUSE',
+      name: 'Electrolytic Arc Channel',
+      desc: 'Polar liquid conducts high-current discharge with amplified magnetic pinch.',
+      multFactor: 2.50,
+      tempMul: 2.40,
+      forceMul: 2.65,
+      radiusMul: 1.15,
+      speedMul: 1.75,
+      pressureMul: 2.10,
+      polarityShift: 0.85
+    },
+    'lightning->water': {
+      type: 'FUSE',
+      name: 'Hydro-Plasma Cavitation',
+      desc: 'Submerged arc triggers instantaneous steam cavitation and radial shock.',
+      multFactor: 2.15,
+      tempMul: 1.65,
+      forceMul: 2.75,
+      radiusMul: 1.95,
+      speedMul: 1.35,
+      pressureMul: 3.10,
+      polarityShift: -0.20
+    },
+    'earth->fire': {
+      type: 'FUSE',
+      name: 'Magma Crucible',
+      desc: 'Dense mineral matrix traps thermal energy with high inertial momentum.',
+      multFactor: 1.90,
+      tempMul: 1.85,
+      forceMul: 2.40,
+      radiusMul: 1.10,
+      speedMul: 0.72,
+      pressureMul: 2.15,
+      polarityShift: 0.25
+    },
+    'fire->earth': {
+      type: 'FUSE',
+      name: 'Vitrified Pressure Shell',
+      desc: 'Fused mineral crust confines expanding heat into high chamber pressure.',
+      multFactor: 1.80,
+      tempMul: 1.60,
+      forceMul: 2.20,
+      radiusMul: 0.94,
+      speedMul: 0.68,
+      pressureMul: 2.75,
+      polarityShift: 0.10
+    },
+    'earth->water': {
+      type: 'QUENCH',
+      name: 'Viscous Slurry Quench',
+      desc: 'Heavy sediment suspension dampens speed and cools thermal spikes.',
+      multFactor: 0.82,
+      tempMul: 0.62,
+      forceMul: 1.35,
+      radiusMul: 1.08,
+      speedMul: 0.45,
+      pressureMul: 1.25,
+      polarityShift: -0.45
+    },
+    'water->earth': {
+      type: 'QUENCH',
+      name: 'Saturated Bed Cooling',
+      desc: 'Percolating water absorbs heat and locks mass into cohesive mud.',
+      multFactor: 0.85,
+      tempMul: 0.68,
+      forceMul: 1.25,
+      radiusMul: 1.05,
+      speedMul: 0.50,
+      pressureMul: 1.15,
+      polarityShift: -0.35
+    },
+    'wind->earth': {
+      type: 'NEUTRAL',
+      name: 'Abrasive Dust Vortex',
+      desc: 'Neutral thermal balance; entrains dense particles into high-momentum swirl.',
+      multFactor: 1.25,
+      tempMul: 1.03,
+      forceMul: 1.65,
+      radiusMul: 1.35,
+      speedMul: 1.15,
+      pressureMul: 1.20,
+      polarityShift: 0.05
+    },
+    'earth->wind': {
+      type: 'NEUTRAL',
+      name: 'Particulate Shear',
+      desc: 'Aerodynamic lift disperses grounded mass without thermal shift.',
+      multFactor: 1.20,
+      tempMul: 1.02,
+      forceMul: 1.50,
+      radiusMul: 1.45,
+      speedMul: 1.25,
+      pressureMul: 1.10,
+      polarityShift: 0.08
+    },
+    'water->wind': {
+      type: 'NEUTRAL',
+      name: 'Aerosol Mist Dispersion',
+      desc: 'Shear airflow atomizes liquid into wide-spacing vapor droplets.',
+      multFactor: 1.15,
+      tempMul: 0.92,
+      forceMul: 1.18,
+      radiusMul: 1.52,
+      speedMul: 1.30,
+      pressureMul: 1.05,
+      polarityShift: -0.15
+    },
+    'wind->water': {
+      type: 'NEUTRAL',
+      name: 'Wave-Driven Spray',
+      desc: 'Surface wind stress transfers kinetic momentum into liquid circulation.',
+      multFactor: 1.18,
+      tempMul: 0.94,
+      forceMul: 1.28,
+      radiusMul: 1.32,
+      speedMul: 1.20,
+      pressureMul: 1.12,
+      polarityShift: -0.10
+    },
+    'earth->lightning': {
+      type: 'NEUTRAL',
+      name: 'Piezo-Fulgurite Shock',
+      desc: 'Ground impedance channels arc into a dense mechanical shockwave.',
+      multFactor: 1.75,
+      tempMul: 1.45,
+      forceMul: 2.60,
+      radiusMul: 0.96,
+      speedMul: 1.30,
+      pressureMul: 2.05,
+      polarityShift: -0.30
+    },
+    'lightning->earth': {
+      type: 'NEUTRAL',
+      name: 'Grounded Arc Discharge',
+      desc: 'Earth absorbs net charge polarity while radiating seismic impact force.',
+      multFactor: 1.65,
+      tempMul: 1.35,
+      forceMul: 2.45,
+      radiusMul: 1.12,
+      speedMul: 1.10,
+      pressureMul: 1.90,
+      polarityShift: -0.50
+    }
+  };
+
+  /* ============================================================================
+     3. 18 LABELED VECTOR AXES DEFINITION
+     ============================================================================ */
+  const VECTOR_AXES = [
+    { id: 'temp',        short: 'Temperature',     unit: 'K',     color: '#fb923c', desc: 'Blackbody core temperature driving color (<2200K Orange, 2200-4500K White, >4500K Blue).' },
+    { id: 'buoyancy',    short: 'Buoyancy',        unit: 'N/m³',  color: '#38bdf8', desc: 'Upward convective lift generated by thermal density differential.' },
+    { id: 'expansion',   short: 'Thermal Expan.',  unit: '×',     color: '#f97316', desc: 'Volumetric dilation factor from enthalpy & phase vaporization.' },
+    { id: 'pressure',    short: 'Pressure',        unit: 'kPa',   color: '#fb7185', desc: 'Internal containment & acoustic shock overpressure.' },
+    { id: 'viscosity',   short: 'Viscosity',       unit: 'Pa·s',  color: '#a3e635', desc: 'Internal shear resistance & fluid/slurry cohesion.' },
+    { id: 'polarity',    short: 'Polarity',        unit: 'q',     color: '#c084fc', desc: 'Net electrostatic/dipolar charge alignment (- negative to + positive).' },
+    { id: 'spacing',     short: 'Spacing',         unit: 'nm',    color: '#67e8f9', desc: 'Mean inter-particle separation (tight in Earth/Water, wide in Gas/Plasma).' },
+    { id: 'force',       short: 'Impulse Force',   unit: 'N',     color: '#e5b567', desc: 'Net kinetic + electromagnetic + pressure impact force.' },
+    { id: 'radius',      short: 'Core Radius',     unit: 'm',     color: '#34d399', desc: 'Effective spatial radius of the combined elemental vortex.' },
+    { id: 'density',     short: 'Density',         unit: 'kg/m³', color: '#94a3b8', desc: 'Effective mixture mass density across combined elements.' },
+    { id: 'speed',       short: 'Flow Speed',      unit: 'm/s',   color: '#22d3ee', desc: 'Tangential & axial stream propagation velocity.' },
+    { id: 'spin',        short: 'Angular Spin',    unit: 'rad/s', color: '#818cf8', desc: 'Vorticity & gyroscopic angular velocity of the reaction core.' },
+    { id: 'enthalpy',    short: 'Enthalpy Flux',   unit: 'kW',    color: '#fdba74', desc: 'Total thermal power transport across the core boundary.' },
+    { id: 'lorentz',     short: 'Lorentz Pinch',   unit: 'T·A',   color: '#e879f9', desc: 'Electromagnetic self-confinement force from ionized charge velocity.' },
+    { id: 'shear',       short: 'Shear Stress',    unit: 'Pa',    color: '#facc15', desc: 'Rotational velocity gradient tearing across phase layers.' },
+    { id: 'acoustic',    short: 'Acoustic Shock',  unit: 'dB',    color: '#fda4af', desc: 'Compressional wave intensity from rapid thermal/arc expansion.' },
+    { id: 'confinement', short: 'Confinement',     unit: '%',     color: '#4ade80', desc: 'Ratio of inward magnetic/inertial forces vs outward thermal expansion.' },
+    { id: 'multiplier',  short: 'Chain Mult.',     unit: '×',     color: '#f8fafc', desc: 'Uncapped cumulative order-dependent reaction multiplier.' }
+  ];
+
+  // Assign evenly spaced angles around 360° starting from top (-90°)
+  VECTOR_AXES.forEach((ax, idx) => {
+    ax.angle = -Math.PI / 2 + (idx / VECTOR_AXES.length) * Math.PI * 2;
+  });
+
+  /* ============================================================================
+     4. SIMULATION STATE & CHAIN SOLVER (UNCAPPED MULTIPLIERS)
+     ============================================================================ */
+  const state = {
+    chain: ['wind', 'fire'], // Initial live demonstration chain (Wind -> Fire = Blue!)
+    inspectedStep: -1, // -1 means latest/final step
+    selectedAxisIdx: 0,
+    viewMode: 'vectors', // 'vectors' | 'collision'
+    pulseBoost: 0,
+    time: 0,
+    steps: [],
+    currentMetrics: null,
+    animatedVectors: new Float32Array(VECTOR_AXES.length),
+    collision: {
+      targetPreset: 'water_wall',
+      angleDeg: 25,
+      ratio: 1.20,
+      shockPulse: 0
+    }
+  };
+
+  function buildMetricsFromElement(el) {
+    const force = el.density * 0.08 * el.speed + el.tempK * 0.12;
+    const radius = clamp(0.45 + (el.spacing * 0.08), 0.35, 2.2);
+    return {
+      temp: el.tempK,
+      buoyancy: Math.max(0.1, (el.tempK / 293) * (12 / Math.max(0.2, Math.log10(el.density + 10)))),
+      expansion: Math.max(0.2, el.tempK / 300),
+      pressure: 101.3 + (el.tempK / 293) * el.speed * 1.8,
+      viscosity: el.viscosity,
+      polarity: el.polarity,
+      spacing: el.spacing,
+      force,
+      radius,
+      density: el.density,
+      speed: el.speed,
+      spin: el.speed * 0.85,
+      enthalpy: (el.tempK * el.speed) / 45,
+      lorentz: Math.abs(el.polarity) * el.speed * 0.45,
+      shear: el.speed * el.viscosity * 12,
+      acoustic: 60 + Math.log10(1 + el.speed * el.tempK) * 18,
+      confinement: clamp((el.density / 30 + Math.abs(el.polarity) * 40), 5, 98),
+      multiplier: 1.0
+    };
+  }
+
+  function evaluateChain(chainArr) {
+    if (!chainArr || chainArr.length === 0) {
+      const idle = {
+        temp: 300,
+        buoyancy: 1.0,
+        expansion: 1.0,
+        pressure: 101.3,
+        viscosity: 0.02,
+        polarity: 0.0,
+        spacing: 2.5,
+        force: 0.0,
+        radius: 0.50,
+        density: 1.2,
+        speed: 0.0,
+        spin: 0.0,
+        enthalpy: 0.0,
+        lorentz: 0.0,
+        shear: 0.0,
+        acoustic: 30.0,
+        confinement: 50.0,
+        multiplier: 1.0
+      };
+      return { steps: [], final: idle };
+    }
+
+    const steps = [];
+    const firstEl = ELEMENTS[chainArr[0]];
+    let m = buildMetricsFromElement(firstEl);
+
+    steps.push({
+      stepIndex: 0,
+      element: firstEl,
+      pairKey: firstEl.id,
+      rxType: 'INIT',
+      rxName: `Seed Core: ${firstEl.name}`,
+      rxDesc: `Initialized with ${firstEl.name} (${firstEl.tempK} K, ${firstEl.speed} m/s).`,
+      metrics: { ...m },
+      bb: getBlackbodyColor(m.temp)
+    });
+
+    for (let i = 1; i < chainArr.length; i++) {
+      const prevEl = ELEMENTS[chainArr[i - 1]];
+      const currEl = ELEMENTS[chainArr[i]];
+      const key = `${prevEl.id}->${currEl.id}`;
+
+      let rx = ORDERED_REACTIONS[key];
+      if (!rx) {
+        // Same-element harmonic resonance stacking (uncapped!)
+        rx = {
+          type: 'FUSE',
+          name: `Harmonic ${currEl.name} Resonance`,
+          desc: `Consecutive ${currEl.name} compounds amplitude & multiplier without cap.`,
+          multFactor: 1.85,
+          tempMul: currEl.tempK >= 1000 ? 1.65 : 0.92,
+          forceMul: 1.75,
+          radiusMul: 1.22,
+          speedMul: 1.35,
+          pressureMul: 1.55,
+          polarityShift: currEl.polarity * 0.45
+        };
+      }
+
+      // Apply order-dependent uncapped multiplier & state transitions
+      const nextMult = m.multiplier * rx.multFactor;
+      const blendedTemp = (m.temp * 0.65 + currEl.tempK * 0.35) * rx.tempMul;
+      const nextTemp = Math.max(70, blendedTemp);
+      const nextDensity = Math.max(0.05, m.density * 0.55 + currEl.density * 0.45);
+      const nextSpeed = (m.speed * 0.6 + currEl.speed * 0.4) * rx.speedMul;
+      const nextPolarity = m.polarity + currEl.polarity * 0.65 + rx.polarityShift;
+      const nextRadius = Math.max(0.22, (m.radius * 0.72 + (0.35 + currEl.spacing * 0.06) * 0.28) * rx.radiusMul);
+      const nextPressure = Math.max(20, (m.pressure + currEl.tempK * 0.08) * rx.pressureMul);
+      const nextViscosity = Math.max(0.002, m.viscosity * 0.55 + currEl.viscosity * 0.45);
+      const nextSpacing = Math.max(0.08, (m.spacing * 0.55 + currEl.spacing * 0.45) * (nextTemp / 600) ** 0.35);
+      const nextForce = (m.force + currEl.density * 0.06 * currEl.speed + nextTemp * 0.14) * rx.forceMul * (1 + (rx.multFactor - 1) * 0.35);
+      const nextSpin = (m.spin + nextSpeed * 0.75) * (rx.type === 'FUSE' ? 1.28 : 0.88);
+      const nextEnthalpy = (nextTemp * nextSpeed * Math.max(0.2, nextRadius)) / 38;
+      const nextLorentz = Math.abs(nextPolarity) * nextSpeed * (nextTemp > 2200 ? 1.8 : 0.5);
+      const nextShear = nextSpeed * nextViscosity * 14;
+      const nextAcoustic = 60 + Math.log10(1 + nextPressure * nextSpeed) * 22;
+      const inward = nextLorentz * 1.4 + Math.log10(1 + nextDensity) * 18;
+      const outward = (nextTemp / 120) + (nextPressure / 45);
+      const nextConfinement = clamp((inward / Math.max(1, inward + outward)) * 135, 4, 99.9);
+
+      m = {
+        temp: nextTemp,
+        buoyancy: Math.max(0.05, (nextTemp / 293) * (15 / Math.max(0.25, Math.log10(nextDensity + 10)))),
+        expansion: Math.max(0.15, (nextTemp / 300) * (nextRadius / 0.5)),
+        pressure: nextPressure,
+        viscosity: nextViscosity,
+        polarity: nextPolarity,
+        spacing: nextSpacing,
+        force: nextForce,
+        radius: nextRadius,
+        density: nextDensity,
+        speed: nextSpeed,
+        spin: nextSpin,
+        enthalpy: nextEnthalpy,
+        lorentz: nextLorentz,
+        shear: nextShear,
+        acoustic: nextAcoustic,
+        confinement: nextConfinement,
+        multiplier: nextMult
+      };
+
+      steps.push({
+        stepIndex: i,
+        element: currEl,
+        pairKey: key,
+        rxType: rx.type,
+        rxName: rx.name,
+        rxDesc: rx.desc,
+        metrics: { ...m },
+        bb: getBlackbodyColor(m.temp)
+      });
+    }
+
+    return { steps, final: m };
+  }
+
+  /* ============================================================================
+     5. COLLISION LAB EVALUATOR (ANGLE + RATIO -> 5 OUTCOMES)
+     ============================================================================ */
+  const TARGET_PRESETS = {
+    water_wall: {
+      name: 'Water Barrier',
+      chain: ['water', 'water'],
+      dominant: 'water',
+      summary: 'Water Barrier (288 K · High Quench)'
+    },
+    fire_core: {
+      name: 'Fire Crucible',
+      chain: ['wind', 'fire'],
+      dominant: 'fire',
+      summary: 'Fire Crucible (3,940 K · Exothermic)'
+    },
+    earth_monolith: {
+      name: 'Earth Monolith',
+      chain: ['earth', 'earth'],
+      dominant: 'earth',
+      summary: 'Earth Monolith (2,650 kg/m³ · Solid)'
+    },
+    lightning_arc: {
+      name: 'Lightning Conduit',
+      chain: ['lightning', 'wind'],
+      dominant: 'lightning',
+      summary: 'Lightning Conduit (9,800 K · Polarized)'
+    },
+    mirror_chain: {
+      name: 'Mirror Chain',
+      chain: null,
+      dominant: null,
+      summary: 'Mirror of Active Chain'
+    }
+  };
+
+  function evaluateCollision() {
+    const inc = state.currentMetrics || evaluateChain(state.chain).final;
+    const incDominant = state.chain.length > 0 ? state.chain[state.chain.length - 1] : 'wind';
+    const incFirst = state.chain.length > 0 ? state.chain[0] : 'wind';
+
+    const preset = TARGET_PRESETS[state.collision.targetPreset] || TARGET_PRESETS.water_wall;
+    const targetSeq = preset.chain || (state.chain.length > 0 ? [...state.chain] : ['wind', 'fire']);
+    const tgtEval = evaluateChain(targetSeq);
+    const tgt = tgtEval.final;
+    const tgtEl = preset.dominant || targetSeq[targetSeq.length - 1];
+
+    const angle = state.collision.angleDeg; // 0° = head-on, 90° = perpendicular, 180° = co-flowing grazing
+    const ratio = state.collision.ratio;    // Incoming / Target strength ratio
+
+    // Check elemental pair affinity
+    const hasWaterVsFire =
+      ((incDominant === 'water' || incFirst === 'water') && (tgtEl === 'fire' || targetSeq.includes('fire'))) ||
+      ((incDominant === 'fire' || incFirst === 'fire') && (tgtEl === 'water' || targetSeq.includes('water')));
+
+    const pairKey = `${incDominant}->${tgtEl}`;
+    const pairRx = ORDERED_REACTIONS[pairKey];
+    const samePolaritySign = (inc.polarity >= 0 && tgt.polarity >= 0) || (inc.polarity < 0 && tgt.polarity < 0);
+
+    let outcome = 'ENHANCE';
+    let badgeClass = 'out-enhance';
+    let explanation = '';
+    let exitAngleDeg = angle;
+    let postMult = inc.multiplier;
+
+    if (angle >= 132 || (angle >= 108 && ratio >= 2.8)) {
+      // 5. PASS: Grazing incidence or high-momentum penetration through low resistance
+      outcome = 'PASS';
+      badgeClass = 'out-pass';
+      exitAngleDeg = Math.round(angle * 0.94);
+      postMult = inc.multiplier * 0.95;
+      explanation = `Grazing incidence (${angle}°) with ${ratio.toFixed(2)}× ratio slices past target boundary with minimal momentum loss.`;
+    } else if (hasWaterVsFire && angle <= 95 && ratio <= 2.6) {
+      // 1. EXTINGUISH: Opposing thermal phase quench
+      outcome = 'EXTINGUISH';
+      badgeClass = 'out-extinguish';
+      exitAngleDeg = 0;
+      postMult = inc.multiplier * 0.25;
+      explanation = `Phase-change quench between ${incDominant.toUpperCase()} and ${tgtEl.toUpperCase()} at ${angle}° extinguishes core enthalpy into dissipating steam.`;
+    } else if (ratio < 0.62 && angle <= 68) {
+      // 2. ABSORB: Target capacity captures weaker direct incoming chain
+      outcome = 'ABSORB';
+      badgeClass = 'out-absorb';
+      exitAngleDeg = 0;
+      postMult = tgt.multiplier * (1 + ratio * 0.45);
+      explanation = `Low incoming ratio (${ratio.toFixed(2)}×) at direct ${angle}° impact allows ${preset.name} to capture and assimilate the incoming energy.`;
+    } else if (angle >= 46 && angle < 132 && (!pairRx || pairRx.type !== 'FUSE' || samePolaritySign)) {
+      // 4. DEFLECT: Oblique shear / polarity repulsion rebounds stream
+      outcome = 'DEFLECT';
+      badgeClass = 'out-deflect';
+      exitAngleDeg = Math.round(180 - angle);
+      postMult = inc.multiplier * 0.90;
+      explanation = `Oblique ${angle}° incidence against ${preset.name} reflects the stream along a ${exitAngleDeg}° deflection trajectory.`;
+    } else {
+      // 3. ENHANCE: Constructive fusion / stoichiometric resonance
+      outcome = 'ENHANCE';
+      badgeClass = 'out-enhance';
+      exitAngleDeg = Math.round(angle * 0.35);
+      const boost = (pairRx && pairRx.type === 'FUSE' ? pairRx.multFactor : 1.65) * (1 + Math.min(ratio, 5) * 0.22);
+      postMult = inc.multiplier * boost;
+      explanation = `Constructive fusion at ${angle}° (${ratio.toFixed(2)}× ratio) compounds reaction multiplier to ${formatSci(postMult, 2)}×!`;
+    }
+
+    return {
+      outcome,
+      badgeClass,
+      explanation,
+      exitAngleDeg,
+      postMult,
+      inc,
+      tgt,
+      tgtName: preset.name
+    };
+  }
+
+  /* ============================================================================
+     6. CANVAS 2D RENDERER (18 LABELED VECTORS + BLACKBODY CORE + COLLISION VIEW)
+     ============================================================================ */
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  let viewW = 640, viewH = 400, dpr = 1;
+
+  // Ambient & reaction particles
+  const particles = [];
+  for (let i = 0; i < 65; i++) {
+    particles.push({
+      angle: Math.random() * Math.PI * 2,
+      dist: 0.15 + Math.random() * 0.85,
+      speed: 0.4 + Math.random() * 1.4,
+      size: 1.2 + Math.random() * 2.2,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(1, Math.floor(rect.width));
+    viewH = Math.max(1, Math.floor(rect.height));
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const ro = new ResizeObserver(resizeCanvas);
+  ro.observe(canvas.parentElement);
+  resizeCanvas();
+
+  // Compute normalized visual length [0.14 .. 1.0] for each of the 18 axes (handles uncapped numbers gracefully)
+  function getAxisVisualNorm(axisId, m) {
+    const raw = safeNum(m[axisId], 0);
+    const abs = Math.abs(raw);
+    switch (axisId) {
+      case 'temp':        return clamp(Math.log10(1 + abs) / 4.6, 0.14, 1.0);
+      case 'buoyancy':    return clamp(Math.log10(1 + abs) / 2.6, 0.14, 1.0);
+      case 'expansion':   return clamp(Math.log10(1 + abs) / 2.4, 0.14, 1.0);
+      case 'pressure':    return clamp(Math.log10(1 + abs) / 4.2, 0.14, 1.0);
+      case 'viscosity':   return clamp(Math.log10(1 + abs * 12) / 2.2, 0.14, 1.0);
+      case 'polarity':    return clamp(0.18 + Math.min(abs, 5) * 0.16, 0.18, 1.0);
+      case 'spacing':     return clamp(Math.log10(1 + abs * 2) / 2.2, 0.14, 1.0);
+      case 'force':       return clamp(Math.log10(1 + abs) / 5.2, 0.14, 1.0);
+      case 'radius':      return clamp(Math.log10(1 + abs * 3) / 1.8, 0.16, 1.0);
+      case 'density':     return clamp(Math.log10(1 + abs) / 3.6, 0.14, 1.0);
+      case 'speed':       return clamp(Math.log10(1 + abs) / 3.2, 0.14, 1.0);
+      case 'spin':        return clamp(Math.log10(1 + abs) / 3.2, 0.14, 1.0);
+      case 'enthalpy':    return clamp(Math.log10(1 + abs) / 4.8, 0.14, 1.0);
+      case 'lorentz':     return clamp(Math.log10(1 + abs) / 3.4, 0.14, 1.0);
+      case 'shear':       return clamp(Math.log10(1 + abs) / 3.8, 0.14, 1.0);
+      case 'acoustic':    return clamp(abs / 185, 0.15, 1.0);
+      case 'confinement': return clamp(abs / 100, 0.15, 1.0);
+      case 'multiplier':  return clamp(0.18 + Math.log10(Math.max(1, abs)) / 3.2, 0.18, 1.0);
+      default:            return 0.4;
+    }
+  }
+
+  let vectorHitTargets = [];
+
+  function drawVectorSpider(cx, cy, maxR, m, bb) {
+    // Concentric schematic radar rings
+    const ringFracs = [0.28, 0.56, 0.84, 1.0];
+    for (let r = 0; r < ringFracs.length; r++) {
+      ctx.strokeStyle = r === 3 ? 'rgba(229, 181, 103, 0.22)' : 'rgba(240, 234, 214, 0.08)';
+      ctx.lineWidth = r === 3 ? 1.1 : 0.8;
+      ctx.setLineDash(r % 2 === 1 ? [3, 4] : []);
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * ringFracs[r], 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Compute tip positions for all 18 vectors
+    const tips = [];
+    for (let i = 0; i < VECTOR_AXES.length; i++) {
+      const ax = VECTOR_AXES[i];
+      const len = maxR * state.animatedVectors[i];
+      const tx = cx + Math.cos(ax.angle) * len;
+      const ty = cy + Math.sin(ax.angle) * len;
+      tips.push({ ax, tx, ty, len, val: m[ax.id] });
+    }
+
+    // Translucent 18-gon energy envelope polygon
+    ctx.beginPath();
+    tips.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.tx, pt.ty);
+      else ctx.lineTo(pt.tx, pt.ty);
+    });
+    ctx.closePath();
+    ctx.fillStyle = bb.glow.replace(/[\d.]+\)$/, '0.13)');
+    ctx.fill();
+    ctx.strokeStyle = bb.hex;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Draw each of the 18 vector arrows + labels
+    vectorHitTargets = [];
+    const isCompact = viewW < 520;
+    ctx.font = isCompact ? '700 8px ui-monospace, Menlo, monospace' : '700 9px ui-monospace, Menlo, monospace';
+
+    for (let i = 0; i < tips.length; i++) {
+      const { ax, tx, ty, val } = tips[i];
+      const isSel = i === state.selectedAxisIdx;
+      const cos = Math.cos(ax.angle);
+      const sin = Math.sin(ax.angle);
+
+      // Faint full-radius guide ray
+      ctx.strokeStyle = 'rgba(240, 234, 214, 0.06)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + cos * maxR, cy + sin * maxR);
+      ctx.stroke();
+
+      // Active vector shaft from center
+      ctx.strokeStyle = isSel ? '#f8fafc' : ax.color;
+      ctx.lineWidth = isSel ? 2.4 : 1.55;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      // Arrowhead at vector tip
+      const headLen = isSel ? 7 : 5.5;
+      const a1 = ax.angle + Math.PI * 0.82;
+      const a2 = ax.angle - Math.PI * 0.82;
+      ctx.fillStyle = isSel ? '#f8fafc' : ax.color;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + Math.cos(a1) * headLen, ty + Math.sin(a1) * headLen);
+      ctx.lineTo(tx + Math.cos(a2) * headLen, ty + Math.sin(a2) * headLen);
+      ctx.closePath();
+      ctx.fill();
+
+      // Outer label anchored cleanly outside outer ring so labels never overlap center
+      const labelR = maxR + (isCompact ? 11 : 16);
+      const lx = cx + cos * labelR;
+      const ly = cy + sin * labelR;
+
+      // Connector tick from tip to label anchor
+      ctx.strokeStyle = isSel ? 'rgba(248, 250, 252, 0.45)' : 'rgba(240, 234, 214, 0.16)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(cx + cos * (maxR + 4), cy + sin * (maxR + 4));
+      ctx.stroke();
+
+      ctx.textAlign = cos > 0.18 ? 'left' : (cos < -0.18 ? 'right' : 'center');
+      ctx.textBaseline = sin > 0.45 ? 'top' : (sin < -0.45 ? 'bottom' : 'middle');
+
+      const valStr = ax.id === 'polarity'
+        ? `${val >= 0 ? '+' : ''}${val.toFixed(2)}`
+        : formatSci(val, ax.id === 'radius' ? 2 : 0);
+
+      ctx.fillStyle = isSel ? '#fde047' : ax.color;
+      const labelText = isCompact ? `${ax.short}` : `${ax.short} (${valStr})`;
+      ctx.fillText(labelText, lx, ly);
+
+      vectorHitTargets.push({ idx: i, x: tx, y: ty, lx, ly });
+    }
+  }
+
+  function drawReactionCore(cx, cy, maxR, m, bb) {
+    const pulse = 1 + Math.sin(state.time * (2.5 + Math.min(m.spin, 40) * 0.08)) * 0.06 + state.pulseBoost * 0.28;
+    const coreR = clamp(maxR * 0.18 * (0.7 + Math.log10(1 + m.radius * 3) * 0.55) * pulse, 16, maxR * 0.36);
+
+    // Outer blackbody thermal aura
+    const grad = ctx.createRadialGradient(cx, cy, coreR * 0.1, cx, cy, coreR * 2.2);
+    grad.addColorStop(0, bb.core);
+    grad.addColorStop(0.38, bb.hex);
+    grad.addColorStop(0.72, bb.glow);
+    grad.addColorStop(1, 'rgba(8, 13, 22, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Swirling particles driven by spin & speed
+    const rotSpeed = 0.4 + Math.min(m.spin, 80) * 0.045;
+    for (const p of particles) {
+      const ang = p.angle + state.time * rotSpeed * p.speed;
+      const r = coreR * (0.45 + p.dist * 1.35);
+      const px = cx + Math.cos(ang) * r;
+      const py = cy + Math.sin(ang) * r;
+      ctx.fillStyle = bb.hex;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Chain element orbital nodes around the core
+    if (state.chain.length > 0) {
+      const orbitR = coreR * 1.18;
+      for (let i = 0; i < state.chain.length; i++) {
+        const el = ELEMENTS[state.chain[i]];
+        const a = -Math.PI / 2 + (i / state.chain.length) * Math.PI * 2 + state.time * 0.65;
+        const nx = cx + Math.cos(a) * orbitR;
+        const ny = cy + Math.sin(a) * orbitR;
+        ctx.fillStyle = '#080d16';
+        ctx.strokeStyle = el.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = el.color;
+        ctx.font = '800 8px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), nx, ny);
+      }
+    }
+
+    // Center temperature readout inside core
+    ctx.fillStyle = '#080d16';
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = bb.hex;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = bb.hex;
+    ctx.font = '800 10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${formatSci(m.temp, 0)}K`, cx, cy);
+  }
+
+  function drawCollisionCanvas(cx, cy, maxR) {
+    const col = evaluateCollision();
+    const bbInc = getBlackbodyColor(col.inc.temp);
+    const bbTgt = getBlackbodyColor(col.tgt.temp);
+
+    // Coordinate rings
+    ctx.strokeStyle = 'rgba(240, 234, 214, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Target core at center
+    const tgtR = clamp(maxR * 0.22, 22, 46);
+    const tGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, tgtR * 1.8);
+    tGrad.addColorStop(0, bbTgt.core);
+    tGrad.addColorStop(0.5, bbTgt.hex);
+    tGrad.addColorStop(1, 'rgba(8, 13, 22, 0)');
+    ctx.fillStyle = tGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, tgtR * 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = bbTgt.hex;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, tgtR * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f0ead6';
+    ctx.font = '800 9.5px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`TARGET: ${col.tgtName.toUpperCase()}`, cx, cy + tgtR + 14);
+
+    // Incoming beam along angleDeg
+    const rad = (state.collision.angleDeg * Math.PI) / 180;
+    const beamLen = maxR * 0.85;
+    const sx = cx - Math.cos(rad) * beamLen;
+    const sy = cy - Math.sin(rad) * beamLen;
+
+    ctx.strokeStyle = bbInc.hex;
+    ctx.lineWidth = clamp(3 + Math.log10(1 + state.collision.ratio) * 5, 3, 11);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(cx, cy);
+    ctx.stroke();
+
+    // Moving pulse packets along incoming vector
+    const phase = (state.time * 1.4) % 1;
+    const px = lerp(sx, cx, phase);
+    const py = lerp(sy, cy, phase);
+    ctx.fillStyle = bbInc.core;
+    ctx.beginPath();
+    ctx.arc(px, py, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outgoing result vector based on collision outcome
+    if (col.outcome === 'DEFLECT' || col.outcome === 'PASS' || col.outcome === 'ENHANCE') {
+      const outRad = (col.exitAngleDeg * Math.PI) / 180;
+      const ex = cx + Math.cos(outRad) * beamLen * 0.85;
+      const ey = cy + Math.sin(outRad) * beamLen * 0.85;
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = col.outcome === 'ENHANCE' ? '#38bdf8' : (col.outcome === 'DEFLECT' ? '#e5b567' : '#34d399');
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Impact shock ring
+    const shockR = tgtR * (1.1 + ((state.time * 0.9 + state.collision.shockPulse) % 1) * 1.3);
+    ctx.strokeStyle = col.outcome === 'EXTINGUISH' ? 'rgba(251, 113, 133, 0.55)' : 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, shockR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Big outcome banner on canvas top-center
+    ctx.fillStyle = '#e5b567';
+    ctx.font = '900 12px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`OUTCOME: ${col.outcome} (${state.collision.angleDeg}° · ${state.collision.ratio.toFixed(2)}×)`, cx, cy - maxR * 0.88);
+  }
+
+  function renderCanvas() {
+    ctx.clearRect(0, 0, viewW, viewH);
+    const cx = viewW * 0.5;
+    const cy = viewH * 0.48;
+    const padX = viewW < 520 ? 68 : 112;
+    const padY = viewW < 520 ? 56 : 74;
+    const maxR = Math.max(64, Math.min(cx - padX, cy - padY));
+
+    const activeStep = getInspectedStepObj();
+    const m = activeStep ? activeStep.metrics : state.currentMetrics;
+    const bb = getBlackbodyColor(m.temp);
+
+    if (state.viewMode === 'collision') {
+      drawCollisionCanvas(cx, cy, maxR);
+    } else {
+      drawVectorSpider(cx, cy, maxR, m, bb);
+      drawReactionCore(cx, cy, maxR, m, bb);
+    }
+  }
+
+  /* ============================================================================
+     7. UI SYNCHRONIZATION & EVENT HANDLERS
+     ============================================================================ */
+  function getInspectedStepObj() {
+    if (state.steps.length === 0) return null;
+    if (state.inspectedStep >= 0 && state.inspectedStep < state.steps.length) {
+      return state.steps[state.inspectedStep];
+    }
+    return state.steps[state.steps.length - 1];
+  }
+
+  function recomputeAndSyncUI() {
+    const res = evaluateChain(state.chain);
+    state.steps = res.steps;
+    state.currentMetrics = res.final;
+
+    if (state.inspectedStep >= state.steps.length) {
+      state.inspectedStep = state.steps.length - 1;
+    }
+
+    const activeStep = getInspectedStepObj();
+    const m = activeStep ? activeStep.metrics : res.final;
+    const bb = getBlackbodyColor(m.temp);
+
+    // Update Final Output HUD
+    document.getElementById('hudTemp').textContent = `${formatSci(m.temp, 0)} K`;
+    document.getElementById('hudTemp').style.color = bb.hex;
+    document.getElementById('hudForce').textContent = `${formatSci(m.force, 1)} N`;
+    document.getElementById('hudRadius').textContent = `${formatSci(m.radius, 2)} m`;
+    document.getElementById('hudColor').innerHTML =
+      `<span class="color-dot" style="background:${bb.hex};"></span><span style="color:${bb.hex};">${bb.label}</span>`;
+
+    // Update top viewport badge
+    const vpBadge = document.getElementById('vpStateBadge');
+    if (state.chain.length === 0) {
+      vpBadge.innerHTML = `<strong>CHAIN STEP 0 / 5 · IDLE</strong>Tap elements below to build an ordered sequence`;
+    } else {
+      const seqNames = state.chain.map(id => ELEMENTS[id].short).join(' → ');
+      vpBadge.innerHTML = `<strong>STEP ${activeStep.stepIndex + 1} / ${state.chain.length} · ${seqNames}</strong>${activeStep.rxName} (${formatSci(m.multiplier, 2)}×)`;
+    }
+
+    // Update Chain Slots & Buttons
+    document.getElementById('chainCountLabel').textContent = `${state.chain.length} / 5 Slots`;
+    document.getElementById('multTag').textContent = `Multiplier: ${formatSci(m.multiplier, 2)}×`;
+
+    const full = state.chain.length >= 5;
+    document.querySelectorAll('#elementButtons .elem-btn').forEach(btn => {
+      btn.disabled = full;
+    });
+    document.getElementById('btnUndoStep').disabled = state.chain.length === 0;
+    document.getElementById('btnClearChain').disabled = state.chain.length === 0;
+
+    // Render 5 Slots
+    const slotsEl = document.getElementById('chainSlots');
+    let slotsHtml = '';
+    for (let i = 0; i < 5; i++) {
+      const step = state.steps[i];
+      const isInsp = activeStep && activeStep.stepIndex === i;
+      if (step) {
+        slotsHtml += `
+          <div class="slot-box filled${isInsp ? ' inspected' : ''}" data-slot="${i}" style="border-color:${step.element.color};">
+            <span class="slot-idx">#${i + 1}</span>
+            <span class="slot-el" style="color:${step.element.color};">${step.element.short}</span>
+            <span class="slot-rx">${formatSci(step.metrics.multiplier, 1)}&times;</span>
+          </div>
+        `;
+      } else {
+        slotsHtml += `
+          <div class="slot-box" data-slot="${i}">
+            <span class="slot-idx">#${i + 1}</span>
+            <span class="slot-el" style="color:var(--muted);">EMPTY</span>
+            <span class="slot-rx">--</span>
+          </div>
+        `;
+      }
+    }
+    slotsEl.innerHTML = slotsHtml;
+
+    // Render Step Breakdown List
+    const listEl = document.getElementById('stepBreakdownList');
+    if (state.steps.length === 0) {
+      listEl.innerHTML = `<div class="step-item"><div class="step-top"><span>Awaiting Input</span><span>0 / 5</span></div><div>Tap any element above (Wind, Fire, Water, Earth, Lightning) to start a chain.</div></div>`;
+    } else {
+      listEl.innerHTML = state.steps.map(st => {
+        const cls = st.rxType === 'FUSE' ? ' rx-fuse' : (st.rxType === 'QUENCH' ? ' rx-quench' : (st.rxType === 'NEUTRAL' ? ' rx-neutral' : ''));
+        const activeCls = activeStep && activeStep.stepIndex === st.stepIndex ? ' active-step' : '';
+        return `
+          <div class="step-item${cls}${activeCls}" data-step-idx="${st.stepIndex}">
+            <div class="step-top">
+              <span>Step ${st.stepIndex + 1}: ${st.rxName}</span>
+              <span style="color:${st.bb.hex};">${formatSci(st.metrics.temp, 0)} K · ${formatSci(st.metrics.multiplier, 2)}&times;</span>
+            </div>
+            <div style="color:var(--muted);">${st.rxDesc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render 18-Vector Grid in Tab 2
+    const vecGrid = document.getElementById('vectorListGrid');
+    vecGrid.innerHTML = VECTOR_AXES.map((ax, idx) => {
+      const val = m[ax.id];
+      const formatted = ax.id === 'polarity'
+        ? `${val >= 0 ? '+' : ''}${val.toFixed(2)} ${ax.unit}`
+        : `${formatSci(val, ax.id === 'radius' ? 2 : 1)} ${ax.unit}`;
+      return `
+        <div class="vec-card${idx === state.selectedAxisIdx ? ' selected' : ''}" data-axis-idx="${idx}">
+          <span class="vec-name" style="color:${ax.color};">${idx + 1}. ${ax.short}</span>
+          <span class="vec-val">${formatted}</span>
+        </div>
+      `;
+    }).join('');
+
+    const selAx = VECTOR_AXES[state.selectedAxisIdx];
+    document.getElementById('axisInspectorNote').innerHTML =
+      `<strong style="color:${selAx.color};">${selAx.short}:</strong> ${selAx.desc}`;
+
+    // Sync Collision Lab readout
+    syncCollisionUI();
+  }
+
+  function syncCollisionUI() {
+    const col = evaluateCollision();
+    const preset = TARGET_PRESETS[state.collision.targetPreset] || TARGET_PRESETS.water_wall;
+    document.getElementById('targetSummaryTag').textContent = preset.summary;
+
+    const ang = state.collision.angleDeg;
+    const angLabel = ang <= 30 ? 'Direct Impact' : (ang <= 75 ? 'Oblique Shear' : (ang <= 125 ? 'Cross-Stream' : 'Grazing Pass'));
+    document.getElementById('valAngle').textContent = `${ang}° (${angLabel})`;
+    document.getElementById('valRatio').textContent = `${state.collision.ratio.toFixed(2)}×`;
+
+    document.querySelectorAll('#outcomePills .opill').forEach(p => {
+      p.classList.toggle('lit', p.dataset.out === col.outcome);
+    });
+
+    const badge = document.getElementById('outcomeBadge');
+    badge.className = `outcome-badge ${col.badgeClass}`;
+    badge.textContent = col.outcome;
+    document.getElementById('outcomeDesc').textContent = col.explanation;
+    document.getElementById('outcomeMetrics').textContent =
+      `Exit Angle: ${col.exitAngleDeg}° · Post-Collision Multiplier: ${formatSci(col.postMult, 2)}× · Inc Force: ${formatSci(col.inc.force, 1)} N`;
+  }
+
+  /* ============================================================================
+     8. EVENT LISTENERS
+     ============================================================================ */
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `pane-${tab}`));
+      if (tab === 'collision') {
+        setViewMode('collision');
+      } else if (state.viewMode === 'collision') {
+        setViewMode('vectors');
+      }
+    });
+  });
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    document.getElementById('btnModeVectors').classList.toggle('active', mode === 'vectors');
+    document.getElementById('btnModeCollision').classList.toggle('active', mode === 'collision');
+  }
+  document.getElementById('btnModeVectors').addEventListener('click', () => setViewMode('vectors'));
+  document.getElementById('btnModeCollision').addEventListener('click', () => setViewMode('collision'));
+
+  // Tap element to add to chain (up to 5)
+  document.getElementById('elementButtons').addEventListener('click', (e) => {
+    const btn = e.target.closest('.elem-btn');
+    if (!btn || btn.disabled) return;
+    if (state.chain.length >= 5) {
+      showToast('Max 5 elements in chain');
+      return;
+    }
+    const elId = btn.dataset.el;
+    state.chain.push(elId);
+    state.inspectedStep = state.chain.length - 1;
+    state.pulseBoost = 1.0;
+    recomputeAndSyncUI();
+  });
+
+  // Tap slot or step item to inspect that intermediate step
+  document.getElementById('chainSlots').addEventListener('click', (e) => {
+    const slot = e.target.closest('.slot-box.filled');
+    if (!slot) return;
+    state.inspectedStep = parseInt(slot.dataset.slot, 10);
+    recomputeAndSyncUI();
+  });
+
+  document.getElementById('stepBreakdownList').addEventListener('click', (e) => {
+    const item = e.target.closest('.step-item[data-step-idx]');
+    if (!item) return;
+    state.inspectedStep = parseInt(item.dataset.stepIdx, 10);
+    recomputeAndSyncUI();
+  });
+
+  // Undo / Clear / Pulse
+  document.getElementById('btnUndoStep').addEventListener('click', () => {
+    if (state.chain.length === 0) return;
+    state.chain.pop();
+    state.inspectedStep = state.chain.length - 1;
+    recomputeAndSyncUI();
+  });
+
+  document.getElementById('btnClearChain').addEventListener('click', () => {
+    state.chain = [];
+    state.inspectedStep = -1;
+    recomputeAndSyncUI();
+    showToast('Chain cleared');
+  });
+
+  document.getElementById('btnPulseBurst').addEventListener('click', () => {
+    state.pulseBoost = 1.25;
+  });
+
+  // Preset experiments
+  document.getElementById('presetChips').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    state.chain = chip.dataset.seq.split(',');
+    state.inspectedStep = state.chain.length - 1;
+    state.pulseBoost = 1.1;
+    recomputeAndSyncUI();
+    showToast(`Loaded: ${chip.textContent}`);
+  });
+
+  // Vector axis selection (from grid or canvas tap)
+  document.getElementById('vectorListGrid').addEventListener('click', (e) => {
+    const card = e.target.closest('.vec-card');
+    if (!card) return;
+    state.selectedAxisIdx = parseInt(card.dataset.axisIdx, 10);
+    recomputeAndSyncUI();
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (state.viewMode !== 'vectors') return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    let bestIdx = -1, bestDist = 34;
+    for (const hit of vectorHitTargets) {
+      const d = Math.min(Math.hypot(px - hit.x, py - hit.y), Math.hypot(px - hit.lx, py - hit.ly));
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = hit.idx;
+      }
+    }
+    if (bestIdx >= 0) {
+      state.selectedAxisIdx = bestIdx;
+      recomputeAndSyncUI();
+      showToast(`Axis ${bestIdx + 1}: ${VECTOR_AXES[bestIdx].short}`);
+    }
+  });
+
+  // Collision Lab inputs
+  document.getElementById('selTargetPreset').addEventListener('change', (e) => {
+    state.collision.targetPreset = e.target.value;
+    syncCollisionUI();
+  });
+
+  document.getElementById('rngAngle').addEventListener('input', (e) => {
+    state.collision.angleDeg = parseInt(e.target.value, 10) || 0;
+    syncCollisionUI();
+  });
+
+  document.getElementById('rngRatio').addEventListener('input', (e) => {
+    state.collision.ratio = parseFloat(e.target.value) || 0.1;
+    syncCollisionUI();
+  });
+
+  document.getElementById('btnTriggerCollisionWave').addEventListener('click', () => {
+    state.collision.shockPulse += 0.55;
+    setViewMode('collision');
+    syncCollisionUI();
+  });
+
+  /* ============================================================================
+     9. ANTI-FREEZE 60 FPS ANIMATION LOOP
+     ============================================================================ */
+  let lastMs = performance.now();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) lastMs = performance.now();
+  });
+
+  function loop(now) {
+    try {
+      const dt = clamp((now - lastMs) / 1000, 0.001, 0.05);
+      lastMs = now;
+      state.time += dt;
+      state.pulseBoost = Math.max(0, state.pulseBoost - dt * 2.4);
+
+      const activeStep = getInspectedStepObj();
+      const m = activeStep ? activeStep.metrics : state.currentMetrics;
+      const smooth = clamp(dt * 10, 0, 1);
+
+      for (let i = 0; i < VECTOR_AXES.length; i++) {
+        const targetNorm = getAxisVisualNorm(VECTOR_AXES[i].id, m);
+        state.animatedVectors[i] = lerp(state.animatedVectors[i] || 0.15, targetNorm, smooth);
+      }
+
+      renderCanvas();
+    } catch (err) {
+      console.error('Frame guard:', err);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    resizeCanvas();
+    recomputeAndSyncUI();
+    lastMs = performance.now();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

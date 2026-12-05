@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist Physics Simulator — 4x Italy, Nairobi × Kigali & Stacked CC/CCW (1–3)</title>
+<style>
+  :root {
+    --bg: #070c16;
+    --panel: rgba(15, 23, 42, 0.90);
+    --border: rgba(56, 189, 248, 0.34);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --emerald: #34d399;
+    --violet: #c084fc;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; touch-action: none; }
+  canvas#gl { display: block; width: 100vw; height: 100vh; }
+
+  /* Persistent Top-Right Toggles (Always visible even when HUD is cleared) */
+  #corner-bar {
+    position: fixed; top: 8px; right: 8px; z-index: 40;
+    display: flex; gap: 4px; pointer-events: auto;
+  }
+  .btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(6px); white-space: nowrap;
+  }
+  .btn:hover { border-color: #7dd3fc; }
+  .btn.active { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+  .btn.amber { border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }
+  .btn.amber.active { background: #d97706; color: #fff; }
+  .btn.green { border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7; }
+  .btn.warn { border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; }
+
+  /* Top-Left Environment & Sector Selector */
+  #top-bar {
+    position: fixed; top: 8px; left: 8px; right: 175px; z-index: 25;
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center; pointer-events: auto;
+  }
+
+  /* Compact Telemetry Card (Unobstructed Viewport Priority) */
+  #telemetry-hud {
+    position: fixed; top: 44px; left: 8px; z-index: 18; pointer-events: none;
+    background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--cyan);
+    padding: 6px 9px; border-radius: 8px; font-size: 10px; max-width: 295px;
+    backdrop-filter: blur(6px);
+  }
+  #env-name { font-weight: 800; color: #f8fafc; font-size: 11px; }
+  #env-sub { color: var(--muted); font-size: 9.5px; margin-top: 1px; }
+  .kv-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 8px;
+    margin-top: 4px; font-family: ui-monospace, monospace; font-size: 9.5px;
+  }
+  .kv-grid span b { color: var(--cyan); }
+  #stack-readout {
+    margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(148,163,184,0.2);
+    font-family: ui-monospace, monospace; font-size: 9.5px; color: #fde68a;
+  }
+
+  /* Crosshair & Raycast Probe */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; width: 10px; height: 10px;
+    border: 2px solid var(--cyan); border-radius: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  #ray-hud {
+    position: fixed; top: 53%; left: 50%; transform: translate(-50%, 8px); z-index: 15;
+    background: rgba(7, 12, 22, 0.86); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 5px; font-family: ui-monospace, monospace; font-size: 9.5px; color: #7dd3fc;
+    pointer-events: none; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Left Touch Joystick (Pure Observer / Camera Probe) */
+  #joy-zone {
+    position: fixed; bottom: 14px; left: 12px; width: 84px; height: 84px; z-index: 18;
+    border-radius: 50%; background: rgba(255,255,255,0.06); border: 2px solid rgba(56, 189, 248, 0.28);
+  }
+  #joy-knob {
+    position: absolute; top: 27px; left: 27px; width: 26px; height: 26px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.85); pointer-events: none;
+  }
+
+  /* Right Simulation Action Pad (Above Bottom-Right Mini-Schematic) */
+  #sim-pad {
+    position: fixed; bottom: calc(27vh + 16px); right: 10px; z-index: 22;
+    display: grid; grid-template-columns: repeat(2, 68px); gap: 4px;
+  }
+  .act {
+    padding: 7px 3px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: #fff; font-size: 9px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .act:active { transform: scale(0.95); }
+
+  /* Bottom-Right Mini-Schematic (~10% of screen, toggleable) */
+  #mini-wrap {
+    position: fixed; bottom: 10px; right: 10px; z-index: 22;
+    width: 31vw; height: 27vh; max-width: 215px; max-height: 160px; min-width: 120px; min-height: 96px;
+    background: rgba(7, 12, 22, 0.92); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  #mini-wrap.hidden { display: none !important; }
+  #mini-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px; font-size: 9px; font-weight: 800; color: var(--cyan);
+    background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid var(--border);
+  }
+  #mini-2d { width: 100%; height: 100%; display: block; }
+
+  /* Factors & Stacked CC/CCW Permutations Drawer (Easy 1-Tap Access) */
+  #factors-drawer {
+    position: fixed; top: 44px; right: 10px; z-index: 32;
+    width: 310px; max-width: 92vw; max-height: 62vh; overflow-y: auto;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; display: none; flex-direction: column; gap: 8px; backdrop-filter: blur(10px);
+  }
+  #factors-drawer.open { display: flex; }
+  .sec-lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: var(--cyan); letter-spacing: 0.4px; margin-top: 2px; }
+  .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+  .perm-btn {
+    padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.3);
+    background: rgba(8, 13, 23, 0.85); color: #e2e8f0; font-size: 9.5px; font-weight: 700;
+    text-align: left; cursor: pointer; line-height: 1.25;
+  }
+  .perm-btn.active { border-color: #f59e0b; background: rgba(217, 119, 6, 0.25); color: #fef08a; }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+  .slider-row div { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; color: #e2e8f0; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; }
+
+  /* Clear HUD Mode: Hides all heavy controls except top-right HUD/FACTORS/MAP/HTML toggles */
+  body.hud-cleared #top-bar,
+  body.hud-cleared #telemetry-hud,
+  body.hud-cleared #ray-hud,
+  body.hud-cleared #joy-zone,
+  body.hud-cleared #sim-pad,
+  body.hud-cleared #factors-drawer { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- PERSISTENT CORNER CONTROLS (Always available to clear/restore HUD or open Factors) -->
+<div id="corner-toggles">
+  <button class="btn amber" onclick="toggleFactorsDrawer()">FACTORS &amp; CC/CCW</button>
+  <button class="btn" onclick="toggleMini()">MAP</button>
+  <button class="btn active" id="btn-hud" onclick="toggleClearHUD()">CLEAR HUD</button>
+  <button class="btn green" onclick="exportCleanHTML()">⬇ HTML</button>
+</div>
+
+<!-- TOP-LEFT ENVIRONMENT & SECTOR BAR -->
+<div id="top-bar">
+  <button class="btn active" id="env-italy" onclick="switchEnvironment('italy')">Italy 4x (FCO→Lazio)</button>
+  <button class="btn" id="env-nk" onclick="switchEnvironment('nk')">Nairobi × Kigali (3-Tier)</button>
+  <button class="btn" onclick="warpNextSector()">WARP SECTOR [W]</button>
+  <button class="btn" id="btn-cam" onclick="toggleFreeFly()">CAM: ELEVATE</button>
+</div>
+
+<!-- LIVE PHYSICS & THERMODYNAMICS TELEMETRY -->
+<div id="telemetry-hud">
+  <div id="env-name">ITALY 4x MASTER — FCO to Lazio (760m × 220m)</div>
+  <div id="env-sub">g = 9.81 m/s² | ρ_air = 1.204 kg/m³ | Pure Physics Sim</div>
+  <div class="kv-grid">
+    <span>Stack Depth: <b id="k-depth">2 Layers (CCW+CC)</b></span>
+    <span>Net ΔP: <b id="k-dp">-580 Pa</b></span>
+    <span>Temp: <b id="k-temp">1,920 K</b></span>
+    <span>Gas ρ: <b id="k-rho">1.65 kg/m³</b></span>
+  </div>
+  <div id="stack-readout">Stack (1–3): [1] CCW (+18 r/s) → [2] CC (-18 r/s)</div>
+</div>
+
+<div id="crosshair"></div>
+<div id="ray-hud">PROBE: 0.0m (0.0 SP) | SURFACE</div>
+
+<div id="joy-zone"><div id="joy-knob"></div></div>
+
+<div id="sim-pad">
+  <div class="act" onclick="emitTrajectoryProbe()">PROBE ARC</div>
+  <div class="act" onclick="emitCoandaStream()">COANDĂ WALL</div>
+  <div class="act" onclick="emitVaporLayer()">VAPOR LAYER</div>
+  <div class="act" onclick="cycleStackCount()">STACK: 1 / 2 / 3</div>
+  <div class="act" onclick="cyclePermutation()">NEXT CC/CCW</div>
+  <div class="act" onclick="clearSimFX()">CLEAR FX</div>
+</div>
+
+<!-- FACTORS & STACKED CC/CCW PERMUTATIONS DRAWER (1–3 STACKS) -->
+<div id="factors-drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--cyan);">
+    <span>FACTORS &amp; STACKED CC / CCW (UP TO 3)</span>
+    <span style="cursor:pointer;color:#fca5a5" onclick="toggleFactorsDrawer()">✕</span>
+  </div>
+
+  <div class="sec-lbl">Stack Depth (1 to 3 Stacked Vortex/Shear Layers)</div>
+  <div style="display:flex;gap:4px;">
+    <button class="btn" id="st-cnt-1" onclick="setStackCount(1)">1 Layer</button>
+    <button class="btn active" id="st-cnt-2" onclick="setStackCount(2)">2 Layers</button>
+    <button class="btn" id="st-cnt-3" onclick="setStackCount(3)">3 Layers (Max)</button>
+  </div>
+
+  <div class="sec-lbl">CC / CCW Permutations (Applied Across Stack 1–3)</div>
+  <div class="perm-grid">
+    <button class="perm-btn active" id="p-CCW_CC" onclick="setPermutation('CCW_CC')">CCW → CC<br><span style="color:#7dd3fc">Shear Lock (-580 Pa)</span></button>
+    <button class="perm-btn" id="p-CC_CCW" onclick="setPermutation('CC_CCW')">CC → CCW<br><span style="color:#d8b4fe">12Hz Flutter (±240 Pa)</span></button>
+    <button class="perm-btn" id="p-CC_CC" onclick="setPermutation('CC_CC')">CC → CC<br><span style="color:#fdba74">Inward Core (-407 Pa)</span></button>
+    <button class="perm-btn" id="p-CCW_CCW" onclick="setPermutation('CCW_CCW')">CCW → CCW<br><span style="color:#6ee7b7">Outward Lift (+347 Pa)</span></button>
+    <button class="perm-btn" id="p-CCW_CC_CCW" onclick="setPermutation('CCW_CC_CCW')">CCW → CC → CCW<br><span style="color:#f9a8d4">3-Stack Oscillating</span></button>
+    <button class="perm-btn" id="p-CC_CCW_CC" onclick="setPermutation('CC_CCW_CC')">CC → CCW → CC<br><span style="color:#fcd34d">3-Stack Vise Core</span></button>
+  </div>
+
+  <div class="sec-lbl">Environmental &amp; Thermodynamic Factors</div>
+  <div class="slider-row">
+    <div><span>Temperature (K)</span><b id="lbl-temp">1,920 K</b></div>
+    <input type="range" id="sl-temp" min="268" max="11500" step="20" value="1920" oninput="updateTemp(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Gas Density ρ (Air=1.204)</span><b id="lbl-rho">1.65 kg/m³</b></div>
+    <input type="range" id="sl-rho" min="0.18" max="1.85" step="0.02" value="1.65" oninput="updateRho(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Coandă Wall Coupling</span><b id="lbl-coanda">0.85</b></div>
+    <input type="range" id="sl-coanda" min="0" max="1" step="0.05" value="0.85" oninput="updateCoanda(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Magnus Spin Deflection</span><b id="lbl-magnus">1.00x</b></div>
+    <input type="range" id="sl-magnus" min="0" max="2.5" step="0.05" value="1.0" oninput="updateMagnus(this.value)">
+  </div>
+  <div class="slider-row">
+    <div><span>Air Drag / Buoyancy Gain</span><b id="lbl-drag">1.00x</b></div>
+    <input type="range" id="sl-drag" min="0.2" max="2.5" step="0.05" value="1.0" oninput="updateDrag(this.value)">
+  </div>
+</div>
+
+<!-- BOTTOM-RIGHT MINI SCHEMATIC (~10% OF SCREEN, TOGGLEABLE) -->
+<div id="mini-wrap">
+  <div id="mini-bar">
+    <span id="mini-lbl">RADAR (ITALY 4x)</span>
+    <span style="cursor:pointer;color:#fca5a5" onclick="toggleMini()">✕</span>
+  </div>
+  <canvas id="mini-2d" width="215" height="155"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================================
+   1. PURE PHYSICS & THERMODYNAMICS ENGINE (NO GAMEPLAY / NO COMBAT / NO HP)
+   - 4x Italy Master Environment (FCO -> Vicolo -> Cortile -> Pine -> Lazio + B1-B5)
+   - Nairobi x Kigali Sprawled 3-Tier Environment (Waterfront/Souk, CBR/Arcade, Spires/Ledges)
+   - Stacked CC / CCW Permutations (1 to 3 layers)
+   ============================================================================ */
+const PHYS = {
+  g: 9.81,
+  rhoAir: 1.204,
+  walkSpeed: 8.5,
+  sprintSpeed: 15.0,
+  elevateSpeed: 7.5
+};
+
+const PERMUTATIONS = {
+  CCW_CC:     { label:'CCW → CC',     seq:['CCW','CC'],          dp:-580, desc:'Counter-shear core lock (-580 Pa)' },
+  CC_CCW:     { label:'CC → CCW',     seq:['CC','CCW'],          dp:-240, desc:'12Hz boundary flutter (±240 Pa)' },
+  CC_CC:      { label:'CC → CC',      seq:['CC','CC'],           dp:-407, desc:'Inward thermal core (-407 Pa)' },
+  CCW_CCW:    { label:'CCW → CCW',    seq:['CCW','CCW'],         dp:347,  desc:'Outward expansion lift (+347 Pa)' },
+  CCW_CC_CCW: { label:'CCW→CC→CCW',   seq:['CCW','CC','CCW'],    dp:-690, desc:'3-stack alternating shear lock' },
+  CC_CCW_CC:  { label:'CC→CCW→CC',    seq:['CC','CCW','CC'],     dp:-520, desc:'3-stack inward compression vise' }
+};
+const PERM_KEYS = Object.keys(PERMUTATIONS);
+
+const state = {
+  env: 'italy', // 'italy' | 'nk'
+  sectorIdx: 0,
+  freeElevate: false,
+  stackCount: 2, // 1, 2, or 3 stacked layers
+  permKey: 'CCW_CC',
+  permIdx: 0,
+  tempK: 1920,
+  rho: 1.65,
+  coanda: 0.85,
+  magnusScale: 1.0,
+  dragScale: 1.0,
+  camPos: new THREE.Vector3(0, 6.0, 22),
+  yaw: 0,
+  pitch: -0.18,
+  lastRay: { dist: 0, spaces: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(0,1,0), tag: 'SURFACE' }
+};
+
+/* --- THREE.JS r128 SETUP --- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c16);
+scene.fog = new THREE.FogExp2(0x070c16, 0.0042);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 360);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
+renderer.domElement.id = 'gl';
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.98));
+const sun = new THREE.DirectionalLight(0xffffff, 0.65);
+sun.position.set(45, 80, 30);
+scene.add(sun);
+
+const envGroup = new THREE.Group();
+const fxGroup = new THREE.Group();
+scene.add(envGroup, fxGroup);
+
+const probeLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
+);
+scene.add(probeLine);
+
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitEdge = new THREE.EdgesGeometry(unitBox);
+const matMap = {}, edgeMap = {};
+function mFill(hex, op = 1) {
+  const k = `${hex}_${op}`;
+  if (!matMap[k]) matMap[k] = new THREE.MeshLambertMaterial({ color: hex, transparent: op < 1, opacity: op });
+  return matMap[k];
+}
+function mEdge(hex) {
+  if (!edgeMap[hex]) edgeMap[hex] = new THREE.LineBasicMaterial({ color: hex });
+  return edgeMap[hex];
+}
+
+let rayTargets = [], floorSlabs = [], mapRects = [], vaporLayers = [], trajectoryRuns = [];
+
+function addSlab(w, h, d, x, y, z, fillHex, edgeHex = 0x64748b, opts = {}) {
+  const m = new THREE.Mesh(unitBox, mFill(fillHex, opts.op ?? 1));
+  m.scale.set(w, h, d); m.position.set(x, y, z);
+  m.userData = { tag: opts.tag || 'WALL' };
+  envGroup.add(m); rayTargets.push(m);
+
+  if (opts.edge !== false) {
+    const e = new THREE.LineSegments(unitEdge, mEdge(edgeHex));
+    e.scale.set(w, h, d); e.position.set(x, y, z);
+    envGroup.add(e);
+  }
+  if (opts.floor) floorSlabs.push({ minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2, topY:y+h/2 });
+  if (opts.map !== false) mapRects.push({ x, z, w, d, color: opts.mapCol || (opts.floor ? '#1e293b' : '#475569') });
+  return m;
+}
+
+function addRamp(w, y0, y1, x, z0, z1, fillHex, edgeHex, tag = 'RAMP') {
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const t = i / n;
+    addSlab(w, 0.35, Math.abs(z1-z0)/n + 0.3, x, THREE.MathUtils.lerp(y0,y1,t)-0.175, THREE.MathUtils.lerp(z0,z1,t),
+      fillHex, edgeHex, { floor:true, edge: i%2===0, mapCol:'#db2777', tag });
+  }
+}
+
+function addWallOpening(totalW, h, thick, gapW, gapOffX, x, y0, z, fillHex, edgeHex, tag) {
+  const lW = (totalW/2 + gapOffX) - gapW/2;
+  const rW = (totalW/2 - gapOffX) - gapW/2;
+  if (lW > 0.4) addSlab(lW, h, thick, x - totalW/2 + lW/2, y0 + h/2, z, fillHex, edgeHex, { tag });
+  if (rW > 0.4) addSlab(rW, h, thick, x + totalW/2 - rW/2, y0 + h/2, z, fillHex, edgeHex, { tag });
+  addSlab(gapW, 2.2, thick, x + gapOffX, y0 + h - 1.1, z, fillHex, edgeHex, { tag: tag + ' LINTEL' });
+}
+
+/* ============================================================================
+   2. ENVIRONMENTS: ITALY 4x MASTER & NAIROBI × KIGALI 3-TIER SCHEMATIC
+   ============================================================================ */
+function buildEnvironment() {
+  while (envGroup.children.length) envGroup.remove(envGroup.children[0]);
+  clearSimFX();
+  rayTargets = []; floorSlabs = []; mapRects = [];
+
+  if (state.env === 'italy') buildItaly4x();
+  else buildNairobiKigali();
+}
+
+function buildItaly4x() {
+  // Sector 1: FCO Hub & Sub-B1 (-4.2m)
+  addSlab(112, 0.5, 160, 0, -0.25, -40, 0x1e293b, 0x64748b, { floor:true, tag:'FCO CONCOURSE (0m)' });
+  addSlab(1.2, 10, 160, -56, 5, -40, 0x334155, 0x94a3b8, { op:0.65, tag:'FCO WEST WALL' });
+  addSlab(1.2, 10, 160,  56, 5, -40, 0x334155, 0x94a3b8, { op:0.65, tag:'FCO EAST WALL' });
+  addWallOpening(112, 9, 1.5, 14, 0, 0, 0, -35, 0x334155, 0xeab308, 'TICKET PARTITION');
+  addWallOpening(112, 9, 1.8, 14, 0, 0, 0, -120, 0x334155, 0xf59e0b, 'FCO NORTH WALL');
+  [-44, 44].forEach(tx => addSlab(4.2, 3.8, 54, tx, 1.9, -45, 0x475569, 0xef4444, { tag:'TRAIN CAR COVER' }));
+  for (let x = -20; x <= 20; x += 5) if (Math.abs(x)>=4) addSlab(2.4, 1.2, 1.4, x, 0.6, -20, 0x475569, 0x38bdf8, { tag:'TURNSTILE COVER' });
+  addSlab(96, 0.5, 12, 0, 4.55, -35, 0x334155, 0xfacc15, { floor:true, mapCol:'#ca8a04', tag:'FCO MEZZANINE (+4.8m)' });
+  addRamp(4.5, 0, 4.8, -48, -18, -29, 0x475569, 0xfacc15, 'MEZZANINE RAMP');
+  // Sub-B1 (-4.2m)
+  addSlab(64, 0.5, 96, 0, -4.45, -48, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'SUB-B1 SERVICE TUNNEL (-4.2m)' });
+  addRamp(4.2, -4.2, 0, -10, -24, -10, 0x334155, 0x38bdf8, 'B1 DESCENT');
+
+  // Sector 2: Vicolo Alley Maze & Catacomb B2 (-4.2m)
+  addSlab(84, 0.5, 160, 0, -0.25, -200, 0x1e293b, 0x64748b, { floor:true, tag:'VICOLO DISTRICT (0m)' });
+  addSlab(1.5, 9, 160, -42, 4.5, -200, 0x334155, 0xf59e0b, { op:0.75, tag:'VICOLO WALL W' });
+  addSlab(1.5, 9, 160,  42, 4.5, -200, 0x334155, 0xf59e0b, { op:0.75, tag:'VICOLO WALL E' });
+  [[-22,-148,22,34],[22,-148,22,34],[-22,-198,22,36],[22,-198,22,36],[-22,-248,22,34],[22,-248,22,34]].forEach(([bx,bz,bw,bd],i) => {
+    addSlab(bw, 8.5, bd, bx, 4.25, bz, 0x334155, 0xf59e0b, { tag:`TENEMENT BLOCK ${i+1}` });
+  });
+  for (let z = -132; z >= -268; z -= 17) addSlab(3.2, 1.3, 2.0, (Math.abs(z)%34===0)?-4.2:4.2, 0.65, z, 0x475569, 0x38bdf8, { tag:'ALLEY COVER' });
+  addSlab(52, 0.5, 110, 0, -4.45, -200, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'SUB-B2 CATACOMBS (-4.2m)' });
+  addRamp(4.0, -4.2, 0, 0, -155, -142, 0x334155, 0x38bdf8, 'B2 DESCENT');
+
+  // Sector 3: Cortile Palazzo & Sunken Sump B3 (-4.2m)
+  addSlab(120, 0.5, 140, 0, -0.25, -350, 0x1e293b, 0x64748b, { floor:true, tag:'CORTILE PLAZA (0m)' });
+  addSlab(1.5, 10, 140, -60, 5, -350, 0x334155, 0xf59e0b, { op:0.65, tag:'PALAZZO WALL W' });
+  addSlab(1.5, 10, 140,  60, 5, -350, 0x334155, 0xf59e0b, { op:0.65, tag:'PALAZZO WALL E' });
+  for (let z = -300; z >= -400; z -= 20) [-46,-24,24,46].forEach(px => addSlab(1.8, 8.5, 1.8, px, 4.25, z, 0x475569, 0xf59e0b, { tag:'CLOISTER PILLAR' }));
+  addSlab(36, 0.5, 48, 0, -4.45, -350, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'SUB-B3 SUNKEN SUMP (-4.2m)' });
+  addRamp(4.2, -4.2, 0, -14, -372, -356, 0x334155, 0x38bdf8, 'B3 DESCENT');
+
+  // Sector 4: Pine Ruins & Bunker B4 (-4.2m)
+  addSlab(160, 0.5, 180, 0, -0.25, -510, 0x1e293b, 0x34d399, { floor:true, tag:'PINE FOREST (0m)' });
+  addWallOpening(120, 7.5, 2.2, 14, -22, 0, 0, -468, 0x334155, 0xf59e0b, 'AQUEDUCT WALL 1');
+  addWallOpening(120, 7.5, 2.2, 14,  22, 0, 0, -545, 0x334155, 0xf59e0b, 'AQUEDUCT WALL 2');
+  [-435,-452,-485,-505,-525,-562,-582].forEach((tz,r) => [-58,-32,-10,14,38,62].forEach(tx => addSlab(1.5, 9.5, 1.5, tx+(r%2)*4, 4.75, tz, 0x334155, 0x34d399, { tag:'PINE TRUNK' })));
+  addSlab(48, 0.5, 76, 0, -4.45, -510, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'SUB-B4 BUNKER (-4.2m)' });
+
+  // Sector 5: Lazio Villa & Wine Cellar B5 (-4.2m)
+  addSlab(180, 0.5, 140, 0, -0.25, -670, 0x1e293b, 0x34d399, { floor:true, tag:'LAZIO GROUNDS (0m)' });
+  addSlab(34, 8.5, 28, -42, 4.25, -668, 0x334155, 0xfacc15, { tag:'LAZIO VILLA' });
+  addSlab(28, 7.5, 24,  44, 3.75, -658, 0x334155, 0xf59e0b, { tag:'LAZIO BARN' });
+  [[-24,-620],[24,-620],[-16,-672],[16,-672],[0,-692]].forEach(([wx,wz]) => addSlab(10, 1.25, 1.2, wx, 0.62, wz, 0x475569, 0x38bdf8, { tag:'STONE WALL COVER' }));
+  addSlab(56, 0.5, 64, -18, -4.45, -675, 0x0f172a, 0x38bdf8, { floor:true, mapCol:'#0284c7', tag:'SUB-B5 WINE CELLAR (-4.2m)' });
+}
+
+function buildNairobiKigali() {
+  // Level 0: Waterfront Basin & Enclosed Market Maze
+  addSlab(140, 0.5, 85, 0, -0.25, 95, 0x0c4a6e, 0x0284c7, { floor:true, mapCol:'#0284c7', tag:'NAIROBI WATERFRONT (0m)' });
+  addSlab(90, 0.5, 75, -75, -0.25, 15, 0x1e293b, 0xea580c, { floor:true, tag:'WEST ENCLOSED SOUK (0m)' });
+  addSlab(90, 0.5, 75,  75, -0.25, 15, 0x1e293b, 0xea580c, { floor:true, tag:'EAST KIGALI BAZAAR (0m)' });
+  // Overhead canopy shielding (95% aerial cover)
+  addSlab(86, 0.4, 70, -75, 7.5, 15, 0x334155, 0xf59e0b, { op:0.32, tag:'SOUK AERIAL CANOPY (+7.5m)' });
+  addSlab(86, 0.4, 70,  75, 7.5, 15, 0x334155, 0xf59e0b, { op:0.32, tag:'BAZAAR AERIAL CANOPY (+7.5m)' });
+  // Market stall walls
+  for (let x = -105; x <= -45; x += 20) for (let z = -10; z <= 40; z += 22) addSlab(5.5, 3.2, 4.5, x, 1.6, z, 0x334155, 0xea580c, { tag:'MARKET STALL COVER' });
+
+  // Level +1: CBR Banking Hall & Kigali Arcade (+8m) + Sloping Ledges (0 stairs)
+  addSlab(85, 0.5, 65, -75, 7.75, -75, 0x064e3b, 0x059669, { floor:true, mapCol:'#059669', tag:'CBR BANKING HALL (+8m)' });
+  addSlab(85, 0.5, 65,  75, 7.75, -75, 0x064e3b, 0x059669, { floor:true, mapCol:'#059669', tag:'KIGALI ARCADE (+8m)' });
+  addRamp(4.5, 0, 8, -28, 35, -45, 0x831843, 0xdb2777, 'SLOPING LEDGE W (0→+8m)');
+  addRamp(4.5, 0, 8,  28, 35, -45, 0x831843, 0xdb2777, 'SLOPING LEDGE E (0→+8m)');
+
+  // Level +2: Kigali Towers & Overhead Canopies (+16m)
+  addSlab(45, 22, 35, -75, 11, -135, 0x334155, 0xea580c, { mapCol:'#ea580c', tag:'KIGALI TOWER W (+16m)' });
+  addSlab(45, 22, 35,  75, 11, -135, 0x334155, 0xea580c, { mapCol:'#ea580c', tag:'KIGALI TOWER E (+16m)' });
+  addSlab(65, 0.4, 10, 0, 15.8, -135, 0x475569, 0xf59e0b, { floor:true, mapCol:'#ea580c', tag:'SKYBRIDGE CANOPY (+16m)' });
+}
+
+/* ============================================================================
+   3. STACKED CC / CCW PERMUTATIONS (1 TO 3 LAYERS) & PHYSICS PROBES
+   ============================================================================ */
+function getActiveStackSequence() {
+  const base = PERMUTATIONS[state.permKey].seq;
+  const out = [];
+  for (let i = 0; i < state.stackCount; i++) {
+    out.push(base[i % base.length]);
+  }
+  return out;
+}
+
+function getNetOmega() {
+  const seq = getActiveStackSequence();
+  let sum = 0;
+  seq.forEach((pol, idx) => {
+    const dir = pol.startsWith('CCW') ? 1 : -1;
+    sum += dir * (22 + idx * 6) * state.magnusScale;
+  });
+  return sum;
+}
+
+function emitTrajectoryProbe() {
+  const orig = state.camPos.clone().add(new THREE.Vector3(0, -0.5, 0));
+  const tgt = state.lastRay.point.clone();
+  const dir = tgt.clone().sub(orig).normalize();
+  const v0 = 28.0;
+  const netW = getNetOmega();
+
+  // Dashed ideal arc
+  const idealPts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i * 0.08;
+    const p = orig.clone().addScaledVector(dir, v0 * t);
+    p.y -= 0.5 * PHYS.g * t * t;
+    idealPts.push(p);
+  }
+  const ideal = new THREE.Line(new THREE.BufferGeometry().setFromPoints(idealPts), new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.5, gapSize: 0.35 }));
+  ideal.computeLineDistances();
+  fxGroup.add(ideal);
+
+  // Solid deflected arc from stacked CC/CCW spin + drag
+  const deflPts = [];
+  const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((netW / 28) * 4.2);
+  for (let i = 0; i <= 24; i++) {
+    const t = i * 0.08;
+    const drag = Math.exp(-0.14 * t * state.dragScale);
+    const p = orig.clone().addScaledVector(dir, v0 * t * drag);
+    p.y -= 0.5 * PHYS.g * t * t;
+    p.addScaledVector(side, t * t);
+    deflPts.push(p);
+  }
+  const colHex = state.tempK >= 8000 ? 0xc084fc : state.tempK >= 1700 ? 0x38bdf8 : 0xf59e0b;
+  fxGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(deflPts), new THREE.LineBasicMaterial({ color: colHex })));
+  trajectoryRuns.push(true);
+}
+
+function emitCoandaStream() {
+  const orig = state.camPos.clone().add(new THREE.Vector3(0, -0.5, 0));
+  const tgt = state.lastRay.point.clone();
+  const tangent = tgt.clone().sub(orig).projectOnPlane(state.lastRay.normal).normalize();
+  if (tangent.lengthSq() < 0.01) tangent.set(1, 0, 0);
+
+  const pts = [orig.clone()];
+  for (let i = 1; i <= 14; i++) {
+    const f = i / 14;
+    const p = orig.clone().lerp(tgt, Math.min(1, f * 1.4));
+    if (f > 0.5) p.addScaledVector(tangent, (f - 0.5) * 16 * state.coanda);
+    pts.push(p);
+  }
+  fxGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x34d399 })));
+}
+
+function emitVaporLayer() {
+  const pos = state.lastRay.point.clone().add(new THREE.Vector3(0, 0.8, 0));
+  const seq = getActiveStackSequence();
+  const grp = new THREE.Group();
+
+  // Render 1 to 3 stacked layers with distinct CC/CCW spin orientations
+  seq.forEach((pol, idx) => {
+    const isCCW = pol.startsWith('CCW');
+    const col = isCCW ? 0x38bdf8 : 0xf59e0b;
+    const m = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2 + idx * 0.6, 3.6 + idx * 0.6, 0.35, 16),
+      new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.24 })
+    );
+    m.position.y = idx * 0.65;
+    grp.add(m);
+  });
+  grp.position.copy(pos);
+  fxGroup.add(grp);
+
+  const vy = state.rho > 1.25 ? -1.8 * state.dragScale : state.rho < 1.0 ? Math.min(18.0, PHYS.g * (PHYS.rhoAir - state.rho) / state.rho) * state.dragScale : 0;
+  vaporLayers.push({ grp, vy, spinRate: getNetOmega() * 0.05, ttl: 22.0 });
+}
+
+function clearSimFX() {
+  while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
+  vaporLayers = [];
+  trajectoryRuns = [];
+}
+
+/* ============================================================================
+   4. CAMERA NAVIGATION, RADAR & TELEMETRY SYNC
+   ============================================================================ */
+const SECTORS_ITALY = [
+  [0, 5.5, 22], [0, 5.5, -124], [0, 5.5, -286], [0, 5.5, -426], [0, 5.5, -606]
+];
+const SECTORS_NK = [
+  [0, 6.0, 120], [-75, 10.0, 45], [0, 12.0, -45], [0, 20.0, -110]
+];
+
+function warpNextSector() {
+  const list = state.env === 'italy' ? SECTORS_ITALY : SECTORS_NK;
+  state.sectorIdx = (state.sectorIdx + 1) % list.length;
+  const [x, y, z] = list[state.sectorIdx];
+  state.camPos.set(x, y, z);
+  state.yaw = 0; state.pitch = -0.15;
+}
+
+function switchEnvironment(env) {
+  state.env = env; state.sectorIdx = 0;
+  document.getElementById('env-italy').classList.toggle('active', env === 'italy');
+  document.getElementById('env-nk').classList.toggle('active', env === 'nk');
+  document.getElementById('env-name').textContent = env === 'italy'
+    ? 'ITALY 4x MASTER — FCO to Lazio (760m × 220m)'
+    : 'NAIROBI × KIGALI — 3-Tier Sprawled Schematic';
+  document.getElementById('mini-lbl').textContent = env === 'italy' ? 'RADAR (ITALY 4x)' : 'RADAR (NAIROBI×KIGALI)';
+  buildEnvironment();
+  warpNextSector();
+  state.sectorIdx = 0;
+  const [x, y, z] = (env === 'italy' ? SECTORS_ITALY : SECTORS_NK)[0];
+  state.camPos.set(x, y, z);
+}
+
+function setStackCount(n) {
+  state.stackCount = n;
+  [1,2,3].forEach(k => document.getElementById('st-cnt-'+k).classList.toggle('active', k===n));
+  syncTelemetry();
+}
+
+function cycleStackCount() {
+  setStackCount((state.stackCount % 3) + 1);
+}
+
+function setPermutation(key) {
+  state.permKey = key;
+  state.permIdx = PERM_KEYS.indexOf(key);
+  PERM_KEYS.forEach(k => document.getElementById('p-'+k).classList.toggle('active', k===key));
+  syncTelemetry();
+}
+
+function cyclePermutation() {
+  setPermutation(PERM_KEYS[(state.permIdx + 1) % PERM_KEYS.length]);
+}
+
+function updateTemp(v) { state.tempK = +v; syncTelemetry(); }
+function updateRho(v) { state.rho = +v; syncTelemetry(); }
+function updateCoanda(v) { state.coanda = +v; syncTelemetry(); }
+function updateMagnus(v) { state.magnusScale = +v; syncTelemetry(); }
+function updateDrag(v) { state.dragScale = +v; syncTelemetry(); }
+
+function syncTelemetry() {
+  const perm = PERMUTATIONS[state.permKey];
+  const seq = getActiveStackSequence();
+  const netDp = Math.round(perm.dp * (1 + (state.stackCount - 2) * 0.25));
+
+  document.getElementById('k-depth').textContent = `${state.stackCount} Layer${state.stackCount>1?'s':''} (${perm.label})`;
+  document.getElementById('k-dp').textContent = `${netDp} Pa`;
+  document.getElementById('k-temp').textContent = `${state.tempK.toLocaleString()} K`;
+  document.getElementById('k-rho').textContent = `${state.rho.toFixed(2)} kg/m³`;
+  document.getElementById('stack-readout').textContent = `Stack (1–3): ${seq.map((s,i)=>`[${i+1}] ${s}`).join(' → ')}`;
+
+  document.getElementById('lbl-temp').textContent = `${state.tempK.toLocaleString()} K`;
+  document.getElementById('lbl-rho').textContent = `${state.rho.toFixed(2)} kg/m³`;
+  document.getElementById('lbl-coanda').textContent = state.coanda.toFixed(2);
+  document.getElementById('lbl-magnus').textContent = `${state.magnusScale.toFixed(2)}x`;
+  document.getElementById('lbl-drag').textContent = `${state.dragScale.toFixed(2)}x`;
+}
+
+function toggleFreeFly() {
+  state.freeElevate = !state.freeElevate;
+  document.getElementById('btn-cam').textContent = state.freeElevate ? 'CAM: FREE FLY' : 'CAM: ELEVATE';
+}
+function toggleFactorsDrawer() { document.getElementById('factors-drawer').classList.toggle('open'); }
+function toggleClearHUD() {
+  document.body.classList.toggle('hud-cleared');
+  const cleared = document.body.classList.contains('hud-cleared');
+  document.getElementById('btn-hud').textContent = cleared ? 'RESTORE HUD' : 'CLEAR HUD';
+}
+function toggleMini() { document.getElementById('mini-wrap').classList.toggle('hidden'); }
+
+const raycaster = new THREE.Raycaster();
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); keys[k] = true;
+  if (k === 'w' && keys['control']) warpNextSector();
+  if (k === 'f') emitTrajectoryProbe();
+  if (k === 'g') emitCoandaStream();
+  if (k === 'v') emitVaporLayer();
+  if (k === 'h') toggleClearHUD();
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let drag = false, moved = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('mousedown', e => { drag = true; moved = false; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - lx, e.clientY - ly) > 4) moved = true;
+  state.yaw -= (e.clientX - lx) * 0.0045;
+  state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - ly) * 0.004, -1.25, 1.15);
+  lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => { if (drag && !moved) emitTrajectoryProbe(); drag = false; });
+
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+let joyId = null, joyC = { x:0, y:0 }, lookId = null, lookP = { x:0, y:0 }, tMoved = false;
+joyZone.addEventListener('touchstart', e => { const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); joyC = { x: r.left+r.width/2, y: r.top+r.height/2 }; });
+window.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      let dx = t.clientX - joyC.x, dy = t.clientY - joyC.y; const d = Math.hypot(dx, dy), max = 27;
+      if (d > max) { dx *= max/d; dy *= max/d; }
+      joyKnob.style.left = (27+dx)+'px'; joyKnob.style.top = (27+dy)+'px'; joyVec = { x: dx/max, y: dy/max };
+    } else if (t.identifier === lookId) {
+      tMoved = true; state.yaw -= (t.clientX - lookP.x)*0.0055; state.pitch = THREE.MathUtils.clamp(state.pitch - (t.clientY - lookP.y)*0.0045, -1.2, 1.1);
+      lookP = { x: t.clientX, y: t.clientY };
+    }
+  }
+});
+renderer.domElement.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.clientX > window.innerWidth*0.28) { lookId = t.identifier; lookP = { x: t.clientX, y: t.clientY }; tMoved = false; }});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joyVec = { x:0, y:0 }; joyKnob.style.left = '27px'; joyKnob.style.top = '27px'; }
+    if (t.identifier === lookId) { if (!tMoved) emitTrajectoryProbe(); lookId = null; }
+  }
+});
+
+function updateRadar() {
+  const wrap = document.getElementById('mini-wrap');
+  if (wrap.classList.contains('hidden')) return;
+  const c = document.getElementById('mini-2d'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height, sc = 1.15, cx = W/2, cy = H/2;
+  ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, W, H);
+
+  mapRects.forEach(r => {
+    if (Math.abs(r.z - state.camPos.z) > 135) return;
+    ctx.fillStyle = r.color;
+    ctx.fillRect(cx + (r.x - state.camPos.x)*sc - (r.w*sc)/2, cy + (r.z - state.camPos.z)*sc - (r.d*sc)/2, Math.max(1.5, r.w*sc), Math.max(1.5, r.d*sc));
+  });
+  ctx.strokeStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - Math.sin(state.yaw)*18, cy - Math.cos(state.yaw)*18); ctx.stroke();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(cx, cy, 3.6, 0, Math.PI*2); ctx.fill();
+}
+
+let lastT = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+
+  const mx = (keys['d']?1:0)-(keys['a']?1:0)+joyVec.x;
+  const mz = (keys['s']?1:0)-(keys['w']?1:0)+joyVec.y;
+  const spd = keys['shift'] ? PHYS.sprintSpeed : PHYS.walkSpeed;
+  const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+  state.camPos.x += (mx*cos + mz*sin)*spd*dt;
+  state.camPos.z += (-mx*sin + mz*cos)*spd*dt;
+  if (keys[' '] || keys['e']) state.camPos.y += PHYS.elevateSpeed * dt;
+  if (keys['c'] || keys['q']) state.camPos.y -= PHYS.elevateSpeed * dt;
+  if (!state.freeElevate) {
+    let ground = -3.8;
+    floorSlabs.forEach(f => {
+      if (state.camPos.x>=f.minX && state.camPos.x<=f.maxX && state.camPos.z>=f.minZ && state.camPos.z<=f.maxZ && f.topY+2.2<=state.camPos.y && f.topY+2.2>ground) ground = f.topY+2.2;
+    });
+    state.camPos.y += (ground - state.camPos.y) * Math.min(1, dt * 8);
+  }
+
+  camera.position.copy(state.camPos);
+  camera.lookAt(state.camPos.x - Math.sin(state.yaw)*16, state.camPos.y + Math.sin(state.pitch)*16, state.camPos.z - Math.cos(state.yaw)*16);
+
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(rayTargets, false);
+  if (hits.length > 0) {
+    const h = hits[0], d = state.camPos.distanceTo(h.point);
+    state.lastRay = { dist: d, spaces: +(d/1.25).toFixed(1), point: h.point.clone(), normal: h.face ? h.face.normal.clone() : new THREE.Vector3(0,1,0), tag: h.object.userData.tag || 'SURFACE' };
+    document.getElementById('ray-hud').textContent = `PROBE: ${d.toFixed(1)}m (${(d/1.25).toFixed(1)} SP) | Y=${state.camPos.y.toFixed(1)}m | ${state.lastRay.tag}`;
+    probeLine.geometry.setFromPoints([state.camPos.clone().add(new THREE.Vector3(0,-0.4,0)), h.point]);
+  } else {
+    const far = state.camPos.clone().add(raycaster.ray.direction.clone().multiplyScalar(45));
+    state.lastRay = { dist: 45, spaces: 36, point: far, normal: new THREE.Vector3(0,1,0), tag: 'OPEN' };
+    document.getElementById('ray-hud').textContent = `PROBE: >45m | Y=${state.camPos.y.toFixed(1)}m`;
+    probeLine.geometry.setFromPoints([state.camPos.clone().add(new THREE.Vector3(0,-0.4,0)), far]);
+  }
+
+  for (let i = vaporLayers.length - 1; i >= 0; i--) {
+    const v = vaporLayers[i]; v.ttl -= dt;
+    v.grp.position.y = Math.max(-4.2, Math.min(40.0, v.grp.position.y + v.vy * dt));
+    v.grp.children.forEach((ch, idx) => { ch.rotation.y += v.spinRate * (idx % 2 === 0 ? 1 : -1) * dt; });
+    if (v.ttl <= 0) { fxGroup.remove(v.grp); vaporLayers.splice(i, 1); }
+  }
+
+  updateRadar();
+  renderer.render(scene, camera);
+}
+
+function exportCleanHTML() {
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('canvas#gl').forEach(c => c.remove());
+  const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pragmatist_physics_sim.html'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+buildEnvironment();
+syncTelemetry();
+animate();
+</script>
+</body>
+</html>

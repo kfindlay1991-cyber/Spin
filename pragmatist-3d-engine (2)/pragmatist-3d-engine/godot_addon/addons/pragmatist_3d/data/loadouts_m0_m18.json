@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.2.0",
+  "scope": "Months 0-18 Chronological Field Loadouts (2 distinct loadouts for Months 0-6 + M7-12 + M13-18)",
+  "loadouts": [
+    {
+      "id": "LD_M0_3",
+      "code": "LOAD-1A",
+      "era": "Months 0-3 (First 6 Months - Kit 1 of 2)",
+      "name": "Rookie Scavenger & Alley Improv Kit",
+      "mp_pool": "10.0 MP (40-80% waste)",
+      "carry_rig": "Scavenger pouch + canvas satchel packed with straw isolation",
+      "armor": "Layered street cloak & leather bracers (no chain mail yet)",
+      "weapons_and_vessels": [
+        "Blunt wooden/iron club & field shovel (0 MP)",
+        "Tiny vials (1-2 oz) of crude irritant dust & sulfur",
+        "Quartz dust & dry soil catalyst pouches",
+        "Water canteen for basic condensation/mist tests"
+      ],
+      "tactical_role": "Blind-spot alley ambushes, early catalyst discovery, low-cost trial-and-error survival.",
+      "linked_bosses": [
+        "boss_01"
+      ],
+      "plate": "p02",
+      "acoustic_typical_db": 86
+    },
+    {
+      "id": "LD_M4_6",
+      "code": "LOAD-1B",
+      "era": "Months 4-6 (First 6 Months - Kit 2 of 2)",
+      "name": "Vanguard Ambush Heavy Bandolier Kit (Phase 3)",
+      "mp_pool": "10.5-11.0 MP (improving catalyst discipline)",
+      "carry_rig": "Padded split chest bandolier (4-6 live units) + utility belt with quick-release leather toggles (1.0 s blind draw)",
+      "armor": "Looted Vanguard chain mail under dark hooded mantle",
+      "weapons_and_vessels": [
+        "Iron flanged mace (0 MP melee anchor)",
+        "Hypergolic impact globes (4-6 oz) [Bomb]",
+        "Iron-banded directional breaching tube (8-12 oz) [Bomb]",
+        "Fragile oxygen-eating toxin vials (2 oz) [Bio-Weapon]",
+        "Thickened Molotov flask (8 oz) [Area Denial]"
+      ],
+      "tactical_role": "High-impulse ambush against armored Vanguard patrols before transitioning to covert cult heists.",
+      "linked_bosses": [
+        "boss_01",
+        "boss_03"
+      ],
+      "plate": "p05",
+      "acoustic_typical_db": 124
+    },
+    {
+      "id": "LD_M7_12",
+      "code": "LOAD-2",
+      "era": "Months 7-12 (Cult Raids & M12 Pre-Staged Trap)",
+      "name": "Death Cult Stealth Heist & Duster Kit (Phase 4)",
+      "mp_pool": "11.2-11.5 MP (3 MP trimmed catalyst standard)",
+      "carry_rig": "Compact silenced leather heist pack + slim inner belt pouch + Month 12 utility duster backpack",
+      "armor": "Silenced matte-black cloak & muffled boots (zero glass clatter)",
+      "weapons_and_vessels": [
+        "Acid lock-dissolver dropper (1 oz)",
+        "Silent sedative vapor vials (2 oz) [Bio-Weapon]",
+        "Blackout escape smoke globe (4 oz) [Area Denial]",
+        "Blight-Ash ward dampener pouch [Magic-Infused]",
+        "1 concealed flash-breach tube (final resort)",
+        "Rigid leather scroll tubes (stolen cult spellbooks & runes)",
+        "Pre-staged Month 12 leyline ward chemical cache"
+      ],
+      "tactical_role": "Silent infiltration, cultist spellbook looting, copper/quartz acquisition, and staging the Month 12 Sovereign I leyline trap.",
+      "linked_bosses": [
+        "boss_02",
+        "boss_03"
+      ],
+      "plate": "p05",
+      "acoustic_typical_db": 68
+    },
+    {
+      "id": "LD_M13_18",
+      "code": "LOAD-3",
+      "era": "Months 13-18 (Suppression Crash & Off-Dossier Pivot)",
+      "name": "Suppressed Saboteur & Primary Bard Pivot Kit",
+      "mp_pool": "11.8-12.25 raw / 3.0-5.0 MP effective floor (85% Suppression Lock)",
+      "carry_rig": "Low-recoil medium-range harness + side-facing silent draw pouches + pain-pill case",
+      "armor": "Lightweight mobile saboteur rig (zero heavy recoil launchers or bows)",
+      "weapons_and_vessels": [
+        "4-Carrier Split Flasks: Oil (fire req), Mist (fire opt), Vapor (silent/flash), Cologne (alcohol cold stealth)",
+        "Copper-dust static pouches (Aerosol Shock Net counter to Dampener mist)",
+        "0.05-0.1 mm Smother & Slip abrasive clouds",
+        "Instrument-less Primary Bard vocal cues (The Boo, The Cheer, The Whistle)",
+        "Gunner-compressed 1-2 beat prototype side-grades (post-Wk 4 recruitment)"
+      ],
+      "tactical_role": "Surviving the M18 suppression crash and 10-day solo Hunting Unit pin by breaking the enemy's fire-only dossier.",
+      "linked_bosses": [
+        "boss_04",
+        "boss_05"
+      ],
+      "plate": "p04",
+      "acoustic_typical_db": 96
+    }
+  ]
+}

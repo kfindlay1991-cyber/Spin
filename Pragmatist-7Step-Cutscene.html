@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 2D — 7-Step Chain Cutscene Sequencer (15–30s)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #050a14;
+    --panel: rgba(7, 13, 26, 0.88);
+    --border: rgba(56, 189, 248, 0.28);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --orange: #f97316;
+    --purple: #c084fc;
+    --green: #4ade80;
+    --rose: #fb7185;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #cutsceneCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    touch-action: none;
+  }
+
+  /* Letterbox Bars for Cutscene Framing */
+  .lb {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 6.5vh;
+    background: #02040a;
+    z-index: 4;
+    pointer-events: none;
+    transition: height 0.28s ease, opacity 0.28s ease;
+  }
+  #lbTop { top: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.24); }
+  #lbBot { bottom: 0; border-top: 1px solid rgba(56, 189, 248, 0.24); }
+  body.clean-cutscene .lb { height: 0; opacity: 0; }
+
+  /* Top Cutscene Banner & Telemetry */
+  #topHud {
+    position: fixed;
+    top: 7.5vh;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 7;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  body.clean-cutscene #topHud,
+  body.clean-cutscene #dock {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #btnClean {
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    z-index: 10;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    border-radius: 9px;
+    padding: 8px 11px;
+    max-width: 340px;
+  }
+  .kicker {
+    font-size: 9.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+  .step-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .step-sub {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    line-height: 1.32;
+  }
+  .mono-hud {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+  .v-cyan { color: var(--cyan); font-weight: 700; }
+  .v-amber { color: var(--amber); font-weight: 700; }
+  .v-purple { color: var(--purple); font-weight: 700; }
+  .v-green { color: var(--green); font-weight: 700; }
+
+  /* Step Pills Strip */
+  #stepStrip {
+    position: fixed;
+    bottom: 13.5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: center;
+    z-index: 8;
+    max-width: 96vw;
+    transition: opacity 0.22s ease;
+  }
+  body.clean-cutscene #stepStrip { opacity: 0; pointer-events: none; }
+  .s-pill {
+    background: rgba(8, 15, 29, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #cbd5e1;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .s-pill.active {
+    background: #0284c7;
+    border-color: var(--cyan);
+    color: #fff;
+  }
+  .s-pill.apex.active {
+    background: #7e22ce;
+    border-color: var(--purple);
+    color: #fff;
+  }
+
+  /* Bottom Cutscene Transport & Clip Length Dock */
+  #dock {
+    position: fixed;
+    bottom: 7.5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    padding: 7px 12px;
+    border-radius: 11px;
+    z-index: 8;
+    width: max-content;
+    max-width: 96vw;
+  }
+  button, select {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; border-color: var(--cyan); }
+  button.primary { background: #0284c7; border-color: var(--cyan); }
+  button.rec { background: #be123c; border-color: #fb7185; }
+  button.rec.recording { background: #e11d48; animation: pulse 1s infinite; }
+
+  #scrubRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  #scrubber {
+    flex: 1;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    height: 4px;
+  }
+  #timeText {
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    color: #e2e8f0;
+    min-width: 84px;
+    text-align: right;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="cutsceneCanvas"></canvas>
+
+<div id="lbTop" class="lb"></div>
+<div id="lbBot" class="lb"></div>
+<button id="btnClean">Clean Screen</button>
+
+<div id="topHud">
+  <div class="card">
+    <div class="kicker" id="hudKicker">7-STEP CHAIN CUTSCENE // STEP 1 OF 7</div>
+    <div class="step-title" id="hudTitle">1. Aerosol Oil-Mist Primer</div>
+    <div class="step-sub" id="hudDesc">Disperses neutral fuel mist (rho 1.24 kg/m3, 0.72 opacity) to blind sightlines and stage fuel.</div>
+  </div>
+  <div class="card mono-hud">
+    <div>CHAIN MULT: <span class="v-amber" id="hudMult">1.12x DMG | 1.15x FORCE</span></div>
+    <div>AOE / POLARITY: <span class="v-cyan" id="hudAoE">+0.0m | 0-SPIN</span></div>
+    <div>TEMP / SHEAR: <span class="v-purple" id="hudTemp">293 K | 0 Pa</span></div>
+    <div>AXES / PHASE: <span class="v-green" id="hudAxes">A1+A2 | SWIRL</span></div>
+  </div>
+</div>
+
+<div id="stepStrip" id="stepPills">
+  <button class="s-pill active" data-step="0">S1 Primer</button>
+  <button class="s-pill" data-step="1">S2 Shear</button>
+  <button class="s-pill" data-step="2">S3 Ignite</button>
+  <button class="s-pill" data-step="3">S4 Break</button>
+  <button class="s-pill" data-step="4">S5 Resonance</button>
+  <button class="s-pill" data-step="5">S6 Over-P</button>
+  <button class="s-pill apex" data-step="6">S7 Apex</button>
+</div>
+
+<div id="dock">
+  <button class="primary" id="btnPlayPause">Pause</button>
+  <button id="btnRestart">Restart</button>
+  <select id="selClipLen" title="Target Cutscene Duration (15s - 30s)">
+    <option value="15">15s Cutscene</option>
+    <option value="21" selected>21s Cutscene (3s / Step)</option>
+    <option value="28">28s Cutscene (4s / Step)</option>
+  </select>
+  <select id="selChainPreset">
+    <option value="storm_chain">Chain A: Fuel-Air -> Blue -> Plasma (S1-S7)</option>
+    <option value="shatter_chain">Chain B: Coanda -> KNO3 Quench -> Shatter</option>
+    <option value="miasma_chain">Chain C: Poison Sink -> Cyclone -> Shock</option>
+  </select>
+  <button class="rec" id="btnRecordClip">Record Clip (.webm)</button>
+  <div id="scrubRow">
+    <input type="range" id="scrubber" min="0" max="21" step="0.05" value="0" />
+    <div id="timeText">0.0s / 21.0s</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('cutsceneCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const CHAIN_PRESETS = {
+  storm_chain: [
+    { step: 1, name: '1. Aerosol Oil-Mist Primer', desc: '0.0 MP mist globe (rho 1.24 kg/m3, 0.72 opacity) stages fuel & occludes vision.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: 0, pol: '0-SPIN', col: '#fbbf24', axes: 1, w1: 8, w2: 0, w3: 0, coanda: 0.15 },
+    { step: 2, name: '2. Step-2 Wind-Spin Seed', desc: '1.25 MP wind seed curves along Coanda boundary & sheds Karman eddies.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: -240, pol: 'CC+CCW', col: '#38bdf8', axes: 2, w1: 24, w2: -22, w3: 0, coanda: 0.75 },
+    { step: 3, name: '3. Counter-Shear Ignition', desc: 'Ember spark (1,173 K) locks into CCW+CC counter-shear (-580 Pa core pin).', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 1920, dpPa: -580, pol: 'CCW+CC', col: '#38bdf8', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.65 },
+    { step: 4, name: '4. Threshold Break (+1.6m AoE)', desc: 'Step 4 threshold break: +1.6m expansion, 1.60x DMG, shatters ward barriers.', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 2150, dpPa: -640, pol: 'CCW+CC', col: '#60a5fa', axes: 2, w1: 36, w2: -36, w3: 0, coanda: 0.5 },
+    { step: 5, name: '5. Resonance Spike (+3.2m AoE)', desc: '2.0M ionized mist + 3rd axis precession drives harmonic resonance (1.92x DMG).', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 5600, dpPa: -720, pol: 'CCW+CW', col: '#c084fc', axes: 3, w1: 42, w2: -40, w3: 28, coanda: 0.35 },
+    { step: 6, name: '6. Over-Pressure Peak (+4.8m AoE)', desc: 'Rapid heating & implosion cycle; 2.25x DMG / 2.10x impulse across +4.8m radius.', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 8800, dpPa: -820, pol: 'CCW+CW', col: '#c084fc', axes: 3, w1: 52, w2: -50, w3: 38, coanda: 0.25 },
+    { step: 7, name: '7. Apex Plasma Synthesis (+6.4m)', desc: '11,500 K ionized discharge & lightning arcs; 2.55x DMG / 2.50x force (+6.4m AoE).', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 11500, dpPa: -900, pol: 'APEX-ARC', col: '#f8fafc', axes: 3, w1: 64, w2: -62, w3: 48, coanda: 0.2 }
+  ],
+  shatter_chain: [
+    { step: 1, name: '1. Coanda Wall-Hug Entry', desc: '<10 deg grazing stream hugs boundary wall with 0.85 coupling.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: -126, pol: 'CC', col: '#38bdf8', axes: 1, w1: 18, w2: 0, w3: 0, coanda: 0.90 },
+    { step: 2, name: '2. Pin & Shear Setup', desc: 'Counter-shear stabilizes flow corridor before thermal load.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 420, dpPa: -320, pol: 'CCW+CC', col: '#38bdf8', axes: 2, w1: 24, w2: -24, w3: 0, coanda: 0.80 },
+    { step: 3, name: '3. Blue Flame Armor Heat', desc: '1,920 K stoichiometric blue jet heats target armor to 850 K.', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 1920, dpPa: -580, pol: 'CCW+CC', col: '#38bdf8', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.70 },
+    { step: 4, name: '4. KNO3 Endothermic Quench', desc: '4.0M saltpeter cold-fog (268 K) induces 1.40 GPa thermal shock (+1.6m AoE).', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 268, dpPa: -407, pol: 'CC+CC', col: '#7dd3fc', axes: 2, w1: -32, w2: 26, w3: 0, coanda: 0.60 },
+    { step: 5, name: '5. Brittle Fracture Resonance', desc: 'Micro-fractures spread across stressed plate; 1.92x DMG (+3.2m AoE).', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 680, dpPa: -520, pol: 'CC+CCW', col: '#7dd3fc', axes: 3, w1: -36, w2: 32, w3: -22, coanda: 0.50 },
+    { step: 6, name: '6. Over-Pressure Shatter Wave', desc: '2.25x DMG / 2.10x impulse as brittle plates lose cohesion (+4.8m AoE).', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 1450, dpPa: -690, pol: 'CCW+CC', col: '#f97316', axes: 3, w1: 46, w2: -44, w3: 30, coanda: 0.40 },
+    { step: 7, name: '7. Apex Shatter Discharge', desc: 'Full 7-step culmination: 2.55x DMG, 2.50x force, +6.4m AoE.', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 9800, dpPa: -850, pol: 'APEX-ARC', col: '#c084fc', axes: 3, w1: 58, w2: -56, w3: 42, coanda: 0.30 }
+  ],
+  miasma_chain: [
+    { step: 1, name: '1. Heavy Blight-Ash Release', desc: 'Dense particulate cloud (rho 1.65 kg/m3) settles into low ground.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 295, dpPa: 0, pol: '0-SPIN', col: '#4ade80', axes: 1, w1: 6, w2: 0, w3: 0, coanda: 0.25 },
+    { step: 2, name: '2. Double-Outward Updraft', desc: 'CCW+CCW (+347 Pa) lifts mist across wide curtain.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 310, dpPa: 347, pol: 'CCW+CCW', col: '#4ade80', axes: 2, w1: 30, w2: 24, w3: 0, coanda: 0.45 },
+    { step: 3, name: '3. Helical Cyclone Lock', desc: 'Twin counter-rotating shear pulls mist into tight vortex.', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 340, dpPa: -420, pol: 'CCW+CC', col: '#4ade80', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.60 },
+    { step: 4, name: '4. Threshold Break (+1.6m AoE)', desc: 'Turbulent entrainment expands radius by +1.6m; 1.60x DMG.', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 950, dpPa: -540, pol: 'CC+CCW', col: '#a855f7', axes: 3, w1: 34, w2: -26, w3: 18, coanda: 0.55 },
+    { step: 5, name: '5. Resonance Spike (+3.2m AoE)', desc: '12 Hz flutter & harmonic pulse; 1.92x DMG / 1.80x impulse.', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 2400, dpPa: -620, pol: 'CC+CCW', col: '#c084fc', axes: 3, w1: 44, w2: -36, w3: 26, coanda: 0.45 },
+    { step: 6, name: '6. Over-Pressure Peak (+4.8m AoE)', desc: '2.25x DMG / 2.10x impulse across +4.8m expanded zone.', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 6400, dpPa: -760, pol: 'CCW+CW', col: '#c084fc', axes: 3, w1: 54, w2: -48, w3: 36, coanda: 0.35 },
+    { step: 7, name: '7. Apex Cyclone Discharge', desc: '2.55x DMG / 2.50x force with +6.4m AoE & plasma arcs.', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 11200, dpPa: -880, pol: 'APEX-ARC', col: '#f8fafc', axes: 3, w1: 62, w2: -60, w3: 46, coanda: 0.25 }
+  ]
+};
+
+let clipDuration = 21.0;
+let simTime = 0.0;
+let paused = false;
+let currentPresetKey = 'storm_chain';
+
+const STREAK_N = 240;
+const streaks = Array.from({ length: STREAK_N }, (_, i) => ({
+  x: Math.random() * 2 - 1,
+  y: Math.random() * 2 - 1,
+  len: 14 + Math.random() * 26,
+  alpha: 0.25 + Math.random() * 0.65,
+  phase: i * 0.41
+}));
+
+const bolts = [];
+function spawnArc(cx, cy, rPx, col) {
+  const pts = [];
+  const segs = 9;
+  const ang = Math.random() * Math.PI * 2;
+  const sx = cx + Math.cos(ang) * rPx * 0.2;
+  const sy = cy + Math.sin(ang) * rPx * 0.2;
+  const ex = cx + Math.cos(ang + (Math.random() - 0.5) * 0.9) * rPx * 1.45;
+  const ey = cy + Math.sin(ang + (Math.random() - 0.5) * 0.9) * rPx * 1.45;
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const jit = Math.sin(f * Math.PI) * 14;
+    pts.push({
+      x: sx + (ex - sx) * f + (Math.random() - 0.5) * jit,
+      y: sy + (ey - sy) * f + (Math.random() - 0.5) * jit
+    });
+  }
+  bolts.push({ pts, life: 0.16, maxLife: 0.16, col });
+}
+
+function getActiveStepData(t) {
+  const steps = CHAIN_PRESETS[currentPresetKey];
+  const segDur = clipDuration / 7.0;
+  const idx = Math.min(6, Math.max(0, Math.floor(t / segDur)));
+  const localProg = (t - idx * segDur) / segDur;
+  return { stepObj: steps[idx], idx, localProg, segDur };
+}
+
+function renderCutscene(dt) {
+  if (!paused) {
+    simTime += dt;
+    if (simTime >= clipDuration) {
+      simTime = clipDuration;
+      paused = true;
+      document.getElementById('btnPlayPause').textContent = 'Play';
+      if (recorder && recorder.state === 'recording') {
+        stopRec();
+      }
+    }
+  }
+
+  document.getElementById('scrubber').value = simTime.toFixed(2);
+  document.getElementById('timeText').textContent = `${simTime.toFixed(1)}s / ${clipDuration.toFixed(1)}s`;
+
+  const { stepObj, idx, localProg } = getActiveStepData(simTime);
+  const cx = W * 0.5;
+  const cy = H * 0.5;
+  const baseScale = Math.min(W * 0.26, H * 0.34);
+  const aoeScale = baseScale * (1.0 + (stepObj.aoe / 6.4) * 0.45);
+
+  // Dynamic camera pan/zoom per step (no black screen bug)
+  const camZoom = 1.0 + Math.sin(localProg * Math.PI) * 0.08 + (idx >= 5 ? 0.1 : 0);
+  const shake = idx >= 5 ? (Math.sin(simTime * 55) * (idx === 6 ? 4.5 : 2.0)) : 0;
+
+  ctx.fillStyle = '#050a14';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle radial range rings
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+  ctx.lineWidth = 1;
+  [0.4, 0.75, 1.1, 1.45].forEach(m => {
+    ctx.beginPath();
+    ctx.arc(cx + shake, cy + shake * 0.6, baseScale * m * camZoom, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Coanda boundary wall on right
+  if (stepObj.coanda > 0.1) {
+    const wx = cx + baseScale * 1.18 + shake;
+    ctx.save();
+    ctx.strokeStyle = `rgba(56, 189, 248, ${0.25 + stepObj.coanda * 0.6})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(wx, cy - baseScale * 1.1);
+    ctx.lineTo(wx, cy + baseScale * 1.1);
+    ctx.stroke();
+    ctx.font = '700 9.5px ui-monospace, monospace';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.textAlign = 'center';
+    ctx.fillText(`COANDA ${(stepObj.coanda * 100).toFixed(0)}%`, wx, cy - baseScale * 1.16);
+    ctx.restore();
+  }
+
+  // Flow streaks driven by active step's axes & Coanda coupling
+  for (const s of streaks) {
+    if (!paused) {
+      let vx = -s.y * stepObj.w1 * 0.015;
+      let vy = s.x * stepObj.w1 * 0.015;
+      if (stepObj.axes >= 2) {
+        vx += s.y * Math.abs(stepObj.w2) * 0.011 * Math.sign(stepObj.w2);
+        vy -= s.x * Math.abs(stepObj.w2) * 0.011 * Math.sign(stepObj.w2);
+      }
+      if (stepObj.coanda > 0.1 && s.x > 0.1) {
+        vy += stepObj.coanda * (s.x - 0.1) * 1.4;
+      }
+      s.x += vx * dt * 0.35;
+      s.y += vy * dt * 0.35;
+      if (s.x > 1.2) s.x = -1.2;
+      if (s.x < -1.2) s.x = 1.2;
+      if (s.y > 1.2) s.y = -1.2;
+      if (s.y < -1.2) s.y = 1.2;
+    }
+
+    const px = cx + s.x * baseScale * camZoom + shake;
+    const py = cy + s.y * baseScale * camZoom + shake * 0.6;
+    const ang = Math.atan2(s.x, -s.y) + simTime * 1.4;
+    const dx = Math.cos(ang) * s.len * 0.5;
+    const dy = Math.sin(ang) * s.len * 0.5;
+
+    ctx.strokeStyle = stepObj.col;
+    ctx.globalAlpha = s.alpha * 0.72;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(px - dx, py - dy);
+    ctx.lineTo(px + dx, py + dy);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Central AoE & Core Glow
+  const coreR = (0.38 + (idx / 6) * 0.52 + Math.sin(localProg * Math.PI) * 0.12) * aoeScale * camZoom;
+  const grad = ctx.createRadialGradient(cx + shake, cy + shake * 0.6, coreR * 0.08, cx + shake, cy + shake * 0.6, coreR * 1.45);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.32, stepObj.col);
+  grad.addColorStop(0.75, 'rgba(56, 189, 248, 0.14)');
+  grad.addColorStop(1, 'rgba(5, 10, 20, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx + shake, cy + shake * 0.6, coreR * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Draw active rotation axes (1 to 3)
+  const axisDefs = [
+    { ang: -0.75 + simTime * 0.18, rate: stepObj.w1, col: '#38bdf8', lbl: 'A1' },
+    { ang: 0.62 - simTime * 0.22, rate: stepObj.w2, col: '#f59e0b', lbl: 'A2' },
+    { ang: 1.45 + simTime * 0.28, rate: stepObj.w3, col: '#c084fc', lbl: 'A3' }
+  ];
+  for (let i = 0; i < stepObj.axes; i++) {
+    const ad = axisDefs[i];
+    const rLen = baseScale * (0.65 + i * 0.1) * camZoom;
+    const x1 = cx - Math.cos(ad.ang) * rLen * 0.55 + shake;
+    const y1 = cy - Math.sin(ad.ang) * rLen * 0.55 + shake * 0.6;
+    const x2 = cx + Math.cos(ad.ang) * rLen + shake;
+    const y2 = cy + Math.sin(ad.ang) * rLen + shake * 0.6;
+
+    ctx.strokeStyle = ad.col;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+    ctx.font = '700 10.5px ui-monospace, monospace';
+    ctx.fillStyle = ad.col;
+    ctx.fillText(`${ad.lbl} (${ad.rate} r/s)`, x2 + 6, y2 - 4);
+  }
+
+  // Lightning arcs on Step 6-7
+  if (!paused && idx >= 5 && Math.random() < (idx === 6 ? 0.65 : 0.25)) {
+    spawnArc(cx + shake, cy + shake * 0.6, coreR, idx === 6 ? '#f8fafc' : '#c084fc');
+  }
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i];
+    if (!paused) b.life -= dt;
+    if (b.life <= 0) { bolts.splice(i, 1); continue; }
+    ctx.save();
+    ctx.strokeStyle = b.col;
+    ctx.globalAlpha = b.life / b.maxLife;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    b.pts.forEach((p, k) => { if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sync HUD & Pills
+  document.getElementById('hudKicker').textContent = `7-STEP CHAIN CUTSCENE // STEP ${stepObj.step} OF 7`;
+  document.getElementById('hudTitle').textContent = stepObj.name;
+  document.getElementById('hudDesc').textContent = stepObj.desc;
+  document.getElementById('hudMult').textContent = `${stepObj.dmg.toFixed(2)}x DMG | ${stepObj.imp.toFixed(2)}x FORCE`;
+  document.getElementById('hudAoE').textContent = `+${stepObj.aoe.toFixed(1)}m | ${stepObj.pol}`;
+  document.getElementById('hudTemp').textContent = `${stepObj.tempK.toLocaleString()} K | ${stepObj.dpPa} Pa`;
+  document.getElementById('hudAxes').textContent = `${stepObj.axes} AXES | ${(localProg * 100).toFixed(0)}%`;
+
+  document.querySelectorAll('.s-pill').forEach((btn, bIdx) => {
+    btn.classList.toggle('active', bIdx === idx);
+  });
+}
+
+// Controls
+document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Play' : 'Pause';
+});
+document.getElementById('btnRestart').addEventListener('click', () => {
+  simTime = 0;
+  paused = false;
+  document.getElementById('btnPlayPause').textContent = 'Pause';
+});
+document.getElementById('selClipLen').addEventListener('change', (e) => {
+  clipDuration = Number(e.target.value);
+  document.getElementById('scrubber').max = clipDuration;
+  simTime = Math.min(simTime, clipDuration);
+});
+document.getElementById('selChainPreset').addEventListener('change', (e) => {
+  currentPresetKey = e.target.value;
+});
+document.getElementById('scrubber').addEventListener('input', (e) => {
+  simTime = Number(e.target.value);
+  paused = true;
+  document.getElementById('btnPlayPause').textContent = 'Play';
+});
+document.querySelectorAll('.s-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const sIdx = Number(btn.dataset.step);
+    simTime = (sIdx / 7.0) * clipDuration + 0.05;
+    paused = true;
+    document.getElementById('btnPlayPause').textContent = 'Play';
+  });
+});
+document.getElementById('btnClean').addEventListener('click', (e) => {
+  document.body.classList.toggle('clean-cutscene');
+  e.target.textContent = document.body.classList.contains('clean-cutscene') ? 'Show UI' : 'Clean Screen';
+});
+
+// Record 15-30s clip directly from canvas
+let recorder = null, recChunks = [];
+const btnRec = document.getElementById('btnRecordClip');
+function stopRec() {
+  if (recorder && recorder.state === 'recording') recorder.stop();
+  btnRec.textContent = 'Record Clip (.webm)';
+  btnRec.classList.remove('recording');
+}
+btnRec.addEventListener('click', () => {
+  if (recorder && recorder.state === 'recording') { stopRec(); return; }
+  if (!canvas.captureStream || typeof MediaRecorder === 'undefined') return;
+  recChunks = [];
+  const stream = canvas.captureStream(30);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  recorder = new MediaRecorder(stream, { mimeType: mime });
+  recorder.ondataavailable = (ev) => { if (ev.data.size > 0) recChunks.push(ev.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(recChunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Pragmatist_7Step_${currentPresetKey}_${clipDuration}s.webm`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  simTime = 0;
+  paused = false;
+  document.getElementById('btnPlayPause').textContent = 'Pause';
+  recorder.start();
+  btnRec.textContent = 'Stop & Save';
+  btnRec.classList.add('recording');
+});
+
+let lastTs = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+  renderCutscene(dt);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

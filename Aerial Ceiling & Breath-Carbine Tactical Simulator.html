@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aerial Ceiling & Breath-Carbine Tactical Simulator (30.0s Clock & Moving Parts)</title>
+  <!-- Load Tailwind CSS for responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter and JetBrains Mono for military HUD typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatehud: {
+              950: '#070b14',
+              900: '#0f172a',
+              850: '#141e33',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            bronze: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+              900: '#451a03',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom HUD scrollbars, subtle grid texture, and reticle borders */
+    body {
+      background-color: #090e1a;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.06), transparent 45%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    .hud-panel {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(251, 191, 36, 0.12);
+    }
+
+    .hud-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(71, 85, 105, 0.6);
+    }
+
+    .btn-tactical {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactical:active {
+      transform: scale(0.98);
+    }
+
+    .btn-active-amber {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.32), rgba(180, 83, 9, 0.45));
+      border-color: #f59e0b !important;
+      color: #fef3c7 !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-active-cyan {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(3, 105, 161, 0.45));
+      border-color: #38bdf8 !important;
+      color: #e0f2fe !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-active-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(4, 120, 87, 0.45));
+      border-color: #34d399 !important;
+      color: #d1fae5 !important;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.25);
+    }
+
+    /* Custom thin scrollbar for tactical telemetry feed */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d97706;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+    <!-- Top Military Codex Header -->
+    <header class="hud-panel rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+      <!-- Corner decorative accents -->
+      <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-amber-500 rounded-tl-xl"></div>
+      <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-amber-500 rounded-tr-xl"></div>
+      <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-amber-500 rounded-bl-xl"></div>
+      <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-amber-500 rounded-br-xl"></div>
+
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="px-2.5 py-0.5 text-xs font-mono font-bold tracking-wider uppercase rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40">
+              CODEX TACTICAL SIMULATOR // REV 4.2
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-mono font-semibold uppercase rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+              HARD AERIAL CEILING: 30.0s
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-mono font-semibold uppercase rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              MC RESERVE: 10–18 MP
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-amber-50">
+            Aerial Ceiling &amp; Breath-Carbine Tactical Simulator
+            <span class="block sm:inline text-amber-400 font-mono text-lg sm:text-xl font-bold">(30.0s Clock &amp; Moving Parts)</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-3xl leading-relaxed">
+            Real-time cross-section physics simulation (<span class="font-mono text-amber-300">0–80m</span> range × <span class="font-mono text-amber-300">0–50m</span> altitude) modeling airborne class trajectories, <span class="text-amber-300 font-semibold">Halo-equivalent Breath AR / BR</span> hybrid fire over barricade cover, the hard <span class="font-mono text-rose-400 font-semibold">30.0s lift cutoff</span>, and the Protagonist's <span class="font-mono text-emerald-300">0–3 MP</span> counter-physics doctrine.
+          </p>
+        </div>
+
+        <!-- Quick Status Summary Badges -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+          <div class="hud-card rounded-xl p-2.5 text-center border-amber-500/30">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">MC Reach</div>
+            <div class="text-sm sm:text-base font-mono font-bold text-emerald-400">3–5 m</div>
+            <div class="text-[10px] text-slate-400">Pre-Charged</div>
+          </div>
+          <div class="hud-card rounded-xl p-2.5 text-center border-amber-500/30">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Breath AR / BR</div>
+            <div class="text-sm sm:text-base font-mono font-bold text-amber-400">15–75 m</div>
+            <div class="text-[10px] text-slate-400">Bullets + Spells</div>
+          </div>
+          <div class="hud-card rounded-xl p-2.5 text-center border-amber-500/30">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Air Maintenance</div>
+            <div class="text-sm sm:text-base font-mono font-bold text-rose-400">30.0 s</div>
+            <div class="text-[10px] text-slate-400">Abrupt Cutoff</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: LIVE ANIMATED TACTICAL CANVAS & CONTROLS -->
+    <section class="hud-panel rounded-2xl p-4 sm:p-5 space-y-4">
+
+      <!-- Top Telemetry Bar (Real-time Numeric Readouts) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <!-- 30.0s Aerial Maintenance Countdown -->
+        <div id="clockCard" class="hud-card rounded-xl p-3 border-amber-500/40 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase text-slate-400">30.0s Air Clock</span>
+            <span id="clockBadge" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">ACTIVE</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="hudCountdown" class="text-2xl font-mono font-extrabold text-amber-400">30.0s</span>
+            <span id="hudElapsed" class="text-xs font-mono text-slate-400">(T+0.0s)</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+            <div id="clockBar" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Altitude & Vertical Status -->
+        <div class="hud-card rounded-xl p-3">
+          <span class="text-[11px] font-mono uppercase text-slate-400">Altitude (Y)</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="hudAlt" class="text-2xl font-mono font-extrabold text-sky-300">0.0m</span>
+            <span id="hudVy" class="text-xs font-mono text-slate-400">0.0 m/s</span>
+          </div>
+          <div id="hudPhase" class="text-[11px] font-mono text-amber-300/90 mt-1 truncate">READY TO LAUNCH</div>
+        </div>
+
+        <!-- Horizontal Range & Slant Distance -->
+        <div class="hud-card rounded-xl p-3">
+          <span class="text-[11px] font-mono uppercase text-slate-400">Range (X / Slant)</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="hudRangeX" class="text-2xl font-mono font-extrabold text-slate-100">46.0m</span>
+            <span id="hudSlant" class="text-xs font-mono text-slate-400">(41.0m)</span>
+          </div>
+          <div id="hudCoverStatus" class="text-[11px] font-mono text-slate-400 mt-1 truncate">SHIELD AT 18m (3.2m H)</div>
+        </div>
+
+        <!-- Lift / Mana Reservoir Gauge -->
+        <div class="hud-card rounded-xl p-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono uppercase text-slate-400">Lift / MP Fuel</span>
+            <span id="hudMpCost" class="text-[10px] font-mono text-amber-300">5–15 MP</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="hudLiftPct" class="text-2xl font-mono font-extrabold text-cyan-300">100%</span>
+            <span id="hudKickCount" class="text-xs font-mono text-slate-400">Kicks: 0</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+            <div id="liftBar" class="h-full bg-cyan-400 transition-all duration-75" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Weapon Profile & Dispersion -->
+        <div class="hud-card rounded-xl p-3">
+          <span class="text-[11px] font-mono uppercase text-slate-400">Weapon &amp; Spread</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span id="hudWeaponMode" class="text-lg font-mono font-extrabold text-amber-300">BREATH BR</span>
+          </div>
+          <div id="hudSpread" class="text-[11px] font-mono text-emerald-300 mt-1 truncate">30–75m // TIGHT ±1.5°</div>
+        </div>
+
+        <!-- Sightline & Trap Telemetry -->
+        <div class="hud-card rounded-xl p-3">
+          <span class="text-[11px] font-mono uppercase text-slate-400">Scout &amp; Drop-Zone</span>
+          <div id="hudSightline" class="text-sm font-mono font-bold text-amber-300 mt-1 truncate">AWAITING ASCENT</div>
+          <div id="hudTrapStatus" class="text-[11px] font-mono text-slate-400 mt-1 truncate">DROP-ZONE: UNARMED</div>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper (Responsive 60fps Viewport) -->
+      <div class="relative rounded-xl overflow-hidden border border-amber-500/40 bg-slate-950 shadow-inner">
+        <canvas id="tacticalCanvas" class="w-full block cursor-crosshair"></canvas>
+
+        <!-- Floating Canvas Top-Left Legend Overlay -->
+        <div class="pointer-events-none absolute top-2.5 left-3 flex flex-wrap items-center gap-2 text-[10px] sm:text-xs font-mono">
+          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-emerald-500/40 text-emerald-300">
+            ● MC (5m) [3–5m Staff Aura]
+          </span>
+          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-500/50 text-slate-300">
+            ▮ Tower Shield (18m | 3.2m H)
+          </span>
+          <span class="px-2 py-0.5 rounded bg-slate-900/90 border border-amber-500/40 text-amber-300">
+            ▲ Airborne Unit
+          </span>
+        </div>
+
+        <!-- Floating Playback & Snapshot Controls (Top-Right of Canvas) -->
+        <div class="absolute top-2.5 right-3 flex flex-wrap items-center gap-1.5">
+          <button id="btnPlayPause" class="btn-tactical px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-xs shadow-md">
+            PAUSE
+          </button>
+          <button id="btnReset" class="btn-tactical px-2.5 py-1.5 rounded-lg bg-slate-800/95 hover:bg-slate-700 text-slate-200 border border-slate-600 font-mono font-semibold text-xs">
+            RESET
+          </button>
+          <button id="btnJump20" title="Jump directly to 20.0s optimal Drop-Zone Trap window" class="btn-tactical px-2.5 py-1.5 rounded-lg bg-slate-800/95 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-mono font-semibold text-xs">
+            T+20s
+          </button>
+          <select id="selSpeed" aria-label="Simulation Speed" class="px-2 py-1.5 rounded-lg bg-slate-800/95 text-slate-200 border border-slate-600 font-mono text-xs focus:outline-none focus:border-amber-500">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+          <button id="btnSnapshot" title="Download PNG Snapshot of Current Frame" class="btn-tactical hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800/95 hover:bg-slate-700 text-sky-300 border border-sky-500/40 font-mono font-semibold text-xs">
+            PNG
+          </button>
+        </div>
+
+        <!-- Live Impact / Cutoff Alert Banner inside Canvas Bottom -->
+        <div id="canvasBanner" class="pointer-events-none hidden absolute bottom-11 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg bg-slate-950/95 border border-amber-400 text-amber-300 font-mono font-bold text-xs sm:text-sm tracking-wide shadow-lg whitespace-nowrap">
+          ALERT
+        </div>
+      </div>
+
+      <!-- Interactive Control Deck: Class, Trajectory, Weapon Profile, and MC Counter-Doctrine -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+
+        <!-- Left 7 Cols: Airborne Unit Configuration -->
+        <div class="lg:col-span-7 space-y-3 hud-card rounded-xl p-3.5 sm:p-4 border-slate-700/80">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
+              1. Airborne Unit &amp; Weapon Profile Configuration
+            </h2>
+            <span class="text-[11px] font-mono text-slate-400">Auto-resets clock on switch</span>
+          </div>
+
+          <!-- Class Selector -->
+          <div>
+            <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Airborne Class Archetype (30.0s Max Ceiling)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button data-class="arcane" class="class-btn btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left">
+                <div class="font-bold text-xs sm:text-sm text-purple-300">Arcane Mage</div>
+                <div class="font-mono text-[11px] text-slate-400">15–30 MP // Levitation</div>
+              </button>
+              <button data-class="battlemage" class="class-btn btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left">
+                <div class="font-bold text-xs sm:text-sm text-sky-300">Battle Mage</div>
+                <div class="font-mono text-[11px] text-slate-400">10–25 MP + Conduit</div>
+              </button>
+              <button data-class="dragoon" class="class-btn btn-active-amber btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left">
+                <div class="font-bold text-xs sm:text-sm text-amber-300">Dragoon / Jumper</div>
+                <div class="font-mono text-[11px] text-slate-300">5–15 MP + Breath Kicks</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Trajectory Mode & Weapon Profile Toggles -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <!-- Trajectory Toggle -->
+            <div>
+              <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Aerial Trajectory Mode</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button data-traj="parabolic" class="traj-btn btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left">
+                  <div class="font-bold text-xs text-slate-100">Parabolic Assault Arc</div>
+                  <div class="font-mono text-[10px] text-slate-400">20–55m ballistic sweep + air-kicks + plunge</div>
+                </button>
+                <button data-traj="stationary" class="traj-btn btn-active-amber btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left">
+                  <div class="font-bold text-xs text-amber-300">Straight-Up Stationary Overwatch</div>
+                  <div class="font-mono text-[10px] text-slate-300">25–45m vertical hover + scout cone over shield</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Weapon Profile Toggle -->
+            <div>
+              <label class="block text-[11px] font-mono uppercase text-slate-400 mb-1.5">Weapon Profile (Bullets + Spells)</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button data-weapon="ar" class="weapon-btn btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-sky-500/60 text-left">
+                  <div class="font-bold text-xs text-slate-100">Breath AR (15–40m Rapid Stream)</div>
+                  <div class="font-mono text-[10px] text-slate-400">Fast bullets + spell flares; cone widens &gt;25m</div>
+                </button>
+                <button data-weapon="br" class="weapon-btn btn-active-cyan btn-tactical p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-sky-500/60 text-left">
+                  <div class="font-bold text-xs text-sky-300">Breath BR (30–75m Tri-Pulse + Spell)</div>
+                  <div class="font-mono text-[10px] text-slate-300">2 kinetic slugs + 1 piercing/debuff spell burst</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: MC Counter-Doctrine Buttons & Live Telemetry Log -->
+        <div class="lg:col-span-5 space-y-3 hud-card rounded-xl p-3.5 sm:p-4 border-emerald-500/30 flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400">
+                2. Protagonist Counter-Doctrine (0–3 MP)
+              </h2>
+              <span class="text-[11px] font-mono text-slate-400">Toggle active physics</span>
+            </div>
+
+            <!-- Counter 1: Buoyancy Vise & Smoke -->
+            <button id="btnCounterSmoke" class="btn-tactical w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-emerald-500/60 text-left flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-xs text-emerald-300">1. Buoyancy Vise &amp; Smoke (Rise to 40m)</div>
+                <div class="text-[11px] text-slate-400">Acid + iron filings buoyant plume blocks scout vision cone</div>
+              </div>
+              <span id="badgeCounterSmoke" class="shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700">OFF</span>
+            </button>
+
+            <!-- Counter 2: Kármán Vortex Flutter -->
+            <button id="btnCounterKarman" class="btn-tactical w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-emerald-500/60 text-left flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-xs text-sky-300">2. Kármán Vortex Flutter (Step-2 Wind)</div>
+                <div class="text-[11px] text-slate-400">Oscillating wake vibrates barrel &amp; ruins BR burst grouping</div>
+              </div>
+              <span id="badgeCounterKarman" class="shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700">OFF</span>
+            </button>
+
+            <!-- Counter 3: Seed Drop-Zone (20-24s Trap) -->
+            <button id="btnCounterTrap" class="btn-tactical w-full p-2.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-500/60 text-left flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-xs text-amber-300">3. Seed Drop-Zone (20–24s Trap)</div>
+                <div class="text-[11px] text-slate-400">Prince Rupert glass-tail beads + Saponified Gel at landing X</div>
+              </div>
+              <span id="badgeCounterTrap" class="shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700">UNARMED</span>
+            </button>
+          </div>
+
+          <!-- Compact Tactical Telemetry Feed -->
+          <div class="mt-2 pt-2 border-t border-slate-800">
+            <div class="text-[10px] font-mono uppercase text-slate-400 mb-1">Live Telemetry Feed</div>
+            <div id="telemetryLog" class="h-20 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-lg p-2 font-mono text-[11px] space-y-1 text-slate-300">
+              <div class="text-amber-400">[T+0.0s] Simulator initialized. Dragoon / Jumper in Straight-Up Overwatch mode.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: MEASURED TECHNICAL SCHEMATIC FIGURES (SVG BLUEPRINT PLATES) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+      <!-- Figure 1: Measured 30.0s Aerial Ceiling & Trajectory Geometry -->
+      <figure class="hud-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400">FIGURE 01 // MEASURED TRAJECTORY SCHEMATIC</span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-100">30.0-Second Aerial Ceiling: Parabolic Arc vs. Vertical Overwatch</h3>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">SCALE 1:200</span>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-2 overflow-hidden">
+          <svg viewBox="0 0 640 310" class="w-full h-auto block" role="img" aria-label="Measured diagram comparing Parabolic Assault Arc and Straight-Up Stationary Overwatch under the 30 second aerial ceiling">
+            <!-- Background Grid -->
+            <defs>
+              <pattern id="bpGrid1" width="32" height="32" patternUnits="userSpaceOnUse">
+                <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(51,65,85,0.32)" stroke-width="1"/>
+              </pattern>
+              <marker id="arrowAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+              </marker>
+              <marker id="arrowCyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+              <marker id="arrowRose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+              </marker>
+            </defs>
+            <rect width="640" height="310" fill="url(#bpGrid1)" />
+
+            <!-- 45m Max Ceiling Line -->
+            <line x1="45" y1="36" x2="615" y2="36" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6 4"/>
+            <text x="50" y="30" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">45m MAX VERTICAL LOCK CEILING (<=30.0s)</text>
+
+            <!-- 20m Parabolic Apex Line -->
+            <line x1="45" y1="155" x2="615" y2="155" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.75"/>
+            <text x="50" y="149" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="10">15–20m PARABOLIC APEX (20–55m HORIZONTAL)</text>
+
+            <!-- Ground Line (0m) -->
+            <line x1="45" y1="265" x2="615" y2="265" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="45" y="265" width="570" height="24" fill="rgba(30,41,59,0.7)"/>
+
+            <!-- Distance Ticks -->
+            <g fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">
+              <text x="75" y="280">5m (MC)</text>
+              <text x="165" y="280">18m (Shield)</text>
+              <text x="275" y="280">35m</text>
+              <text x="395" y="280">50m</text>
+              <text x="545" y="280">70m</text>
+            </g>
+
+            <!-- MC Unit at 5m -->
+            <circle cx="75" cy="253" r="7" fill="#10b981"/>
+            <circle cx="75" cy="265" r="32" fill="none" stroke="#10b981" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="75" y="238" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" text-anchor="middle">MC (3–5m)</text>
+
+            <!-- Tower Shield Barricade at 18m -->
+            <rect x="161" y="236" width="8" height="29" fill="#64748b" stroke="#cbd5e1" stroke-width="1"/>
+            <text x="165" y="230" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">3.2m Shield</text>
+
+            <!-- Blocked Horizontal Sightline -->
+            <line x1="340" y1="252" x2="171" y2="252" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="3 3"/>
+            <text x="255" y="248" fill="#fca5a5" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">HORIZONTAL FIRE BLOCKED</text>
+
+            <!-- Mode A: Parabolic Assault Arc (55m -> 22m) -->
+            <path d="M 545 260 Q 380 85 210 258" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+            <!-- Mid-air kick markers -->
+            <circle cx="445" cy="182" r="4" fill="#38bdf8"/>
+            <path d="M 445 188 L 445 204" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+            <circle cx="345" cy="164" r="4" fill="#38bdf8"/>
+            <path d="M 345 170 L 345 186" stroke="#38bdf8" stroke-width="1.5" marker-end="url(#arrowCyan)"/>
+            <text x="455" y="132" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">MODE A: PARABOLIC ARC</text>
+            <text x="455" y="143" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="8.5">Air-kicks extend hang-time</text>
+
+            <!-- Mode B: Straight-Up Stationary Overwatch at 50m -> 40m altitude -->
+            <line x1="395" y1="260" x2="395" y2="56" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrowAmber)"/>
+            <polygon points="395,44 388,58 402,58" fill="#f59e0b"/>
+            <text x="410" y="54" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">MODE B: VERTICAL LOCK (25–45m)</text>
+            <text x="410" y="65" fill="#fde68a" font-family="JetBrains Mono, monospace" font-size="8.5">30.0s Hover + Scout Vision</text>
+
+            <!-- Golden Scout Vision Cone clearing shield -->
+            <polygon points="395,58 55,265 145,265" fill="rgba(245, 158, 11, 0.14)" stroke="rgba(245, 158, 11, 0.45)" stroke-width="1"/>
+            <line x1="395" y1="58" x2="78" y2="250" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowAmber)"/>
+            <text x="225" y="120" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="8.5" transform="rotate(-31 225 120)">PLUNGING BR BURST CLEARS BARRICADE</text>
+
+            <!-- 30.0s Abrupt Cutoff Drop Arrow -->
+            <line x1="385" y1="62" x2="385" y2="255" stroke="#fb7185" stroke-width="2" marker-end="url(#arrowRose)"/>
+            <text x="378" y="195" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="end">T=30.0s CUTOFF</text>
+            <text x="378" y="206" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="end">FREEFALL DROP</text>
+
+            <!-- Drop-Zone Trap at 395 -->
+            <rect x="375" y="261" width="40" height="5" fill="#f59e0b" rx="2"/>
+            <text x="395" y="299" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" text-anchor="middle">20–24s TRAP ZONE</text>
+          </svg>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Tactical Geometry Takeaway:</strong> Ground barricades (<span class="font-mono">3.2m H</span> at <span class="font-mono">18m</span>) block flat fire, but a <span class="font-mono">25–45m</span> straight-up hover opens an unobstructed top-down firing cone onto the MC. However, the hard <span class="font-mono text-rose-400">30.0s cutoff</span> forces vertical descent onto a predictable ground coordinate.
+        </p>
+      </figure>
+
+      <!-- Figure 2: Breath AR vs Breath BR vs MC Pre-Charged Staff -->
+      <figure class="hud-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between border-b border-amber-500/30 pb-2">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-sky-400">FIGURE 02 // BALLISTIC &amp; COUNTER-PHYSICS SCHEMATIC</span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-100">Breath AR (15–40m) vs. Breath BR (30–75m) &amp; Kármán Flutter</h3>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">DISPERSION MAP</span>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-2 overflow-hidden">
+          <svg viewBox="0 0 640 310" class="w-full h-auto block" role="img" aria-label="Measured dispersion diagram comparing Breath AR, Breath BR, MC Pre-Charged Staff, and Karman Vortex Flutter">
+            <rect width="640" height="310" fill="url(#bpGrid1)" />
+
+            <!-- Top Band: Breath AR (15-40m) -->
+            <text x="20" y="26" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">A. BREATH AR (HALO MA5/MA40 EQUIVALENT) — 15–40m RAPID STREAM</text>
+            <rect x="20" y="48" width="44" height="16" rx="3" fill="#475569" stroke="#f59e0b" stroke-width="1.2"/>
+            <text x="42" y="59" fill="#fef3c7" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">CARBINE</text>
+            <!-- Tight cone 0-25m -->
+            <polygon points="64,53 245,42 245,70 64,59" fill="rgba(245, 158, 11, 0.24)" stroke="#f59e0b" stroke-width="1"/>
+            <!-- Widening suppression cone 25-40m -->
+            <polygon points="245,42 380,24 380,88 245,70" fill="rgba(245, 158, 11, 0.12)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 3"/>
+            <line x1="245" y1="30" x2="245" y2="86" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>
+            <text x="155" y="38" fill="#fde68a" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">TIGHT CONE (&lt;25m)</text>
+            <text x="315" y="38" fill="#fcd34d" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">WIDE SCATTER (25–40m)</text>
+            <text x="400" y="53" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="9">10–15 rds/s: Wind-ember slugs</text>
+            <text x="400" y="66" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9">+ 1-beat elemental spell flares</text>
+
+            <!-- Divider -->
+            <line x1="20" y1="102" x2="620" y2="102" stroke="#334155" stroke-width="1"/>
+
+            <!-- Middle Band: Breath BR (30-75m) + Karman Flutter -->
+            <text x="20" y="124" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">B. BREATH BR (HALO BR55/BR75 EQUIVALENT) — 30–75m TRI-PULSE + SPELL</text>
+            <rect x="20" y="148" width="56" height="14" rx="3" fill="#334155" stroke="#38bdf8" stroke-width="1.2"/>
+            <text x="48" y="158" fill="#e0f2fe" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">LONG BARREL</text>
+
+            <!-- Tight 3-round beam -->
+            <line x1="76" y1="152" x2="460" y2="147" stroke="#38bdf8" stroke-width="1.5"/>
+            <line x1="76" y1="155" x2="460" y2="155" stroke="#f59e0b" stroke-width="2" stroke-dasharray="8 4"/>
+            <line x1="76" y1="158" x2="460" y2="163" stroke="#38bdf8" stroke-width="1.5"/>
+
+            <!-- Tri-pulse dots -->
+            <circle cx="290" cy="150" r="3" fill="#e0f2fe"/>
+            <circle cx="302" cy="155" r="3.5" fill="#f59e0b"/>
+            <circle cx="314" cy="160" r="3" fill="#e0f2fe"/>
+            <text x="302" y="140" fill="#bae6fd" font-family="JetBrains Mono, monospace" font-size="8.5" text-anchor="middle">2 SLUGS + 1 PIERCING/DEBUFF SPELL</text>
+
+            <!-- Karman Vortex Flutter Disruption Overlay -->
+            <path d="M 92 178 Q 105 168 118 178 T 144 178 T 170 178" fill="none" stroke="#34d399" stroke-width="1.8"/>
+            <text x="92" y="193" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">KÁRMÁN VORTEX FLUTTER (CC/CCW WAKE): ±18° BARREL VIBRATION</text>
+            <polygon points="76,155 460,126 460,184" fill="rgba(52, 211, 153, 0.10)" stroke="#34d399" stroke-width="1" stroke-dasharray="3 3"/>
+            <text x="472" y="152" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="9">Pinpoint to 60m; plunging</text>
+            <text x="472" y="165" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="9">drop lethal to 75m</text>
+
+            <!-- Divider -->
+            <line x1="20" y1="208" x2="620" y2="208" stroke="#334155" stroke-width="1"/>
+
+            <!-- Bottom Band: MC Pre-Charged Staff & Conduit Scale -->
+            <text x="20" y="230" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">C. PROTAGONIST (MC: 10–18 MP) — CHARGED STAFF &amp; SIDE-GRADE SCALE</text>
+            <rect x="20" y="252" width="62" height="12" rx="3" fill="#065f46" stroke="#34d399" stroke-width="1.2"/>
+            <text x="51" y="261" fill="#d1fae5" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">STAFF (5m)</text>
+            <!-- 3m Live Conduit w/ Backlash -->
+            <rect x="82" y="250" width="38" height="16" fill="rgba(244, 63, 94, 0.25)" stroke="#fb7185" stroke-width="1"/>
+            <!-- 5m Pre-Charged Burst -->
+            <rect x="120" y="247" width="32" height="22" fill="rgba(52, 211, 153, 0.22)" stroke="#34d399" stroke-width="1.2"/>
+            <text x="101" y="282" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">3m Conduit</text>
+            <text x="148" y="282" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">5m Pre-Charge</text>
+
+            <text x="195" y="253" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="9">• Pre-Charged Staff: 3–5m range (3–7 bursts) // Live Conduit: 3m w/ Backlash</text>
+            <text x="195" y="267" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="9">• Cannot out-shoot 30–75m BR in open sky; wins via Buoyancy Vise, Flutter &amp; 30s Trap</text>
+            <text x="195" y="281" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="8.5">• M19+ Restrained Build cuts spin step-delays to survive plunging bursts</text>
+          </svg>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          <strong class="text-sky-300">Ballistic Asymmetry:</strong> While the MC's Pre-Charged Staff maxes out at <span class="font-mono text-emerald-300">3–5m</span>, Dragoon/Battle Mage Breath Carbines project hybrid slugs + spells across <span class="font-mono text-amber-300">15–75m</span>—forcing the MC to disrupt barrel harmonics (<span class="text-emerald-300">Kármán Flutter</span>) or blind downward sightlines (<span class="text-emerald-300">Buoyancy Vise</span>).
+        </p>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: MEASURED COMPARISON TABLES -->
+    <section class="space-y-5">
+
+      <!-- Table 1: Airborne Classes Comparison -->
+      <div class="hud-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-amber-500/30 pb-2.5">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400">TABLE 01 // AERIAL CLASS SPECIFICATIONS</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-100">Airborne Class Comparison (30.0-Second Hard Maintenance Ceiling)</h3>
+          </div>
+          <span class="text-xs font-mono text-slate-400">No permanent flight; zero Cure/Shell on Dragoons</span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300 font-mono text-[11px] uppercase tracking-wider border-b border-slate-700">
+                <th class="p-3">Measured Parameter</th>
+                <th class="p-3 text-purple-300">Arcane Mage (Aerial Caster)</th>
+                <th class="p-3 text-sky-300">Battle Mage (Conduit Striker)</th>
+                <th class="p-3 text-amber-300">Dragoon / Jumper (Ballistic-Breath)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/90 bg-slate-950/70">
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Lift Mechanism &amp; Cost</td>
+                <td class="p-3 font-mono text-purple-200">Wind/levitation formulas (<span class="text-amber-300">15–30 MP</span> per 30s block); smooth steady ascent.</td>
+                <td class="p-3 font-mono text-sky-200">High-output Conduit thrusters (<span class="text-amber-300">10–25 MP</span> + conduit charge).</td>
+                <td class="p-3 font-mono text-amber-200">Explosive leg burst (<span class="text-amber-300">5–15 MP</span>) + downward breath/air kicks (<span class="text-amber-300">1–2 MP/kick</span>).</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Parabolic Assault Arc</td>
+                <td class="p-3"><span class="font-mono text-slate-100">15–40m</span> glide at <span class="font-mono text-slate-100">8–18m</span> altitude (<span class="font-mono">10–25s</span> air time); casts Tier 1–2 <span class="font-mono">-ra</span> spells while drifting.</td>
+                <td class="p-3"><span class="font-mono text-slate-100">25–60m</span> ballistic dash, <span class="font-mono text-slate-100">6–15m</span> apex (<span class="font-mono">5–15s</span>); fires AR/BR bursts + conduit beams mid-flight.</td>
+                <td class="p-3"><span class="font-mono text-slate-100">20–55m</span> ballistic jump, <span class="font-mono text-slate-100">10–20m</span> apex (<span class="font-mono">4–12s</span> base, extended to <span class="font-mono">30.0s</span> via mid-air kicks) + heavy plunge.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Straight-Up Stationary Overwatch</td>
+                <td class="p-3"><span class="font-mono text-purple-300">20–40m</span> straight up; locks stationary <span class="font-mono">&le;30.0s</span> to scout &amp; rain plunging spells (<span class="font-mono">30–65m</span> range).</td>
+                <td class="p-3"><span class="font-mono text-sky-300">25–45m</span> vertical lock (<span class="font-mono">&le;30.0s</span>); alternates plunging AR/BR bullets and conduit beams over shields.</td>
+                <td class="p-3"><span class="font-mono text-amber-300">20–45m</span> straight up; anchors via downward breath pulses (<span class="font-mono">&le;30.0s</span>) as spotter + plunging BR sniper.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Weapon &amp; Spell Loadout</td>
+                <td class="p-3">Etched wand/staff focus; pure N-Step elemental spells &amp; area debuffs (no physical bullets).</td>
+                <td class="p-3">Operation Orb / Conduit firearm + bayonet; pre-charged slugs interleaved with conduit spells.</td>
+                <td class="p-3">Polearm/Lance OR <span class="text-amber-300 font-semibold">Breath-Diffuser Carbine (AR / BR)</span> firing compressed slugs + short-step spells.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Support / Buff Access</td>
+                <td class="p-3">Full access to wards, mitigation, and terrain spells (depending on specialization).</td>
+                <td class="p-3">Self-warding and kinetic reinforcement only; minimal party support.</td>
+                <td class="p-3"><span class="text-rose-400 font-semibold">Zero Cure or Shell.</span> Only self-sustain (<span class="font-mono">Lancet</span>-style drain) &amp; pure offense/mobility.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">30.0s Cutoff Penalty</td>
+                <td class="p-3">Levitation formula snaps off at <span class="font-mono text-rose-400">30.0s</span>; fragile physical body risks severe fall injury without emergency cushion.</td>
+                <td class="p-3">Conduit thruster overheat/cutoff at <span class="font-mono text-rose-400">30.0s</span>; heavy armor drop + backlash cooldown window.</td>
+                <td class="p-3">Lift cuts out abruptly at <span class="font-mono text-rose-400">30.0s</span>; heavy terminal drop onto predicted landing square (<span class="font-mono">20–24s</span> trap vulnerable).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Table 2: Weapon Profiles Comparison -->
+      <div class="hud-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-amber-500/30 pb-2.5">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-sky-400">TABLE 02 // BALLISTIC-ELEMENTAL VS. CONDUIT STAFF</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-100">Breath AR (15–40m) vs. Breath BR (30–75m) vs. MC Pre-Charged Staff (3–5m)</h3>
+          </div>
+          <span class="text-xs font-mono text-slate-400">Measured range, cadence, and counter-physics</span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300 font-mono text-[11px] uppercase tracking-wider border-b border-slate-700">
+                <th class="p-3">Metric</th>
+                <th class="p-3 text-amber-300">Breath AR (Halo MA5/MA40 Eq.)</th>
+                <th class="p-3 text-sky-300">Breath BR (Halo BR55/BR75 Eq.)</th>
+                <th class="p-3 text-emerald-300">MC Pre-Charged Staff (M16–19+)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/90 bg-slate-950/70">
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Effective Range Band</td>
+                <td class="p-3 font-mono"><span class="text-amber-300 font-bold">15–40 m</span> (tight inside 25m; suppression scatter 25–40m).</td>
+                <td class="p-3 font-mono"><span class="text-sky-300 font-bold">30–75 m</span> (pinpoint grouping to 60m; plunging drop lethal to 75m).</td>
+                <td class="p-3 font-mono"><span class="text-emerald-300 font-bold">3–5 m</span> pre-charged burst (<span class="font-mono">3m</span> live conduit w/ backlash; <span class="font-mono">0–2m</span> blunt).</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Cadence &amp; Projectile Mix</td>
+                <td class="p-3"><span class="font-mono">10–15 rds/sec</span> rapid stream of wind-ember / acid-ice slugs + <span class="font-mono">1-beat</span> elemental flares.</td>
+                <td class="p-3"><span class="font-mono">3-round burst</span> per trigger beat: <span class="text-slate-100 font-semibold">2 hyper-dense kinetic slugs + 1 piercing/debuff spell round</span>.</td>
+                <td class="p-3"><span class="font-mono">3–7 preset charges</span> (wind kick, acute mist, Blue-Flame flare) + <span class="font-mono">1–2 beat</span> low-spin side-grades.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Dispersion / Cone Geometry</td>
+                <td class="p-3">Narrow cone <span class="font-mono">&le;25m</span>, expanding rapidly into wide suppression cone past <span class="font-mono">25m</span>.</td>
+                <td class="p-3">Tight <span class="font-mono">&plusmn;1.5&deg;</span> flat-trajectory grouping; built to snipe head/vial-belts behind cover.</td>
+                <td class="p-3">Touch-sealed (<span class="font-mono">0</span> outward emission) or tightly steered via <span class="font-mono">&lt;10&deg;</span> Coandă / single-angle snap.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Mana &amp; Charge Economy</td>
+                <td class="p-3"><span class="font-mono">0–1 MP</span> per burst using physical/pre-charged slugs; moderate breath-pressure drain.</td>
+                <td class="p-3"><span class="font-mono">1–2 MP</span> per tri-pulse when injecting piercing/slow spell round on beat 3.</td>
+                <td class="p-3"><span class="font-mono">10–18 MP</span> total pool; Conduit trims <span class="font-mono">-0.5 to -2 MP</span>; M19+ <span class="font-mono">85% Suppression</span> stops venting.</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Barricade / Cover Bypass</td>
+                <td class="p-3">Requires <span class="font-mono">12–20m</span> parabolic leap or <span class="font-mono">25–35m</span> hover to rain down past <span class="font-mono">3.2m</span> shields.</td>
+                <td class="p-3">Excels from <span class="font-mono">30–45m</span> straight-up hover—steep plunging angle erases horizontal barricades.</td>
+                <td class="p-3">Ground-level geometry bypass (<span class="font-mono">Coandă</span> wall-peel, <span class="font-mono">Magnus</span> over-shield dive, <span class="font-mono">Marangoni</span> crawl).</td>
+              </tr>
+              <tr class="hover:bg-slate-900/60">
+                <td class="p-3 font-mono font-semibold text-slate-300">Primary Vulnerability</td>
+                <td class="p-3">Short range cap (<span class="font-mono">40m</span>) puts user close enough to get caught in <span class="font-mono">Buoyancy Vise</span> rising gas/smoke.</td>
+                <td class="p-3">Long barrel is highly susceptible to <span class="text-emerald-300 font-semibold">Kármán Vortex Flutter</span> (<span class="font-mono">&plusmn;18&deg;</span> vibration) &amp; sightline smoke.</td>
+                <td class="p-3">Severe range deficit (<span class="font-mono">5m vs. 75m</span>); high profile threat in M16–18 draws immediate sniper focus.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Interactive 60fps Tactical Simulation Engine -->
+  <script>
+    (function () {
+      const canvas = document.getElementById('tacticalCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // DOM HUD references
+      const hudCountdown = document.getElementById('hudCountdown');
+      const hudElapsed = document.getElementById('hudElapsed');
+      const clockBar = document.getElementById('clockBar');
+      const clockBadge = document.getElementById('clockBadge');
+      const hudAlt = document.getElementById('hudAlt');
+      const hudVy = document.getElementById('hudVy');
+      const hudPhase = document.getElementById('hudPhase');
+      const hudRangeX = document.getElementById('hudRangeX');
+      const hudSlant = document.getElementById('hudSlant');
+      const hudCoverStatus = document.getElementById('hudCoverStatus');
+      const hudMpCost = document.getElementById('hudMpCost');
+      const hudLiftPct = document.getElementById('hudLiftPct');
+      const hudKickCount = document.getElementById('hudKickCount');
+      const liftBar = document.getElementById('liftBar');
+      const hudWeaponMode = document.getElementById('hudWeaponMode');
+      const hudSpread = document.getElementById('hudSpread');
+      const hudSightline = document.getElementById('hudSightline');
+      const hudTrapStatus = document.getElementById('hudTrapStatus');
+      const canvasBanner = document.getElementById('canvasBanner');
+      const telemetryLog = document.getElementById('telemetryLog');
+
+      // Buttons
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnReset = document.getElementById('btnReset');
+      const btnJump20 = document.getElementById('btnJump20');
+      const selSpeed = document.getElementById('selSpeed');
+      const btnSnapshot = document.getElementById('btnSnapshot');
+      const btnCounterSmoke = document.getElementById('btnCounterSmoke');
+      const btnCounterKarman = document.getElementById('btnCounterKarman');
+      const btnCounterTrap = document.getElementById('btnCounterTrap');
+
+      // World Constants (Meters)
+      const WORLD_W = 80; // 0m to 80m horizontal
+      const WORLD_H = 50; // 0m to 50m vertical
+      const MAX_AIR_TIME = 30.0; // Hard 30.0s aerial ceiling
+      const MC_X = 5.0;
+      const MC_Y = 0.0;
+      const SHIELD_X = 18.0;
+      const SHIELD_H = 3.2;
+
+      // Class Definitions
+      const CLASSES = {
+        arcane: {
+          name: 'Arcane Mage',
+          mpLabel: '15–30 MP',
+          color: '#c084fc',
+          glow: 'rgba(192, 132, 252, 0.35)',
+          hoverAlt: 36.0,
+          hoverX: 48.0,
+          arcStartX: 66.0,
+          arcEndX: 28.0,
+          arcApex: 17.0,
+          kickInterval: 2.5,
+        },
+        battlemage: {
+          name: 'Battle Mage',
+          mpLabel: '10–25 MP + Conduit',
+          color: '#38bdf8',
+          glow: 'rgba(56, 189, 248, 0.35)',
+          hoverAlt: 40.0,
+          hoverX: 45.0,
+          arcStartX: 68.0,
+          arcEndX: 24.0,
+          arcApex: 15.0,
+          kickInterval: 2.0,
+        },
+        dragoon: {
+          name: 'Dragoon / Jumper',
+          mpLabel: '5–15 MP + Breath Kicks',
+          color: '#fbbf24',
+          glow: 'rgba(251, 191, 36, 0.38)',
+          hoverAlt: 42.0,
+          hoverX: 44.0,
+          arcStartX: 65.0,
+          arcEndX: 21.0,
+          arcApex: 19.0,
+          kickInterval: 1.7,
+        }
+      };
+
+      // Simulation State
+      const state = {
+        playing: true,
+        speed: 1.0,
+        simTime: 0.0,
+        unitClass: 'dragoon',
+        trajMode: 'stationary', // 'parabolic' | 'stationary'
+        weaponMode: 'br',       // 'ar' | 'br'
+        // Unit kinematics
+        x: 44.0,
+        y: 0.0,
+        vx: 0.0,
+        vy: 0.0,
+        kicks: 0,
+        lastKickTime: -10,
+        lastShotTime: -10,
+        burstQueue: [],
+        cutoffTriggered: false,
+        landed: false,
+        stunnedByTrap: false,
+        barrelPhase: 0,
+        // MC Counters
+        smokeActive: false,
+        smokeHeight: 0,
+        karmanActive: false,
+        trapArmed: false,
+        trapX: 44.0,
+        trapTriggered: false,
+        // Visual particles & projectiles
+        projectiles: [],
+        particles: [],
+        shockwaves: [],
+        loggedMilestones: new Set(),
+      };
+
+      // Telemetry logger
+      function logEvent(msg, tone = 'text-slate-300') {
+        const div = document.createElement('div');
+        div.className = tone;
+        div.textContent = `[T+${state.simTime.toFixed(1)}s] ${msg}`;
+        telemetryLog.prepend(div);
+        while (telemetryLog.children.length > 24) {
+          telemetryLog.removeChild(telemetryLog.lastChild);
+        }
+      }
+
+      // Compute predicted landing X coordinate for Trap seeding
+      function getPredictedLandingX() {
+        const cfg = CLASSES[state.unitClass];
+        if (state.trajMode === 'stationary') {
+          return state.weaponMode === 'ar' ? Math.min(cfg.hoverX, 34.0) : cfg.hoverX;
+        } else {
+          return cfg.arcEndX;
+        }
+      }
+
+      // Reset Simulation
+      function resetSim(announce = true) {
+        const cfg = CLASSES[state.unitClass];
+        state.simTime = 0.0;
+        state.y = 0.0;
+        state.vx = 0.0;
+        state.vy = 0.0;
+        state.kicks = 0;
+        state.lastKickTime = -10;
+        state.lastShotTime = -10;
+        state.burstQueue = [];
+        state.cutoffTriggered = false;
+        state.landed = false;
+        state.stunnedByTrap = false;
+        state.trapTriggered = false;
+        state.projectiles = [];
+        state.particles = [];
+        state.shockwaves = [];
+        state.loggedMilestones.clear();
+
+        if (state.trajMode === 'stationary') {
+          state.x = state.weaponMode === 'ar' ? Math.min(cfg.hoverX, 34.0) : cfg.hoverX;
+        } else {
+          state.x = cfg.arcStartX;
+        }
+        state.trapX = getPredictedLandingX();
+
+        // Spawn initial launch shockwave
+        spawnShockwave(state.x, 0.4, cfg.color, 4.5);
+        spawnThrustParticles(state.x, 0.5, 18, cfg.color);
+
+        canvasBanner.classList.add('hidden');
+        updateCounterBadges();
+        if (announce) {
+          logEvent(
+            `Launched ${cfg.name} (${state.trajMode === 'stationary' ? 'Straight-Up Overwatch' : 'Parabolic Arc'}) // ${state.weaponMode.toUpperCase()} profile.`,
+            'text-amber-300'
+          );
+        }
+      }
+
+      // Fast-forward to T+20.0s optimal trap window
+      function jumpToTwentySeconds() {
+        resetSim(false);
+        const step = 0.05;
+        while (state.simTime < 20.0) {
+          updatePhysics(step, true);
+        }
+        logEvent('Jumped to T+20.0s (10.0s remaining). Optimal Drop-Zone Trap window active!', 'text-amber-300');
+      }
+
+      // Particle & Shockwave helpers
+      function spawnShockwave(x, y, color, maxR = 4.0) {
+        state.shockwaves.push({ x, y, r: 0.3, maxR, alpha: 0.95, color });
+      }
+
+      function spawnThrustParticles(x, y, count, color) {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            x: x + (Math.random() - 0.5) * 0.8,
+            y: y,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: -3.5 - Math.random() * 6.5,
+            life: 0.35 + Math.random() * 0.3,
+            maxLife: 0.65,
+            size: 2 + Math.random() * 2.5,
+            color
+          });
+        }
+      }
+
+      function spawnTrapDetonation(x) {
+        spawnShockwave(x, 0.3, '#fbbf24', 8.5);
+        spawnShockwave(x, 0.3, '#e0f2fe', 5.5);
+        for (let i = 0; i < 65; i++) {
+          const angle = Math.random() * Math.PI;
+          const spd = 3 + Math.random() * 14;
+          const isGlass = i % 2 === 0;
+          state.particles.push({
+            x: x + (Math.random() - 0.5) * 2.4,
+            y: 0.2 + Math.random() * 0.5,
+            vx: Math.cos(angle) * spd * (Math.random() < 0.5 ? -1 : 1),
+            vy: Math.sin(angle) * spd + 1.5,
+            life: 0.7 + Math.random() * 0.7,
+            maxLife: 1.4,
+            size: isGlass ? 2.2 : 3.4,
+            color: isGlass ? '#e0f2fe' : '#f59e0b'
+          });
+        }
+      }
+
+      // Fire weapon burst (Bullets + Spells)
+      function fireWeaponBurst() {
+        if (state.cutoffTriggered || state.landed || state.y < 4.0) return;
+
+        // Target is MC at (MC_X, 1.3m)
+        const tx = MC_X;
+        const ty = 1.3;
+        const dx = tx - state.x;
+        const dy = ty - state.y;
+        const dist = Math.hypot(dx, dy);
+        const baseAngle = Math.atan2(dy, dx);
+
+        // Calculate spread penalties from Kármán Vortex Flutter & Buoyancy Smoke occlusion
+        let flutterSpread = state.karmanActive ? (18 * Math.PI) / 180 : (1.5 * Math.PI) / 180;
+        const sightBlocked = isSightlineBlocked();
+        if (sightBlocked) {
+          flutterSpread += (14 * Math.PI) / 180; // Blind fire scatter
+        }
+
+        if (state.weaponMode === 'ar') {
+          // Breath AR (15-40m): Rapid stream of slugs + occasional spell flare
+          const overRange = dist > 25.0;
+          const arCone = (overRange ? 11 : 3.5) * (Math.PI / 180) + flutterSpread;
+          const rounds = 4;
+          for (let i = 0; i < rounds; i++) {
+            const isSpell = (i === rounds - 1);
+            const spread = (Math.random() - 0.5) * arCone;
+            const ang = baseAngle + spread;
+            const spd = isSpell ? 44 : 52;
+            state.burstQueue.push({
+              delay: i * 0.08,
+              x: state.x - 0.8,
+              y: state.y - 0.2,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              type: isSpell ? 'spell' : 'bullet',
+              weapon: 'ar',
+              color: isSpell ? '#38bdf8' : '#fbbf24'
+            });
+          }
+        } else {
+          // Breath BR (30-75m): Tight 3-round tri-pulse (2 kinetic-elemental bullets + 1 piercing/debuff spell)
+          const brSpread = flutterSpread;
+          for (let i = 0; i < 3; i++) {
+            const isSpell = (i === 2);
+            const spread = (Math.random() - 0.5) * brSpread;
+            const ang = baseAngle + spread;
+            const spd = isSpell ? 64 : 70;
+            state.burstQueue.push({
+              delay: i * 0.07,
+              x: state.x - 1.0,
+              y: state.y - 0.2,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              type: isSpell ? 'spell' : 'bullet',
+              weapon: 'br',
+              color: isSpell ? '#a855f7' : '#38bdf8'
+            });
+          }
+        }
+      }
+
+      // Check if sightline from airborne unit to MC is blocked by Shield or Buoyancy Smoke
+      function isSightlineBlocked() {
+        // Check rising smoke column (x between 10m and 23m, height up to state.smokeHeight)
+        if (state.smokeActive && state.smokeHeight > 6.0) {
+          // Ray from (state.x, state.y) to (MC_X, 1.4) passes x = 16.5m
+          const t = (16.5 - state.x) / (MC_X - state.x);
+          if (t >= 0 && t <= 1) {
+            const rayY = state.y + t * (1.4 - state.y);
+            if (rayY <= state.smokeHeight) return true;
+          }
+        }
+        // Check Tower Shield at x = 18m, height = 3.2m
+        const ts = (SHIELD_X - state.x) / (MC_X - state.x);
+        if (ts >= 0 && ts <= 1) {
+          const rayYAtShield = state.y + ts * (1.4 - state.y);
+          if (rayYAtShield <= SHIELD_H) return true;
+        }
+        return false;
+      }
+
+      // Main Physics Update Step
+      function updatePhysics(dt, silent = false) {
+        const cfg = CLASSES[state.unitClass];
+
+        // Update MC Buoyancy Vise smoke height
+        if (state.smokeActive) {
+          state.smokeHeight = Math.min(43.0, state.smokeHeight + 18.0 * dt);
+        } else {
+          state.smokeHeight = Math.max(0.0, state.smokeHeight - 22.0 * dt);
+        }
+
+        // Barrel vibration phase if Kármán Vortex Flutter is active
+        if (state.karmanActive) {
+          state.barrelPhase += dt * 42.0;
+        }
+
+        // Advance simulation time
+        state.simTime += dt;
+
+        // Milestone logs
+        if (!silent) {
+          if (state.simTime >= 20.0 && !state.loggedMilestones.has('20s')) {
+            state.loggedMilestones.add('20s');
+            if (!state.trapArmed) {
+              logEvent('T+20.0s (10s left): Optimal window to seed Drop-Zone Trap before 30.0s cutoff!', 'text-amber-300');
+            }
+          }
+          if (state.simTime >= 25.0 && !state.loggedMilestones.has('25s')) {
+            state.loggedMilestones.add('25s');
+            logEvent('T+25.0s WARNING: Lift reservoir critical (<5.0s remaining).', 'text-rose-300');
+          }
+        }
+
+        // Check 30.0s Hard Aerial Cutoff
+        if (state.simTime < MAX_AIR_TIME) {
+          if (state.trajMode === 'stationary') {
+            // Ascend vertically in first 2.5s, then lock stationary at hoverAlt
+            const targetX = state.weaponMode === 'ar' ? Math.min(cfg.hoverX, 34.0) : cfg.hoverX;
+            state.x = targetX;
+            state.trapX = targetX;
+            if (state.simTime < 2.5) {
+              const p = state.simTime / 2.5;
+              const ease = 1 - Math.pow(1 - p, 3);
+              const prevY = state.y;
+              state.y = cfg.hoverAlt * ease;
+              state.vy = (state.y - prevY) / dt;
+            } else {
+              // Subtle hover bob + periodic downward air-kicks/thrusters
+              const bob = Math.sin(state.simTime * 3.5) * 0.25;
+              const prevY = state.y;
+              state.y = cfg.hoverAlt + bob;
+              state.vy = (state.y - prevY) / dt;
+
+              if (state.simTime - state.lastKickTime >= cfg.kickInterval) {
+                state.lastKickTime = state.simTime;
+                state.kicks++;
+                if (!silent) {
+                  spawnThrustParticles(state.x, state.y - 0.8, 10, cfg.color);
+                }
+              }
+            }
+          } else {
+            // Parabolic Assault Arc (sweeps from arcStartX to arcEndX across 30.0s with periodic air-kick bounces)
+            const progress = state.simTime / MAX_AIR_TIME;
+            const prevX = state.x;
+            const prevY = state.y;
+            state.x = cfg.arcStartX + (cfg.arcEndX - cfg.arcStartX) * progress;
+            state.trapX = cfg.arcEndX;
+
+            // Main parabolic envelope + mid-air kick extensions
+            const baseArc = Math.sin(progress * Math.PI) * cfg.arcApex;
+            const kickRipple = Math.abs(Math.sin(progress * Math.PI * 4)) * 2.4 * Math.sin(progress * Math.PI);
+            state.y = Math.max(0.5, baseArc + kickRipple);
+            state.vx = (state.x - prevX) / dt;
+            state.vy = (state.y - prevY) / dt;
+
+            if (state.simTime - state.lastKickTime >= cfg.kickInterval * 1.4 && progress < 0.88) {
+              state.lastKickTime = state.simTime;
+              state.kicks++;
+              if (!silent) {
+                spawnShockwave(state.x, state.y - 0.5, cfg.color, 2.2);
+                spawnThrustParticles(state.x, state.y - 0.6, 10, cfg.color);
+              }
+            }
+          }
+
+          // Periodic weapon bursts
+          const fireCadence = state.weaponMode === 'ar' ? 1.35 : 1.75;
+          if (!silent && state.simTime - state.lastShotTime >= fireCadence && state.simTime >= 2.2) {
+            state.lastShotTime = state.simTime;
+            fireWeaponBurst();
+          }
+        } else {
+          // >= 30.0s: ABRUPT LIFT CUTOFF & GRAVITY DROP
+          if (!state.cutoffTriggered) {
+            state.cutoffTriggered = true;
+            state.vy = -2.0;
+            if (!silent) {
+              logEvent('T=30.0s HARD CUTOFF! Aerial maintenance expired — gravity drop initiated!', 'text-rose-400 font-bold');
+              showBanner('30.0s LIFT CUTOFF — GRAVITY DROP!', 'border-rose-500 text-rose-300');
+            }
+          }
+
+          if (!state.landed) {
+            state.vy -= 26.0 * dt; // Steep gravity acceleration
+            state.y += state.vy * dt;
+            if (state.y <= 0) {
+              state.y = 0;
+              state.vy = 0;
+              state.landed = true;
+              if (!silent) {
+                if (state.trapArmed && Math.abs(state.x - state.trapX) <= 4.5) {
+                  state.trapTriggered = true;
+                  state.stunnedByTrap = true;
+                  spawnTrapDetonation(state.x);
+                  logEvent('IMPACT HIT! Target dropped onto Prince Rupert Glass + Saponified Gel Trap — STUNNED & EMBRITTLED!', 'text-amber-300 font-bold');
+                  showBanner('TRAP DETONATED: MACH-5 GLASS SHATTER + GEL STUN!', 'border-amber-400 text-amber-300');
+                } else {
+                  spawnShockwave(state.x, 0.2, '#94a3b8', 4.5);
+                  logEvent('Hard ground touchdown at X=' + state.x.toFixed(1) + 'm (1.2s landing recovery lag).', 'text-slate-300');
+                  showBanner('TOUCHDOWN — 1.2s LANDING RECOVERY WINDOW', 'border-slate-400 text-slate-200');
+                }
+              }
+            }
+          }
+        }
+
+        // Process queued burst projectiles
+        for (let i = state.burstQueue.length - 1; i >= 0; i--) {
+          const b = state.burstQueue[i];
+          b.delay -= dt;
+          if (b.delay <= 0) {
+            state.projectiles.push({
+              x: b.x,
+              y: b.y,
+              vx: b.vx,
+              vy: b.vy,
+              type: b.type,
+              weapon: b.weapon,
+              color: b.color,
+              trail: []
+            });
+            state.burstQueue.splice(i, 1);
+          }
+        }
+
+        // Update active projectiles
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+          const p = state.projectiles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 6) p.trail.shift();
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          // Check Tower Shield collision (x ~ 18m, y <= 3.2m)
+          if (Math.abs(p.x - SHIELD_X) < 0.7 && p.y <= SHIELD_H && p.y >= 0) {
+            spawnShockwave(SHIELD_X, p.y, '#94a3b8', 1.4);
+            state.projectiles.splice(i, 1);
+            continue;
+          }
+
+          // Check ground or out-of-bounds
+          if (p.y <= 0 || p.x < 0 || p.x > WORLD_W || p.y > WORLD_H) {
+            if (p.y <= 0 && p.x >= 0 && p.x <= WORLD_W) {
+              spawnShockwave(p.x, 0.1, p.color, p.type === 'spell' ? 2.2 : 1.0);
+            }
+            state.projectiles.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy -= 9.8 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0 || pt.y < 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        // Update shockwaves
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+          const sw = state.shockwaves[i];
+          sw.r += (sw.maxR * 2.4) * dt;
+          sw.alpha -= 1.8 * dt;
+          if (sw.alpha <= 0) {
+            state.shockwaves.splice(i, 1);
+          }
+        }
+      }
+
+      let bannerTimer = null;
+      function showBanner(text, classes) {
+        canvasBanner.textContent = text;
+        canvasBanner.className = `pointer-events-none absolute bottom-11 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg bg-slate-950/95 border font-mono font-bold text-xs sm:text-sm tracking-wide shadow-lg whitespace-nowrap ${classes}`;
+        canvasBanner.classList.remove('hidden');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => {
+          canvasBanner.classList.add('hidden');
+        }, 3800);
+      }
+
+      // Render Canvas
+      function renderCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Plot bounds
+        const padL = 48;
+        const padR = 22;
+        const padT = 38;
+        const padB = 34;
+        const plotW = Math.max(100, w - padL - padR);
+        const plotH = Math.max(100, h - padT - padB);
+
+        const toX = (m) => padL + (m / WORLD_W) * plotW;
+        const toY = (m) => padT + plotH - (m / WORLD_H) * plotH;
+
+        // 1. Sky & Tactical Backdrop
+        const skyGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+        skyGrad.addColorStop(0, '#060b16');
+        skyGrad.addColorStop(0.65, '#0c1527');
+        skyGrad.addColorStop(1, '#131f36');
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(padL, padT, plotW, plotH);
+
+        // 2. Gridlines & Altitude / Distance Markers
+        ctx.lineWidth = 1;
+        ctx.font = '10px "JetBrains Mono", monospace';
+
+        // Horizontal altitude lines (every 10m)
+        for (let alt = 0; alt <= WORLD_H; alt += 10) {
+          const py = toY(alt);
+          ctx.strokeStyle = alt === 0 ? '#94a3b8' : 'rgba(51, 65, 85, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${alt}m`, padL - 6, py + 3);
+        }
+
+        // 45m Aerial Ceiling Reference Line
+        const y45 = toY(45);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, y45);
+        ctx.lineTo(padL + plotW, y45);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.75)';
+        ctx.textAlign = 'right';
+        ctx.fillText('45m MAX CEILING', padL + plotW - 6, y45 - 4);
+        ctx.restore();
+
+        // Vertical range lines (every 10m)
+        for (let dist = 0; dist <= WORLD_W; dist += 10) {
+          const px = toX(dist);
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.38)';
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${dist}m`, px, padT + plotH + 16);
+        }
+
+        // Ground Strata Strip
+        const groundY = toY(0);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(padL, groundY, plotW, 8);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, groundY);
+        ctx.lineTo(padL + plotW, groundY);
+        ctx.stroke();
+
+        // 3. Draw Trajectory Ghost Path
+        const cfg = CLASSES[state.unitClass];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (state.trajMode === 'stationary') {
+          const hx = state.weaponMode === 'ar' ? Math.min(cfg.hoverX, 34.0) : cfg.hoverX;
+          ctx.moveTo(toX(hx), toY(0));
+          ctx.lineTo(toX(hx), toY(cfg.hoverAlt));
+        } else {
+          for (let s = 0; s <= 40; s++) {
+            const p = s / 40;
+            const gx = cfg.arcStartX + (cfg.arcEndX - cfg.arcStartX) * p;
+            const gy = Math.sin(p * Math.PI) * cfg.arcApex;
+            if (s === 0) ctx.moveTo(toX(gx), toY(gy));
+            else ctx.lineTo(toX(gx), toY(gy));
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Draw Drop-Zone Trap (if armed)
+        if (state.trapArmed) {
+          const tx = toX(state.trapX);
+          const trapW = (4.5 / WORLD_W) * plotW;
+          ctx.save();
+          ctx.fillStyle = state.trapTriggered ? 'rgba(251, 191, 36, 0.55)' : 'rgba(245, 158, 11, 0.28)';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(tx - trapW, groundY - 5, trapW * 2, 6);
+          ctx.strokeRect(tx - trapW, groundY - 5, trapW * 2, 6);
+
+          // Crystalline Prince Rupert glass nodes
+          ctx.fillStyle = '#e0f2fe';
+          for (let k = -2; k <= 2; k++) {
+            ctx.beginPath();
+            ctx.arc(tx + k * (trapW * 0.35), groundY - 5, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(state.trapTriggered ? 'SHATTERED!' : 'RUPERT + GEL TRAP', tx, groundY - 10);
+          ctx.restore();
+        }
+
+        // 5. Draw Scout Vision Cone & Firing Line (when airborne)
+        const unitPxX = toX(state.x);
+        const unitPxY = toY(state.y);
+        const mcPxX = toX(MC_X);
+        const mcPxY = toY(1.4);
+        const blocked = isSightlineBlocked();
+
+        if (state.y > 2.0 && !state.landed) {
+          ctx.save();
+          // Golden scout vision cone
+          const coneLeftX = toX(Math.max(1, MC_X - 4));
+          const coneRightX = toX(blocked ? 16.5 : MC_X + 8);
+          const coneBottomY = blocked && state.smokeHeight > 6 ? toY(Math.min(state.smokeHeight, state.y * 0.7)) : groundY;
+
+          const coneGrad = ctx.createLinearGradient(unitPxX, unitPxY, mcPxX, coneBottomY);
+          if (blocked) {
+            coneGrad.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
+            coneGrad.addColorStop(1, 'rgba(100, 116, 139, 0.02)');
+          } else {
+            coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+            coneGrad.addColorStop(1, 'rgba(251, 191, 36, 0.04)');
+          }
+
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(unitPxX, unitPxY);
+          ctx.lineTo(coneLeftX, coneBottomY);
+          ctx.lineTo(coneRightX, coneBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Center sightline ray
+          ctx.strokeStyle = blocked ? 'rgba(248, 113, 113, 0.5)' : 'rgba(251, 191, 36, 0.65)';
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(unitPxX, unitPxY);
+          ctx.lineTo(blocked ? toX(16.5) : mcPxX, blocked ? coneBottomY : mcPxY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Draw Buoyancy Vise & Rising Smoke Column (if active)
+        if (state.smokeHeight > 0.2) {
+          const smokeTopY = toY(state.smokeHeight);
+          const smokeLeft = toX(11.0);
+          const smokeRight = toX(22.5);
+          const smokeW = smokeRight - smokeLeft;
+
+          ctx.save();
+          const sGrad = ctx.createLinearGradient(0, groundY, 0, smokeTopY);
+          sGrad.addColorStop(0, 'rgba(52, 211, 153, 0.32)');
+          sGrad.addColorStop(0.35, 'rgba(148, 163, 184, 0.42)');
+          sGrad.addColorStop(1, 'rgba(71, 85, 105, 0.18)');
+          ctx.fillStyle = sGrad;
+
+          // Billowing cloud puffs
+          const puffs = 7;
+          for (let i = 0; i < puffs; i++) {
+            const frac = i / (puffs - 1);
+            const py = groundY - frac * (groundY - smokeTopY);
+            const wobble = Math.sin(state.simTime * 2.5 + i) * 6;
+            const rx = smokeW * (0.45 + frac * 0.25);
+            const ry = ((groundY - smokeTopY) / puffs) * 0.85 + 8;
+            ctx.beginPath();
+            ctx.ellipse(smokeLeft + smokeW * 0.5 + wobble, py, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#6ee7b7';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`BUOYANCY SMOKE (${state.smokeHeight.toFixed(0)}m)`, smokeLeft + smokeW * 0.5, smokeTopY - 5);
+          ctx.restore();
+        }
+
+        // 7. Draw Tower Shield Barricade at 18m
+        const shX = toX(SHIELD_X);
+        const shTopY = toY(SHIELD_H);
+        const shH = Math.max(18, groundY - shTopY);
+        ctx.save();
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(shX - 4, groundY - shH, 8, shH);
+        ctx.strokeRect(shX - 4, groundY - shH, 8, shH);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SHIELD', shX, groundY - shH - 5);
+        ctx.restore();
+
+        // 8. Draw Protagonist (MC at 5m) & 3-5m Pre-Charged Staff Aura
+        const staffRadiusPx = (5.0 / WORLD_W) * plotW;
+        ctx.save();
+        // 5m Staff Aura Semicircle
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(mcPxX, groundY, Math.max(18, staffRadiusPx), Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // MC Silhouette + Charged Staff
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(mcPxX, groundY - 13, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(mcPxX - 3.5, groundY - 9, 7, 9);
+
+        // Metal-banded Charged Staff
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mcPxX - 5, groundY - 2);
+        ctx.lineTo(mcPxX + 7, groundY - 17);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('MC (5m)', mcPxX, groundY - 23);
+        ctx.restore();
+
+        // 9. Draw Kármán Vortex Wind Stream (if active)
+        if (state.karmanActive && state.y > 1.0 && !state.landed) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          const steps = 28;
+          for (let s = 0; s <= steps; s++) {
+            const f = s / steps;
+            const wx = mcPxX + (unitPxX - mcPxX) * f;
+            const wy = (groundY - 12) + (unitPxY - (groundY - 12)) * f + Math.sin(f * 18 - state.simTime * 16) * 5;
+            if (s === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+
+          // Alternating CC / CCW vortex eddies behind barrel
+          for (let e = 1; e <= 3; e++) {
+            const ex = unitPxX + e * 11;
+            const ey = unitPxY + (e % 2 === 0 ? -6 : 6) + Math.sin(state.barrelPhase + e) * 2;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 4, 0, Math.PI * 1.5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 10. Draw Airborne Unit & Moving Barrel
+        ctx.save();
+        // Lift aura ring when active
+        if (!state.cutoffTriggered && state.y > 0.2) {
+          ctx.strokeStyle = cfg.color;
+          ctx.fillStyle = cfg.glow;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(unitPxX, unitPxY + 8, 13, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Unit Body
+        ctx.fillStyle = state.stunnedByTrap ? '#fb7185' : cfg.color;
+        ctx.beginPath();
+        ctx.arc(unitPxX, unitPxY - 10, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(unitPxX - 4.5, unitPxY - 5, 9, 10);
+
+        // Moving Weapon Barrel aimed toward MC (vibrating if Kármán Flutter active!)
+        const aimAngle = Math.atan2(mcPxY - unitPxY, mcPxX - unitPxX);
+        const flutterOffset = state.karmanActive && !state.landed ? Math.sin(state.barrelPhase) * 0.28 : 0;
+        const barrelLen = state.weaponMode === 'br' ? 18 : 13;
+
+        ctx.save();
+        ctx.translate(unitPxX, unitPxY - 2);
+        ctx.rotate(aimAngle + flutterOffset);
+        ctx.strokeStyle = state.weaponMode === 'br' ? '#38bdf8' : '#fbbf24';
+        ctx.lineWidth = state.weaponMode === 'br' ? 2.6 : 3.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(barrelLen, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Unit Callout Tag
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const tag = state.stunnedByTrap
+          ? 'STUNNED (TRAP)'
+          : state.cutoffTriggered && !state.landed
+          ? 'FREEFALL!'
+          : `${cfg.name.split(' ')[0].toUpperCase()} (${state.y.toFixed(0)}m)`;
+        ctx.fillText(tag, unitPxX, unitPxY - 20);
+        ctx.restore();
+
+        // 11. Draw Projectiles (Bullets + Glowing Spells)
+        for (const p of state.projectiles) {
+          const px = toX(p.x);
+          const py = toY(p.y);
+
+          ctx.save();
+          if (p.trail.length > 1) {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.type === 'spell' ? 2.5 : 1.5;
+            ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            for (let t = 0; t < p.trail.length; t++) {
+              const tp = p.trail[t];
+              if (t === 0) ctx.moveTo(toX(tp.x), toY(tp.y));
+              else ctx.lineTo(toX(tp.x), toY(tp.y));
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+          }
+
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          if (p.type === 'spell') {
+            ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          } else {
+            ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 12. Draw Particles & Shockwaves
+        for (const pt of state.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(toX(pt.x), toY(pt.y), pt.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const sw of state.shockwaves) {
+          const rPx = (sw.r / WORLD_W) * plotW;
+          ctx.save();
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = Math.max(0, sw.alpha);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(toX(sw.x), toY(sw.y), Math.max(3, rPx), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // Sync Numeric HUD Readouts
+      function updateHUD() {
+        const cfg = CLASSES[state.unitClass];
+        const rem = Math.max(0, MAX_AIR_TIME - state.simTime);
+        const pct = (rem / MAX_AIR_TIME) * 100;
+
+        hudCountdown.textContent = `${rem.toFixed(1)}s`;
+        hudElapsed.textContent = `(T+${state.simTime.toFixed(1)}s)`;
+        clockBar.style.width = `${pct}%`;
+
+        if (rem <= 0) {
+          hudCountdown.className = 'text-2xl font-mono font-extrabold text-rose-400';
+          clockBar.className = 'h-full bg-rose-500';
+          clockBadge.textContent = 'CUTOFF';
+          clockBadge.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300';
+        } else if (rem <= 10.0) {
+          hudCountdown.className = 'text-2xl font-mono font-extrabold text-amber-300';
+          clockBar.className = 'h-full bg-amber-400';
+          clockBadge.textContent = 'TRAP WIN';
+          clockBadge.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300';
+        } else {
+          hudCountdown.className = 'text-2xl font-mono font-extrabold text-amber-400';
+          clockBar.className = 'h-full bg-amber-400';
+          clockBadge.textContent = 'ACTIVE';
+          clockBadge.className = 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300';
+        }
+
+        hudAlt.textContent = `${state.y.toFixed(1)}m`;
+        hudVy.textContent = `${state.vy >= 0 ? '+' : ''}${state.vy.toFixed(1)} m/s`;
+
+        if (state.stunnedByTrap) {
+          hudPhase.textContent = 'STUNNED IN RUPERT + GEL TRAP';
+          hudPhase.className = 'text-[11px] font-mono text-rose-400 font-bold mt-1 truncate';
+        } else if (state.landed) {
+          hudPhase.textContent = 'GROUNDED (RECOVERY LAG)';
+          hudPhase.className = 'text-[11px] font-mono text-slate-300 mt-1 truncate';
+        } else if (state.cutoffTriggered) {
+          hudPhase.textContent = 'FREEFALL DROP (0 LIFT)';
+          hudPhase.className = 'text-[11px] font-mono text-rose-400 font-bold mt-1 truncate';
+        } else if (state.simTime < 2.5 && state.trajMode === 'stationary') {
+          hudPhase.textContent = 'VERTICAL LAUNCH ASCENT';
+          hudPhase.className = 'text-[11px] font-mono text-sky-300 mt-1 truncate';
+        } else {
+          hudPhase.textContent = state.trajMode === 'stationary' ? 'STATIONARY OVERWATCH LOCK' : 'PARABOLIC ASSAULT SWEEP';
+          hudPhase.className = 'text-[11px] font-mono text-amber-300 mt-1 truncate';
+        }
+
+        const slantDist = Math.hypot(state.x - MC_X, state.y - 1.4);
+        hudRangeX.textContent = `${state.x.toFixed(1)}m`;
+        hudSlant.textContent = `(${slantDist.toFixed(1)}m)`;
+
+        const blocked = isSightlineBlocked();
+        if (state.landed || state.y <= 2.0) {
+          hudCoverStatus.textContent = 'LOW ANGLE — SHIELD BLOCKS';
+          hudCoverStatus.className = 'text-[11px] font-mono text-emerald-300 mt-1 truncate';
+        } else if (blocked) {
+          hudCoverStatus.textContent = 'SIGHTLINE OCCLUDED BY SMOKE';
+          hudCoverStatus.className = 'text-[11px] font-mono text-emerald-300 mt-1 truncate';
+        } else {
+          hudCoverStatus.textContent = 'CLEARS 3.2m TOWER SHIELD!';
+          hudCoverStatus.className = 'text-[11px] font-mono text-amber-300 font-bold mt-1 truncate';
+        }
+
+        hudMpCost.textContent = cfg.mpLabel;
+        hudLiftPct.textContent = `${Math.round(pct)}%`;
+        hudKickCount.textContent = `Kicks: ${state.kicks}`;
+        liftBar.style.width = `${pct}%`;
+
+        hudWeaponMode.textContent = state.weaponMode === 'ar' ? 'BREATH AR' : 'BREATH BR';
+        if (state.karmanActive) {
+          hudSpread.textContent = 'KÁRMÁN FLUTTER: ±18° RUINED';
+          hudSpread.className = 'text-[11px] font-mono text-emerald-300 font-bold mt-1 truncate';
+        } else if (state.weaponMode === 'ar') {
+          hudSpread.textContent = slantDist > 25 ? '25–40m // WIDE SCATTER' : '15–25m // TIGHT CONE';
+          hudSpread.className = 'text-[11px] font-mono text-amber-300 mt-1 truncate';
+        } else {
+          hudSpread.textContent = '30–75m // TRI-PULSE ±1.5°';
+          hudSpread.className = 'text-[11px] font-mono text-sky-300 mt-1 truncate';
+        }
+
+        if (state.y <= 2.0 || state.landed) {
+          hudSightline.textContent = 'GROUNDED — NO OVERWATCH';
+          hudSightline.className = 'text-xs font-mono font-bold text-slate-400 mt-1 truncate';
+        } else if (blocked) {
+          hudSightline.textContent = 'SCOUT CONE BLOCKED';
+          hudSightline.className = 'text-xs font-mono font-bold text-emerald-300 mt-1 truncate';
+        } else {
+          hudSightline.textContent = 'OVERWATCH LOCKED ON MC';
+          hudSightline.className = 'text-xs font-mono font-bold text-amber-300 mt-1 truncate';
+        }
+
+        if (state.trapTriggered) {
+          hudTrapStatus.textContent = `DETONATED @ ${state.trapX.toFixed(0)}m!`;
+          hudTrapStatus.className = 'text-[11px] font-mono text-rose-400 font-bold mt-1 truncate';
+        } else if (state.trapArmed) {
+          hudTrapStatus.textContent = `ARMED @ X=${state.trapX.toFixed(0)}m`;
+          hudTrapStatus.className = 'text-[11px] font-mono text-amber-300 font-bold mt-1 truncate';
+        } else {
+          hudTrapStatus.textContent = 'DROP-ZONE: UNARMED';
+          hudTrapStatus.className = 'text-[11px] font-mono text-slate-400 mt-1 truncate';
+        }
+      }
+
+      function updateCounterBadges() {
+        const badgeSmoke = document.getElementById('badgeCounterSmoke');
+        badgeSmoke.textContent = state.smokeActive ? 'ACTIVE' : 'OFF';
+        badgeSmoke.className = state.smokeActive
+          ? 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-emerald-500/25 text-emerald-300 border border-emerald-400'
+          : 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700';
+        btnCounterSmoke.classList.toggle('btn-active-emerald', state.smokeActive);
+
+        const badgeKarman = document.getElementById('badgeCounterKarman');
+        badgeKarman.textContent = state.karmanActive ? 'ACTIVE' : 'OFF';
+        badgeKarman.className = state.karmanActive
+          ? 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-sky-500/25 text-sky-300 border border-sky-400'
+          : 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700';
+        btnCounterKarman.classList.toggle('btn-active-cyan', state.karmanActive);
+
+        const badgeTrap = document.getElementById('badgeCounterTrap');
+        badgeTrap.textContent = state.trapTriggered ? 'HIT!' : state.trapArmed ? `ARMED (${state.trapX.toFixed(0)}m)` : 'UNARMED';
+        badgeTrap.className = state.trapArmed
+          ? 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-amber-500/25 text-amber-300 border border-amber-400'
+          : 'shrink-0 px-2 py-0.5 rounded font-mono text-[10px] bg-slate-800 text-slate-400 border border-slate-700';
+        btnCounterTrap.classList.toggle('btn-active-amber', state.trapArmed);
+      }
+
+      // Event Listeners for Class, Trajectory, and Weapon Toggles
+      document.querySelectorAll('.class-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.class-btn').forEach((b) => b.classList.remove('btn-active-amber'));
+          btn.classList.add('btn-active-amber');
+          state.unitClass = btn.dataset.class;
+          resetSim(true);
+        });
+      });
+
+      document.querySelectorAll('.traj-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.traj-btn').forEach((b) => b.classList.remove('btn-active-amber'));
+          btn.classList.add('btn-active-amber');
+          state.trajMode = btn.dataset.traj;
+          resetSim(true);
+        });
+      });
+
+      document.querySelectorAll('.weapon-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.weapon-btn').forEach((b) => b.classList.remove('btn-active-cyan'));
+          btn.classList.add('btn-active-cyan');
+          state.weaponMode = btn.dataset.weapon;
+          resetSim(true);
+        });
+      });
+
+      // MC Counter-Doctrine Toggles
+      btnCounterSmoke.addEventListener('click', () => {
+        state.smokeActive = !state.smokeActive;
+        updateCounterBadges();
+        logEvent(
+          state.smokeActive
+            ? 'MC Counter 1: Buoyancy Vise (acid + iron filings + smoke) rising toward 40m to occlude scout sightline!'
+            : 'MC Counter 1: Buoyancy Vise smoke plume dissipated.',
+          'text-emerald-300'
+        );
+      });
+
+      btnCounterKarman.addEventListener('click', () => {
+        state.karmanActive = !state.karmanActive;
+        updateCounterBadges();
+        logEvent(
+          state.karmanActive
+            ? 'MC Counter 2: Step-2 wind stream locked onto weapon barrel — Kármán Vortex Flutter vibrating aim (±18°)!'
+            : 'MC Counter 2: Kármán Vortex wind stream released.',
+          'text-sky-300'
+        );
+      });
+
+      btnCounterTrap.addEventListener('click', () => {
+        state.trapArmed = !state.trapArmed;
+        state.trapX = getPredictedLandingX();
+        updateCounterBadges();
+        logEvent(
+          state.trapArmed
+            ? `MC Counter 3: Seeded Prince Rupert glass-tail beads + Saponified Gel at X=${state.trapX.toFixed(0)}m landing zone!`
+            : 'MC Counter 3: Drop-Zone Trap cleared.',
+          'text-amber-300'
+        );
+      });
+
+      // Playback Controls
+      btnPlayPause.addEventListener('click', () => {
+        state.playing = !state.playing;
+        btnPlayPause.textContent = state.playing ? 'PAUSE' : 'PLAY';
+      });
+
+      btnReset.addEventListener('click', () => {
+        state.playing = true;
+        btnPlayPause.textContent = 'PAUSE';
+        resetSim(true);
+      });
+
+      btnJump20.addEventListener('click', () => {
+        jumpToTwentySeconds();
+      });
+
+      selSpeed.addEventListener('change', (e) => {
+        state.speed = parseFloat(e.target.value) || 1.0;
+      });
+
+      btnSnapshot.addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = `aerial_tactical_sim_T${state.simTime.toFixed(1)}s.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          logEvent('Saved high-resolution PNG snapshot of current tactical frame.', 'text-sky-300');
+        } catch (err) {
+          logEvent('Snapshot export blocked by browser sandbox.', 'text-rose-300');
+        }
+      });
+
+      // Responsive Canvas Sizing
+      function resizeCanvas() {
+        const containerW = canvas.parentElement.clientWidth;
+        const targetH = containerW < 640 ? 310 : 410;
+        canvas.style.height = `${targetH}px`;
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // Main 60fps Animation Loop
+      let lastFrameTime = null;
+      function animate(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const rawDt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+        lastFrameTime = timestamp;
+
+        if (state.playing) {
+          // Stop advancing once landed for 2.5s so user can inspect aftermath
+          if (!(state.landed && state.simTime > MAX_AIR_TIME + 4.0)) {
+            updatePhysics(rawDt * state.speed, false);
+          }
+        }
+
+        updateHUD();
+        renderCanvas();
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        resetSim(false);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

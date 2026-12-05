@@ -1,0 +1,4061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pragmatist 3D — Vessel, Behavior &amp; Environment Physics Engine</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg: #0a0f18;
+    --bg-deep: #060a11;
+    --card: #111827;
+    --card-inner: #162033;
+    --card-hover: #1d2a42;
+    --border: rgba(240, 234, 214, 0.16);
+    --border-ochre: rgba(229, 181, 103, 0.45);
+    --border-cyan: rgba(56, 189, 248, 0.42);
+    --parchment: #f0ead6;
+    --muted: #94a3b8;
+    --ochre: #e5b567;
+    --cyan: #38bdf8;
+    --cryo: #7dd3fc;
+    --amber: #f97316;
+    --cobalt: #3b82f6;
+    --plasma: #c084fc;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --gold: #fde047;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--parchment);
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Segoe UI', sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* =========================================================================
+     RESPONSIVE LAYOUT:
+     Mobile: Top 52dvh Sticky 3D Viewport + Bottom 48dvh Scrollable Tab Drawer
+     Desktop (>= 980px): Side-by-side >=58% 3D Viewport + Tabbed Control Drawer
+     ========================================================================= */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #viewport-section {
+    position: relative;
+    width: 100%;
+    height: 52dvh;
+    flex-shrink: 0;
+    background: radial-gradient(circle at 50% 48%, #10192b 0%, #060a11 100%);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #drawer-section {
+    flex: 1;
+    min-height: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (min-width: 980px) {
+    .app-shell {
+      flex-direction: row;
+    }
+    #viewport-section {
+      flex: 1;
+      width: auto;
+      min-width: 58%;
+      height: 100dvh;
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+    #drawer-section {
+      flex: none;
+      width: 40%;
+      min-width: 380px;
+      max-width: 490px;
+      height: 100dvh;
+    }
+  }
+
+  /* =========================================================================
+     3D CANVAS & VIEWPORT HUD OVERLAYS
+     ========================================================================= */
+  #simCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #simCanvas:active { cursor: grabbing; }
+  #simCanvas.spin-cursor { cursor: crosshair; }
+
+  #hud-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 4;
+    transition: opacity 0.2s ease;
+  }
+
+  .clean-mode #hud-overlay .hud-hideable,
+  .clean-mode #reticle-svg {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .hud-left-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: calc(100% - 175px);
+  }
+
+  .hud-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    pointer-events: auto;
+    background: rgba(10, 15, 24, 0.85);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 3px;
+    border-radius: 8px;
+    width: fit-content;
+  }
+
+  .hud-pill {
+    background: transparent;
+    color: var(--parchment);
+    border: 1px solid transparent;
+    padding: 4px 7px;
+    font-family: inherit;
+    font-size: 9.8px;
+    font-weight: 700;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.12s ease;
+  }
+  .hud-pill:hover {
+    background: rgba(240, 234, 214, 0.1);
+  }
+  .hud-pill.active {
+    background: var(--ochre);
+    color: #0a0f18;
+  }
+  .hud-pill.active-cyan {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: var(--cyan);
+    color: #e0f2fe;
+  }
+
+  .micro-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    pointer-events: auto;
+  }
+
+  .micro-btn {
+    background: rgba(10, 15, 24, 0.86);
+    border: 1px solid var(--border);
+    color: var(--parchment);
+    border-radius: 6px;
+    padding: 4px 6px;
+    min-width: 24px;
+    font-family: inherit;
+    font-size: 9.2px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: all 0.12s ease;
+  }
+  .micro-btn:hover {
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+  .micro-btn.active {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: var(--cyan);
+    color: #e0f2fe;
+  }
+
+  .hud-right-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    max-width: 195px;
+  }
+
+  .zone-badge {
+    background: rgba(10, 15, 24, 0.88);
+    border: 1px dashed var(--ochre);
+    color: var(--ochre);
+    padding: 4px 8px;
+    font-size: 9px;
+    line-height: 1.32;
+    border-radius: 6px;
+    text-align: right;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .zone-badge strong {
+    display: block;
+    color: var(--parchment);
+    font-size: 9.5px;
+  }
+
+  /* Vintage Parchment 360° Attitude Reticle */
+  #reticle-svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150px;
+    height: 150px;
+    transform: translate(-50%, -50%);
+    opacity: 0.65;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #reticle-svg.hidden {
+    opacity: 0;
+  }
+
+  /* Bottom Viewport Telemetry Strip */
+  .hud-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 9.4px;
+    color: var(--parchment);
+    background: rgba(10, 15, 24, 0.86);
+    border: 1px dashed var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .c-ochre { color: var(--ochre); font-weight: 700; }
+  .c-cyan  { color: var(--cyan); font-weight: 700; }
+  .c-amber { color: var(--amber); font-weight: 700; }
+  .c-vio   { color: var(--plasma); font-weight: 700; }
+  .c-rose  { color: var(--rose); font-weight: 700; }
+  .c-em    { color: var(--emerald); font-weight: 700; }
+
+  /* =========================================================================
+     TOP QUICK-LAUNCH BAR & 3-TAB NAVIGATION IN DRAWER
+     ========================================================================= */
+  .quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 10px 6px;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px 10px;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 4px;
+    font-family: inherit;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.13s ease;
+  }
+  .tab-btn:hover {
+    color: var(--parchment);
+    border-color: var(--ochre);
+  }
+  .tab-btn.active {
+    background: rgba(229, 181, 103, 0.18);
+    border-color: var(--ochre);
+    color: var(--ochre);
+  }
+
+  .drawer-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 10px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .drawer-scroll::-webkit-scrollbar { width: 6px; }
+  .drawer-scroll::-webkit-scrollbar-thumb {
+    background: rgba(240, 234, 214, 0.22);
+    border-radius: 4px;
+  }
+
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tab-pane.active {
+    display: flex;
+  }
+
+  /* =========================================================================
+     CARDS, BUTTONS, CHECKBOXES & SLIDERS
+     ========================================================================= */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(240, 234, 214, 0.12);
+  }
+  .card-title {
+    font-size: 10.2px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+  .card-tag {
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .btn {
+    background: var(--card-inner);
+    color: var(--parchment);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 9.8px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.12s ease;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--card-hover);
+    border-color: var(--ochre);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn.b-ochre  { background: rgba(229, 181, 103, 0.18); border-color: var(--ochre); color: var(--ochre); }
+  .btn.b-cyan   { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: #bae6fd; }
+  .btn.b-em     { background: rgba(52, 211, 153, 0.18); border-color: var(--emerald); color: #a7f3d0; }
+  .btn.b-amber  { background: rgba(249, 115, 22, 0.2); border-color: var(--amber); color: #fed7aa; }
+  .btn.b-vio    { background: rgba(192, 132, 252, 0.2); border-color: var(--plasma); color: #f3e8ff; }
+  .btn.b-rose   { background: rgba(251, 113, 133, 0.2); border-color: var(--rose); color: #fecdd3; }
+  .btn.rec-live {
+    background: #be123c;
+    border-color: #fda4af;
+    color: #fff;
+    animation: recPulse 1s infinite;
+  }
+
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  /* Entity Toggle + Inspector Rows */
+  .entity-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .entity-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 7px;
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.12);
+    border-radius: 8px;
+    padding: 6px 8px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .entity-row:hover {
+    background: var(--card-hover);
+  }
+  .entity-row.selected {
+    border-color: var(--ochre);
+    background: rgba(229, 181, 103, 0.1);
+  }
+
+  .entity-toggle {
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #0a0f18;
+    color: var(--muted);
+    font-size: 8.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .entity-toggle.on {
+    background: rgba(52, 211, 153, 0.25);
+    border-color: var(--emerald);
+    color: #a7f3d0;
+  }
+
+  .entity-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .entity-name {
+    font-size: 10.2px;
+    font-weight: 800;
+    color: var(--parchment);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entity-sub {
+    font-size: 8.8px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .entity-badge {
+    font-size: 8.8px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(10, 15, 24, 0.8);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+  .entity-badge.fractured {
+    border-color: var(--rose);
+    color: var(--rose);
+  }
+
+  /* Segmented Control (Empty/Partial/Filled, Open/Closed) */
+  .seg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 9.8px;
+    color: var(--muted);
+  }
+  .seg-group {
+    display: inline-flex;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #0a0f18;
+  }
+  .seg-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-right: 1px solid rgba(240, 234, 214, 0.12);
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn.active {
+    background: var(--ochre);
+    color: #0a0f18;
+  }
+
+  /* Stackable Dynamic Behaviors Grid (Checkboxes) */
+  .behavior-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .beh-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.14);
+    border-radius: 8px;
+    padding: 7px 8px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .beh-check:hover {
+    border-color: var(--cyan);
+  }
+  .beh-check.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--cyan);
+  }
+  .beh-check input {
+    accent-color: var(--cyan);
+    margin-top: 2px;
+    cursor: pointer;
+  }
+  .beh-txt strong {
+    display: block;
+    font-size: 10px;
+    color: var(--parchment);
+  }
+  .beh-txt span {
+    display: block;
+    font-size: 8.6px;
+    color: var(--muted);
+    line-height: 1.28;
+  }
+
+  /* 4-State Thermal Ladder Grid */
+  .thermal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .th-btn {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 7px;
+    font-family: inherit;
+    font-size: 9.6px;
+    font-weight: 700;
+    color: var(--parchment);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.13s ease;
+  }
+  .th-btn span {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .th-btn.active-cryo   { background: rgba(125, 211, 252, 0.2); border-color: var(--cryo); color: #e0f2fe; }
+  .th-btn.active-amber  { background: rgba(249, 115, 22, 0.22); border-color: var(--amber); color: #ffedd5; }
+  .th-btn.active-cobalt { background: rgba(59, 130, 246, 0.26); border-color: var(--cyan); color: #e0f2fe; }
+  .th-btn.active-plasma { background: rgba(192, 132, 252, 0.24); border-color: var(--plasma); color: #f3e8ff; }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.8px;
+    color: var(--parchment);
+  }
+  .slider-val {
+    color: var(--ochre);
+    font-weight: 700;
+  }
+  input[type="range"].sci-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(240, 234, 214, 0.18);
+    outline: none;
+    cursor: pointer;
+    margin: 5px 0;
+  }
+  input[type="range"].sci-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--thumb-col, #e5b567);
+    border: 2px solid #0a0f18;
+    box-shadow: 0 0 7px var(--thumb-col, #e5b567);
+    cursor: pointer;
+  }
+  input[type="range"].sci-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--thumb-col, #e5b567);
+    border: 2px solid #0a0f18;
+    box-shadow: 0 0 7px var(--thumb-col, #e5b567);
+    cursor: pointer;
+  }
+
+  /* Stress Progress Bar */
+  .stress-bar-wrap {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #0a0f18;
+    border: 1px solid rgba(240, 234, 214, 0.16);
+    overflow: hidden;
+  }
+  .stress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--emerald), var(--ochre), var(--rose));
+    transition: width 0.15s ease;
+  }
+
+  /* Structured Simulation Output Report */
+  .report-box {
+    background: rgba(6, 10, 17, 0.92);
+    border: 1px solid var(--border-ochre);
+    border-left: 3px solid var(--ochre);
+    border-radius: 8px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 9.8px;
+    line-height: 1.42;
+  }
+  .report-line strong {
+    color: var(--ochre);
+  }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 3px;
+  }
+  .log-entry {
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.12);
+    border-left: 3px solid var(--cyan);
+    border-radius: 7px;
+    padding: 7px 8px;
+    font-size: 9.2px;
+    line-height: 1.38;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .log-entry.fracture-entry {
+    border-left-color: var(--rose);
+  }
+  .log-ts {
+    font-size: 8.6px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .log-entry strong {
+    color: var(--ochre);
+  }
+
+  /* Presets List */
+  .preset-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .preset-btn {
+    background: var(--card-inner);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: all 0.13s ease;
+  }
+  .preset-btn:hover {
+    background: var(--card-hover);
+    border-color: var(--ochre);
+  }
+  .preset-btn.selected {
+    background: rgba(229, 181, 103, 0.15);
+    border-color: var(--ochre);
+  }
+  .preset-btn strong {
+    color: var(--ochre);
+    font-size: 10.2px;
+  }
+  .preset-btn span {
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.32;
+  }
+
+  /* Expandable 1-10 Axis Cards */
+  .axis-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .axis-card {
+    background: var(--card-inner);
+    border: 1px solid rgba(240, 234, 214, 0.13);
+    border-radius: 8px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .axis-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(240, 234, 214, 0.1);
+  }
+  .axis-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.2px;
+    font-weight: 800;
+  }
+  .axis-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .axis-live {
+    font-size: 9.2px;
+    color: var(--cyan);
+    background: #0a0f18;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  /* Recording Ready Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 13, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 40;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 520px;
+    background: var(--card);
+    border: 1px solid var(--ochre);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.78);
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ochre);
+  }
+  .modal-vid {
+    width: 100%;
+    max-height: 310px;
+    border-radius: 8px;
+    background: #050a12;
+    border: 1px solid var(--border);
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Non-blocking Toast */
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(17, 24, 39, 0.96);
+    border: 1px solid var(--ochre);
+    color: var(--parchment);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- =======================================================================
+       LEFT / TOP: 3D SCIENTIFIC VIEWPORT & SCHEMATIC HUD
+       ======================================================================= -->
+  <section id="viewport-section">
+    <canvas id="simCanvas"></canvas>
+
+    <div id="hud-overlay">
+      <!-- Top HUD Row -->
+      <div class="hud-top">
+        <div class="hud-left-stack">
+          <div class="hud-bar hud-hideable">
+            <button class="hud-pill active" data-pov="courtyard">Courtyard 360&deg;</button>
+            <button class="hud-pill" data-pov="follow">Follow Selected</button>
+            <button class="hud-pill" data-pov="gimbal">Gimbal</button>
+            <button class="hud-pill" id="btnFocusOnly" title="Isolate and track the selected vessel">Focus One: OFF</button>
+            <button class="hud-pill" id="btnInputMode">Orbit 3D</button>
+          </div>
+          <div class="micro-bar">
+            <button class="micro-btn hud-hideable" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button class="micro-btn hud-hideable" id="btnZoomIn" title="Zoom In">+</button>
+            <button class="micro-btn hud-hideable" id="btnRollL" title="Roll -15&deg;">&#8634;R</button>
+            <button class="micro-btn hud-hideable" id="btnRollR" title="Roll +15&deg;">&#8635;R</button>
+            <button class="micro-btn hud-hideable" id="btnAuto360" title="Auto 360&deg; Orbit">&#10226; 360&deg;</button>
+            <button class="micro-btn hud-hideable" id="btnResetView" title="Reset Camera">Reset View</button>
+            <button class="micro-btn" id="btnCleanScreen" title="Toggle Clean Screen">Clean Screen</button>
+          </div>
+        </div>
+
+        <div class="hud-right-stack hud-hideable">
+          <div class="zone-badge" id="zoneBadge">
+            <strong>LVL 2: MIXING BASE (0.0m)</strong>
+            Cross-Draft Courtyard
+          </div>
+          <div class="zone-badge" style="border-color:var(--border-cyan); color:var(--cyan);" id="selQuickBadge">
+            <strong>QUARTZ SPHERE BOTTLE</strong>
+            Partial &middot; Closed &middot; Liquid
+          </div>
+        </div>
+      </div>
+
+      <!-- Vintage 2D Parchment 360° Attitude Reticle SVG -->
+      <svg id="reticle-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#f0ead6" stroke-width="0.85" stroke-dasharray="4 4" />
+        <circle cx="100" cy="100" r="58" fill="none" stroke="#e5b567" stroke-width="0.75" opacity="0.82" />
+        <line x1="100" y1="8" x2="100" y2="16" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="100" y1="184" x2="100" y2="192" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="8" y1="100" x2="16" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <line x1="184" y1="100" x2="192" y2="100" stroke="#f0ead6" stroke-width="1.2" />
+        <g id="reticle-horizon">
+          <line x1="22" y1="100" x2="74" y2="100" stroke="#e5b567" stroke-width="1.35" />
+          <line x1="126" y1="100" x2="178" y2="100" stroke="#e5b567" stroke-width="1.35" />
+          <line x1="72" y1="78" x2="128" y2="78" stroke="#38bdf8" stroke-width="0.8" stroke-dasharray="3 3" />
+          <line x1="72" y1="122" x2="128" y2="122" stroke="#f97316" stroke-width="0.8" stroke-dasharray="3 3" />
+          <line x1="100" y1="26" x2="100" y2="44" stroke="#f97316" stroke-width="1.35" />
+          <polygon points="100,15 96,24 104,24" fill="#f97316" />
+        </g>
+        <circle cx="100" cy="100" r="3.5" fill="none" stroke="#f0ead6" stroke-width="1.2" />
+      </svg>
+
+      <!-- Bottom Viewport Live Telemetry Bar -->
+      <div class="hud-bottom hud-hideable">
+        <div>P/R/Y: <span class="c-ochre" id="telPRY">0&deg;/0&deg;/0&deg;</span></div>
+        <div>TEMP / P: <span class="c-cyan" id="telTP">293K &middot; 101kPa</span></div>
+        <div>MATTER: <span class="c-em" id="telMatter">LIQUID</span></div>
+        <div>STRESS: <span class="c-rose" id="telStress">0%</span></div>
+        <div>FIELD: <span class="c-vio" id="telField">COBALT 1920K</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       RIGHT / BOTTOM: QUICK ACTION BAR + 3-TAB CONTROL DRAWER
+       ======================================================================= -->
+  <aside id="drawer-section">
+    <!-- Top Quick-Launch Bar -->
+    <div class="quick-bar">
+      <button class="btn b-ochre" id="btnLaunchAll">&#9889; Launch All</button>
+      <button class="btn b-em" id="btnRepairAll">&#8634; Reset/Repair</button>
+      <button class="btn b-cyan active-cyan" id="btnIndestructible" aria-pressed="true">&#9670; Indestructible: ON</button>
+      <button class="btn" id="btnSlowMo">Slow-Mo</button>
+      <button class="btn b-cyan" id="btnPause">&#9208; Pause</button>
+      <button class="btn b-rose" id="btnRecord">&#9679; Record (.webm)</button>
+      <button class="btn" id="btnSnapshot">Snapshot (.png)</button>
+    </div>
+
+    <!-- 3-Tab Header -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="objects">1. Objects &amp; Behaviors</button>
+      <button class="tab-btn" data-tab="env">2. Environment &amp; Axes</button>
+      <button class="tab-btn" data-tab="report">3. Output Report &amp; Presets</button>
+    </div>
+
+    <!-- Scrollable Tab Body -->
+    <div class="drawer-scroll">
+      <!-- ===================================================================
+           TAB 1: BASE OBJECTS & STACKABLE DYNAMIC BEHAVIORS
+           =================================================================== -->
+      <div class="tab-pane active" id="pane-objects">
+        <!-- Base Objects Registry (Strict 3 Vessels + 1 Uncontained Energy Field) -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Base Objects (Physical Entities Only)</span>
+            <span class="card-tag">Tap Row to Inspect</span>
+          </div>
+          <div class="entity-grid" id="entityGrid"></div>
+        </section>
+
+        <!-- Selected Vessel Configuration Card -->
+        <section class="card" id="vesselConfigCard">
+          <div class="card-head">
+            <span class="card-title" id="cfgVesselTitle">Configure: Spherical Quartz Bottle</span>
+            <span class="card-tag" id="cfgVesselMass">Mass: 1.15 kg</span>
+          </div>
+
+          <div class="seg-row" id="alchemyModeRow" style="display:none;">
+            <span>Alchemy Ball Energy:</span>
+            <div class="seg-group" id="segAlchemyMode">
+              <button class="seg-btn active" data-alchemy="wind">Wind Spin</button>
+              <button class="seg-btn" data-alchemy="fire">Fireball</button>
+              <button class="seg-btn" data-alchemy="cryo">Cryo Ball</button>
+              <button class="seg-btn" data-alchemy="thunder">Thunder Bolt</button>
+            </div>
+          </div>
+
+          <div class="seg-row">
+            <span>Fill State:</span>
+            <div class="seg-group" id="segFill">
+              <button class="seg-btn" data-fill="empty">Empty</button>
+              <button class="seg-btn active" data-fill="partial">Partial (50%)</button>
+              <button class="seg-btn" data-fill="filled">Filled (100%)</button>
+            </div>
+          </div>
+
+          <div class="seg-row">
+            <span>Seal State:</span>
+            <div class="seg-group" id="segSeal">
+              <button class="seg-btn" data-seal="open">Open (Vents)</button>
+              <button class="seg-btn active" data-seal="closed">Closed (PV=nRT)</button>
+            </div>
+          </div>
+
+          <!-- Internal Telemetry Strip for Selected Vessel -->
+          <div class="seg-row" style="padding-top:2px;">
+            <span>Internal Matter: <strong id="cfgMatterState" class="c-cyan">Liquid</strong></span>
+            <span>Internal T/P: <strong id="cfgInternalTP" class="c-ochre">293 K &middot; 101 kPa</strong></span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Structural Stress &amp; Fracture Threshold</span>
+              <span class="slider-val" id="cfgStressVal">0% (Intact)</span>
+            </div>
+            <div class="stress-bar-wrap"><div class="stress-bar-fill" id="cfgStressFill"></div></div>
+          </div>
+        </section>
+
+        <!-- Dynamic Behaviors Card (Stackable Kinematic States, NOT Objects) -->
+        <section class="card" id="behaviorCard">
+          <div class="card-head">
+            <span class="card-title">Applied Dynamic Behaviors (Stackable)</span>
+            <span class="card-tag">States, NOT Objects</span>
+          </div>
+
+          <div class="behavior-grid">
+            <label class="beh-check" id="lblBehThrown">
+              <input type="checkbox" id="chkThrown" />
+              <div class="beh-txt">
+                <strong>Thrown</strong>
+                <span>Ballistic launch by v&#8320;, angle &amp; fill mass</span>
+              </div>
+            </label>
+            <label class="beh-check" id="lblBehRolled">
+              <input type="checkbox" id="chkRolled" />
+              <div class="beh-txt">
+                <strong>Rolled</strong>
+                <span>Floor &amp; stair rolling contact + friction</span>
+              </div>
+            </label>
+            <label class="beh-check" id="lblBehGyro">
+              <input type="checkbox" id="chkGyro" />
+              <div class="beh-txt">
+                <strong>Gyroscopic</strong>
+                <span>High-RPM spin, precession cone &amp; Magnus</span>
+              </div>
+            </label>
+            <label class="beh-check" id="lblBehYoyo">
+              <input type="checkbox" id="chkYoyo" />
+              <div class="beh-txt">
+                <strong>Yo-Yo</strong>
+                <span>Tethered spooling, taut/slack rebound</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>Launch Speed (v&#8320;)</span><span class="slider-val" id="valLaunchV">8.5 m/s</span></div>
+            <input type="range" id="slLaunchV" class="sci-range" style="--thumb-col:#e5b567;" min="2.0" max="16.0" step="0.5" value="8.5" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Launch Elevation Angle</span><span class="slider-val" id="valLaunchElev">24&deg;</span></div>
+            <input type="range" id="slLaunchElev" class="sci-range" style="--thumb-col:#38bdf8;" min="-35" max="75" step="1" value="24" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Gyroscopic Axial Spin (&omega;)</span><span class="slider-val" id="valSpinOmega">34.0 rad/s</span></div>
+            <input type="range" id="slSpinOmega" class="sci-range" style="--thumb-col:#c084fc;" min="-70" max="70" step="1" value="34" />
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button class="btn b-ochre" id="btnLaunchSelected" style="flex:1;">&#9889; Apply &amp; Launch Selected</button>
+            <button class="btn b-rose" id="btnStressTest">Test Fracture</button>
+          </div>
+        </section>
+
+        <!-- Uncontained Energy / Ionized Field Selector (Entity 4) -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Entity 4: Uncontained Energy / Ionized Field</span>
+            <span class="card-tag">4-State Thermal Ladder</span>
+          </div>
+          <div class="thermal-grid">
+            <button class="th-btn" id="ef-cryo" data-ef="cryo">
+              1. Cryo Quench Mist (260K)
+              <span>Cold Cyan &middot; High &rho; &middot; Sinks Lvl 1</span>
+            </button>
+            <button class="th-btn" id="ef-amber" data-ef="amber">
+              2. Amber Fuel Flame (1300K)
+              <span>Warm Amber &middot; Buoyant Rise</span>
+            </button>
+            <button class="th-btn active-cobalt" id="ef-cobalt" data-ef="cobalt">
+              3. Cobalt Blue Flame (1920K)
+              <span>Hotter! Counter-Shear Core</span>
+            </button>
+            <button class="th-btn" id="ef-plasma" data-ef="plasma">
+              4. Violet Plasma (11500K)
+              <span>Dielectric Arcs &middot; E&times;B Coupling</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================================================================
+           TAB 2: INDEPENDENT ENVIRONMENTAL FACTORS & 1-10 AXES
+           =================================================================== -->
+      <div class="tab-pane" id="pane-env">
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Thermodynamics &amp; Aerodynamics</span>
+            <span class="card-tag">Global Independent Laws</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>Ambient Courtyard Temp (T_amb)</span><span class="slider-val" id="valAmbT">293 K</span></div>
+            <input type="range" id="slAmbT" class="sci-range" style="--thumb-col:#f97316;" min="250" max="11500" step="10" value="293" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Global Wind Speed</span><span class="slider-val" id="valWindSpd">6.5 m/s</span></div>
+            <input type="range" id="slWindSpd" class="sci-range" style="--thumb-col:#38bdf8;" min="0" max="18" step="0.5" value="6.5" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Wind Direction (Azimuth)</span><span class="slider-val" id="valWindDir">180&deg;</span></div>
+            <input type="range" id="slWindDir" class="sci-range" style="--thumb-col:#7dd3fc;" min="0" max="360" step="5" value="180" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Coand&#259; Wall Coupling</span><span class="slider-val" id="valCoanda">70%</span></div>
+            <input type="range" id="slCoanda" class="sci-range" style="--thumb-col:#34d399;" min="0" max="100" step="5" value="70" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Turbulence &amp; Dispersion</span><span class="slider-val" id="valTurb">45%</span></div>
+            <input type="range" id="slTurb" class="sci-range" style="--thumb-col:#c084fc;" min="0" max="100" step="5" value="45" />
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:5px; padding-top:2px;">
+            <button class="btn b-vio" id="layVectors">10-Law Vectors: ON</button>
+            <button class="btn b-cyan" id="laySplines">Dual-Splines &amp; Drop-Lines: ON</button>
+            <button class="btn b-em" id="layPlanes">Vapor Planes: ON</button>
+            <button class="btn b-ochre" id="layReticle">Reticle: ON</button>
+          </div>
+        </section>
+
+        <!-- Expandable 1-10 Independent 3D Rotation Axes -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Independent 3D Rotation Axes (<span id="axisCountLbl">3 / 10</span>)</span>
+            <div style="display:flex; gap:4px;">
+              <button class="btn b-em" id="btnAddAxis">+ Add Axis</button>
+              <button class="btn b-rose" id="btnRemAxis">&minus; Remove</button>
+            </div>
+          </div>
+          <div class="axis-list" id="axisList"></div>
+        </section>
+      </div>
+
+      <!-- ===================================================================
+           TAB 3: STRUCTURED SIMULATION OUTPUT REPORT & 5 PRESETS
+           =================================================================== -->
+      <div class="tab-pane" id="pane-report">
+        <!-- Live Formatted Output Report (Strict 3-Field Spec) -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Live Simulation Output Report</span>
+            <button class="btn b-cyan" id="btnLogStep">+ Log Snapshot</button>
+          </div>
+          <div class="report-box" id="liveReportBox">
+            <div class="report-line"><strong>Active Object(s) &amp; State:</strong> <span id="repActive">—</span></div>
+            <div class="report-line"><strong>Applied Behavior(s):</strong> <span id="repBehaviors">—</span></div>
+            <div class="report-line"><strong>Environmental Interactions:</strong> <span id="repEnv">—</span></div>
+          </div>
+        </section>
+
+        <!-- 5 Scenario Presets -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">5 One-Click Scenario Presets</span>
+            <span class="card-tag">Stacked Behaviors &amp; Laws</span>
+          </div>
+          <div class="preset-list" id="presetList"></div>
+        </section>
+
+        <!-- Timestamped Simulation Step Log -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Simulation Event &amp; Step Log</span>
+            <button class="btn" id="btnClearLog">Clear Log</button>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Recording Ready Playback & Download Modal -->
+<div class="modal-bg" id="recModal" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+  <div class="modal-box">
+    <div class="modal-head" id="recModalTitle">
+      <span>RECORDING READY</span>
+      <span id="recMeta" style="color:var(--cyan); font-size:10.5px;">.webm</span>
+    </div>
+    <video id="recVideo" class="modal-vid" controls playsinline></video>
+    <div class="modal-foot">
+      <button class="btn b-ochre" id="btnDownloadClip">Download Video</button>
+      <button class="btn" id="btnCloseModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Non-Blocking Toast Feedback -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     1. 3x3 ORTHONORMAL MATRIX ENGINE (GIMBAL-LOCK-FREE 360° CAMERA & VESSELS)
+     ========================================================================== */
+  function matId() {
+    return [1, 0, 0,  0, 1, 0,  0, 0, 1];
+  }
+  function matMul(a, b) {
+    return [
+      a[0]*b[0] + a[1]*b[3] + a[2]*b[6], a[0]*b[1] + a[1]*b[4] + a[2]*b[7], a[0]*b[2] + a[1]*b[5] + a[2]*b[8],
+      a[3]*b[0] + a[4]*b[3] + a[5]*b[6], a[3]*b[1] + a[4]*b[4] + a[5]*b[7], a[3]*b[2] + a[4]*b[5] + a[5]*b[8],
+      a[6]*b[0] + a[7]*b[3] + a[8]*b[6], a[6]*b[1] + a[7]*b[4] + a[8]*b[7], a[6]*b[2] + a[7]*b[5] + a[8]*b[8]
+    ];
+  }
+  function matRotX(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [1, 0, 0,  0, c, -s,  0, s, c];
+  }
+  function matRotY(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, 0, s,  0, 1, 0,  -s, 0, c];
+  }
+  function matRotZ(r) {
+    const c = Math.cos(r), s = Math.sin(r);
+    return [c, -s, 0,  s, c, 0,  0, 0, 1];
+  }
+  function matOrtho(m) {
+    let x0 = m[0], y0 = m[1], z0 = m[2];
+    const l0 = Math.hypot(x0, y0, z0) || 1;
+    x0 /= l0; y0 /= l0; z0 /= l0;
+    let x1 = m[3], y1 = m[4], z1 = m[5];
+    const d = x0*x1 + y0*y1 + z0*z1;
+    x1 -= d*x0; y1 -= d*y0; z1 -= d*z0;
+    const l1 = Math.hypot(x1, y1, z1) || 1;
+    x1 /= l1; y1 /= l1; z1 /= l1;
+    return [x0, y0, z0,  x1, y1, z1,  y0*z1 - z0*y1, z0*x1 - x0*z1, x0*y1 - y0*x1];
+  }
+  function matVec(m, x, y, z) {
+    return {
+      x: m[0]*x + m[1]*y + m[2]*z,
+      y: m[3]*x + m[4]*y + m[5]*z,
+      z: m[6]*x + m[7]*y + m[8]*z
+    };
+  }
+  function extractPRY(m) {
+    const pitch = Math.asin(Math.max(-1, Math.min(1, -m[5])));
+    const roll = Math.atan2(m[3], m[4]);
+    const yaw = Math.atan2(m[2], m[8]);
+    return {
+      pitchDeg: Math.round((pitch * 180) / Math.PI),
+      rollDeg: Math.round((roll * 180) / Math.PI),
+      yawDeg: Math.round((((yaw * 180) / Math.PI) % 360 + 360) % 360)
+    };
+  }
+  function defaultCamMat() {
+    return matOrtho(matMul(matRotX(0.35), matRotY(-0.56)));
+  }
+
+  /* ==========================================================================
+     2. PHYSICAL CONSTANTS, 4-LEVEL COURTYARD, THERMAL LADDER & PRESETS
+     ========================================================================== */
+  const GRAVITY = 9.81;
+  const AIR_RHO = 1.204;
+  const T0_K = 293.0;
+  const P0_KPA = 101.325;
+
+  const ARCH = {
+    pitHalf: 2.4,
+    pitY: -3.6,
+    baseHalf: 5.5,
+    stairX0: 1.2,
+    stairX1: 5.4,
+    stairZ0: -5.2,
+    stairZ1: -2.4,
+    stairSteps: 12,
+    parapetY: 5.8,
+    parapetX0: 2.5,
+    parapetZ1: 2.4,
+    topY: 8.8
+  };
+
+  // Accurate 4-State Thermal Ladder (Cryo 260K < Amber 1300K < Cobalt Blue 1920K < Violet Plasma 11500K)
+  const ENERGY_MODES = {
+    cryo:   { id: 'cryo',   name: 'Cryo Quench Mist',             tempK: 260,   rho: 1.85, hex: '#7dd3fc', core: '#e0f2fe', baseY: -2.4, radius: 2.6 },
+    amber:  { id: 'amber',  name: 'Fuel-Rich Amber Flame',        tempK: 1300,  rho: 0.72, hex: '#f97316', core: '#fef08a', baseY:  1.4, radius: 2.4 },
+    cobalt: { id: 'cobalt', name: 'Stoichiometric Cobalt Blue',   tempK: 1920,  rho: 0.56, hex: '#38bdf8', core: '#e0f2fe', baseY:  1.6, radius: 2.1 },
+    plasma: { id: 'plasma', name: 'Ionized Violet Plasma Field',  tempK: 11500, rho: 0.25, hex: '#c084fc', core: '#ffffff', baseY:  2.2, radius: 2.5 }
+  };
+
+  const ALCHEMY_MODES = {
+    wind: { label: 'Wind Spin', color: '#34d399', glow: '#a7f3d0', tempK: 293 },
+    fire: { label: 'Fireball', color: '#f97316', glow: '#fde68a', tempK: 1800 },
+    cryo: { label: 'Cryo Ball', color: '#7dd3fc', glow: '#e0f2fe', tempK: 90 },
+    thunder: { label: 'Thunder Bolt', color: '#c084fc', glow: '#fef08a', tempK: 9000 }
+  };
+
+  const AXIS_COLORS = [
+    '#38bdf8', '#e5b567', '#34d399', '#c084fc', '#f97316',
+    '#7dd3fc', '#fb7185', '#a3e635', '#2dd4bf', '#fde047'
+  ];
+
+  const DEFAULT_AXES = [
+    { pitch:  78, yaw:    0, torque:  15.0, inertia: 1.8, friction: 0.42, omega:  26.0, phase: 0.4 },
+    { pitch:  14, yaw:   85, torque: -13.0, inertia: 1.3, friction: 0.45, omega: -32.0, phase: 2.1 },
+    { pitch: -20, yaw: -165, torque:  16.0, inertia: 2.2, friction: 0.40, omega:  34.0, phase: 4.0 },
+    { pitch:  42, yaw:  -45, torque: -16.0, inertia: 1.6, friction: 0.44, omega: -24.0, phase: 1.2 },
+    { pitch: -36, yaw:  130, torque:  18.0, inertia: 2.0, friction: 0.42, omega:  29.0, phase: 3.5 },
+    { pitch:  24, yaw: -120, torque: -14.0, inertia: 1.5, friction: 0.44, omega: -22.0, phase: 5.1 },
+    { pitch: -60, yaw:   35, torque:  20.0, inertia: 2.1, friction: 0.38, omega:  38.0, phase: 0.8 },
+    { pitch:  55, yaw:  155, torque: -17.5, inertia: 1.7, friction: 0.41, omega: -28.0, phase: 2.9 },
+    { pitch: -12, yaw:  -85, torque:  14.5, inertia: 1.9, friction: 0.43, omega:  23.0, phase: 4.6 },
+    { pitch:  85, yaw:   60, torque: -22.0, inertia: 2.3, friction: 0.37, omega: -41.0, phase: 1.7 }
+  ];
+
+  // 5 Required One-Click Scenario Presets
+  const PRESETS = [
+    {
+      id: 'quartz_blue',
+      name: '1. Quartz Sphere Bottle: Thrown + Gyroscopic \u2192 Blue Flame',
+      desc: 'Filled/Closed spherical quartz bottle thrown with axial spin into a 1,920 K Cobalt Blue field: internal boiling & PV=nRT pressure spike.',
+      selected: 'quartz',
+      pov: 'courtyard',
+      env: { ambTempK: 310, windSpd: 5.0, windDir: 180, coanda: 65, turb: 40 },
+      field: { enabled: true, mode: 'cobalt', x: 0.6, y: 1.8, z: -0.6 },
+      vessels: {
+        quartz:  { enabled: true,  fill: 'filled',  seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 9.2, elev: 20, omega: 42, spawn: { x: -4.2, y: 2.0, z: 1.8 } },
+        dense:   { enabled: false, fill: 'filled',  seal: 'closed', beh: { thrown: false, rolled: false, gyro: false, yoyo: false }, v0: 8.0, elev: 15, omega: 24 },
+        pipette: { enabled: false, fill: 'partial', seal: 'open',   beh: { thrown: false, rolled: true,  gyro: false, yoyo: false }, v0: 4.5, elev: -5, omega: 14 }
+      }
+    },
+    {
+      id: 'pipette_stairs',
+      name: '2. Pipette-Beaker: Rolled Stairs + Open Vent',
+      desc: 'Partial/Open Pipette-Beaker rolling down Level 3 stairs into Level 1 pit: free-surface sloshing + focused Coand\u0103 vapor jet venting.',
+      selected: 'pipette',
+      pov: 'courtyard',
+      env: { ambTempK: 380, windSpd: 7.5, windDir: 210, coanda: 85, turb: 50 },
+      field: { enabled: true, mode: 'amber', x: 1.5, y: 1.6, z: -3.2 },
+      vessels: {
+        quartz:  { enabled: false, fill: 'partial', seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 8.5, elev: 22, omega: 34 },
+        dense:   { enabled: false, fill: 'filled',  seal: 'closed', beh: { thrown: false, rolled: false, gyro: false, yoyo: false }, v0: 8.0, elev: 15, omega: 24 },
+        pipette: { enabled: true,  fill: 'partial', seal: 'open',   beh: { thrown: false, rolled: true,  gyro: false, yoyo: false }, v0: 4.2, elev: -10, omega: -18, spawn: { x: 4.6, y: 5.5, z: -3.6 }, vx: -2.4, vy: -0.2, vz: 1.3 }
+      }
+    },
+    {
+      id: 'dense_yoyo',
+      name: '3. Dense Sphere: Yo-Yo + Gyroscopic Parapet Shear',
+      desc: 'Filled/Closed dense matter sphere tethered across Level 4 crosswind with Magnus lift & taut/slack spooling rebound.',
+      selected: 'dense',
+      pov: 'gimbal',
+      env: { ambTempK: 298, windSpd: 13.5, windDir: 170, coanda: 70, turb: 55 },
+      field: { enabled: false, mode: 'amber', x: 0, y: 1.5, z: 0 },
+      vessels: {
+        quartz:  { enabled: false, fill: 'partial', seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 8.5, elev: 22, omega: 34 },
+        dense:   { enabled: true,  fill: 'filled',  seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: true  }, v0: 10.5, elev: 18, omega: 54, spawn: { x: 2.8, y: 6.2, z: 1.4 }, anchor: { x: -1.4, y: 5.8, z: 1.6 }, vx: 4.8, vy: 1.4, vz: -4.4 },
+        pipette: { enabled: false, fill: 'partial', seal: 'open',   beh: { thrown: false, rolled: true,  gyro: false, yoyo: false }, v0: 4.5, elev: -5, omega: 14 }
+      }
+    },
+    {
+      id: 'all3_plasma',
+      name: '4. All 3 Vessels + Violet Plasma (11.5k K)',
+      desc: 'All 3 physical vessels + Ionized Violet Plasma Field active simultaneously: E\u00d7B arcs, rapid phase transitions & structural stress.',
+      selected: 'quartz',
+      pov: 'courtyard',
+      env: { ambTempK: 420, windSpd: 9.0, windDir: 195, coanda: 75, turb: 65 },
+      field: { enabled: true, mode: 'plasma', x: 0.2, y: 2.0, z: -0.4 },
+      vessels: {
+        quartz:  { enabled: true, fill: 'partial', seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 9.0, elev: 24, omega: 40, spawn: { x: -4.0, y: 2.4, z: 1.8 } },
+        dense:   { enabled: true, fill: 'filled',  seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: true  }, v0: 9.5, elev: 18, omega: -46, spawn: { x: 2.6, y: 4.6, z: 2.0 }, anchor: { x: -1.8, y: 3.8, z: 2.2 }, vx: 3.6, vy: 1.2, vz: -4.0 },
+        pipette: { enabled: true, fill: 'partial', seal: 'open',   beh: { thrown: false, rolled: true,  gyro: true,  yoyo: false }, v0: 4.5, elev: -8, omega: 28, spawn: { x: 4.4, y: 5.4, z: -3.6 }, vx: -2.6, vy: -0.3, vz: 1.4 }
+      }
+    },
+    {
+      id: 'cryo_pit',
+      name: '5. Cryo Quench (260 K) Sunken Pit Trap',
+      desc: 'Open spherical quartz bottle & Pipette-Beaker dropping into dense 260 K Cryo Mist pooling in Level 1: liquid freezes to Solid!',
+      selected: 'quartz',
+      pov: 'courtyard',
+      env: { ambTempK: 262, windSpd: 3.5, windDir: 160, coanda: 45, turb: 25 },
+      field: { enabled: true, mode: 'cryo', x: 0.0, y: -2.4, z: 0.0 },
+      vessels: {
+        quartz:  { enabled: true,  fill: 'partial', seal: 'open',   beh: { thrown: false, rolled: true,  gyro: false, yoyo: false }, v0: 4.0, elev: -12, omega: -16, spawn: { x: 1.8, y: 0.6, z: -1.6 }, vx: -1.8, vy: -0.4, vz: 1.4 },
+        dense:   { enabled: false, fill: 'filled',  seal: 'closed', beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 8.5, elev: 15, omega: 32 },
+        pipette: { enabled: true,  fill: 'filled',  seal: 'open',   beh: { thrown: true,  rolled: false, gyro: true,  yoyo: false }, v0: 6.5, elev: 10, omega: 26, spawn: { x: -3.2, y: 1.8, z: -1.2 }, vx: 3.4, vy: 0.6, vz: 1.2 }
+      }
+    }
+  ];
+
+  /* ==========================================================================
+     3. STRICT 3-TIER SIMULATION STATE
+     ========================================================================== */
+  function makeEmptyForces() {
+    return {
+      v1: { x: 0, y: 0, z: 0 }, v2: { x: 0, y: 0, z: 0 },
+      v3: { x: 0, y: 0, z: 0 }, v4: { x: 0, y: 0, z: 0 },
+      v5: { x: 0, y: 0, z: 0 }, v6: { x: 0, y: 0, z: 0 },
+      v7: { x: 0, y: 0, z: 0 }, v8: { x: 0, y: 0, z: 0 },
+      v9: { x: 0, y: 0, z: 0 }, v10: { x: 0, y: 0, z: 0 }
+    };
+  }
+
+  function createBaseVessel(id) {
+    if (id === 'alchemy') {
+      return {
+        id: 'alchemy', name: 'Alchemy Ball — Independent Compressed Energy', shortName: 'Alchemy Ball',
+        color: '#34d399', enabled: true, supportsPartial: false, fill: 'empty', seal: 'open',
+        behaviors: { thrown: true, rolled: false, gyro: true, yoyo: false },
+        launchV: 7.5, launchElev: 28, targetOmega: 54, baseMass: 0.35, payloadMass: 0, r: 0.48,
+        x: 0.2, y: 3.0, z: -2.2, vx: 2.2, vy: 1.0, vz: 1.4, omega: 54, spinAngle: 0, precessPhase: 0.7,
+        mat: matId(), anchor: { x: 0, y: 3, z: 0 }, tetherLen: 0, taut: false,
+        internalTempK: 1300, internalPressureKPa: P0_KPA, matterState: 'Compressed Energy', prevMatterState: 'Compressed Energy',
+        sloshAngle: 0, sloshVel: 0, stress: 0, fractured: false, venting: false, trail: [], idealTrail: [], ghosts: [],
+        ideal: { x: 0.2, y: 3.0, z: -2.2, vx: 2.2, vy: 1.0, vz: 1.4 }, forces: makeEmptyForces(), energyMode: 'wind'
+      };
+    }
+    if (id === 'quartz') {
+      return {
+        id: 'quartz',
+        name: 'Spherical Liquid-Bearing Quartz Bottle',
+        shortName: 'Quartz Sphere Bottle',
+        color: '#38bdf8',
+        enabled: true,
+        supportsPartial: true,
+        fill: 'partial',      // 'empty' | 'partial' | 'filled'
+        seal: 'closed',       // 'open' | 'closed'
+        behaviors: { thrown: true, rolled: false, gyro: true, yoyo: false },
+        launchV: 8.8,
+        launchElev: 22,
+        targetOmega: 36,
+        baseMass: 0.65,
+        payloadMass: 0.85,
+        r: 0.36,
+        x: -3.8, y: 2.1, z: 1.6,
+        vx: 6.8, vy: 2.8, vz: -2.0,
+        omega: 36.0,
+        spinAngle: 0,
+        precessPhase: 0,
+        mat: matId(),
+        anchor: { x: -2.4, y: 3.4, z: 2.2 },
+        tetherLen: 4.8,
+        taut: false,
+        internalTempK: 293,
+        internalPressureKPa: P0_KPA,
+        matterState: 'Liquid',
+        prevMatterState: 'Liquid',
+        sloshAngle: 0,
+        sloshVel: 0,
+        stress: 0,
+        fractured: false,
+        venting: false,
+        trail: [],
+        idealTrail: [],
+        ghosts: [],
+        ideal: { x: -3.8, y: 2.1, z: 1.6, vx: 6.8, vy: 2.8, vz: -2.0 },
+        forces: makeEmptyForces()
+      };
+    }
+    if (id === 'dense') {
+      return {
+        id: 'dense',
+        name: 'Dense Matter Sphere',
+        shortName: 'Dense Sphere',
+        color: '#e5b567',
+        enabled: true,
+        supportsPartial: false,
+        fill: 'filled',       // 'empty' | 'filled'
+        seal: 'closed',
+        behaviors: { thrown: true, rolled: false, gyro: true, yoyo: true },
+        launchV: 9.8,
+        launchElev: 18,
+        targetOmega: -44,
+        baseMass: 1.10,
+        payloadMass: 2.20,
+        r: 0.34,
+        x: 2.4, y: 4.4, z: 1.8,
+        vx: 3.6, vy: 1.2, vz: -4.2,
+        omega: -44.0,
+        spinAngle: 0,
+        precessPhase: 1.1,
+        mat: matId(),
+        anchor: { x: -1.6, y: 4.2, z: 2.0 },
+        tetherLen: 4.6,
+        taut: false,
+        internalTempK: 293,
+        internalPressureKPa: P0_KPA,
+        matterState: 'Condensed Energetic',
+        prevMatterState: 'Condensed Energetic',
+        sloshAngle: 0,
+        sloshVel: 0,
+        stress: 0,
+        fractured: false,
+        venting: false,
+        trail: [],
+        idealTrail: [],
+        ghosts: [],
+        ideal: { x: 2.4, y: 4.4, z: 1.8, vx: 3.6, vy: 1.2, vz: -4.2 },
+        forces: makeEmptyForces()
+      };
+    }
+    // Pipette-Beaker Vessel
+    return {
+      id: 'pipette',
+      name: 'Pipette-Beaker Vessel',
+      shortName: 'Pipette-Beaker',
+      color: '#34d399',
+      enabled: true,
+      supportsPartial: true,
+      fill: 'partial',
+      seal: 'open',
+      behaviors: { thrown: false, rolled: true, gyro: false, yoyo: false },
+      launchV: 4.6,
+      launchElev: -8,
+      targetOmega: -18,
+      baseMass: 0.45,
+      payloadMass: 0.75,
+      r: 0.35,
+      x: 4.5, y: 5.4, z: -3.6,
+      vx: -2.4, vy: -0.2, vz: 1.3,
+      omega: -18.0,
+      spinAngle: 0,
+      precessPhase: 2.2,
+      mat: matId(),
+      anchor: { x: 1.6, y: 4.6, z: -1.4 },
+      tetherLen: 4.4,
+      taut: false,
+      internalTempK: 310,
+      internalPressureKPa: P0_KPA,
+      matterState: 'Liquid',
+      prevMatterState: 'Liquid',
+      sloshAngle: 0,
+      sloshVel: 0,
+      stress: 0,
+      fractured: false,
+      venting: false,
+      trail: [],
+      idealTrail: [],
+      ghosts: [],
+      ideal: { x: 4.5, y: 5.4, z: -3.6, vx: -2.4, vy: -0.2, vz: 1.3 },
+      forces: makeEmptyForces()
+    };
+  }
+
+  function createAxis(idx, s) {
+    const ax = {
+      idx,
+      color: AXIS_COLORS[idx % AXIS_COLORS.length],
+      pitch: s.pitch, yaw: s.yaw,
+      torque: s.torque, inertia: s.inertia, friction: s.friction,
+      omega: s.omega, phase: s.phase,
+      dir: { x: 0, y: 1, z: 0 }
+    };
+    updateAxisDir(ax);
+    return ax;
+  }
+
+  function updateAxisDir(ax) {
+    const p = (ax.pitch * Math.PI) / 180;
+    const y = (ax.yaw * Math.PI) / 180;
+    const cp = Math.cos(p);
+    ax.dir.x = cp * Math.cos(y);
+    ax.dir.y = Math.sin(p);
+    ax.dir.z = cp * Math.sin(y);
+  }
+
+  const state = {
+    pov: 'courtyard',       // 'courtyard' | 'follow' | 'gimbal'
+    inputMode: 'orbit',     // 'orbit' | 'spin'
+    selectedVessel: 'quartz',
+    selectedPreset: 'all3_plasma',
+    auto360: false,
+    focusOnly: false,
+    indestructible: true,
+    paused: false,
+    slowMo: false,
+    simElapsed: 0,
+    layers: {
+      vectors: true,
+      splines: true,
+      planes: true,
+      reticle: true
+    },
+    camMat: defaultCamMat(),
+    camTarget: { x: 0.4, y: 1.8, z: -0.4 },
+    camDist: 20.5,
+    zoom: 1.0,
+    env: {
+      ambTempK: 293,
+      windSpd: 6.5,
+      windDir: 180,
+      coanda: 70,
+      turb: 45
+    },
+    // Entity 4: Uncontained Energy / Ionized Field
+    energyField: {
+      enabled: true,
+      mode: 'cobalt',       // 'cryo' | 'amber' | 'cobalt' | 'plasma'
+      x: 0.4, y: 1.6, z: -0.5,
+      vx: 0, vy: 0, vz: 0
+    },
+    vessels: {
+      quartz: createBaseVessel('quartz'),
+      dense: createBaseVessel('dense'),
+      pipette: createBaseVessel('pipette'),
+      alchemy: createBaseVessel('alchemy')
+    },
+    axes: DEFAULT_AXES.slice(0, 3).map((s, i) => createAxis(i, s)),
+    eventLog: []
+  };
+
+  function getVesselMass(v) {
+    if (v.fill === 'empty') return v.baseMass;
+    if (v.fill === 'partial') return v.baseMass + v.payloadMass * 0.5;
+    return v.baseMass + v.payloadMass;
+  }
+
+  function computeMatterState(v) {
+    if (v.id === 'alchemy') return `Compressed ${(ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind).label}`;
+    if (v.fill === 'empty') return 'None (Empty)';
+    const T = v.internalTempK;
+    const P = v.internalPressureKPa;
+    if (T >= 7200) return 'Plasma';
+    if (v.id === 'dense') {
+      if (T >= 1550) return 'Gas';
+      if (T >= 620) return 'Condensed Energetic';
+      return 'Solid';
+    }
+    // Boiling point rises slightly under closed pressure (Clausius-Clapeyron approx)
+    const boilK = 373 + Math.min(180, Math.max(0, (P - P0_KPA) * 0.22));
+    if (T <= 273) return 'Solid';
+    if (T < boilK) return 'Liquid';
+    return 'Gas';
+  }
+
+  /* ==========================================================================
+     4. LAYER 2 PARTICLE POOLS (300 STREAMLINES, 130 STIPPLES, VENT JETS, ARCS)
+     ========================================================================== */
+  const STREAM_COUNT = 300;
+  const STIPPLE_COUNT = 130;
+  const streamlines = Array.from({ length: STREAM_COUNT }, () => resetStream({}));
+  const stipples = Array.from({ length: STIPPLE_COUNT }, () => resetStipple({}));
+  const fieldWisps = Array.from({ length: 75 }, () => resetFieldWisp({}));
+  const ventParticles = [];
+  const fractureRings = [];
+  const debrisParticles = [];
+  const plasmaArcs = [];
+  const swirlTrails = [];
+
+  function resetStream(s) {
+    const roll = Math.random();
+    if (roll < 0.22) {
+      s.x = (Math.random() - 0.5) * 4.4;
+      s.y = -3.4 + Math.random() * 3.4;
+      s.z = (Math.random() - 0.5) * 4.4;
+    } else if (roll < 0.48) {
+      s.x = 1.0 + Math.random() * 4.4;
+      s.y = 0.8 + Math.random() * 6.8;
+      s.z = -5.2 + Math.random() * 7.0;
+    } else {
+      const r = 0.6 + Math.sqrt(Math.random()) * 4.8;
+      const a = Math.random() * Math.PI * 2;
+      s.x = Math.cos(a) * r;
+      s.y = 0.1 + Math.random() * 4.6;
+      s.z = Math.sin(a) * r;
+    }
+    s.px = s.x; s.py = s.y; s.pz = s.z;
+    s.life = 0.5 + Math.random() * 1.5;
+    s.maxLife = s.life;
+    s.alpha = 0.22 + Math.random() * 0.44;
+    return s;
+  }
+
+  function resetStipple(d) {
+    const ef = state.energyField;
+    if (ef.enabled && ef.mode === 'cryo' && Math.random() < 0.55) {
+      d.x = (Math.random() - 0.5) * 4.4;
+      d.y = -3.5 + Math.random() * 2.2;
+      d.z = (Math.random() - 0.5) * 4.4;
+    } else {
+      d.x = (Math.random() - 0.5) * 9.8;
+      d.y = -2.0 + Math.random() * 8.2;
+      d.z = (Math.random() - 0.5) * 9.8;
+    }
+    d.size = 1.2 + Math.random() * 1.7;
+    d.life = 1.3 + Math.random() * 2.6;
+    d.maxLife = d.life;
+    return d;
+  }
+
+  function resetFieldWisp(w) {
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    const r = Math.cbrt(Math.random()) * em.radius;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    w.x = ef.x + r * Math.sin(ph) * Math.cos(th);
+    w.y = ef.y + r * Math.cos(ph) * 0.78;
+    w.z = ef.z + r * Math.sin(ph) * Math.sin(th);
+    w.px = w.x; w.py = w.y; w.pz = w.z;
+    w.life = 0.35 + Math.random() * 0.95;
+    w.maxLife = w.life;
+    w.size = 1.8 + Math.random() * 3.0;
+    return w;
+  }
+
+  function spawnPlasmaArc(cx, cy, cz, rad) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = (Math.random() - 0.5) * 2.0;
+    const ex = cx + Math.cos(th) * Math.cos(ph) * rad;
+    const ey = cy + Math.sin(ph) * rad;
+    const ez = cz + Math.sin(th) * Math.cos(ph) * rad;
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const f = i / 8;
+      const jit = Math.sin(f * Math.PI) * 0.45;
+      pts.push({
+        x: cx + (ex - cx) * f + (Math.random() - 0.5) * jit,
+        y: cy + (ey - cy) * f + (Math.random() - 0.5) * jit,
+        z: cz + (ez - cz) * f + (Math.random() - 0.5) * jit
+      });
+    }
+    plasmaArcs.push({ pts, life: 0.16, maxLife: 0.16 });
+  }
+
+  function triggerVesselFracture(v, reason) {
+    if (v.fractured) return;
+    if (state.indestructible) {
+      v.stress = Math.min(99, v.stress);
+      showToast(`INDESTRUCTIBLE ON — ${v.shortName} resisted ${reason}`);
+      return;
+    }
+    v.fractured = true;
+    v.stress = 100;
+
+    const ringCol = v.matterState === 'Plasma' ? '#c084fc'
+      : (v.matterState === 'Gas' ? '#38bdf8'
+      : (v.matterState === 'Condensed Energetic' ? '#f97316' : v.color));
+
+    fractureRings.push({ x: v.x, y: v.y, z: v.z, r: 0.3, maxR: 4.8, color: ringCol, age: 0, dur: 0.82 });
+    fractureRings.push({ x: v.x, y: v.y, z: v.z, r: 0.2, maxR: 2.8, color: '#f0ead6', age: 0, dur: 0.6 });
+
+    // Release vessel shards & internal matter payload particles into air/floor
+    const count = v.fill === 'empty' ? 18 : 42;
+    for (let i = 0; i < count; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      const isPayload = v.fill !== 'empty' && i >= 16;
+      const spd = isPayload ? (2.2 + Math.random() * 3.8) : (1.5 + Math.random() * 2.8);
+      debrisParticles.push({
+        x: v.x, y: v.y, z: v.z,
+        vx: v.vx * 0.35 + Math.sin(ph) * Math.cos(th) * spd,
+        vy: v.vy * 0.35 + Math.cos(ph) * spd + (isPayload && v.matterState === 'Gas' ? 2.4 : 0.8),
+        vz: v.vz * 0.35 + Math.sin(ph) * Math.sin(th) * spd,
+        color: isPayload ? ringCol : '#e2e8f0',
+        isGas: isPayload && (v.matterState === 'Gas' || v.matterState === 'Plasma'),
+        size: isPayload ? (2.4 + Math.random() * 2.2) : 2.0,
+        life: 2.2 + Math.random() * 2.2,
+        maxLife: 4.0
+      });
+    }
+
+    appendReportLog(v, `FRACTURE (${reason}) — Released ${v.matterState} payload!`, true);
+    showToast(`${v.shortName} FRACTURED (${reason}) — Payload Released!`);
+  }
+
+  /* ==========================================================================
+     5. CANVAS SIZING, TOAST & 3D PERSPECTIVE PROJECTION
+     ========================================================================== */
+  const viewportEl = document.getElementById('viewport-section');
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let CW = 0, CH = 0, DPR = 1;
+  function resizeCanvas() {
+    const rect = viewportEl.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    CW = Math.max(240, rect.width);
+    CH = Math.max(200, rect.height);
+    canvas.width = Math.floor(CW * DPR);
+    canvas.height = Math.floor(CH * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let toastTimer = null;
+  const toastEl = document.getElementById('toast');
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+  }
+
+  function project3D(x, y, z) {
+    const dx = x - state.camTarget.x;
+    const dy = y - state.camTarget.y;
+    const dz = z - state.camTarget.z;
+    const m = state.camMat;
+
+    const cx = m[0]*dx + m[1]*dy + m[2]*dz;
+    const cy = m[3]*dx + m[4]*dy + m[5]*dz;
+    const cz = m[6]*dx + m[7]*dy + m[8]*dz;
+
+    const effDist = state.camDist / state.zoom;
+    const depth = effDist - cz;
+    if (depth < 0.9) return { sx: -9999, sy: -9999, scale: 0, depth, visible: false };
+
+    const fov = Math.min(CW, CH) * 1.12;
+    const scale = fov / depth;
+    return {
+      sx: CW * 0.5 + cx * scale,
+      sy: CH * 0.52 - cy * scale,
+      scale,
+      depth,
+      visible: true
+    };
+  }
+
+  /* ==========================================================================
+     6. GLOBAL ENVIRONMENTAL PHYSICS, HEAT TRANSFER & VESSEL DYNAMICS
+     ========================================================================== */
+  function getZoneInfo(y) {
+    if (y < 0.0) return { lvl: 1, title: 'LVL 1: CONFINED PIT (-3.6m)', desc: 'Cold Pooling & Pressure Reflection' };
+    if (y < 2.8) return { lvl: 2, title: 'LVL 2: MIXING BASE (0.0m)',   desc: '1m Metric Grid & Cross-Draft' };
+    if (y < 5.6) return { lvl: 3, title: 'LVL 3: STAIRWELL (+3.0m)',     desc: 'Chimney Stack-Effect Updraft' };
+    return { lvl: 4, title: 'LVL 4: PARAPET RIM (+6.0m)', desc: 'Open Rim External Crosswind' };
+  }
+
+  function sampleAirflow3D(x, y, z, t) {
+    const windRad = (state.env.windDir * Math.PI) / 180;
+    const windBaseX = Math.cos(windRad) * state.env.windSpd;
+    const windBaseZ = Math.sin(windRad) * state.env.windSpd;
+    const coanda = state.env.coanda / 100;
+    const turb = state.env.turb / 100;
+    const norm = 1 / Math.sqrt(Math.max(1, state.axes.length * 0.65));
+
+    // 1) Multi-axis 3D rotational field around (0, 1.5, 0)
+    const rx = x, ry = y - 1.5, rz = z;
+    let vx = 0, vy = 0, vz = 0;
+    for (let i = 0; i < state.axes.length; i++) {
+      const ax = state.axes[i];
+      const w = ax.omega * 0.032 * norm;
+      vx += (ax.dir.y * rz - ax.dir.z * ry) * w;
+      vy += (ax.dir.z * rx - ax.dir.x * rz) * w;
+      vz += (ax.dir.x * ry - ax.dir.y * rx) * w;
+    }
+
+    // 2) Elevation-reactive wind & stack drafts
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    const effTemp = Math.max(state.env.ambTempK, ef.enabled ? em.tempK * 0.45 : state.env.ambTempK);
+    const thermalLift = Math.max(0.3, Math.sqrt(effTemp / T0_K));
+
+    if (y < 0.0) {
+      // Level 1: Confined pit — damped wind, cold sinking or thermal reflection
+      vx += windBaseX * 0.14;
+      vz += windBaseZ * 0.14;
+      if (ef.enabled && ef.mode === 'cryo') vy -= 1.6;
+    } else if (y < 2.8) {
+      // Level 2: Mixing base
+      vx += windBaseX * 0.35;
+      vz += windBaseZ * 0.35;
+    } else if (y < 5.6) {
+      // Level 3: Stairwell Chimney Stack-Effect Updraft
+      vx += windBaseX * 0.55;
+      vz += windBaseZ * 0.55;
+      if (x > 0.8 && z < -1.8) {
+        vx += 1.2 * thermalLift;
+        vy += 2.3 * thermalLift;
+      }
+    } else {
+      // Level 4: Parapet Rim External Crosswind
+      vx += windBaseX * 0.95;
+      vz += windBaseZ * 0.95;
+    }
+
+    // 3) Coanda Wall Attachment near right masonry wall (x = +5.5) or back wall (z = -5.5)
+    if (coanda > 0.05 && x > 2.6) {
+      const wF = Math.min(1.0, (x - 2.6) / (ARCH.baseHalf - 2.6)) * coanda;
+      vx += (ARCH.baseHalf - 0.3 - x) * 1.1 * wF;
+      vy += 1.4 * wF;
+      vz -= 2.1 * wF;
+    }
+
+    // 4) Turbulence eddy perturbations
+    if (turb > 0.05) {
+      vx += Math.sin(y * 1.4 + t * 3.1) * turb * 1.4;
+      vy += Math.cos(x * 1.3 - t * 2.7) * turb * 0.9;
+      vz += Math.sin(z * 1.5 + t * 2.5) * turb * 1.4;
+    }
+
+    return { vx, vy, vz };
+  }
+
+  function stepAxes(dt) {
+    if (state.paused) return;
+    for (const ax of state.axes) {
+      const alpha = (ax.torque - ax.friction * ax.omega) / Math.max(0.25, ax.inertia);
+      ax.omega = Math.max(-95, Math.min(95, ax.omega + alpha * dt));
+      ax.phase = (ax.phase + ax.omega * dt * 0.13) % (Math.PI * 2);
+      if (ax.phase < 0) ax.phase += Math.PI * 2;
+    }
+  }
+
+  function stepEnergyField(dt, t) {
+    const ef = state.energyField;
+    if (!ef.enabled || state.paused) return;
+    const em = ENERGY_MODES[ef.mode];
+    const windAir = sampleAirflow3D(ef.x, ef.y, ef.z, t);
+
+    // Buoyancy target height: Cryo sinks to Level 1 (-2.4m), hot flames rise gently
+    const goalY = em.baseY + (ef.mode === 'cryo' ? 0 : Math.sin(t * 1.4) * 0.35);
+    // Wind dispersion drift around courtyard center
+    const goalX = Math.max(-3.8, Math.min(3.8, windAir.vx * 0.22));
+    const goalZ = Math.max(-3.8, Math.min(3.8, windAir.vz * 0.22));
+
+    ef.x += (goalX - ef.x) * dt * 0.85;
+    ef.y += (goalY - ef.y) * dt * 1.15;
+    ef.z += (goalZ - ef.z) * dt * 0.85;
+
+    // Update volumetric energy wisps dispersed by wind/turbulence
+    for (let i = 0; i < fieldWisps.length; i++) {
+      const w = fieldWisps[i];
+      w.px = w.x; w.py = w.y; w.pz = w.z;
+      const air = sampleAirflow3D(w.x, w.y, w.z, t);
+      const disp = 0.25 + (state.env.turb / 100) * 0.45;
+      const dx = w.x - ef.x, dy = w.y - ef.y, dz = w.z - ef.z;
+
+      // Cobalt Blue forms a tighter counter-shear vortex core
+      const swirl = ef.mode === 'cobalt' ? 4.2 : (ef.mode === 'plasma' ? 5.5 : 1.6);
+      w.x += (-dz * swirl + air.vx * disp - dx * 0.6) * dt;
+      w.y += ((ef.mode === 'cryo' ? -1.4 : 1.5) + air.vy * disp * 0.4 - dy * 0.5) * dt;
+      w.z += (dx * swirl + air.vz * disp - dz * 0.6) * dt;
+      w.life -= dt;
+      if (w.life <= 0) resetFieldWisp(w);
+    }
+
+    if (ef.mode === 'plasma' && Math.random() < 0.35) {
+      spawnPlasmaArc(ef.x, ef.y, ef.z, em.radius * 1.45);
+    }
+  }
+
+  function stepFluids(dt, t) {
+    if (state.paused) return;
+
+    for (let i = 0; i < STREAM_COUNT; i++) {
+      const s = streamlines[i];
+      s.px = s.x; s.py = s.y; s.pz = s.z;
+      const f = sampleAirflow3D(s.x, s.y, s.z, t);
+      s.x += f.vx * dt; s.y += f.vy * dt; s.z += f.vz * dt;
+      s.life -= dt;
+
+      if (s.x > ARCH.baseHalf - 0.1) s.x = ARCH.baseHalf - 0.1;
+      if (s.z < -ARCH.baseHalf + 0.1) s.z = -ARCH.baseHalf + 0.1;
+      const minY = (Math.abs(s.x) < ARCH.pitHalf && Math.abs(s.z) < ARCH.pitHalf) ? ARCH.pitY + 0.1 : 0.06;
+      if (s.y < minY) s.y = minY;
+      if (s.life <= 0 || Math.abs(s.x) > 6.3 || Math.abs(s.z) > 6.3 || s.y > ARCH.topY) resetStream(s);
+    }
+
+    for (let i = 0; i < STIPPLE_COUNT; i++) {
+      const d = stipples[i];
+      const f = sampleAirflow3D(d.x, d.y, d.z, t);
+      d.x += f.vx * dt * 0.8; d.y += f.vy * dt * 0.8; d.z += f.vz * dt * 0.8;
+      d.life -= dt;
+      const minY = (Math.abs(d.x) < ARCH.pitHalf && Math.abs(d.z) < ARCH.pitHalf) ? ARCH.pitY + 0.12 : 0.08;
+      if (d.y < minY) d.y = minY;
+      if (d.life <= 0 || Math.abs(d.x) > 5.8 || Math.abs(d.z) > 5.8 || d.y > ARCH.topY) resetStipple(d);
+    }
+
+    // Pipette / Open-vessel Venturi spray particles
+    for (let i = ventParticles.length - 1; i >= 0; i--) {
+      const vp = ventParticles[i];
+      vp.life -= dt;
+      if (vp.life <= 0) { ventParticles.splice(i, 1); continue; }
+      const air = sampleAirflow3D(vp.x, vp.y, vp.z, t);
+      vp.vx += (air.vx - vp.vx) * dt * 1.4;
+      vp.vy += (air.vy - vp.vy + (vp.hot ? 1.8 : -0.6)) * dt * 1.4;
+      vp.vz += (air.vz - vp.vz) * dt * 1.4;
+      vp.x += vp.vx * dt; vp.y += vp.vy * dt; vp.z += vp.vz * dt;
+    }
+
+    // Fracture rings & released payload debris
+    for (let i = fractureRings.length - 1; i >= 0; i--) {
+      const fr = fractureRings[i];
+      fr.age += dt;
+      if (fr.age >= fr.dur) { fractureRings.splice(i, 1); continue; }
+      fr.r = 0.25 + (fr.age / fr.dur) * fr.maxR;
+    }
+    for (let i = debrisParticles.length - 1; i >= 0; i--) {
+      const dp = debrisParticles[i];
+      dp.life -= dt;
+      if (dp.life <= 0) { debrisParticles.splice(i, 1); continue; }
+      if (dp.isGas) {
+        const air = sampleAirflow3D(dp.x, dp.y, dp.z, t);
+        dp.vx += (air.vx - dp.vx) * dt * 1.8;
+        dp.vy += (air.vy + 1.5 - dp.vy) * dt * 1.2;
+        dp.vz += (air.vz - dp.vz) * dt * 1.8;
+      } else {
+        dp.vy -= GRAVITY * dt;
+      }
+      dp.x += dp.vx * dt; dp.y += dp.vy * dt; dp.z += dp.vz * dt;
+      const minY = (Math.abs(dp.x) < ARCH.pitHalf && Math.abs(dp.z) < ARCH.pitHalf) ? ARCH.pitY + 0.05 : 0.05;
+      if (dp.y < minY) { dp.y = minY; dp.vy *= -0.25; dp.vx *= 0.65; dp.vz *= 0.65; }
+    }
+    for (let i = plasmaArcs.length - 1; i >= 0; i--) {
+      plasmaArcs[i].life -= dt;
+      if (plasmaArcs[i].life <= 0) plasmaArcs.splice(i, 1);
+    }
+  }
+
+  function launchSingleVessel(v, customSpawn = null) {
+    v.fractured = false;
+    v.stress = 0;
+    v.trail = [];
+    v.idealTrail = [];
+    v.ghosts = [];
+    v.sloshAngle = 0;
+    v.sloshVel = 0;
+    v.internalTempK = v.id === 'alchemy' ? (ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind).tempK : state.env.ambTempK;
+    v.internalPressureKPa = P0_KPA;
+    v.matterState = computeMatterState(v);
+    v.prevMatterState = v.matterState;
+    v.mat = matId();
+
+    const elevRad = (v.launchElev * Math.PI) / 180;
+    const massRatio = 1.0 / Math.sqrt(Math.max(0.4, getVesselMass(v)));
+    const effV = v.launchV * Math.min(1.35, Math.max(0.6, massRatio));
+
+    if (customSpawn) {
+      v.x = customSpawn.x; v.y = customSpawn.y; v.z = customSpawn.z;
+    } else if (v.behaviors.rolled && !v.behaviors.thrown) {
+      // Spawn at top of Level 3 stairwell for rolling descent
+      v.x = 4.6; v.y = 5.4; v.z = -3.6;
+    } else if (v.id === 'quartz') {
+      v.x = -4.0; v.y = 2.0; v.z = 1.8;
+    } else if (v.id === 'dense') {
+      v.x = 2.5; v.y = 4.6; v.z = 1.8;
+    } else {
+      v.x = -3.0; v.y = 2.4; v.z = -1.2;
+    }
+
+    if (v.behaviors.thrown) {
+      // Aim across the courtyard center toward opposite quadrant
+      const aimAzim = v.id === 'dense' ? -2.25 : -0.35;
+      v.vx = Math.cos(elevRad) * Math.cos(aimAzim) * effV;
+      v.vy = Math.sin(elevRad) * effV;
+      v.vz = Math.cos(elevRad) * Math.sin(aimAzim) * effV;
+    } else if (v.behaviors.rolled) {
+      v.vx = -2.4; v.vy = -0.2; v.vz = 1.3;
+    } else if (v.behaviors.yoyo) {
+      v.vx = 4.4; v.vy = 1.2; v.vz = -3.8;
+    } else {
+      v.vx = 0.4; v.vy = 0.0; v.vz = -0.3;
+    }
+
+    v.omega = v.behaviors.gyro ? v.targetOmega : (v.behaviors.rolled ? -16 : 0);
+    v.ideal = { x: v.x, y: v.y, z: v.z, vx: v.vx, vy: v.vy, vz: v.vz };
+  }
+
+  function collideVesselWithCourtyard(v) {
+    const r = v.r;
+    const isRolling = v.behaviors.rolled;
+    const bounce = isRolling ? 0.34 : 0.72;
+    const rollFric = isRolling ? 0.965 : 0.88;
+    let maxImpact = 0;
+    let onSurface = false;
+
+    // 1) Level 3 Discrete Stair Steps (x in 1.2..5.4, z in -5.2..-2.4)
+    if (v.x >= ARCH.stairX0 && v.x <= ARCH.stairX1 && v.z >= ARCH.stairZ0 && v.z <= ARCH.stairZ1) {
+      const frac = (v.x - ARCH.stairX0) / (ARCH.stairX1 - ARCH.stairX0);
+      const stepIdx = Math.min(ARCH.stairSteps - 1, Math.floor(frac * ARCH.stairSteps));
+      const stepY = ((stepIdx + 1) / ARCH.stairSteps) * ARCH.parapetY;
+      if (v.y - r < stepY && v.y > stepY - 0.95 && v.vy < 0) {
+        maxImpact = Math.max(maxImpact, Math.abs(v.vy));
+        v.y = stepY + r;
+        v.vy = Math.abs(v.vy) * bounce + (isRolling ? 0.15 : 0.4);
+        v.vx = v.vx * rollFric - (isRolling ? 0.65 : 0.45);
+        v.vz *= rollFric;
+        if (v.behaviors.gyro) {
+          v.vx += v.omega * 0.025;
+          v.vz += v.omega * 0.02;
+        }
+        onSurface = true;
+      }
+    }
+
+    // 2) Level 4 Upper Parapet Floor (y = 5.8m)
+    if (v.x >= ARCH.parapetX0 && v.x <= ARCH.baseHalf && v.z >= -ARCH.baseHalf && v.z <= ARCH.parapetZ1) {
+      if (v.y - r < ARCH.parapetY && v.y > ARCH.parapetY - 0.65 && v.vy < 0) {
+        maxImpact = Math.max(maxImpact, Math.abs(v.vy));
+        v.y = ARCH.parapetY + r;
+        v.vy = Math.abs(v.vy) * bounce;
+        v.vx *= rollFric; v.vz *= rollFric;
+        onSurface = true;
+      }
+    }
+
+    // 3) Level 1 Sunken Pit vs Level 2 Courtyard Base Floor
+    const inPit = (Math.abs(v.x) < ARCH.pitHalf && Math.abs(v.z) < ARCH.pitHalf);
+    const floorY = inPit ? ARCH.pitY : 0.0;
+    if (v.y - r < floorY) {
+      maxImpact = Math.max(maxImpact, Math.abs(v.vy));
+      v.y = floorY + r;
+      v.vy = Math.abs(v.vy) * bounce;
+      if (Math.abs(v.vy) < 0.25) v.vy = 0;
+      v.vx *= rollFric; v.vz *= rollFric;
+      onSurface = true;
+    }
+
+    // Pit vertical walls when inside pit
+    if (v.y < -0.15) {
+      if (v.x + r >  ARCH.pitHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vx)); v.x =  ARCH.pitHalf - r; v.vx = -Math.abs(v.vx) * bounce; }
+      if (v.x - r < -ARCH.pitHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vx)); v.x = -ARCH.pitHalf + r; v.vx =  Math.abs(v.vx) * bounce; }
+      if (v.z + r >  ARCH.pitHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vz)); v.z =  ARCH.pitHalf - r; v.vz = -Math.abs(v.vz) * bounce; }
+      if (v.z - r < -ARCH.pitHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vz)); v.z = -ARCH.pitHalf + r; v.vz =  Math.abs(v.vz) * bounce; }
+    }
+
+    // 4) Courtyard Outer Masonry Walls & Ceiling
+    if (v.x + r >  ARCH.baseHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vx)); v.x =  ARCH.baseHalf - r; v.vx = -Math.abs(v.vx) * bounce; }
+    if (v.x - r < -ARCH.baseHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vx)); v.x = -ARCH.baseHalf + r; v.vx =  Math.abs(v.vx) * bounce; }
+    if (v.z - r < -ARCH.baseHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vz)); v.z = -ARCH.baseHalf + r; v.vz =  Math.abs(v.vz) * bounce; }
+    if (v.z + r >  ARCH.baseHalf) { maxImpact = Math.max(maxImpact, Math.abs(v.vz)); v.z =  ARCH.baseHalf - r; v.vz = -Math.abs(v.vz) * bounce; }
+    if (v.y + r >  ARCH.topY)     { v.y = ARCH.topY - r; v.vy = -Math.abs(v.vy) * bounce; }
+
+    return { maxImpact, onSurface };
+  }
+
+  function stepVessel(v, dt, t) {
+    if (!v.enabled || v.fractured || state.paused) return;
+
+    const mass = getVesselMass(v);
+    const invMass = 1.0 / mass;
+    const air = sampleAirflow3D(v.x, v.y, v.z, t);
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+
+    // --- A. THERMODYNAMICS: Heat Transfer from Ambient + Uncontained Energy Field ---
+    let localTargetT = v.id === 'alchemy' ? (ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind).tempK : state.env.ambTempK;
+    let inEnergyField = false;
+    if (ef.enabled) {
+      const distEF = Math.hypot(v.x - ef.x, v.y - ef.y, v.z - ef.z);
+      if (distEF < em.radius + 1.8) {
+        const proximity = Math.max(0, 1 - distEF / (em.radius + 1.8));
+        localTargetT = state.env.ambTempK + (em.tempK - state.env.ambTempK) * Math.pow(proximity, 0.75);
+        inEnergyField = proximity > 0.15;
+      }
+    }
+    const prevT = v.internalTempK;
+    const heatTransferRate = v.seal === 'open' ? 1.45 : 0.95;
+    v.internalTempK += (localTargetT - v.internalTempK) * Math.min(1, dt * heatTransferRate);
+
+    // Ideal Gas PV = nRT Internal Pressure (Closed builds pressure; Open vents pressure!)
+    if (v.fill === 'empty') {
+      v.internalPressureKPa = P0_KPA * (v.seal === 'closed' ? (v.internalTempK / T0_K) : 1.0);
+    } else if (v.seal === 'closed') {
+      const phaseBoost = v.matterState === 'Gas' ? 1.85 : (v.matterState === 'Plasma' ? 3.5 : 1.0);
+      v.internalPressureKPa = P0_KPA * Math.max(0.75, (v.internalTempK / T0_K) * phaseBoost);
+    } else {
+      // Open vessel vents excess pressure back toward ambient 101.3 kPa
+      const targetOpenP = P0_KPA * (1.0 + Math.max(0, (v.internalTempK - 350) / 1600) * 0.45);
+      v.internalPressureKPa += (targetOpenP - v.internalPressureKPa) * Math.min(1, dt * 2.5);
+    }
+
+    // Automatic Phase Transition detection + Event Logging
+    v.matterState = computeMatterState(v);
+    if (v.matterState !== v.prevMatterState) {
+      appendReportLog(v, `Phase Transition: ${v.prevMatterState} \u2192 ${v.matterState} at ${Math.round(v.internalTempK)} K`, false);
+      v.prevMatterState = v.matterState;
+    }
+
+    // --- B. OPEN VESSEL VENTING & PIPETTE-BEAKER VENTURI/COANDA JET ---
+    v.venting = v.seal === 'open' && v.fill !== 'empty' && (v.internalTempK > 345 || v.internalPressureKPa > 106 || (v.id === 'pipette' && Math.hypot(v.vx, v.vy, v.vz) > 1.8));
+    let ventThrustX = 0, ventThrustY = 0, ventThrustZ = 0;
+    if (v.venting && Math.random() < 0.7) {
+      const neckDir = matVec(v.mat, 0, 1, 0);
+      const isPipette = v.id === 'pipette';
+      const jetSpeed = isPipette ? 5.6 : 2.6;
+      const tipX = v.x + neckDir.x * 0.65;
+      const tipY = v.y + neckDir.y * 0.65;
+      const tipZ = v.z + neckDir.z * 0.65;
+      ventParticles.push({
+        x: tipX, y: tipY, z: tipZ,
+        vx: v.vx * 0.3 + neckDir.x * jetSpeed + (Math.random() - 0.5) * (isPipette ? 0.4 : 1.2),
+        vy: v.vy * 0.3 + neckDir.y * jetSpeed + (Math.random() - 0.5) * (isPipette ? 0.4 : 1.2),
+        vz: v.vz * 0.3 + neckDir.z * jetSpeed + (Math.random() - 0.5) * (isPipette ? 0.4 : 1.2),
+        color: v.internalTempK > 1650 ? '#38bdf8' : (v.internalTempK > 950 ? '#f97316' : '#7dd3fc'),
+        hot: v.internalTempK > 360,
+        size: isPipette ? 2.4 : 3.0,
+        life: 0.75 + Math.random() * 0.55
+      });
+      if (isPipette) {
+        // Subtle reaction thrust from focused narrow pipette Venturi jet
+        ventThrustX = -neckDir.x * 1.1;
+        ventThrustY = -neckDir.y * 1.1;
+        ventThrustZ = -neckDir.z * 1.1;
+      }
+    }
+
+    // --- C. 10 INDEPENDENT LAW FORCES (V1–V10) ---
+    const relVx = v.vx - air.vx;
+    const relVy = v.vy - air.vy;
+    const relVz = v.vz - air.vz;
+    const effAirRho = AIR_RHO * (T0_K / Math.max(250, state.env.ambTempK));
+
+    // V1: Gravity
+    const v1 = { x: 0, y: -GRAVITY * 0.52, z: 0 };
+
+    // V2: Buoyancy (vessels filled with hot Gas/Plasma gain buoyant lift)
+    let buoyA = 0;
+    if (v.matterState === 'Gas') buoyA = 2.4;
+    else if (v.matterState === 'Plasma') buoyA = 4.6;
+    else if (v.matterState === 'Solid' && v.internalTempK < 275) buoyA = -1.2;
+    const v2 = { x: 0, y: buoyA * invMass, z: 0 };
+
+    // V3: Ideal Gas PV=nRT Reaction / Venturi Expansion
+    const v3 = { x: ventThrustX * invMass, y: ventThrustY * invMass, z: ventThrustZ * invMass };
+
+    // V4: Aerodynamic Drag / Wind
+    const dragK = 0.32 * (effAirRho / AIR_RHO) * invMass;
+    const v4 = { x: -relVx * dragK, y: -relVy * dragK, z: -relVz * dragK };
+
+    // V5: Magnus Lift (when Gyroscopic behavior is active)
+    const v5 = { x: 0, y: 0, z: 0 };
+    const spinAxis = { x: v.mat[1], y: v.mat[4], z: v.mat[7] };
+    if (v.behaviors.gyro) {
+      v.omega += (v.targetOmega - v.omega) * Math.min(1, dt * 2.5);
+      const mK = 0.028 * (effAirRho / AIR_RHO) * invMass;
+      const wx = spinAxis.x * v.omega, wy = spinAxis.y * v.omega, wz = spinAxis.z * v.omega;
+      v5.x = (wy * relVz - wz * relVy) * mK;
+      v5.y = (wz * relVx - wx * relVz) * mK;
+      v5.z = (wx * relVy - wy * relVx) * mK;
+    } else {
+      v.omega *= Math.pow(0.75, dt);
+    }
+
+    // V6: Coanda Wall Coupling near masonry right wall (x=5.5) or back wall (z=-5.5)
+    const v6 = { x: 0, y: 0, z: 0 };
+    const coanda = state.env.coanda / 100;
+    if (coanda > 0.05) {
+      const dWX = ARCH.baseHalf - v.x;
+      if (dWX < 2.5 && dWX > 0) {
+        const pull = (1 - dWX / 2.5) * coanda * 7.8 * invMass;
+        v6.x += pull; v6.y += pull * 0.25; v6.z -= pull * 0.5;
+      }
+      const dWZ = v.z - (-ARCH.baseHalf);
+      if (dWZ < 2.5 && dWZ > 0) {
+        const pull = (1 - dWZ / 2.5) * coanda * 6.5 * invMass;
+        v6.z -= pull; v6.x -= pull * 0.35;
+      }
+    }
+
+    // V7: Gyroscopic Precession + Free-Surface Fluid Sloshing (Partially filled hollow vessels!)
+    const v7 = { x: 0, y: 0, z: 0 };
+    if (v.behaviors.gyro) {
+      v.precessPhase += dt * 2.6;
+      const pMag = Math.abs(v.omega) * 0.032 * invMass;
+      v7.x += Math.cos(v.precessPhase) * pMag;
+      v7.z += Math.sin(v.precessPhase) * pMag;
+    }
+    if (v.supportsPartial && v.fill === 'partial' && v.matterState === 'Liquid') {
+      // Damped harmonic free-surface sloshing excited by lateral motion/drag
+      const lateralExcite = (v4.x + v5.x + v6.x) * 0.35;
+      const sloshAcc = -18.0 * v.sloshAngle - 1.6 * v.sloshVel + lateralExcite;
+      v.sloshVel += sloshAcc * dt;
+      v.sloshAngle = Math.max(-0.75, Math.min(0.75, v.sloshAngle + v.sloshVel * dt));
+      // Sloshing adds real nutation/wobble perturbation to trajectory
+      v7.x += Math.sin(v.sloshAngle) * 1.65 * invMass;
+      v7.z += Math.cos(v.sloshAngle) * v.sloshVel * 0.35 * invMass;
+    } else {
+      v.sloshAngle *= Math.pow(0.15, dt);
+      v.sloshVel *= Math.pow(0.15, dt);
+    }
+
+    // V8: Yo-Yo Tether Tension / Rolling Translation Force
+    const v8 = { x: 0, y: 0, z: 0 };
+    v.taut = false;
+    if (v.behaviors.yoyo) {
+      const tx = v.x - v.anchor.x;
+      const ty = v.y - v.anchor.y;
+      const tz = v.z - v.anchor.z;
+      const dist = Math.hypot(tx, ty, tz) || 0.001;
+      v.taut = dist >= v.tetherLen;
+      if (v.taut) {
+        const nx = tx / dist, ny = ty / dist, nz = tz / dist;
+        const stretch = dist - v.tetherLen;
+        const kSpring = 26.0 * invMass;
+        v8.x = -nx * stretch * kSpring;
+        v8.y = -ny * stretch * kSpring;
+        v8.z = -nz * stretch * kSpring;
+        const vRad = v.vx*nx + v.vy*ny + v.vz*nz;
+        if (vRad > 0) {
+          v.vx -= nx * vRad * 0.85;
+          v.vy -= ny * vRad * 0.85;
+          v.vz -= nz * vRad * 0.85;
+        }
+      }
+    }
+
+    // V10: Ionized E×B Field Coupling (when inside/near Violet Plasma Field)
+    const v10 = { x: 0, y: 0, z: 0 };
+    if (ef.enabled && ef.mode === 'plasma' && inEnergyField) {
+      v10.x = -v.vz * 0.55 * invMass;
+      v10.y = Math.sin(t * 11) * 1.8 * invMass;
+      v10.z = v.vx * 0.55 * invMass;
+    }
+
+    // Integrate Velocity & Position
+    v.vx += (v1.x + v2.x + v3.x + v4.x + v5.x + v6.x + v7.x + v8.x + v10.x) * dt;
+    v.vy += (v1.y + v2.y + v3.y + v4.y + v5.y + v6.y + v7.y + v8.y + v10.y) * dt;
+    v.vz += (v1.z + v2.z + v3.z + v4.z + v5.z + v6.z + v7.z + v8.z + v10.z) * dt;
+
+    const spd = Math.hypot(v.vx, v.vy, v.vz);
+    if (spd > 15.0) {
+      v.vx = (v.vx / spd) * 15.0;
+      v.vy = (v.vy / spd) * 15.0;
+      v.vz = (v.vz / spd) * 15.0;
+    }
+
+    v.x += v.vx * dt;
+    v.y += v.vy * dt;
+    v.z += v.vz * dt;
+
+    // 3D Vessel Orientation Update (Gyroscopic Spin + Precession + Slosh Wobble or Rolling)
+    if (v.behaviors.gyro) {
+      const pX = (Math.sin(v.precessPhase) * 0.9 + v.sloshAngle * 0.5) * dt;
+      const pZ = (Math.cos(v.precessPhase) * 0.9) * dt;
+      v.mat = matOrtho(matMul(matMul(matRotX(pX), matRotZ(pZ)), matMul(v.mat, matRotY(v.omega * dt * 0.16))));
+      v.spinAngle += v.omega * dt * 0.35;
+    } else if (v.behaviors.rolled) {
+      v.mat = matOrtho(matMul(matRotZ(-v.vx * dt * 1.4), matMul(matRotX(v.vz * dt * 1.4), v.mat)));
+    } else if (v.supportsPartial && v.fill === 'partial') {
+      v.mat = matOrtho(matMul(matRotZ(v.sloshVel * dt * 0.35), v.mat));
+    }
+
+    // Courtyard Collisions & Impact G-Force Stress
+    const col = collideVesselWithCourtyard(v);
+    if (col.maxImpact > 1.4) {
+      // Impact stress + slosh spike
+      const impactStress = col.maxImpact * (v.id === 'dense' ? 2.4 : 4.6) * (mass / 1.2);
+      v.stress = Math.min(100, v.stress + impactStress);
+      if (v.supportsPartial && v.fill === 'partial') {
+        v.sloshVel += (Math.random() - 0.5) * col.maxImpact * 2.2;
+      }
+      if (v.stress >= 100) {
+        triggerVesselFracture(v, 'Impact G-Force Overload');
+        return;
+      }
+    }
+
+    // Internal PV=nRT Overpressure & Thermal Shock Stress (V9)
+    const overP = Math.max(0, v.internalPressureKPa - 240);
+    const pressureStressRate = v.seal === 'closed' ? (overP * 0.018) : 0;
+    const thermalShock = Math.abs(v.internalTempK - prevT) / Math.max(0.005, dt) > 1200 ? 14 : 0;
+    if (pressureStressRate > 0 || thermalShock > 0) {
+      v.stress = Math.min(100, v.stress + (pressureStressRate + thermalShock) * dt);
+      if (v.stress >= 100) {
+        triggerVesselFracture(v, 'PV=nRT Overpressure / Thermal Fracture');
+        return;
+      }
+    }
+
+    // V9 Structural Stress Vector (radial outward indicator proportional to stress)
+    const v9 = v.stress > 15
+      ? { x: spinAxis.x * (v.stress / 22), y: spinAxis.y * (v.stress / 22), z: spinAxis.z * (v.stress / 22) }
+      : { x: 0, y: 0, z: 0 };
+
+    v.forces = { v1, v2, v3, v4, v5, v6, v7, v8, v9, v10 };
+
+    // Step Undisturbed Ideal Ballistic Path (Gravity Only) for Dual-Spline Comparison
+    const id = v.ideal;
+    id.vy -= GRAVITY * 0.52 * dt;
+    id.x += id.vx * dt; id.y += id.vy * dt; id.z += id.vz * dt;
+    if (id.y < ARCH.pitY) { id.y = ARCH.pitY; id.vy = 0; id.vx *= 0.9; id.vz *= 0.9; }
+    if (Math.abs(id.x) < 6.4 && Math.abs(id.z) < 6.4) {
+      v.idealTrail.push({ x: id.x, y: id.y, z: id.z });
+      if (v.idealTrail.length > 72) v.idealTrail.shift();
+    }
+
+    // Record Actual Deflected Trajectory Spline & 3 Gyro Ghosts
+    v.trail.push({ x: v.x, y: v.y, z: v.z });
+    if (v.trail.length > 82) v.trail.shift();
+
+    if (v.behaviors.gyro) {
+      v.ghosts.push({ x: v.x, y: v.y, z: v.z });
+      if (v.ghosts.length > 12) v.ghosts.shift();
+    } else {
+      v.ghosts.length = 0;
+    }
+  }
+
+  function updateCamera(dt) {
+    const sel = state.vessels[state.selectedVessel];
+    let target = { x: 0.4, y: 1.8, z: -0.4 };
+    let dist = 20.5;
+
+    if (state.focusOnly && sel && sel.enabled) {
+      // Tight subject framing for a single-object inspection / turntable capture.
+      target = { x: sel.x, y: sel.y + 0.12, z: sel.z };
+      dist = 4.9;
+    } else if (state.pov === 'follow' && sel && sel.enabled) {
+      target = { x: sel.x, y: sel.y, z: sel.z };
+      dist = 10.5;
+    } else if (state.pov === 'gimbal' && sel && sel.enabled) {
+      target = { x: sel.x + sel.vx * 0.08, y: sel.y + sel.vy * 0.06, z: sel.z + sel.vz * 0.08 };
+      dist = 8.4;
+    }
+
+    const k = Math.min(1, dt * 6.0);
+    state.camTarget.x += (target.x - state.camTarget.x) * k;
+    state.camTarget.y += (target.y - state.camTarget.y) * k;
+    state.camTarget.z += (target.z - state.camTarget.z) * k;
+    state.camDist += (dist - state.camDist) * k;
+
+    if (state.auto360) {
+      state.camMat = matOrtho(matMul(matRotY(dt * 0.36), state.camMat));
+    }
+  }
+
+  /* ==========================================================================
+     7. STRICT 4-LAYER SCIENTIFIC 3D RENDERER
+     ========================================================================== */
+  function drawLine3D(x1, y1, z1, x2, y2, z2, color, width = 0.65, alpha = 1, dash = null) {
+    const p1 = project3D(x1, y1, z1);
+    const p2 = project3D(x2, y2, z2);
+    if (!p1.visible || !p2.visible) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrow3D(p1, p2, color, width, headLen, label, alpha = 0.94) {
+    if (!p1.visible || !p2.visible) return;
+    const dx = p2.sx - p1.sx, dy = p2.sy - p1.sy;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const ang = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy);
+    ctx.lineTo(p2.sx, p2.sy);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(p2.sx, p2.sy);
+    ctx.lineTo(p2.sx - Math.cos(ang - 0.4) * headLen, p2.sy - Math.sin(ang - 0.4) * headLen);
+    ctx.lineTo(p2.sx - Math.cos(ang + 0.4) * headLen, p2.sy - Math.sin(ang + 0.4) * headLen);
+    ctx.closePath();
+    ctx.fill();
+
+    if (label) {
+      ctx.font = '700 9.2px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = dx >= 0 ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, p2.sx + (dx >= 0 ? 5 : -5), p2.sy - 3);
+    }
+    ctx.restore();
+  }
+
+  function drawPlane3D(y, hx, hz, fill, stroke) {
+    const p1 = project3D(-hx, y, -hz), p2 = project3D(hx, y, -hz);
+    const p3 = project3D( hx, y,  hz), p4 = project3D(-hx, y,  hz);
+    if (!p1.visible || !p2.visible || !p3.visible || !p4.visible) return;
+    ctx.save();
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+    ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Helper to draw a 3D ring on a vessel in vessel-local space
+  function drawVesselRing(v, localY, rad, color, width = 1.1, fillStyle = null, segs = 16, tiltZ = 0) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (fillStyle) ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    let ok = true;
+    const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const lx0 = Math.cos(a) * rad;
+      const lz0 = Math.sin(a) * rad;
+      const ly = localY + lx0 * st;
+      const lx = lx0 * ct;
+      const w = matVec(v.mat, lx, ly, lz0);
+      const p = project3D(v.x + w.x, v.y + w.y, v.z + w.z);
+      if (!p.visible) { ok = false; break; }
+      if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    }
+    if (ok) {
+      if (fillStyle) ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function getPayloadHex(matterState) {
+    if (matterState === 'Plasma') return '#c084fc';
+    if (matterState === 'Gas') return '#38bdf8';
+    if (matterState === 'Condensed Energetic') return '#f97316';
+    if (matterState === 'Solid') return '#e5b567';
+    return '#7dd3fc'; // Liquid
+  }
+
+  // LAYER 1: Crisp 0.5pt Wireframe 4-Level Sunken Courtyard
+  function renderLayer1Courtyard() {
+    const bh = ARCH.baseHalf, ph = ARCH.pitHalf, py = ARCH.pitY;
+
+    // 1m Metric Floor Grid on Level 2 (split around Level 1 pit)
+    for (let i = -5; i <= 5; i++) {
+      const col = i === 0 ? 'rgba(229, 181, 103, 0.22)' : 'rgba(240, 234, 214, 0.08)';
+      if (Math.abs(i) >= 3) {
+        drawLine3D(-bh, 0, i, bh, 0, i, col, 0.55);
+        drawLine3D(i, 0, -bh, i, 0, bh, col, 0.55);
+      } else {
+        drawLine3D(-bh, 0, i, -ph, 0, i, col, 0.55);
+        drawLine3D( ph, 0, i,  bh, 0, i, col, 0.55);
+        drawLine3D(i, 0, -bh, i, 0, -ph, col, 0.55);
+        drawLine3D(i, 0,  ph, i, 0,  bh, col, 0.55);
+      }
+    }
+
+    // Level 1 Sunken Pit (-3.6m)
+    const pitCol = 'rgba(229, 181, 103, 0.42)';
+    [0, py].forEach(y => {
+      drawLine3D(-ph, y, -ph,  ph, y, -ph, pitCol, 0.75);
+      drawLine3D( ph, y, -ph,  ph, y,  ph, pitCol, 0.75);
+      drawLine3D( ph, y,  ph, -ph, y,  ph, pitCol, 0.75);
+      drawLine3D(-ph, y,  ph, -ph, y, -ph, pitCol, 0.75);
+    });
+    [[-ph,-ph],[ph,-ph],[ph,ph],[-ph,ph]].forEach(([x, z]) => {
+      drawLine3D(x, 0, z, x, py, z, pitCol, 0.65, 0.75, [4, 4]);
+    });
+
+    // Right Coanda Masonry Wall & Back Wall
+    const wA = 0.2 + (state.env.coanda / 100) * 0.28;
+    const wCol = `rgba(125, 211, 252, ${wA})`;
+    drawLine3D(bh, 0, -bh, bh, ARCH.parapetY, -bh, wCol, 0.8);
+    drawLine3D(bh, 0,  bh, bh, ARCH.parapetY,  bh, wCol, 0.8);
+    drawLine3D(bh, ARCH.parapetY, -bh, bh, ARCH.parapetY, bh, wCol, 0.8);
+    drawLine3D(-bh, 0, -bh, -bh, ARCH.parapetY, -bh, 'rgba(240,234,214,0.16)', 0.65);
+    drawLine3D(-bh, ARCH.parapetY, -bh, bh, ARCH.parapetY, -bh, 'rgba(240,234,214,0.16)', 0.65);
+
+    // Level 3 Discrete Stone Staircase
+    const stCol = 'rgba(240, 234, 214, 0.36)';
+    for (let i = 0; i < ARCH.stairSteps; i++) {
+      const x0 = ARCH.stairX0 + (i / ARCH.stairSteps) * (ARCH.stairX1 - ARCH.stairX0);
+      const x1 = ARCH.stairX0 + ((i + 1) / ARCH.stairSteps) * (ARCH.stairX1 - ARCH.stairX0);
+      const yTop = ((i + 1) / ARCH.stairSteps) * ARCH.parapetY;
+      const yPrev = (i / ARCH.stairSteps) * ARCH.parapetY;
+      drawLine3D(x0, yTop, ARCH.stairZ0, x0, yTop, ARCH.stairZ1, stCol, 0.7);
+      drawLine3D(x0, yTop, ARCH.stairZ1, x1, yTop, ARCH.stairZ1, stCol, 0.7);
+      drawLine3D(x0, yPrev, ARCH.stairZ1, x0, yTop, ARCH.stairZ1, stCol, 0.6, 0.68);
+    }
+
+    // Level 4 Parapet Rim
+    const y4 = ARCH.parapetY;
+    const pCol = 'rgba(56, 189, 248, 0.44)';
+    drawLine3D(ARCH.parapetX0, y4, -bh, bh, y4, -bh, pCol, 0.8);
+    drawLine3D(bh, y4, -bh, bh, y4, ARCH.parapetZ1, pCol, 0.8);
+    drawLine3D(bh, y4, ARCH.parapetZ1, ARCH.parapetX0, y4, ARCH.parapetZ1, pCol, 0.8);
+    drawLine3D(ARCH.parapetX0, y4, ARCH.parapetZ1, ARCH.parapetX0, y4, -bh, pCol, 0.8);
+
+    // Subtle Blueprint Elevation Labels
+    ctx.save();
+    ctx.font = '700 8.8px ui-monospace, SFMono-Regular, Menlo, monospace';
+    [
+      { txt: 'LVL 1 PIT (-3.6m)', x: -ph - 0.2, y: py, z: ph + 0.3, c: '#e5b567' },
+      { txt: 'LVL 2 BASE (0m)',   x: -bh + 0.3, y: 0.1, z: bh - 0.3, c: '#f0ead6' },
+      { txt: 'LVL 3 STAIRS (+3m)', x: 3.0, y: 3.1, z: ARCH.stairZ1 + 0.4, c: '#e5b567' },
+      { txt: 'LVL 4 PARAPET (+6m)', x: 3.8, y: y4 + 0.45, z: ARCH.parapetZ1 + 0.3, c: '#38bdf8' }
+    ].forEach(l => {
+      const p = project3D(l.x, l.y, l.z);
+      if (p.visible) { ctx.fillStyle = l.c; ctx.globalAlpha = 0.65; ctx.fillText(l.txt, p.sx, p.sy); }
+    });
+    ctx.restore();
+  }
+
+  // LAYER 2: Non-Muddy Gas & Vapor Field (3 Depth-Stepped Planes, 130 Stipples, 300 Streamlines)
+  function renderLayer2GasField() {
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    const tintHex = ef.enabled ? em.hex : (state.env.ambTempK >= 7500 ? '#c084fc' : (state.env.ambTempK >= 1650 ? '#38bdf8' : (state.env.ambTempK >= 950 ? '#f97316' : '#7dd3fc')));
+
+    // 3 Depth-Stepped Vapor Planes (10-20% opacity)
+    if (state.layers.planes) {
+      drawPlane3D(-2.3, ARCH.pitHalf - 0.05, ARCH.pitHalf - 0.05, tintHex + '22', tintHex + '44');
+      drawPlane3D(1.5, 4.4, 4.4, tintHex + '14', tintHex + '26');
+      drawPlane3D(4.7, 4.4, 4.4, tintHex + '0f', tintHex + '20');
+    }
+
+    // 130 Sparse Stippled Density Dots
+    ctx.save();
+    ctx.fillStyle = tintHex;
+    for (let i = 0; i < STIPPLE_COUNT; i++) {
+      const d = stipples[i];
+      const p = project3D(d.x, d.y, d.z);
+      if (!p.visible) continue;
+      ctx.globalAlpha = Math.sin((d.life / d.maxLife) * Math.PI) * 0.34;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(1.0, d.size * p.scale * 0.03), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 300 Smooth Tapered Velocity Streamlines
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < STREAM_COUNT; i++) {
+      const s = streamlines[i];
+      const p1 = project3D(s.px, s.py, s.pz), p2 = project3D(s.x, s.y, s.z);
+      if (!p1.visible || !p2.visible) continue;
+      const dx = p2.sx - p1.sx, dy = p2.sy - p1.sy;
+      const tx = p2.sx - dx * 4.2, ty = p2.sy - dy * 4.2;
+      if (Math.hypot(p2.sx - tx, p2.sy - ty) > 105) continue;
+
+      const lifeA = Math.sin((s.life / s.maxLife) * Math.PI);
+      const depthA = Math.max(0.14, Math.min(0.82, 16 / Math.max(6, p2.depth)));
+      ctx.strokeStyle = tintHex;
+      ctx.globalAlpha = s.alpha * lifeA * depthA * 0.52;
+      ctx.lineWidth = Math.max(0.8, Math.min(1.8, p2.scale * 0.022));
+      ctx.beginPath();
+      ctx.moveTo(tx, ty); ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Venturi Spray & Released Payload Debris
+    ctx.save();
+    for (const vp of ventParticles) {
+      const p = project3D(vp.x, vp.y, vp.z);
+      if (!p.visible) continue;
+      ctx.fillStyle = vp.color;
+      ctx.globalAlpha = Math.min(0.85, vp.life);
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(1.4, vp.size * p.scale * 0.04), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const dp of debrisParticles) {
+      const p = project3D(dp.x, dp.y, dp.z);
+      if (!p.visible) continue;
+      ctx.fillStyle = dp.color;
+      ctx.globalAlpha = Math.min(0.9, dp.life / dp.maxLife);
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(1.5, dp.size * p.scale * 0.045), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Fracture Shock Rings
+    for (const fr of fractureRings) {
+      const p = project3D(fr.x, fr.y, fr.z);
+      if (!p.visible) continue;
+      ctx.save();
+      ctx.strokeStyle = fr.color;
+      ctx.globalAlpha = Math.max(0, 1 - fr.age / fr.dur) * 0.9;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, Math.max(4, fr.r * p.scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Independent 3D Rotation Axes (A1-A10)
+    state.axes.forEach((ax, idx) => {
+      const cx = 0, cy = 1.5, cz = 0;
+      const len = 2.1 + (idx % 4) * 0.22;
+      const pS = project3D(cx - ax.dir.x * len * 0.4, cy - ax.dir.y * len * 0.4, cz - ax.dir.z * len * 0.4);
+      const pE = project3D(cx + ax.dir.x * len, cy + ax.dir.y * len, cz + ax.dir.z * len);
+      drawArrow3D(pS, pE, ax.color, 1.3, 5, `A${idx + 1}`, 0.68);
+    });
+  }
+
+  // LAYER 3: Dual-Spline Trajectories, 3D Drop-Lines & 10-Law Force Vectors
+  function renderLayer3TrajectoriesAndVectors() {
+    const vList = state.focusOnly ? [state.vessels[state.selectedVessel]] : [state.vessels.quartz, state.vessels.dense, state.vessels.pipette, state.vessels.alchemy];
+
+    if (state.layers.splines) {
+      vList.forEach(v => {
+        if (!v.enabled) return;
+
+        // Thin dashed ideal undisturbed ballistic path
+        if (v.idealTrail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(240, 234, 214, 0.34)';
+          ctx.lineWidth = 1.0;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < v.idealTrail.length; i++) {
+            const p = project3D(v.idealTrail[i].x, v.idealTrail[i].y, v.idealTrail[i].z);
+            if (!p.visible) continue;
+            if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+            else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Thick glowing solid actual deflected trajectory
+        if (v.trail.length > 1) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = 1; i < v.trail.length; i++) {
+            const a = project3D(v.trail[i - 1].x, v.trail[i - 1].y, v.trail[i - 1].z);
+            const b = project3D(v.trail[i].x, v.trail[i].y, v.trail[i].z);
+            if (!a.visible || !b.visible) continue;
+            const frac = i / v.trail.length;
+            ctx.strokeStyle = v.color;
+            ctx.globalAlpha = frac * 0.85;
+            ctx.lineWidth = 1.1 + frac * 1.9;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Vertical 3D Coordinate Drop-Lines + Floor Shadow Dots for Selected Vessel
+        if (v.id === state.selectedVessel && v.trail.length > 5) {
+          for (let i = 6; i < v.trail.length; i += 10) {
+            const pt = v.trail[i];
+            const floorY = (Math.abs(pt.x) < ARCH.pitHalf && Math.abs(pt.z) < ARCH.pitHalf) ? ARCH.pitY : 0.0;
+            drawLine3D(pt.x, pt.y, pt.z, pt.x, floorY, pt.z, v.color, 0.75, 0.36, [2, 3]);
+            const sp = project3D(pt.x, floorY, pt.z);
+            if (sp.visible) {
+              ctx.save();
+              ctx.fillStyle = v.color;
+              ctx.globalAlpha = 0.58;
+              ctx.beginPath();
+              ctx.arc(sp.sx, sp.sy, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+      });
+    }
+
+    // 10-Law Force Vectors anchored on Selected Vessel
+    if (state.layers.vectors) {
+      const sel = state.vessels[state.selectedVessel];
+      if (sel && sel.enabled && !sel.fractured) {
+        const oP = project3D(sel.x, sel.y, sel.z);
+        if (oP.visible) {
+          const f = sel.forces;
+          const laws = [
+            { lbl: 'V1 Grav',       col: '#fb7185', v: f.v1,  s: 0.22 },
+            { lbl: 'V2 Buoy',       col: '#34d399', v: f.v2,  s: 0.30 },
+            { lbl: 'V3 PV=nRT',     col: '#f97316', v: f.v3,  s: 0.42 },
+            { lbl: 'V4 Drag/Wind',  col: '#94a3b8', v: f.v4,  s: 0.38 },
+            { lbl: 'V5 Magnus',     col: '#38bdf8', v: f.v5,  s: 0.38 },
+            { lbl: 'V6 Coand\u0103', col: '#2dd4bf', v: f.v6, s: 0.32 },
+            { lbl: 'V7 Prec/Slosh', col: '#e5b567', v: f.v7,  s: 0.40 },
+            { lbl: 'V8 Tether/Roll',col: '#fde047', v: f.v8,  s: 0.25 },
+            { lbl: 'V9 Stress',     col: '#f43f5e', v: f.v9,  s: 0.35 },
+            { lbl: 'V10 E\u00d7B',  col: '#c084fc', v: f.v10, s: 0.42 }
+          ];
+          laws.forEach(lv => {
+            const mag = Math.hypot(lv.v.x, lv.v.y, lv.v.z);
+            if (mag < 0.08) return;
+            const len = Math.min(2.6, 0.55 + mag * lv.s);
+            const tip = project3D(
+              sel.x + (lv.v.x / mag) * len,
+              sel.y + (lv.v.y / mag) * len,
+              sel.z + (lv.v.z / mag) * len
+            );
+            drawArrow3D(oP, tip, lv.col, 1.45, 5.2, lv.lbl, 0.90);
+          });
+        }
+      }
+    }
+  }
+
+  // LAYER 4: Distinct 3D Scientific Vessels + Dynamic Behavior Overlays + Entity 4 Energy Field
+  function renderEnergyFieldEntity() {
+    const ef = state.energyField;
+    if (!ef.enabled) return;
+    const em = ENERGY_MODES[ef.mode];
+    const pC = project3D(ef.x, ef.y, ef.z);
+    if (!pC.visible) return;
+
+    // Volumetric Halo
+    const rPx = Math.max(18, em.radius * pC.scale * 0.72);
+    ctx.save();
+    const g = ctx.createRadialGradient(pC.sx, pC.sy, rPx * 0.1, pC.sx, pC.sy, rPx);
+    g.addColorStop(0, em.core + '88');
+    g.addColorStop(0.45, em.hex + '44');
+    g.addColorStop(1, 'rgba(6, 10, 17, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(pC.sx, pC.sy, rPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Volumetric Wisps
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const w of fieldWisps) {
+      const p1 = project3D(w.px, w.py, w.pz), p2 = project3D(w.x, w.y, w.z);
+      if (!p1.visible || !p2.visible) continue;
+      const a = Math.sin((w.life / w.maxLife) * Math.PI) * 0.75;
+      ctx.strokeStyle = em.hex;
+      ctx.globalAlpha = a;
+      ctx.lineWidth = Math.max(1.2, w.size * p2.scale * 0.032);
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Dielectric Lightning Arcs for Violet Plasma
+    if (ef.mode === 'plasma') {
+      for (const arc of plasmaArcs) {
+        const a = arc.life / arc.maxLife;
+        ctx.save();
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 3.8;
+        ctx.globalAlpha = a * 0.6;
+        ctx.beginPath();
+        arc.pts.forEach((pt, i) => {
+          const pp = project3D(pt.x, pt.y, pt.z);
+          if (i === 0) ctx.moveTo(pp.sx, pp.sy); else ctx.lineTo(pp.sx, pp.sy);
+        });
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = a;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.save();
+    ctx.font = '700 9px ui-monospace, monospace';
+    ctx.fillStyle = em.hex;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${em.name.toUpperCase()} (${em.tempK}K)`, pC.sx, pC.sy - rPx * 0.62 - 6);
+    ctx.restore();
+  }
+
+  function renderAppliedBehaviorOverlays(v) {
+    // 1) Yo-Yo Behavior: Dynamic Tether Line (SOLID & TAUT under tension, DASHED & CURVED when slack)
+    if (v.behaviors.yoyo) {
+      const aP = project3D(v.anchor.x, v.anchor.y, v.anchor.z);
+      const vP = project3D(v.x, v.y, v.z);
+      if (aP.visible && vP.visible) {
+        ctx.save();
+        ctx.fillStyle = '#e5b567';
+        ctx.beginPath();
+        ctx.arc(aP.sx, aP.sy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = v.taut ? '#f97316' : '#e5b567';
+        ctx.lineWidth = v.taut ? 2.0 : 1.3;
+        if (!v.taut) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(aP.sx, aP.sy);
+        if (v.taut) {
+          ctx.lineTo(vP.sx, vP.sy);
+        } else {
+          ctx.quadraticCurveTo((aP.sx + vP.sx) * 0.5, (aP.sy + vP.sy) * 0.5 + 26, vP.sx, vP.sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 2) Gyroscopic Behavior: 3 Stroboscopic Ghosts, Axial Pin, CW/CCW Equator Ribbon & Precession Cone
+    if (v.behaviors.gyro) {
+      // 3 Stroboscopic Motion-Blur Ghosts
+      [2, 6, 9].forEach((gi, idx) => {
+        const gh = v.ghosts[gi];
+        if (!gh) return;
+        const gp = project3D(gh.x, gh.y, gh.z);
+        if (!gp.visible) return;
+        ctx.save();
+        ctx.strokeStyle = v.color;
+        ctx.globalAlpha = 0.14 + idx * 0.08;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.arc(gp.sx, gp.sy, Math.max(4, v.r * gp.scale), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // CW/CCW Directional Equator Ribbon Arrow
+      const dirSign = v.omega >= 0 ? 1 : -1;
+      const eqR = v.r * 1.48;
+      ctx.save();
+      ctx.strokeStyle = '#e5b567';
+      ctx.lineWidth = 1.7;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      let prevP = null, endP = null;
+      for (let i = 0; i <= 16; i++) {
+        const a = v.spinAngle + dirSign * (i / 16) * Math.PI * 1.4;
+        const w = matVec(v.mat, Math.cos(a) * eqR, 0, Math.sin(a) * eqR);
+        const pt = project3D(v.x + w.x, v.y + w.y, v.z + w.z);
+        if (i === 0) ctx.moveTo(pt.sx, pt.sy); else ctx.lineTo(pt.sx, pt.sy);
+        if (i === 15) prevP = pt;
+        if (i === 16) endP = pt;
+      }
+      ctx.stroke();
+      ctx.restore();
+      if (prevP && endP) drawArrow3D(prevP, endP, '#e5b567', 1.7, 5, null, 0.95);
+
+      // High-Contrast Axial Pin through Center of Mass
+      const topL = matVec(v.mat, 0, 1.25, 0);
+      const botL = matVec(v.mat, 0, -0.95, 0);
+      drawArrow3D(
+        project3D(v.x + botL.x, v.y + botL.y, v.z + botL.z),
+        project3D(v.x + topL.x, v.y + topL.y, v.z + topL.z),
+        '#f0ead6', 1.8, 5.5, null, 0.95
+      );
+
+      // Faint Wireframe Precession Cone
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229, 181, 103, 0.45)';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        const cp = project3D(v.x + Math.cos(a) * 0.42, v.y + 1.25, v.z + Math.sin(a) * 0.42);
+        if (i === 0) ctx.moveTo(cp.sx, cp.sy); else ctx.lineTo(cp.sx, cp.sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function renderVesselGeometry(v) {
+    if (!v.enabled || v.fractured) return;
+
+    renderAppliedBehaviorOverlays(v);
+
+    const payloadCol = getPayloadHex(v.matterState);
+    const isSel = v.id === state.selectedVessel;
+    const outlineCol = v.stress > 75 ? '#fb7185' : (isSel ? '#f0ead6' : v.color);
+
+    // Local helper for 3D line on vessel
+    function vLine(x1, y1, z1, x2, y2, z2, col, w = 1.2) {
+      const a = matVec(v.mat, x1, y1, z1), b = matVec(v.mat, x2, y2, z2);
+      drawLine3D(v.x + a.x, v.y + a.y, v.z + a.z, v.x + b.x, v.y + b.y, v.z + b.z, col, w, 0.96);
+    }
+
+    if (v.id === 'quartz') {
+      // VESSEL 1: SPHERICAL HOLLOW QUARTZ BOTTLE — spherical shell, rounded in every direction.
+      // Wireframe sphere: latitude rings + meridian arcs, all transformed by the vessel attitude matrix.
+      const R = 0.52;
+      const latitudes = [-0.88, -0.62, -0.30, 0, 0.30, 0.62, 0.88];
+      latitudes.forEach((u, idx) => {
+        const y = R * u;
+        const rr = R * Math.sqrt(1 - u * u);
+        drawVesselRing(v, y, rr, idx === 3 ? outlineCol : v.color, idx === 3 ? 1.45 : 1.1,
+          (idx === 0 || idx === latitudes.length - 1) ? 'rgba(15,27,48,0.45)' : null, 32);
+      });
+      for (let mer = 0; mer < 8; mer++) {
+        const a = mer * Math.PI / 8;
+        let prev = null;
+        for (let j = 0; j <= 24; j++) {
+          const phi = -Math.PI / 2 + (j / 24) * Math.PI;
+          const pt = { x: R * Math.cos(phi) * Math.cos(a), y: R * Math.sin(phi), z: R * Math.cos(phi) * Math.sin(a) };
+          if (prev) vLine(prev.x, prev.y, prev.z, pt.x, pt.y, pt.z, v.color, 1.05);
+          prev = pt;
+        }
+      }
+      // Internal payload and free-surface meniscus remain visible inside the spherical shell.
+      if (v.fill !== 'empty') {
+        const fillTopY = v.fill === 'partial' ? -0.08 : 0.40;
+        const fillRadius = Math.sqrt(Math.max(0.015, R * R - fillTopY * fillTopY)) * 0.94;
+        const tilt = v.fill === 'partial' ? v.sloshAngle : 0;
+        drawVesselRing(v, -0.43, 0.20, payloadCol, 1.0, payloadCol + '55', 24, 0);
+        drawVesselRing(v, fillTopY, fillRadius, payloadCol, 1.65, payloadCol + '88', 32, tilt);
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          const x = Math.cos(a) * fillRadius;
+          const z = Math.sin(a) * fillRadius;
+          vLine(x * 0.16, -0.43, z * 0.16, x, fillTopY + Math.cos(a) * fillRadius * Math.sin(tilt), z, payloadCol, 0.9);
+        }
+      }
+    } else if (v.id === 'dense') {
+      // DENSE MATTER SPHERE — spherical shell with a luminous dense core.
+      const R = 0.56;
+      [-0.82, -0.52, -0.20, 0, 0.20, 0.52, 0.82].forEach((u, idx) => {
+        const rr = R * Math.sqrt(1 - u * u);
+        drawVesselRing(v, R * u, rr, idx === 3 ? outlineCol : '#e5b567', idx === 3 ? 1.6 : 1.15, null, 32);
+      });
+      for (let mer = 0; mer < 8; mer++) {
+        const a = mer * Math.PI / 8; let prev = null;
+        for (let j = 0; j <= 24; j++) {
+          const phi = -Math.PI / 2 + (j / 24) * Math.PI;
+          const pt = { x: R * Math.cos(phi) * Math.cos(a), y: R * Math.sin(phi), z: R * Math.cos(phi) * Math.sin(a) };
+          if (prev) vLine(prev.x, prev.y, prev.z, pt.x, pt.y, pt.z, '#e5b567', 1.0);
+          prev = pt;
+        }
+      }
+      if (v.fill !== 'empty') {
+        const coreP = project3D(v.x, v.y, v.z);
+        if (coreP.visible) {
+          const cr = Math.max(5, 0.22 * coreP.scale); ctx.save();
+          const cg = ctx.createRadialGradient(coreP.sx - cr * 0.2, coreP.sy - cr * 0.2, 1, coreP.sx, coreP.sy, cr);
+          cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.48, payloadCol); cg.addColorStop(1, '#78350f');
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(coreP.sx, coreP.sy, cr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      }
+    } else if (v.id === 'alchemy') {
+      // ALCHEMY BALL: independent compressed-energy sphere; mode changes its field behavior and appearance.
+      const mode = ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind;
+      const R = 0.48; const cp = project3D(v.x, v.y, v.z);
+      if (cp.visible) {
+        const glowR = Math.max(12, R * cp.scale * 2.3); ctx.save();
+        const glow = ctx.createRadialGradient(cp.sx, cp.sy, 1, cp.sx, cp.sy, glowR);
+        glow.addColorStop(0, mode.glow + 'cc'); glow.addColorStop(0.35, mode.color + '66'); glow.addColorStop(1, mode.color + '00');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cp.sx, cp.sy, glowR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      [-0.82, -0.52, -0.20, 0, 0.20, 0.52, 0.82].forEach((u, idx) => {
+        const rr = R * Math.sqrt(1 - u * u);
+        drawVesselRing(v, R * u, rr, idx === 3 ? mode.glow : mode.color, idx === 3 ? 2.0 : 1.35, null, 36);
+      });
+      for (let mer = 0; mer < 10; mer++) {
+        const a = mer * Math.PI / 10 + v.spinAngle * 0.12; let prev = null;
+        for (let j = 0; j <= 28; j++) {
+          const phi = -Math.PI / 2 + (j / 28) * Math.PI;
+          const pt = { x: R * Math.cos(phi) * Math.cos(a), y: R * Math.sin(phi), z: R * Math.cos(phi) * Math.sin(a) };
+          if (prev) vLine(prev.x, prev.y, prev.z, pt.x, pt.y, pt.z, mode.color, 1.15); prev = pt;
+        }
+      }
+      // Mode-specific compressed-energy signatures: spiral wind, flame tongues, cryo facets, lightning arcs.
+      if (cp.visible) {
+        ctx.save(); ctx.strokeStyle = mode.glow; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.9; ctx.beginPath();
+        if (v.energyMode === 'thunder') {
+          for (let k = 0; k < 3; k++) { const a = v.spinAngle + k * 2.1; ctx.moveTo(cp.sx, cp.sy); ctx.lineTo(cp.sx + Math.cos(a) * glowR * 0.85, cp.sy + Math.sin(a) * glowR * 0.85); }
+        } else {
+          for (let k = 0; k < 3; k++) { const a = v.spinAngle + k * 2.094; ctx.ellipse(cp.sx, cp.sy, glowR * (0.72 + k * 0.08), glowR * 0.22, a, 0, Math.PI * 1.35); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
+    } else {
+      // VESSEL 3: Pipette-Beaker Vessel (Wide Beaker Base Tapering Smoothly into Narrow Pipette Neck)
+      drawVesselRing(v, -0.52, 0.36, v.color, 1.4, 'rgba(15, 27, 48, 0.55)', 16); // Wide base
+      drawVesselRing(v,  0.02, 0.26, v.color, 1.2, null, 16);                     // Shoulder
+      drawVesselRing(v,  0.22, 0.09, outlineCol, 1.2, null, 12);                  // Neck taper
+      drawVesselRing(v,  0.74, 0.07, outlineCol, 1.4, v.seal === 'closed' ? '#e5b567' : null, 12); // Pipette tip
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const c = Math.cos(a), s = Math.sin(a);
+        vLine(c * 0.36, -0.52, s * 0.36, c * 0.26, 0.02, s * 0.26, v.color, 1.15);
+        vLine(c * 0.26,  0.02, s * 0.26, c * 0.09, 0.22, s * 0.09, v.color, 1.1);
+        vLine(c * 0.09,  0.22, s * 0.09, c * 0.07, 0.74, s * 0.07, outlineCol, 1.2);
+      }
+      // Internal Fill Level + Sloshing Meniscus inside Wide Beaker Base
+      if (v.fill !== 'empty') {
+        const fillY = v.fill === 'partial' ? -0.24 : -0.02;
+        const fillR = v.fill === 'partial' ? 0.29 : 0.24;
+        const tilt = v.fill === 'partial' ? v.sloshAngle : 0;
+        drawVesselRing(v, -0.48, 0.32, payloadCol, 1.0, payloadCol + '66', 14, 0);
+        drawVesselRing(v, fillY, fillR, payloadCol, 1.6, payloadCol + 'aa', 14, tilt);
+      }
+    }
+
+    // Crisp Entity Label Floating Beside Vessel
+    const pLbl = project3D(v.x, v.y + 0.55, v.z);
+    if (pLbl.visible) {
+      ctx.save();
+      ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = isSel ? '#f0ead6' : v.color;
+      ctx.fillText(`${v.shortName.toUpperCase()} [${v.id === 'alchemy' ? (ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind).label.toUpperCase() : v.matterState.split(' ')[0]}]`, pLbl.sx + 12, pLbl.sy - 6);
+      ctx.restore();
+    }
+  }
+
+  function renderFrame(t, dt) {
+    // Deep Scientific Navy Canvas Background
+    const bg = ctx.createRadialGradient(CW * 0.5, CH * 0.48, 20, CW * 0.5, CH * 0.48, Math.max(CW, CH) * 0.76);
+    bg.addColorStop(0, '#101a2d');
+    bg.addColorStop(0.65, '#090e18');
+    bg.addColorStop(1, '#05080f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, CW, CH);
+
+    // Strict 4-Layer Visual Hierarchy. Focus mode isolates one selected vessel
+    // while retaining the original 3D courtyard for spatial context.
+    renderLayer1Courtyard();
+    if (!state.focusOnly) {
+      renderLayer2GasField();
+      renderLayer3TrajectoriesAndVectors();
+      renderEnergyFieldEntity();
+      renderVesselGeometry(state.vessels.quartz);
+      renderVesselGeometry(state.vessels.dense);
+      renderVesselGeometry(state.vessels.pipette);
+      renderVesselGeometry(state.vessels.alchemy);
+    } else {
+      const focused = state.vessels[state.selectedVessel];
+      if (focused && focused.enabled) {
+        renderLayer3TrajectoriesAndVectors();
+        renderVesselGeometry(focused);
+      }
+      // Subtle focus reticle and subject label make the isolated target explicit.
+      const fp = focused && project3D(focused.x, focused.y + 1.25, focused.z);
+      if (focused && fp && fp.visible) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(229,181,103,.72)'; ctx.lineWidth = 1;
+        ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(fp.sx, fp.sy, 30, 0, Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = '#e5b567'; ctx.font = '700 10px ui-monospace, monospace';
+        ctx.fillText('FOCUS · ' + focused.shortName.toUpperCase(), fp.sx + 38, fp.sy - 28);
+        ctx.restore();
+      }
+    }
+
+    // Fingertip Spin Trails
+    for (let i = swirlTrails.length - 1; i >= 0; i--) {
+      const tr = swirlTrails[i];
+      tr.life -= dt * 2.5;
+      if (tr.life <= 0) { swirlTrails.splice(i, 1); continue; }
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${tr.life * 0.85})`;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // On-Canvas Live Red "REC 00:00" Overlay (embedded directly into recorded video!)
+    if (isRecording) {
+      const sec = Math.floor((performance.now() - recStartMs) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      ctx.save();
+      ctx.fillStyle = 'rgba(159, 18, 57, 0.92)';
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(10, CH - 56, 94, 22, 6);
+      else ctx.rect(10, CH - 56, 94, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fecdd3';
+      ctx.beginPath();
+      ctx.arc(22, CH - 45, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`REC ${mm}:${ss}`, 32, CH - 45);
+      ctx.restore();
+    }
+  }
+
+  /* ==========================================================================
+     8. STRUCTURED SIMULATION OUTPUT REPORT GENERATOR (EXACT 3-FIELD FORMAT)
+     ========================================================================== */
+  function buildReportFields(v, customNote = null) {
+    const fillTxt = v.fill.charAt(0).toUpperCase() + v.fill.slice(1);
+    const sealTxt = v.seal.charAt(0).toUpperCase() + v.seal.slice(1);
+    const statusTxt = v.fractured ? 'FRACTURED (Payload Released)' : `Stress ${Math.round(v.stress)}%`;
+    const activeObjStr = `${v.name} \u2014 ${fillTxt} (${v.matterState}), ${sealTxt} | ${statusTxt}`;
+
+    const behs = [];
+    if (v.behaviors.thrown) behs.push(`Thrown (v\u2080=${v.launchV.toFixed(1)} m/s)`);
+    if (v.behaviors.rolled) behs.push('Rolled (Surface Contact)');
+    if (v.behaviors.gyro)   behs.push(`Gyroscopic Spin (\u03c9=${v.omega.toFixed(1)} rad/s)`);
+    if (v.behaviors.yoyo)   behs.push(`Yo-Yo Tether (${v.taut ? 'Taut' : 'Slack'})`);
+    const behStr = behs.length > 0 ? behs.join(' + ') : 'Static / Free-Fall Only';
+
+    const zone = getZoneInfo(v.y);
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    const parts = [];
+    parts.push(`${zone.title}; Wind ${state.env.windSpd.toFixed(1)} m/s @ ${state.env.windDir}\u00b0`);
+    parts.push(`Internal ${Math.round(v.internalTempK)} K / ${Math.round(v.internalPressureKPa)} kPa`);
+    if (ef.enabled) parts.push(`Uncontained Field: ${em.name} (${em.tempK} K)`);
+    if (v.supportsPartial && v.fill === 'partial' && v.matterState === 'Liquid') {
+      parts.push(`Free-surface slosh \u00b1${Math.round(Math.abs(v.sloshAngle) * 57.3)}\u00b0`);
+    }
+    if (v.venting) parts.push(v.id === 'pipette' ? 'Narrow-neck Venturi/Coand\u0103 spray active' : 'Open thermal venting');
+    if (customNote) parts.unshift(customNote);
+
+    return {
+      activeObjStr,
+      behStr,
+      envStr: parts.join(' \u00b7 ')
+    };
+  }
+
+  const logListEl = document.getElementById('logList');
+
+  function appendReportLog(v, note = null, isFracture = false) {
+    const f = buildReportFields(v, note);
+    const ts = `T+${state.simElapsed.toFixed(1)}s`;
+    state.eventLog.unshift({ ts, ...f, isFracture });
+    if (state.eventLog.length > 24) state.eventLog.pop();
+    renderLogList();
+  }
+
+  function renderLogList() {
+    logListEl.innerHTML = '';
+    if (state.eventLog.length === 0) {
+      logListEl.innerHTML = '<div style="font-size:9.5px; color:var(--muted);">No events logged yet. Launch a scenario or tap "+ Log Snapshot".</div>';
+      return;
+    }
+    state.eventLog.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'log-entry' + (item.isFracture ? ' fracture-entry' : '');
+      div.innerHTML = `
+        <div class="log-ts"><span>SIMULATION REPORT</span><span>${item.ts}</span></div>
+        <div><strong>Active Object(s) &amp; State:</strong> ${item.activeObjStr}</div>
+        <div><strong>Applied Behavior(s):</strong> ${item.behStr}</div>
+        <div><strong>Environmental Interactions:</strong> ${item.envStr}</div>
+      `;
+      logListEl.appendChild(div);
+    });
+  }
+
+  /* ==========================================================================
+     9. DYNAMIC UI BUILDERS (BASE OBJECTS, PRESETS & 1–10 AXES)
+     ========================================================================== */
+  const entityGrid = document.getElementById('entityGrid');
+  const presetListEl = document.getElementById('presetList');
+  const axisListEl = document.getElementById('axisList');
+  const axisCountLbl = document.getElementById('axisCountLbl');
+  const btnAddAxis = document.getElementById('btnAddAxis');
+  const btnRemAxis = document.getElementById('btnRemAxis');
+
+  function renderEntityRegistry() {
+    entityGrid.innerHTML = '';
+    const vOrder = ['quartz', 'dense', 'pipette', 'alchemy'];
+    vOrder.forEach(id => {
+      const v = state.vessels[id];
+      const row = document.createElement('div');
+      row.className = 'entity-row' + (state.selectedVessel === id ? ' selected' : '');
+      const behCount = Object.values(v.behaviors).filter(Boolean).length;
+      row.innerHTML = `
+        <button type="button" class="entity-toggle ${v.enabled ? 'on' : ''}" data-tog-id="${id}">${v.enabled ? 'ON' : 'OFF'}</button>
+        <div class="entity-meta">
+          <div class="entity-name" style="color:${v.color};">${v.name}</div>
+          <div class="entity-sub">${v.id === 'alchemy' ? (ALCHEMY_MODES[v.energyMode] || ALCHEMY_MODES.wind).label + ' · Independent compressed energy' : `${v.fill} &middot; ${v.seal} &middot; ${v.matterState}`} &middot; ${behCount} behavior${behCount === 1 ? '' : 's'}</div>
+        </div>
+        <span class="entity-badge ${v.fractured ? 'fractured' : ''}">${v.fractured ? 'FRACTURED' : Math.round(v.stress) + '%'}</span>
+      `;
+      row.addEventListener('click', (e) => {
+        if (e.target.dataset.togId) {
+          v.enabled = !v.enabled;
+          renderEntityRegistry();
+          syncVesselInspector();
+          return;
+        }
+        state.selectedVessel = id;
+        renderEntityRegistry();
+        syncVesselInspector();
+      });
+      entityGrid.appendChild(row);
+    });
+
+    // Entity 4: Uncontained Energy / Ionized Field
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    const efRow = document.createElement('div');
+    efRow.className = 'entity-row';
+    efRow.innerHTML = `
+      <button type="button" class="entity-toggle ${ef.enabled ? 'on' : ''}" id="togEF">${ef.enabled ? 'ON' : 'OFF'}</button>
+      <div class="entity-meta">
+        <div class="entity-name" style="color:${em.hex};">Uncontained Energy / Ionized Field</div>
+        <div class="entity-sub">${em.name} &middot; ${em.tempK.toLocaleString()} K &middot; Non-solid</div>
+      </div>
+      <span class="entity-badge" style="color:${em.hex};">${em.tempK}K</span>
+    `;
+    efRow.querySelector('#togEF').addEventListener('click', (e) => {
+      e.stopPropagation();
+      ef.enabled = !ef.enabled;
+      renderEntityRegistry();
+    });
+    entityGrid.appendChild(efRow);
+  }
+
+  function renderPresets() {
+    presetListEl.innerHTML = '';
+    PRESETS.forEach(pr => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset-btn' + (state.selectedPreset === pr.id ? ' selected' : '');
+      b.innerHTML = `<strong>${pr.name}</strong><span>${pr.desc}</span>`;
+      b.addEventListener('click', () => applyPreset(pr.id));
+      presetListEl.appendChild(b);
+    });
+  }
+
+  function applyPreset(id) {
+    const pr = PRESETS.find(p => p.id === id);
+    if (!pr) return;
+    state.selectedPreset = pr.id;
+    state.selectedVessel = pr.selected;
+    state.pov = pr.pov;
+    state.env = { ...pr.env };
+
+    state.energyField.enabled = pr.field.enabled;
+    state.energyField.mode = pr.field.mode;
+    state.energyField.x = pr.field.x;
+    state.energyField.y = pr.field.y;
+    state.energyField.z = pr.field.z;
+    fieldWisps.forEach(resetFieldWisp);
+
+    ['quartz', 'dense', 'pipette'].forEach(vid => {
+      const cfg = pr.vessels[vid];
+      const v = state.vessels[vid];
+      v.enabled = cfg.enabled;
+      v.fill = cfg.fill;
+      v.seal = cfg.seal;
+      v.behaviors = { ...cfg.beh };
+      v.launchV = cfg.v0;
+      v.launchElev = cfg.elev;
+      v.targetOmega = cfg.omega;
+      if (cfg.anchor) v.anchor = { ...cfg.anchor };
+      launchSingleVessel(v, cfg.spawn || null);
+      if (cfg.vx !== undefined) {
+        v.vx = cfg.vx; v.vy = cfg.vy; v.vz = cfg.vz;
+        v.ideal = { x: v.x, y: v.y, z: v.z, vx: v.vx, vy: v.vy, vz: v.vz };
+      }
+    });
+
+    renderPresets();
+    renderEntityRegistry();
+    syncVesselInspector();
+    syncEnvUI();
+    appendReportLog(state.vessels[state.selectedVessel], `Scenario Loaded: ${pr.name}`, false);
+    showToast(`Preset: ${pr.name}`);
+  }
+
+  function renderAxisCards() {
+    axisListEl.innerHTML = '';
+    const n = state.axes.length;
+    axisCountLbl.textContent = `${n} / 10`;
+    btnAddAxis.disabled = n >= 10;
+    btnRemAxis.disabled = n <= 1;
+
+    state.axes.forEach((ax, idx) => {
+      const card = document.createElement('div');
+      card.className = 'axis-card';
+      const pDeg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+      card.innerHTML = `
+        <div class="axis-top">
+          <span class="axis-title">
+            <span class="axis-dot" style="background:${ax.color}; box-shadow:0 0 6px ${ax.color};"></span>
+            Axis A${idx + 1}
+          </span>
+          <span class="axis-live" id="axLive_${idx}">&omega; ${ax.omega.toFixed(1)} &middot; ${pDeg}&deg;</span>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Pitch</span><span class="slider-val" id="axP_${idx}">${ax.pitch}&deg;</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-90" max="90" step="1" value="${ax.pitch}" data-i="${idx}" data-k="pitch" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Yaw</span><span class="slider-val" id="axY_${idx}">${ax.yaw}&deg;</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-180" max="180" step="1" value="${ax.yaw}" data-i="${idx}" data-k="yaw" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Torque (N&middot;m)</span><span class="slider-val" id="axT_${idx}">${ax.torque >= 0 ? '+' : ''}${ax.torque.toFixed(1)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="-40" max="40" step="0.5" value="${ax.torque}" data-i="${idx}" data-k="torque" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Inertia (kg&middot;m&sup2;)</span><span class="slider-val" id="axI_${idx}">${ax.inertia.toFixed(1)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="0.5" max="5.0" step="0.1" value="${ax.inertia}" data-i="${idx}" data-k="inertia" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Friction</span><span class="slider-val" id="axF_${idx}">${ax.friction.toFixed(2)}</span></div>
+          <input type="range" class="sci-range" style="--thumb-col:${ax.color};" min="0.05" max="1.00" step="0.01" value="${ax.friction}" data-i="${idx}" data-k="friction" />
+        </div>
+      `;
+      card.querySelectorAll('input[type="range"]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.i), k = inp.dataset.k, v = Number(inp.value);
+          const a = state.axes[i];
+          if (!a) return;
+          a[k] = v;
+          if (k === 'pitch') { document.getElementById(`axP_${i}`).textContent = `${v}\u00b0`; updateAxisDir(a); }
+          else if (k === 'yaw') { document.getElementById(`axY_${i}`).textContent = `${v}\u00b0`; updateAxisDir(a); }
+          else if (k === 'torque') document.getElementById(`axT_${i}`).textContent = `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+          else if (k === 'inertia') document.getElementById(`axI_${i}`).textContent = v.toFixed(1);
+          else if (k === 'friction') document.getElementById(`axF_${i}`).textContent = v.toFixed(2);
+        });
+      });
+      axisListEl.appendChild(card);
+    });
+  }
+
+  /* ==========================================================================
+     10. CONTROLS, TABS, INSPECTOR SYNC & WORKING RECORDING MODAL
+     ========================================================================== */
+  const cfgVesselTitle = document.getElementById('cfgVesselTitle');
+  const cfgVesselMass = document.getElementById('cfgVesselMass');
+  const cfgMatterState = document.getElementById('cfgMatterState');
+  const cfgInternalTP = document.getElementById('cfgInternalTP');
+  const cfgStressVal = document.getElementById('cfgStressVal');
+  const cfgStressFill = document.getElementById('cfgStressFill');
+
+  const chkThrown = document.getElementById('chkThrown');
+  const chkRolled = document.getElementById('chkRolled');
+  const chkGyro = document.getElementById('chkGyro');
+  const chkYoyo = document.getElementById('chkYoyo');
+  const slLaunchV = document.getElementById('slLaunchV');
+  const valLaunchV = document.getElementById('valLaunchV');
+  const slLaunchElev = document.getElementById('slLaunchElev');
+  const valLaunchElev = document.getElementById('valLaunchElev');
+  const slSpinOmega = document.getElementById('slSpinOmega');
+  const valSpinOmega = document.getElementById('valSpinOmega');
+
+  function syncVesselInspector() {
+    const v = state.vessels[state.selectedVessel];
+    cfgVesselTitle.textContent = `Configure: ${v.shortName}`;
+    const alchemyRow = document.getElementById('alchemyModeRow');
+    if (alchemyRow) alchemyRow.style.display = v.id === 'alchemy' ? 'flex' : 'none';
+    document.querySelector('#segFill').parentElement.style.display = v.id === 'alchemy' ? 'none' : '';
+    document.querySelector('#segSeal').parentElement.style.display = v.id === 'alchemy' ? 'none' : '';
+    document.querySelectorAll('#segAlchemyMode .seg-btn').forEach(b => b.classList.toggle('active', v.id === 'alchemy' && b.dataset.alchemy === v.energyMode));
+    cfgVesselMass.textContent = `Mass: ${getVesselMass(v).toFixed(2)} kg`;
+
+    document.querySelectorAll('#segFill .seg-btn').forEach(b => {
+      if (b.dataset.fill === 'partial') b.style.display = v.supportsPartial ? '' : 'none';
+      b.classList.toggle('active', b.dataset.fill === v.fill);
+    });
+    document.querySelectorAll('#segSeal .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.seal === v.seal);
+    });
+
+    chkThrown.checked = v.behaviors.thrown;
+    chkRolled.checked = v.behaviors.rolled;
+    chkGyro.checked = v.behaviors.gyro;
+    chkYoyo.checked = v.behaviors.yoyo;
+    document.getElementById('lblBehThrown').classList.toggle('active', v.behaviors.thrown);
+    document.getElementById('lblBehRolled').classList.toggle('active', v.behaviors.rolled);
+    document.getElementById('lblBehGyro').classList.toggle('active', v.behaviors.gyro);
+    document.getElementById('lblBehYoyo').classList.toggle('active', v.behaviors.yoyo);
+
+    slLaunchV.value = v.launchV;
+    valLaunchV.textContent = `${v.launchV.toFixed(1)} m/s`;
+    slLaunchElev.value = v.launchElev;
+    valLaunchElev.textContent = `${v.launchElev}\u00b0`;
+    slSpinOmega.value = v.targetOmega;
+    valSpinOmega.textContent = `${v.targetOmega.toFixed(1)} rad/s`;
+
+    // Energy Field 4-state buttons
+    ['cryo', 'amber', 'cobalt', 'plasma'].forEach(m => {
+      document.getElementById(`ef-${m}`).className = 'th-btn' + (state.energyField.mode === m ? ` active-${m}` : '');
+    });
+  }
+
+  function syncEnvUI() {
+    document.getElementById('slAmbT').value = state.env.ambTempK;
+    document.getElementById('valAmbT').textContent = `${Math.round(state.env.ambTempK).toLocaleString()} K`;
+    document.getElementById('slWindSpd').value = state.env.windSpd;
+    document.getElementById('valWindSpd').textContent = `${state.env.windSpd.toFixed(1)} m/s`;
+    document.getElementById('slWindDir').value = state.env.windDir;
+    document.getElementById('valWindDir').textContent = `${state.env.windDir}\u00b0`;
+    document.getElementById('slCoanda').value = state.env.coanda;
+    document.getElementById('valCoanda').textContent = `${state.env.coanda}%`;
+    document.getElementById('slTurb').value = state.env.turb;
+    document.getElementById('valTurb').textContent = `${state.env.turb}%`;
+
+    document.querySelectorAll('[data-pov]').forEach(b => b.classList.toggle('active', b.dataset.pov === state.pov));
+    const focusBtn = document.getElementById('btnFocusOnly');
+    if (focusBtn) { focusBtn.textContent = state.focusOnly ? 'Focus One: ON' : 'Focus One: OFF'; focusBtn.classList.toggle('active-cyan', state.focusOnly); }
+    document.getElementById('layVectors').textContent = `10-Law Vectors: ${state.layers.vectors ? 'ON' : 'OFF'}`;
+    document.getElementById('layVectors').classList.toggle('b-vio', state.layers.vectors);
+    document.getElementById('laySplines').textContent = `Dual-Splines & Drop-Lines: ${state.layers.splines ? 'ON' : 'OFF'}`;
+    document.getElementById('laySplines').classList.toggle('b-cyan', state.layers.splines);
+    document.getElementById('layPlanes').textContent = `Vapor Planes: ${state.layers.planes ? 'ON' : 'OFF'}`;
+    document.getElementById('layPlanes').classList.toggle('b-em', state.layers.planes);
+    document.getElementById('layReticle').textContent = `Reticle: ${state.layers.reticle ? 'ON' : 'OFF'}`;
+    document.getElementById('layReticle').classList.toggle('b-ochre', state.layers.reticle);
+    document.getElementById('reticle-svg').classList.toggle('hidden', !state.layers.reticle);
+  }
+
+  // Tab Navigation
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`pane-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Fill / Seal Segmented Buttons
+  document.querySelectorAll('#segFill .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = state.vessels[state.selectedVessel];
+      v.fill = b.dataset.fill;
+      v.matterState = computeMatterState(v);
+      syncVesselInspector();
+      renderEntityRegistry();
+    });
+  });
+  document.querySelectorAll('#segSeal .seg-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = state.vessels[state.selectedVessel];
+      v.seal = b.dataset.seal;
+      syncVesselInspector();
+      renderEntityRegistry();
+    });
+  });
+
+  // Behavior Checkboxes
+  [
+    [chkThrown, 'thrown'], [chkRolled, 'rolled'], [chkGyro, 'gyro'], [chkYoyo, 'yoyo']
+  ].forEach(([el, key]) => {
+    el.addEventListener('change', () => {
+      const v = state.vessels[state.selectedVessel];
+      v.behaviors[key] = el.checked;
+      if (key === 'gyro' && el.checked) v.omega = v.targetOmega;
+      syncVesselInspector();
+      renderEntityRegistry();
+    });
+  });
+
+  slLaunchV.addEventListener('input', () => {
+    const v = state.vessels[state.selectedVessel];
+    v.launchV = Number(slLaunchV.value);
+    valLaunchV.textContent = `${v.launchV.toFixed(1)} m/s`;
+  });
+  slLaunchElev.addEventListener('input', () => {
+    const v = state.vessels[state.selectedVessel];
+    v.launchElev = Number(slLaunchElev.value);
+    valLaunchElev.textContent = `${v.launchElev}\u00b0`;
+  });
+  slSpinOmega.addEventListener('input', () => {
+    const v = state.vessels[state.selectedVessel];
+    v.targetOmega = Number(slSpinOmega.value);
+    if (v.behaviors.gyro) v.omega = v.targetOmega;
+    valSpinOmega.textContent = `${v.targetOmega.toFixed(1)} rad/s`;
+  });
+
+  document.getElementById('btnLaunchSelected').addEventListener('click', () => {
+    const v = state.vessels[state.selectedVessel];
+    v.enabled = true;
+    launchSingleVessel(v);
+    renderEntityRegistry();
+    appendReportLog(v, 'Launched Selected Vessel', false);
+    showToast(`Launched ${v.shortName}`);
+  });
+
+  document.getElementById('btnStressTest').addEventListener('click', () => {
+    const v = state.vessels[state.selectedVessel];
+    if (!v.enabled) v.enabled = true;
+    triggerVesselFracture(v, 'Manual Stress Threshold Exceeded');
+    renderEntityRegistry();
+  });
+
+  // Uncontained Energy Field 4-State Mode Buttons
+  document.querySelectorAll('[data-ef]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.energyField.enabled = true;
+      state.energyField.mode = btn.dataset.ef;
+      const em = ENERGY_MODES[btn.dataset.ef];
+      state.energyField.y = em.baseY;
+      fieldWisps.forEach(resetFieldWisp);
+      renderEntityRegistry();
+      syncVesselInspector();
+      showToast(`Energy Field: ${em.name} (${em.tempK} K)`);
+    });
+  });
+
+  // Top Quick-Launch Controls
+  document.getElementById('btnLaunchAll').addEventListener('click', () => {
+    ['quartz', 'dense', 'pipette', 'alchemy'].forEach(id => {
+      const v = state.vessels[id];
+      if (v.enabled) launchSingleVessel(v);
+    });
+    renderEntityRegistry();
+    appendReportLog(state.vessels[state.selectedVessel], 'Launched All Active Vessels', false);
+    showToast('Launched all active vessels');
+  });
+
+  document.getElementById('btnRepairAll').addEventListener('click', () => {
+    ['quartz', 'dense', 'pipette', 'alchemy'].forEach(id => launchSingleVessel(state.vessels[id]));
+    fractureRings.length = 0;
+    debrisParticles.length = 0;
+    renderEntityRegistry();
+    showToast('All vessels repaired & reset (0% stress)');
+  });
+
+  const btnSlowMo = document.getElementById('btnSlowMo');
+  btnSlowMo.addEventListener('click', () => {
+    state.slowMo = !state.slowMo;
+    btnSlowMo.classList.toggle('b-ochre', state.slowMo);
+    btnSlowMo.textContent = state.slowMo ? 'Slow-Mo (0.35x)' : 'Slow-Mo';
+  });
+
+  const btnPause = document.getElementById('btnPause');
+  btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    btnPause.innerHTML = state.paused ? '&#9654; Resume' : '&#9208; Pause';
+  });
+
+  // Environment Sliders & Layer Toggles
+  document.getElementById('slAmbT').addEventListener('input', (e) => {
+    state.env.ambTempK = Number(e.target.value);
+    document.getElementById('valAmbT').textContent = `${Math.round(state.env.ambTempK).toLocaleString()} K`;
+  });
+  document.getElementById('slWindSpd').addEventListener('input', (e) => {
+    state.env.windSpd = Number(e.target.value);
+    document.getElementById('valWindSpd').textContent = `${state.env.windSpd.toFixed(1)} m/s`;
+  });
+  document.getElementById('slWindDir').addEventListener('input', (e) => {
+    state.env.windDir = Number(e.target.value);
+    document.getElementById('valWindDir').textContent = `${state.env.windDir}\u00b0`;
+  });
+  document.getElementById('slCoanda').addEventListener('input', (e) => {
+    state.env.coanda = Number(e.target.value);
+    document.getElementById('valCoanda').textContent = `${state.env.coanda}%`;
+  });
+  document.getElementById('slTurb').addEventListener('input', (e) => {
+    state.env.turb = Number(e.target.value);
+    document.getElementById('valTurb').textContent = `${state.env.turb}%`;
+  });
+
+  document.getElementById('layVectors').addEventListener('click', () => { state.layers.vectors = !state.layers.vectors; syncEnvUI(); });
+  document.getElementById('laySplines').addEventListener('click', () => { state.layers.splines = !state.layers.splines; syncEnvUI(); });
+  document.getElementById('layPlanes').addEventListener('click', () => { state.layers.planes = !state.layers.planes; syncEnvUI(); });
+  document.getElementById('layReticle').addEventListener('click', () => { state.layers.reticle = !state.layers.reticle; syncEnvUI(); });
+
+  btnAddAxis.addEventListener('click', () => {
+    if (state.axes.length >= 10) return;
+    state.axes.push(createAxis(state.axes.length, DEFAULT_AXES[state.axes.length]));
+    renderAxisCards();
+    showToast(`Added Axis A${state.axes.length}`);
+  });
+  btnRemAxis.addEventListener('click', () => {
+    if (state.axes.length <= 1) return;
+    state.axes.pop();
+    renderAxisCards();
+  });
+
+  // Output Report Buttons
+  document.getElementById('btnLogStep').addEventListener('click', () => {
+    appendReportLog(state.vessels[state.selectedVessel], 'Manual Telemetry Snapshot', false);
+    showToast('Step snapshot added to Output Report');
+  });
+  document.getElementById('btnClearLog').addEventListener('click', () => {
+    state.eventLog = [];
+    renderLogList();
+  });
+
+  // Camera HUD & Micro Controls
+  document.querySelectorAll('[data-pov]').forEach(b => {
+    b.addEventListener('click', () => { state.pov = b.dataset.pov; syncEnvUI(); });
+  });
+  document.querySelectorAll('#segAlchemyMode .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = state.vessels.alchemy; v.energyMode = btn.dataset.alchemy;
+      const mode = ALCHEMY_MODES[v.energyMode]; v.color = mode.color; v.internalTempK = mode.tempK;
+      v.matterState = 'Compressed ' + mode.label; v.prevMatterState = v.matterState;
+      if (state.selectedVessel === 'alchemy') syncVesselInspector();
+      renderEntityRegistry(); showToast(`Alchemy Ball: ${mode.label}`);
+    });
+  });
+
+  const btnIndestructible = document.getElementById('btnIndestructible');
+  btnIndestructible.addEventListener('click', () => {
+    state.indestructible = !state.indestructible;
+    btnIndestructible.textContent = state.indestructible ? '◆ Indestructible: ON' : '◆ Indestructible: OFF';
+    btnIndestructible.classList.toggle('active-cyan', state.indestructible);
+    btnIndestructible.setAttribute('aria-pressed', String(state.indestructible));
+    if (state.indestructible) {
+      Object.values(state.vessels).forEach(v => { if (v.fractured) { v.fractured = false; v.stress = Math.min(99, v.stress); } });
+      showToast('Indestructible mode ON — object fracture disabled');
+    } else showToast('Indestructible mode OFF — fracture physics enabled');
+    renderEntityRegistry();
+  });
+
+  const btnFocusOnly = document.getElementById('btnFocusOnly');
+  btnFocusOnly.addEventListener('click', () => {
+    state.focusOnly = !state.focusOnly;
+    if (state.focusOnly) {
+      state.pov = 'follow';
+      state.auto360 = true;
+      document.getElementById('btnAuto360').classList.add('active');
+      showToast('Focused 360° view: ' + state.vessels[state.selectedVessel].name);
+    } else {
+      showToast('Full scene view restored');
+    }
+    btnFocusOnly.textContent = state.focusOnly ? 'Focus One: ON' : 'Focus One: OFF';
+    btnFocusOnly.classList.toggle('active-cyan', state.focusOnly);
+    syncEnvUI();
+  });
+  const btnInputMode = document.getElementById('btnInputMode');
+  btnInputMode.addEventListener('click', () => {
+    state.inputMode = state.inputMode === 'orbit' ? 'spin' : 'orbit';
+    const isSpin = state.inputMode === 'spin';
+    btnInputMode.textContent = isSpin ? '\u2726 Fingertip Spin' : 'Orbit 3D';
+    btnInputMode.classList.toggle('active-cyan', isSpin);
+    canvas.classList.toggle('spin-cursor', isSpin);
+  });
+
+  function rotateCam(delta) { state.camMat = matOrtho(matMul(delta, state.camMat)); }
+  function setZoom(z) { state.zoom = Math.max(0.45, Math.min(2.8, z)); }
+  const R_STEP = (15 * Math.PI) / 180;
+  document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(state.zoom * 1.18));
+  document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(state.zoom / 1.18));
+  document.getElementById('btnRollL').addEventListener('click', () => rotateCam(matRotZ(-R_STEP)));
+  document.getElementById('btnRollR').addEventListener('click', () => rotateCam(matRotZ(R_STEP)));
+  document.getElementById('btnAuto360').addEventListener('click', (e) => {
+    state.auto360 = !state.auto360;
+    e.target.classList.toggle('active', state.auto360);
+  });
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    state.camMat = defaultCamMat(); setZoom(1.0);
+    showToast('360\u00b0 Camera View Reset');
+  });
+  document.getElementById('btnCleanScreen').addEventListener('click', (e) => {
+    const clean = viewportEl.classList.toggle('clean-mode');
+    e.target.textContent = clean ? 'Show HUD' : 'Clean Screen';
+    e.target.classList.toggle('active', clean);
+  });
+
+  // Working Video Recorder (.webm/.mp4) + In-App Modal + Snapshot (.png)
+  let mediaRecorder = null;
+  let recChunks = [];
+  let isRecording = false;
+  let recStartMs = 0;
+  let lastRecUrl = null;
+  let lastRecExt = 'webm';
+
+  const btnRecord = document.getElementById('btnRecord');
+  const recModal = document.getElementById('recModal');
+  const recVideo = document.getElementById('recVideo');
+  const recMeta = document.getElementById('recMeta');
+
+  function exportPNG() {
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `pragmatist-3d-${state.focusOnly ? 'focus-' + state.selectedVessel : 'full-scene'}-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Snapshot (.png) saved');
+    } catch (_) {
+      showToast('Unable to save snapshot in this browser');
+    }
+  }
+
+  function downloadClip() {
+    if (!lastRecUrl) return;
+    try {
+      const a = document.createElement('a');
+      a.href = lastRecUrl;
+      a.download = `pragmatist-3d-${state.focusOnly ? 'focus-' + state.selectedVessel : 'full-scene'}-${Date.now()}.${lastRecExt}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (_) {}
+  }
+
+  function setRecUI(active) {
+    isRecording = active;
+    btnRecord.classList.toggle('rec-live', active);
+    btnRecord.innerHTML = active ? '&#9632; Stop Rec' : '&#9679; Record (.webm)';
+  }
+
+  btnRecord.addEventListener('click', () => {
+    try {
+      if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('MediaRecorder unsupported here — saving PNG snapshot.');
+        exportPNG();
+        return;
+      }
+      const mimes = [
+        { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' },
+        { mime: 'video/mp4', ext: 'mp4' }
+      ];
+      let chosen = { mime: '', ext: 'webm' };
+      for (const c of mimes) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(c.mime)) {
+          chosen = c; break;
+        }
+      }
+      recChunks = [];
+      const stream = canvas.captureStream(30);
+      mediaRecorder = new MediaRecorder(stream, chosen.mime ? { mimeType: chosen.mime, videoBitsPerSecond: 5000000 } : {});
+      lastRecExt = chosen.ext;
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = () => {
+        setRecUI(false);
+        const blob = new Blob(recChunks, { type: chosen.mime || 'video/webm' });
+        if (lastRecUrl) URL.revokeObjectURL(lastRecUrl);
+        lastRecUrl = URL.createObjectURL(blob);
+        downloadClip();
+        recVideo.src = lastRecUrl;
+        recMeta.textContent = `.${lastRecExt} \u00b7 ${(blob.size / (1024 * 1024)).toFixed(2)} MB \u00b7 ${state.focusOnly ? 'FOCUSED: ' + state.vessels[state.selectedVessel].name : 'FULL SCENE'}`;
+        recModal.classList.add('open');
+        showToast('Recording Ready! Preview opened.');
+      };
+
+      recStartMs = performance.now();
+      mediaRecorder.start(250);
+      setRecUI(true);
+      showToast('Recording 3D viewport at 30 FPS...');
+    } catch (_) {
+      setRecUI(false);
+      showToast('Recording restricted — saving PNG snapshot.');
+      exportPNG();
+    }
+  });
+
+  document.getElementById('btnSnapshot').addEventListener('click', exportPNG);
+  document.getElementById('btnDownloadClip').addEventListener('click', downloadClip);
+  document.getElementById('btnCloseModal').addEventListener('click', () => {
+    recVideo.pause();
+    recModal.classList.remove('open');
+  });
+
+  /* ==========================================================================
+     11. FULL 360° POINTER ORBIT, PINCH ZOOM, TWIST ROLL & FINGERTIP SPIN
+     ========================================================================== */
+  const pointers = new Map();
+  let lastPx = 0, lastPy = 0, pinchDist = 0, pinchAng = 0;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      lastPx = e.clientX; lastPy = e.clientY;
+    } else if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchAng = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const a = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+      setZoom(state.zoom * (d / pinchDist));
+      rotateCam(matRotZ(a - pinchAng));
+      pinchDist = d; pinchAng = a;
+      return;
+    }
+
+    if (pointers.size !== 1) return;
+    const dx = e.clientX - lastPx, dy = e.clientY - lastPy;
+
+    if (state.inputMode === 'spin') {
+      const rect = canvas.getBoundingClientRect();
+      const x1 = lastPx - rect.left, y1 = lastPy - rect.top;
+      const x2 = e.clientX - rect.left, y2 = e.clientY - rect.top;
+      swirlTrails.push({ x1, y1, x2, y2, life: 1.0 });
+      const rx = (x2 - CW * 0.5) / Math.max(60, CW * 0.35);
+      const ry = (y2 - CH * 0.5) / Math.max(60, CH * 0.35);
+      const cross = rx * dy - ry * dx;
+      state.axes.forEach((ax, i) => {
+        const w = 1 / (1 + i * 0.35);
+        ax.omega = Math.max(-95, Math.min(95, ax.omega + cross * 0.14 * w));
+      });
+      const sel = state.vessels[state.selectedVessel];
+      if (sel && sel.behaviors.gyro) {
+        sel.omega = Math.max(-85, Math.min(85, sel.omega + cross * 0.12));
+      }
+    } else {
+      if (e.shiftKey || e.buttons === 2) rotateCam(matRotZ(dx * 0.009));
+      else rotateCam(matMul(matRotX(dy * 0.0075), matRotY(dx * 0.0075)));
+    }
+
+    lastPx = e.clientX; lastPy = e.clientY;
+  });
+
+  function clearPtr(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      const rem = Array.from(pointers.values())[0];
+      lastPx = rem.x; lastPy = rem.y;
+    }
+  }
+  window.addEventListener('pointerup', clearPtr);
+  window.addEventListener('pointercancel', clearPtr);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.shiftKey) rotateCam(matRotZ(e.deltaY > 0 ? 0.12 : -0.12));
+    else setZoom(state.zoom * (e.deltaY < 0 ? 1.1 : 0.91));
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  /* ==========================================================================
+     12. LIVE TELEMETRY, OUTPUT REPORT REFRESH & MAIN LOOP
+     ========================================================================== */
+  const zoneBadge = document.getElementById('zoneBadge');
+  const selQuickBadge = document.getElementById('selQuickBadge');
+  const reticleHorizon = document.getElementById('reticle-horizon');
+  const telPRY = document.getElementById('telPRY');
+  const telTP = document.getElementById('telTP');
+  const telMatter = document.getElementById('telMatter');
+  const telStress = document.getElementById('telStress');
+  const telField = document.getElementById('telField');
+  const repActive = document.getElementById('repActive');
+  const repBehaviors = document.getElementById('repBehaviors');
+  const repEnv = document.getElementById('repEnv');
+
+  function updateLiveReadouts() {
+    const sel = state.vessels[state.selectedVessel];
+    const zone = getZoneInfo(sel ? sel.y : 0);
+    zoneBadge.innerHTML = `<strong>${zone.title}</strong>${zone.desc}`;
+    selQuickBadge.innerHTML = `<strong>${sel.shortName.toUpperCase()}</strong>${sel.fill} &middot; ${sel.seal} &middot; ${sel.matterState}`;
+
+    const pry = extractPRY(state.camMat);
+    telPRY.textContent = `${pry.pitchDeg}\u00b0/${pry.rollDeg}\u00b0/${pry.yawDeg}\u00b0`;
+    const pShift = Math.max(-34, Math.min(34, pry.pitchDeg * 0.6));
+    reticleHorizon.setAttribute('transform', `translate(0 ${pShift.toFixed(1)}) rotate(${pry.rollDeg} 100 100)`);
+
+    telTP.textContent = `${Math.round(sel.internalTempK)}K \u00b7 ${Math.round(sel.internalPressureKPa)}kPa`;
+    telMatter.textContent = sel.matterState.toUpperCase();
+    telStress.textContent = sel.fractured ? 'FRACTURED' : `${Math.round(sel.stress)}%`;
+
+    const ef = state.energyField;
+    const em = ENERGY_MODES[ef.mode];
+    telField.textContent = ef.enabled ? `${ef.mode.toUpperCase()} ${em.tempK}K` : 'FIELD OFF';
+    telField.style.color = ef.enabled ? em.hex : '#94a3b8';
+
+    // Inspector internal readouts
+    cfgMatterState.textContent = sel.matterState;
+    cfgInternalTP.textContent = `${Math.round(sel.internalTempK)} K \u00b7 ${Math.round(sel.internalPressureKPa)} kPa`;
+    cfgStressVal.textContent = sel.fractured ? '100% (FRACTURED)' : `${Math.round(sel.stress)}% (${sel.stress > 75 ? 'CRITICAL' : 'Intact'})`;
+    cfgStressFill.style.width = `${Math.min(100, sel.stress)}%`;
+
+    // Live Structured Output Report (Strict 3-Field Spec)
+    const rep = buildReportFields(sel);
+    repActive.textContent = rep.activeObjStr;
+    repBehaviors.textContent = rep.behStr;
+    repEnv.textContent = rep.envStr;
+
+    // Axis live pills
+    state.axes.forEach((ax, idx) => {
+      const el = document.getElementById(`axLive_${idx}`);
+      if (el) {
+        const deg = Math.round(((ax.phase * 180) / Math.PI) % 360);
+        el.textContent = `\u03c9 ${ax.omega.toFixed(1)} \u00b7 ${deg}\u00b0`;
+      }
+    });
+  }
+
+  let lastTs = performance.now();
+  let uiAcc = 0;
+
+  function loop(now) {
+    const rawDt = Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    const dt = rawDt * (state.slowMo ? 0.35 : 1.0);
+    if (!state.paused) state.simElapsed += dt;
+    const t = now * 0.001;
+
+    stepAxes(dt);
+    stepEnergyField(dt, t);
+    stepFluids(dt, t);
+    stepVessel(state.vessels.quartz, dt, t);
+    stepVessel(state.vessels.dense, dt, t);
+    stepVessel(state.vessels.pipette, dt, t);
+    stepVessel(state.vessels.alchemy, dt, t);
+    updateCamera(rawDt);
+    renderFrame(t, dt);
+
+    uiAcc += rawDt;
+    if (uiAcc >= 0.1) {
+      uiAcc = 0;
+      updateLiveReadouts();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    resizeCanvas();
+    renderPresets();
+    renderAxisCards();
+    applyPreset('all3_plasma');
+    lastTs = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
+})();
+</script>
+</body>
+</html>

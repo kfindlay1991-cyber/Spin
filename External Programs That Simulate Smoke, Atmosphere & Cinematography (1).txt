@@ -1,0 +1,10 @@
+﻿If you want true volumetric smoke, blackbody fire gradients, and cinema-grade camera tools beyond browser WebGL, import your traces_and_camera.json trajectories into one of these programs:
+
+
+Software Best Use Case How It Handles Your Physics & Atmosphere
+Blender (Free / Open-Source) Cinematography, look-dev, and Python-scripted scene generation. Mantaflow solves 3D voxel grids for smoke, fire, and liquid with buoyancy (f_{\text{buoy}} = -\alpha d + \beta(T - T_{\text{amb}})\hat{z}) and obstacle collisions, rendered with Principled Volume shaders. You can write a short Python script to read your JSON trace files and auto-keyframe cameras and vessels.
+Unreal Engine 5 (Free tier available) Real-time game plan development, interactive testing, and virtual cinematography. Niagara Fluids provides real-time 2D/3D grid gas, fire, and shallow-water solvers that react to scene collisions and feed into Sequencer and Movie Render Queue for cinematic camera passes.
+SideFX Houdini (Free Apprentice learning version) Film-grade VFX, complex multi-solver interactions, and procedural pipelines. Pyro FX (smoke/fire), FLIP (liquids), RBD (vessel fracture), and VEX scripting let you directly implement your custom 11-law equations and 15-axis curl/vorticity fields, then export caches or flipbooks to a game engine.
+
+
+3. Bridge to Blender or Unreal Engine: Use a lightweight Python importer in Blender (for offline cinematic pre-viz) or Niagara Fluids in Unreal Engine 5 (for real-time game feel) driven by your exported trace JSON files.

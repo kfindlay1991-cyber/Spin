@@ -1,0 +1,450 @@
+﻿The first modification is to establish a consistent physics layer underneath the existing visual systems. This gives the engine more reliable parameters, equations, and interactions without requiring a complete rebuild.
+
+
+# PRAGMATIST 3D — PHYSICS ENGINE MODIFICATION
+## Physics Integrity & Parameter Expansion — Version 2.1
+
+
+**Purpose:** Expand the existing vessel, behavior, environment, energy, force, and rendering systems into a measurable physics reference and simulation specification.
+
+
+**Design principle:** Every effect should distinguish between:
+1. Physical input — what is specified.
+2. Physical calculation — what is derived.
+3. Simulation behavior — how the object responds.
+4. Visual representation — how the result appears.
+
+
+---
+
+
+# 1. GLOBAL PHYSICS CONSTANTS
+
+
+| Parameter | Symbol | Value | Unit |
+|---|---|---:|---|
+| Standard gravity | g | 9.80665 | m/s² |
+| Air density (approx. 20°C, sea level) | ρ | 1.204 | kg/m³ |
+| Standard atmospheric pressure | P₀ | 101,325 | Pa |
+| Universal gas constant | R | 8.31446 | J/(mol·K) |
+| Boltzmann constant | kB | 1.380649 × 10⁻²³ | J/K |
+| Absolute zero | T₀ | 0 | K |
+| Reference temperature | T | 293.15 | K |
+
+
+**Modification:** Treat environmental gravity, air density, and atmospheric pressure as adjustable environment inputs. The values above are defaults, not universal constants for every environment.
+
+
+# 2. MOTION AND TRAJECTORY SYSTEM
+
+
+## Required inputs
+
+
+| Parameter | Symbol | Unit |
+|---|---|---|
+| Object mass | m | kg |
+| Initial velocity | v₀ | m/s |
+| Acceleration | a | m/s² |
+| Position | x, y, z | m |
+| Launch angle | θ | degrees |
+| Flight duration | t | s |
+| Drag coefficient | Cd | dimensionless |
+| Reference area | A | m² |
+| Air density | ρ | kg/m³ |
+
+
+## Governing equations
+
+
+**Velocity**
+v = v₀ + at
+
+
+**Position under constant acceleration**
+x = x₀ + v₀t + ½at²
+
+
+**Gravitational force**
+Fg = mg
+
+
+**Projectile trajectory without air resistance**
+x(t) = v₀ cos(θ)t
+
+
+y(t) = y₀ + v₀ sin(θ)t − ½gt²
+
+
+**Aerodynamic drag**
+Fd = ½ρCdAv²
+
+
+Drag acts opposite the direction of relative airflow.
+
+
+**Modification:** The engine should distinguish between an ideal trajectory and a drag-affected trajectory. The ideal trajectory is a comparison reference, not a prediction of real-world motion when drag is significant.
+
+
+# 3. ROTATION, SPIN AND GYROSCOPIC MOTION
+
+
+## Required inputs
+
+
+| Parameter | Symbol | Unit |
+|---|---|---|
+| Angular velocity | ω | rad/s |
+| Angular acceleration | α | rad/s² |
+| Torque | τ | N·m |
+| Moment of inertia | I | kg·m² |
+| Angular momentum | L | kg·m²/s |
+| Rotational friction | — | model-specific |
+| Rotation axis | x, y, z | unit vector |
+
+
+## Governing equations
+
+
+**Angular velocity**
+ω = dθ/dt
+
+
+**Angular acceleration**
+α = dω/dt
+
+
+**Torque**
+τ = Iα
+
+
+**Angular momentum**
+L = Iω
+
+
+For a general rigid body, use an inertia tensor rather than assuming a single scalar moment of inertia.
+
+
+**Gyroscopic precession**
+
+
+For a rapidly spinning object under an applied torque:
+
+
+Ω ≈ τ/(Iω)
+
+
+This approximation applies when the torque is perpendicular to the spin axis and the spin rate is sufficiently high.
+
+
+**Modification:** The existing axis configuration should retain pitch, yaw, torque, inertia, friction, angular velocity, and phase. Add an explicit axis convention so clockwise and counterclockwise labels are calculated from the viewing direction rather than the sign of angular velocity alone.
+
+
+# 4. ROLLING, THROWING AND YO-YO BEHAVIOR
+
+
+## Rolling
+
+
+Required inputs:
+- Object radius (m)
+- Object mass (kg)
+- Surface friction coefficient
+- Initial linear velocity (m/s)
+- Angular velocity (rad/s)
+- Contact surface normal
+- Rolling resistance
+
+
+For ideal no-slip rolling:
+
+
+v = ωr
+
+
+Rolling resistance and slipping must be modeled separately.
+
+
+## Throwing
+
+
+Required inputs:
+- Launch position (m)
+- Launch velocity (m/s)
+- Launch elevation (degrees)
+- Object mass (kg)
+- Spin axis
+- Angular velocity (rad/s)
+- Drag coefficient
+- Cross-sectional area
+
+
+## Yo-yo / tether behavior
+
+
+Add:
+- Tether length (m)
+- Tether stiffness (N/m)
+- Tether damping (N·s/m)
+- Anchor position (m)
+- Tether tension (N)
+- Maximum tether force (N)
+
+
+A simplified spring-damper tether:
+
+
+F = −kx − cv
+
+
+Where:
+- k = tether stiffness
+- x = extension beyond resting length
+- c = damping coefficient
+- v = extension velocity
+
+
+A real rope or cable also needs a tension-only constraint: it can pull, but cannot push.
+
+
+**Modification:** Do not treat rolling, throwing, gyroscopic motion, and yo-yo behavior as interchangeable movement labels. Each requires its own force and constraint calculations.
+
+
+# 5. VESSEL, FLUID AND SL0SH SYSTEM
+
+
+Preserve existing:
+- Fill percentage
+- Seal state
+- Vessel geometry
+- Payload mass
+- Fluid temperature
+- Internal pressure
+- Slosh visualization
+- Structural stress
+- Fracture and venting states
+
+
+Add these measurable parameters:
+
+
+| Parameter | Symbol | Unit |
+|---|---|---|
+| Fluid density | ρ | kg/m³ |
+| Fluid volume | V | m³ |
+| Fluid mass | m | kg |
+| Dynamic viscosity | μ | Pa·s |
+| Surface tension | γ | N/m |
+| Fill ratio | φ | % |
+| Internal pressure | P | Pa |
+| Vessel wall thickness | t | m |
+| Vessel radius | r | m |
+
+
+**Fluid mass**
+m = ρV
+
+
+**Hydrostatic pressure**
+P = ρgh
+
+
+**Pressure difference**
+ΔP = Pinside − Poutside
+
+
+For a thin-walled cylindrical vessel, approximate hoop stress:
+
+
+σ = ΔP r / t
+
+
+This approximation assumes a thin wall and suitable cylindrical geometry. Other vessel shapes require appropriate stress models.
+
+
+**Modification:** Slosh should respond to acceleration, gravity direction, fluid density, fill level, and vessel geometry. A visual slosh coefficient alone should not be presented as a physical fluid simulation.
+
+
+# 6. THERMAL AND ENERGY SYSTEM
+
+
+Preserve existing visual energy modes:
+
+
+| Mode | Existing temperature | Treatment |
+|---|---:|---|
+| Cryo | 260 K | Cold-effect visualization |
+| Amber | 1,300 K | High-temperature effect |
+| Cobalt | 1,920 K | High-temperature effect |
+| Plasma | 11,500 K | Plasma-effect visualization |
+
+
+These temperatures are effect settings, not proof of a specific material state or chemical reaction.
+
+
+## Add thermal parameters
+
+
+| Parameter | Symbol | Unit |
+|---|---|---|
+| Temperature | T | K |
+| Specific heat capacity | cp | J/(kg·K) |
+| Thermal conductivity | k | W/(m·K) |
+| Thermal energy | Q | J |
+| Heat-transfer rate | Q̇ | W |
+| Emissivity | ε | dimensionless |
+| Surface area | A | m² |
+
+
+**Sensible heat**
+Q = mcΔT
+
+
+**Thermal power**
+Q̇ = dQ/dt
+
+
+**Radiative heat transfer**
+P = εσA(T⁴ − Tambient⁴)
+
+
+Here σ is the Stefan–Boltzmann constant.
+
+
+**Modification:** Keep visual glow, color, particle density, and bloom separate from actual temperature and heat transfer. A glowing object does not automatically have a physically accurate temperature.
+
+
+# 7. PRESSURE, GAS AND ENVIRONMENT
+
+
+For an ideal gas:
+
+
+PV = nRT
+
+
+Where:
+- P = absolute pressure (Pa)
+- V = volume (m³)
+- n = amount of substance (mol)
+- R = gas constant
+- T = absolute temperature (K)
+
+
+Add environmental inputs:
+- Ambient pressure
+- Ambient temperature
+- Air density
+- Wind velocity vector
+- Humidity
+- Gravity vector
+- Fluid or gas composition
+
+
+**Modification:** Do not infer gas density from temperature alone. Pressure, temperature, and gas composition are also required.
+
+
+# 8. IMPACT, DAMAGE AND FRACTURE
+
+
+Add:
+- Impact velocity (m/s)
+- Impact mass (kg)
+- Contact duration (s)
+- Contact area (m²)
+- Material strength (Pa)
+- Elastic modulus (Pa)
+- Fracture threshold
+- Energy absorption (J)
+
+
+**Kinetic energy**
+KE = ½mv²
+
+
+**Impulse**
+J = FΔt = Δp
+
+
+**Average impact force**
+Favg = Δp/Δt
+
+
+Impact damage should depend on material properties, geometry, contact conditions, and energy transfer—not simply impact speed.
+
+
+# 9. INTERACTION STACKING
+
+
+The engine should support combinations without collapsing them into a single generic effect.
+
+
+| Combination | Physical interaction | Visual output |
+|---|---|---|
+| Throw + spin | Translation and rotation | Curved motion trails |
+| Spin + drag | Aerodynamic torque and force | Spin-influenced trajectory |
+| Roll + friction | Contact force and energy loss | Surface contact effects |
+| Yo-yo + gravity | Tether tension and gravitational force | Constrained swinging path |
+| Heat + vessel | Thermal expansion and heat transfer | Glow, distortion, stress visualization |
+| Pressure + vessel | Wall stress and deformation | Expansion or fracture visualization |
+| Fluid + acceleration | Inertial fluid motion | Slosh and surface displacement |
+| Impact + fracture | Stress and energy absorption | Cracks, fragments, deformation |
+| Wind + particles | Relative airflow and drag | Streamlines and particle drift |
+
+
+Each combination should retain its individual inputs and calculated outputs.
+
+
+# 10. RENDERING OUTPUT PARAMETERS
+
+
+Rendering should receive calculated simulation data rather than independently inventing physical results.
+
+
+| Output | Source parameter |
+|---|---|
+| Motion trail length | Velocity and trail duration |
+| Particle displacement | Velocity and acceleration |
+| Particle spread | Dispersion parameter |
+| Glow intensity | Explicit visual intensity or calibrated emission |
+| Shockwave radius | Explicit wave propagation model |
+| Object deformation | Stress and material response |
+| Fluid displacement | Fluid state and acceleration |
+| Rotation blur | Angular velocity and exposure time |
+| Heat distortion | Thermal visualization model |
+| Fragment velocity | Fracture and momentum model |
+
+
+**Important:** Visual intensity, magical energy, stylized force fields, and supernatural effects may be artistically controlled. They should be labeled as visual or fictional parameters unless a physical model is explicitly defined.
+
+
+# 11. STANDARD PARAMETER RECORD
+
+
+Use this format for every new move, effect, object, or interaction:
+
+
+**Name:**
+**Category:**
+**Description:**
+**Required inputs:**
+**Input units:**
+**Governing equations:**
+**Calculated outputs:**
+**Physical constraints:**
+**Environmental dependencies:**
+**Material dependencies:**
+**Interaction compatibility:**
+**Visual representation:**
+**Approximation level:**
+**Validation notes:**
+
+
+Approximation levels:
+- Level 1 — Direct physical equation
+- Level 2 — Simplified physical model
+- Level 3 — Empirical or tuned simulation
+- Level 4 — Artistic or fictional effect
+
+
+---

@@ -1,0 +1,1405 @@
+{
+  "title": "Master Codex Books 1-6 v6",
+  "iqTiers": {
+    "120": {
+      "label": "Early / Pre-Gunner (~120s IQ)",
+      "emission": "0m Outward Emission",
+      "mpPool": "~10 MP Start (Slow Linear)",
+      "efficiency": "Low–Moderate (4–8 Step Chains)",
+      "recoilPain": "No Elixir Debt · Conduit Strain",
+      "soma": "None (Baseline Fatigue)",
+      "notes": "Book 1–Early Book 2 baseline. 'B in lab, F in Calculus' hands-on experimentation. Runs inefficient starter combo, grinds permutations under need, relies on 0-MP botany, lighter/friction ignition, and basic wind spin."
+    },
+    "130": {
+      "label": "Mid-Arc / Post-Gunner & Bard Pivot (~130s IQ)",
+      "emission": "0m Baseline (~1m Touch-Object Counter)",
+      "mpPool": "Rising Pool (3–5 MP Under 85% Lock)",
+      "efficiency": "Rising (1–2 Beat Side-Grades)",
+      "recoilPain": "Pain Pills (No Cure) Post-M18",
+      "soma": "Post-M18 Soma Debt",
+      "notes": "Gunner (~118 IQ) breaks slow stacking; MC compresses 4–8 steps into 1–2 beat side-grades, adopts instrument-less Primary Bard (Boo/Cheer/Whistle), survives Week 2 solo 10-day Hunting Unit pin, and recruits 5-Cap core."
+    },
+    "140": {
+      "label": "Late Arc Specialist Integration (~140s IQ)",
+      "emission": "0m Baseline (High Carrier Precision)",
+      "mpPool": "Expanded Mid-Late Pool",
+      "efficiency": "High Tactical Yield per MP",
+      "recoilPain": "Strict Containment Discipline",
+      "soma": "Managed via Prep Cadence",
+      "notes": "Post-23.5 & Book 4+. Calculus climbs from F to D/C (B unlikely), Lab & Applied Trig reach B+/A-. Shifts from manual steps to functional rate/dropoff intuition, altitude/humidity spread, and clean vial/needle push rates inside an <8–10 coupled-step reconstruction ceiling."
+    },
+    "150": {
+      "label": "End-of-Series Baseline (140–150s IQ)",
+      "emission": "0m Baseline (Peak Non-Elixir Mastery)",
+      "mpPool": "Mature Pool & Steady Recovery",
+      "efficiency": "Peak Sustainable Efficiency",
+      "recoilPain": "Minimal Under Calibrated Gear",
+      "soma": "Sustainable Long-Campaign Ops",
+      "notes": "Sustainable EOS peak (Calc C realistic, Applied Science & Trig B+/A-). Reconstructs <8–10 step functional models effortlessly on the fly while delegating >10-step Shell, bunker-blast, and Angel QGP equations to Specialists or Brain-Hack windows."
+    },
+    "180": {
+      "label": "Brain-Hack Loop Elixir — 180 IQ Band",
+      "emission": "27 – 70 ft (Projectile-Dependent)",
+      "mpPool": "Same Pool · Precision Allocation",
+      "efficiency": "Sharp Ballistic & Spin Sync",
+      "recoilPain": "ZERO Recoil · ZERO Acute Negatives",
+      "soma": "Moderate Soma Debt (Days)",
+      "notes": "Recursive cognitive elixir bridges Calculus-F blind spots and unlocks outward emission between 27 and 70 ft depending on projectile aerodynamics, mass, and density—with zero recoil and zero acute negatives."
+    },
+    "250": {
+      "label": "Brain-Hack Loop Elixir — 250+ IQ Overdrive",
+      "emission": "Up to 199 ft (Min Recoil @ 120 ft)",
+      "mpPool": "Extreme Leverage per MP Spent",
+      "efficiency": "Peak Synthesis & Ballistic Yield",
+      "recoilPain": "Min Recoil ≥120 ft · 1/10 Pain (Overcomp)",
+      "soma": "Days to Weeks (By Purity & Origin)",
+      "notes": "Pushes outward emission up to 199 ft. Lighter-than-feather projectiles travel >49 ft with .357 Newton impact & faster-than-rifle speed; heavier-than-cannonball projectiles exceed 55 velocity. 1/10 pain strictly from overcompensating. Soma debt recovers in days to weeks (NOT months) by elixir purity & origin."
+    },
+    "over250": {
+      "label": "Beyond 250+ IQ — Hard Biological/System Ceiling",
+      "emission": "Unusable / Unstable Collapse",
+      "mpPool": "Physical/MP Hardware Bottlenecked",
+      "efficiency": "Diminishing Returns / Breakdown",
+      "recoilPain": "Neurological & Metabolic Failure",
+      "soma": "DEATH or Incomprehensible Lockout",
+      "notes": "Pushing past 250+ IQ hits three hard walls: (1) Death / metabolic-soma collapse, (2) Diminishing returns bottlenecked by body/MP physics, or (3) Incomprehensible thought loops unusable under live combat."
+    }
+  },
+  "fireMatrix": [
+    [
+      "Tier 1: Base (3–6 MP)",
+      [
+        {
+          "n": 1,
+          "name": "Friction Spark",
+          "path": "mc",
+          "desc": "Low-MP kinetic/friction ignition catalyst. Core MC starter alongside lighters & stolen fire; feeds oil/mist/vapor/cologne carriers with zero burnout."
+        },
+        {
+          "n": 2,
+          "name": "Pilot Flame",
+          "path": "",
+          "desc": "Sustained micro-ignition flame; stable readiness anchor for rapid follow-up combustion."
+        },
+        {
+          "n": 3,
+          "name": "Flash Powder",
+          "path": "",
+          "desc": "Volatile short-burst flare; blinds/startles but burns reagents quickly with high dispersion risk."
+        },
+        {
+          "n": 4,
+          "name": "Backdraft Puff",
+          "path": "",
+          "desc": "Pressure-driven oxygen-starved flare; hazardous recoil in enclosed caves if mistimed."
+        },
+        {
+          "n": 5,
+          "name": "Heat Shimmer",
+          "path": "",
+          "desc": "Thermal distortion field; degrades enemy visual targeting and reveals air density gradients."
+        }
+      ]
+    ],
+    [
+      "Tier 2: -ra (8–12 MP)",
+      [
+        {
+          "n": 6,
+          "name": "Jet Lance",
+          "path": "mc",
+          "desc": "Focused high-velocity thermal spear. Continues MC Precision Path—narrow cross-section avoids Column 3 area waste."
+        },
+        {
+          "n": 7,
+          "name": "Blue-Flame Torch",
+          "path": "",
+          "desc": "High-temperature blue flame threshold. Canon boundary: pushing BEYOND Blue Flame space requires a containment Shell."
+        },
+        {
+          "n": 8,
+          "name": "Fireball Bloom",
+          "path": "",
+          "desc": "Formal-mage volatile sphere; turbulent dispersion & 70–85% accuracy drop without weather alignment."
+        },
+        {
+          "n": 9,
+          "name": "Thermite Flare",
+          "path": "",
+          "desc": "Extreme localized melt/overheat payload; heavy recoil and conduit strain."
+        },
+        {
+          "n": 10,
+          "name": "Updraft Column",
+          "path": "",
+          "desc": "Vertical thermal convection pillar; manipulates local pressure and lifts mist/abrasives."
+        }
+      ]
+    ],
+    [
+      "Tier 3: -ga (25–40 MP)",
+      [
+        {
+          "n": 11,
+          "name": "Plasma Cutter",
+          "path": "mc",
+          "desc": "Hyper-focused ionized thermal beam. Requires strict Shell/boundary mastery; early MC blurs plasma vs. lightning."
+        },
+        {
+          "n": 12,
+          "name": "Napalm Seep",
+          "path": "",
+          "desc": "Persistent viscous incendiary coating; high-tier parallel to MC's oil-carrier denial doctrine."
+        },
+        {
+          "n": 13,
+          "name": "Standard Firaga",
+          "path": "",
+          "desc": "Formal-mage mass detonation; wasteful MP draw and sternum burnout hazard."
+        },
+        {
+          "n": 14,
+          "name": "Fuel-Air Detonation",
+          "path": "",
+          "desc": "Aerosolized pressure blast; closely tied to cave confinement, vapor/mist density, and bunker-blast physics."
+        },
+        {
+          "n": 15,
+          "name": "Firestorm Front",
+          "path": "",
+          "desc": "Wide-area sustained convective inferno; demands massive MP or environmental fuel staging."
+        }
+      ]
+    ],
+    [
+      "Tier 4: -ja (60–100+ MP)",
+      [
+        {
+          "n": 16,
+          "name": "Solar Beam",
+          "path": "mc",
+          "desc": "Compressed radiant precision lance bypassing wide-area energy bleed."
+        },
+        {
+          "n": 17,
+          "name": "White-Phosphorus Veil",
+          "path": "",
+          "desc": "Persistent chemical-thermal obscurant and area denial cloud."
+        },
+        {
+          "n": 18,
+          "name": "Firaja Cataclysm",
+          "path": "",
+          "desc": "Massive formal-mage combustion tier; approaches Rudy's 500–1,000+ MP internal combustion scale."
+        },
+        {
+          "n": 19,
+          "name": "Overheat Nova",
+          "path": "",
+          "desc": "Unrestrained omnidirectional thermal shock; severe recoil without containment shell."
+        },
+        {
+          "n": 20,
+          "name": "Glassing Crucible",
+          "path": "",
+          "desc": "Terrain-vitrifying enclosed thermal field; extreme pressure and heat retention."
+        }
+      ]
+    ],
+    [
+      "Tier 5: Singularity (Leyline/God)",
+      [
+        {
+          "n": 21,
+          "name": "Star-Core Piercer",
+          "path": "mc",
+          "desc": "Apex of Protagonist Precision Path—concentrated containment bypassing Column 3 area waste."
+        },
+        {
+          "n": 22,
+          "name": "Eternal Pyre",
+          "path": "",
+          "desc": "Self-sustaining leyline/deity combustion state."
+        },
+        {
+          "n": 23,
+          "name": "Zettaflare",
+          "path": "",
+          "desc": "Apocalyptic high-output volatile discharge."
+        },
+        {
+          "n": 24,
+          "name": "Supernova Collapse",
+          "path": "",
+          "desc": "Catastrophic implosion/recoil singularity requiring fundamental-force Shell physics."
+        },
+        {
+          "n": 25,
+          "name": "Sovereign's Crucible",
+          "path": "",
+          "desc": "Deity-tier environmental transmutation/thermal dominance (4–40M Sovereign horizon)."
+        }
+      ]
+    ]
+  ],
+  "lightningMatrix": [
+    [
+      "Tier 1: Base (3–6 MP)",
+      [
+        {
+          "n": 1,
+          "name": "Static Pinprick",
+          "path": "mc",
+          "desc": "Ultra-low MP static discharge; pairs with quartz/copper dust and Aerosol Shock Nets. Starting node of Precision & Conductivity paths."
+        },
+        {
+          "n": 2,
+          "name": "Ion Thread",
+          "path": "",
+          "desc": "Thin conductive tether establishing an electrical path through humid mist or metallic dust."
+        },
+        {
+          "n": 3,
+          "name": "Arc Flash",
+          "path": "",
+          "desc": "Volatile short-range discharge; erratic without ionized corridor alignment."
+        },
+        {
+          "n": 4,
+          "name": "Nerve Jolt",
+          "path": "",
+          "desc": "Neuromuscular disruption shock; short-range feedback hazard."
+        },
+        {
+          "n": 5,
+          "name": "Ozone Static",
+          "path": "",
+          "desc": "Ambient ionization buildup; precursor cue for atmospheric charging."
+        }
+      ]
+    ],
+    [
+      "Tier 2: -ra (8–12 MP)",
+      [
+        {
+          "n": 6,
+          "name": "Rail Arc",
+          "path": "mc",
+          "desc": "Directed linear electromagnetic discharge. Bridges MC Precision Path and Conductivity Path."
+        },
+        {
+          "n": 7,
+          "name": "Stun Web",
+          "path": "bridge",
+          "desc": "Distributed conductive net—matches MC's copper/iron/quartz Aerosol Shock Net for squad debuffs."
+        },
+        {
+          "n": 8,
+          "name": "Thundara Bolt",
+          "path": "",
+          "desc": "Standard formal-mage arc; suffers 70–85% accuracy penalty without weather alignment."
+        },
+        {
+          "n": 9,
+          "name": "Defibrillator Slam",
+          "path": "",
+          "desc": "High-current cardiac/muscular shock with heavy close-quarters recoil."
+        },
+        {
+          "n": 10,
+          "name": "Ionized Corridor",
+          "path": "bridge",
+          "desc": "Protagonist Conductivity & Plasma-Bridge target: creates a guided low-resistance channel across medium space."
+        }
+      ]
+    ],
+    [
+      "Tier 3: -ga (25–40 MP)",
+      [
+        {
+          "n": 11,
+          "name": "Magneto-Pierce",
+          "path": "mc",
+          "desc": "Precision electromagnetic kinetic lance bypassing wasted ambient arcing."
+        },
+        {
+          "n": 12,
+          "name": "Faraday Cage",
+          "path": "",
+          "desc": "Defensive electromagnetic containment shell—conceptual bridge to MC's Shell boundary doctrine."
+        },
+        {
+          "n": 13,
+          "name": "Standard Thundaga",
+          "path": "",
+          "desc": "Formal-mage wide volatile strike; high MP burn and turbulent dispersion."
+        },
+        {
+          "n": 14,
+          "name": "Arc-Flash Overload",
+          "path": "",
+          "desc": "Explosive conductive flashover; severe conduit burnout risk."
+        },
+        {
+          "n": 15,
+          "name": "Step-Leader Grid",
+          "path": "",
+          "desc": "Pre-ionized atmospheric lattice setting up multi-point lightning strikes."
+        }
+      ]
+    ],
+    [
+      "Tier 4: -ja (60–100+ MP)",
+      [
+        {
+          "n": 16,
+          "name": "Particle Lance",
+          "path": "mc",
+          "desc": "High-energy directed ionized stream requiring clear plasma-vs-lightning physics distinction."
+        },
+        {
+          "n": 17,
+          "name": "Neural Lockout",
+          "path": "",
+          "desc": "Sustained bio-electric paralysis field."
+        },
+        {
+          "n": 18,
+          "name": "Thundaja Smite",
+          "path": "",
+          "desc": "Massive atmospheric discharge; Rudy demonstrates rapid town-level thunderbolt strikes by charging the atmosphere directly."
+        },
+        {
+          "n": 19,
+          "name": "Capacitor Meltdown",
+          "path": "",
+          "desc": "Catastrophic stored-charge release (extreme overcharged staff/conduit failure mode)."
+        },
+        {
+          "n": 20,
+          "name": "EMP Blackout",
+          "path": "",
+          "desc": "Wide-area electromagnetic pulse neutralizing electronics, rigs, and unshielded conduits."
+        }
+      ]
+    ],
+    [
+      "Tier 5: Singularity (Leyline/God)",
+      [
+        {
+          "n": 21,
+          "name": "Heaven's Needle",
+          "path": "mc",
+          "desc": "Apex of Precision Electromagnetic Path—zero wasted lateral dispersion."
+        },
+        {
+          "n": 22,
+          "name": "Perpetual Storm-Core",
+          "path": "",
+          "desc": "Self-sustaining atmospheric charge engine."
+        },
+        {
+          "n": 23,
+          "name": "Zettathunder",
+          "path": "",
+          "desc": "Colossal volatile electromagnetic cataclysm."
+        },
+        {
+          "n": 24,
+          "name": "Magnetic Collapse",
+          "path": "",
+          "desc": "Fundamental-force level field implosion requiring Shell containment."
+        },
+        {
+          "n": 25,
+          "name": "Sovereign's Ionosphere",
+          "path": "",
+          "desc": "Planetary/regional atmospheric dominance (Deity-tier horizon)."
+        }
+      ]
+    ]
+  ],
+  "roster": [
+    {
+      "id": 1,
+      "slot": "#01",
+      "type": "Active",
+      "name": "Protagonist (Primary Bard / Broken Conductor)",
+      "era": "b1-3",
+      "gate": "Book 1–6 Core",
+      "align": "Pragmatic Neutral",
+      "magic": false,
+      "role": "Instrument-less Bard Primary (Boo/Cheer/Whistle), B-lab chemistry/carriers, Brain-Hack overdrive, bomb/research lead. Core objective of squad: protect MC."
+    },
+    {
+      "id": 2,
+      "slot": "#02",
+      "type": "Active",
+      "name": "Scout / Spatial (First Recruit)",
+      "era": "pre235",
+      "gate": "Pre-23.5 (5-Cap Core)",
+      "align": "Pragmatic Neutral",
+      "magic": false,
+      "role": "First recruit after 10-day solo Hunting Unit escape. Anti-sniper angle breaking, spacing control, recon, and Whistle-cued extraction corridors."
+    },
+    {
+      "id": 3,
+      "slot": "#03",
+      "type": "Active",
+      "name": "Melee Tank (Paladin Tank)",
+      "era": "pre235",
+      "gate": "Pre-23.5 (5-Cap Core)",
+      "align": "Lawful Good",
+      "magic": false,
+      "role": "Split frontline anchor. Absorbs external pressure, holds lanes while MC sets carriers/cues, protects MC. High friction with Inquisitor & Axe-Warrior."
+    },
+    {
+      "id": 4,
+      "slot": "#04",
+      "type": "Active",
+      "name": "Melee Damage Dealer (Axe-Warrior)",
+      "era": "pre235",
+      "gate": "Pre-23.5 (5-Cap Core)",
+      "align": "Chaotic Neutral / Hostile",
+      "magic": false,
+      "role": "Mutated humanoid striker split from Melee Tank. High-tempo finisher, BUT carries a 50/50 chance of attempting to kill MC post-mission."
+    },
+    {
+      "id": 5,
+      "slot": "#05",
+      "type": "Active",
+      "name": "Gunner (~118 IQ)",
+      "era": "pre235",
+      "gate": "Pre-23.5 (5-Cap Core)",
+      "align": "Pragmatic Neutral",
+      "magic": false,
+      "role": "Enforces 1–2 beat step compression against MC's early 4–8 step chains; anchors medium/long-range timing and ballistic discipline."
+    },
+    {
+      "id": 6,
+      "slot": "#06",
+      "type": "Active",
+      "name": "Red Mage (138 IQ)",
+      "era": "post235",
+      "gate": "Post-23.5 Expansion",
+      "align": "Neutral / Analytical",
+      "magic": "Red",
+      "role": "Magic Exception #1. High-IQ (138) hybrid arcane/martial specialist; shares arcane parallel to MC's wind Snatch mechanic and refines yield-vs-speed doctrine."
+    },
+    {
+      "id": 7,
+      "slot": "#07",
+      "type": "Active",
+      "name": "Chemist",
+      "era": "post235",
+      "gate": "Book 4 Arrival",
+      "align": "Neutral / Clinical",
+      "magic": false,
+      "role": "Tri-Specialist #1 (Reaction/Phase Physics). Arrives Book 4—optimizes carrier ratios, elixir purity/origin (shortening soma debt), and bomb reagents."
+    },
+    {
+      "id": 8,
+      "slot": "#08",
+      "type": "Active",
+      "name": "Physicist",
+      "era": "post235",
+      "gate": "Post-23.5 Expansion",
+      "align": "Neutral / Theoretical",
+      "magic": false,
+      "role": "Tri-Specialist #3 (Fundamental Forces). Bridges Calculus-F gap, separates plasma vs. lightning, models Shell containment and Angel QGP ambush."
+    },
+    {
+      "id": 9,
+      "slot": "#09",
+      "type": "Active",
+      "name": "Strategist",
+      "era": "post235",
+      "gate": "Post-23.5 Expansion",
+      "align": "Lawful Neutral",
+      "magic": false,
+      "role": "Macro campaign planning, NATO-bloc counter-intelligence, extraction routing, and 8-person operational logistics for Ozma/Eva and Rudy."
+    },
+    {
+      "id": 10,
+      "slot": "#10",
+      "type": "Active",
+      "name": "Former Battle Mage",
+      "era": "post235",
+      "gate": "Post-23.5 + 1–2 Mo Calib.",
+      "align": "Pragmatic Neutral",
+      "magic": false,
+      "role": "Non-fire kinetic utility veteran outside standard mage bloat. Tolerates squad friction for financial stability; integrates after 1–2 mo calibration."
+    },
+    {
+      "id": 11,
+      "slot": "#11",
+      "type": "Active",
+      "name": "Inquisitor / Torture Specialist",
+      "era": "post235",
+      "gate": "Post-23.5 Expansion",
+      "align": "Lawful / Chaotic Evil-Leaning",
+      "magic": false,
+      "role": "Interrogation, NATO dossier extraction, psychological leverage. Severe ideological clash with Paladin Tank and Part-Time White Mage."
+    },
+    {
+      "id": 12,
+      "slot": "#12",
+      "type": "Active",
+      "name": "Giant / Beast / Mutant",
+      "era": "post235",
+      "gate": "Post-23.5 Expansion",
+      "align": "Chaotic Neutral",
+      "magic": false,
+      "role": "Heavy physical disruption, mass/reach dominance, breach enforcement, and perimeter breaking against high-tier anomalies like Ozma/Eva."
+    },
+    {
+      "id": 13,
+      "slot": "#13",
+      "type": "Part-Time",
+      "name": "Engineer",
+      "era": "post235",
+      "gate": "End of Book 3 + 1–2 Mo Calib.",
+      "align": "Pragmatic Neutral",
+      "magic": false,
+      "role": "Tri-Specialist #2 (Structural/Mechanical Physics). Arrives end of Book 3 + 1–2 mo calibration. Builds conduits, casings, rigs & decoupled bunker-blast hardware."
+    },
+    {
+      "id": 14,
+      "slot": "#14",
+      "type": "Part-Time",
+      "name": "White Mage",
+      "era": "post235",
+      "gate": "Staggered / As-Needed",
+      "align": "Lawful Good",
+      "magic": "White",
+      "role": "Magic Exception #2. Intermittent high-tier healing/stabilization only—never permanently attached; clashes sharply with Inquisitor."
+    },
+    {
+      "id": 15,
+      "slot": "#15",
+      "type": "Part-Time",
+      "name": "Open Mission Slot (Flex)",
+      "era": "post235",
+      "gate": "Dynamic / Mission-Specific",
+      "align": "Variable",
+      "magic": false,
+      "role": "Deliberately held empty for temporary local guides, specialized hires, or mission-specific assets without breaching the 15-slot cap."
+    }
+  ],
+  "timeline": [
+    {
+      "era": "b1-3",
+      "color": "gold",
+      "tag": "Fight #1 · Months 0–6 (Pre-Guild)",
+      "title": "Scavenger Grind, B-City Transit & Vanguard Peak",
+      "desc": "Healthy 10 MP cap, Lab B / Math F, pre-Tavern Woman (no mist/fluid ratios yet). 4–6 mo scavenger arc (2-wk solo trial-and-error, single overheard bar clue, no mentor). Learns 0-MP lighter/matches beat the 6–7 MP reaction-forcing tax; beats thugs, scouts & Vanguard using scavenged corrosives, poisons, crude mists, paralytics, high-ground pacing & stripped loot—then enters Guild for formal training."
+    },
+    {
+      "era": "b1-3",
+      "color": "crimson",
+      "tag": "Fight #2 · Month 12",
+      "title": "Sovereign Ambush Trap & 3-Tier Leyline Misfire",
+      "desc": "Pre-staged town-center ambush to catch Sovereign en route to a nearby target—Sovereign stopped to tank it head-on. MC's 3-tier nested device (oil-flour trace, 5-node outer shell, thermal/Hg/CN core) suffered periodic-table & timing misfires + leyline rejection, generating the M12 NATO dossier and drawing Rudy to outer villages."
+    },
+    {
+      "era": "b1-3",
+      "color": "gold",
+      "tag": "Fight #3 · Book 2",
+      "title": "Multi-Site Cultist Raids & ~1m Touch-Object Dev",
+      "desc": "Quiet multi-site cultist raids that largely go unnoticed. Over ~10 months in Book 2–3, MC develops touch-to-~1m object spin/propulsion as a rare defensive/escape counter and tests Oil/Mist/Vapor/Cologne carriers + 0.05–0.1mm abrasives."
+    },
+    {
+      "era": "pre235",
+      "color": "crimson",
+      "tag": "Fight #4 · Months 17–18",
+      "title": "Catastrophic Forced Warp, Ocean Crash & 85% Suppression",
+      "desc": "Forced warp and ocean crash inflict heavy soma debt and lock MC into an 85% mana suppression floor (3–5 MP). Managed via pain pills (no cure). Second uneasy Rudy brush-by occurs in slums recovery orbit."
+    },
+    {
+      "era": "pre235",
+      "color": "crimson",
+      "tag": "Fight #5 · Post-M18 Week 2 (10-Day Pin)",
+      "title": "SOLO Hunting Unit Ambush & 10-Day Evasion → Primary Bard Pivot",
+      "desc": "NATO-like coalition's anti-antimage Hunting Unit (Month 12 dossier) hits MC SOLO at Week 2 post-crash. Pinned for 10 days; MC evades/escapes while exposing newer tactics. Triggers formal pivot to instrument-less Primary Bard (Boo/Cheer/Whistle)."
+    },
+    {
+      "era": "pre235",
+      "color": "emerald",
+      "tag": "Post-M18 Weeks 4–6 (~5–6 Wk Total Span)",
+      "title": "Recruitment of the 5-Party Cap Core",
+      "desc": "Across the 5–6 week crash-to-team span, MC recruits Scout/Spatial (first), Paladin Tank, Axe-Warrior (50/50 lethal hostility), and Gunner (~118 IQ). Mercenaries protect MC during specialized guide hunts, item sourcing, and bomb/research grind."
+    },
+    {
+      "era": "pre235",
+      "color": "amber",
+      "tag": "Fight #6 · Book 3",
+      "title": "Rival Mercenary Guild Ambush",
+      "desc": "Resource dispute and mid-mission squad separation testing the 5-cap team under live pressure, validating vocal cues, Scout/Spatial extraction, and distributed tank/gunner pressure."
+    },
+    {
+      "era": "post235",
+      "color": "cyan",
+      "tag": "End of Book 3 · Month 23.5 Inflection",
+      "title": "5-Party Cap Lifts → 8-Field Limit · Engineer & Battle Mage Calib.",
+      "desc": "Month 23.5 cap lift unlocks expansion toward 12 Active + 3 Part-Time (8-field limit). Engineer arrives end of Book 3 (+1–2 mo calib); Former Battle Mage integrates post-23.5 (+1–2 mo calib); 138 IQ Red Mage, Physicist, Strategist, Inquisitor, Giant, Part-Time White Mage join. Third Rudy brush-by under grad-student library/academy cover."
+    },
+    {
+      "era": "post235",
+      "color": "emerald",
+      "tag": "Book 4 Inflection",
+      "title": "Chemist Arrival & High-Purity Brain-Hack / Bomb Scaling",
+      "desc": "Dedicated Chemist joins Book 4—elevating reaction/phase physics, elixir purity/origin (shortening soma debt to days–weeks), aerosol shock nets, and decoupled explosives. MC formally separates plasma vs. lightning and models Shell physics."
+    },
+    {
+      "era": "breach",
+      "color": "amber",
+      "tag": "Late Mid-Gauntlet · Book 4/5",
+      "title": "Wyvern Encounter → Ozma / Eva Partial Breach",
+      "desc": "Squad clears the Wyvern milestone before confronting Ozma/Eva—an incomplete summon / partial dimensional breach requiring 8-person tactical breach containment BEFORE Rudy."
+    },
+    {
+      "era": "breach",
+      "color": "crimson",
+      "tag": "Month 42+ / Post-Ozma",
+      "title": "Rudy Confrontation: Live-Bait + Decoupled Bunker Blast",
+      "desc": "Rudy (>150s IQ, 6-spin mastery, instant charge, 500–1,000+ MP combustion, town-level thunderbolts) cannot be dueled straight: MC engages as live bait (250+ IQ Brain-Hack & Bard cues) to lock Rudy inside a decoupled, un-counterable multi-specialist bunker blast."
+    },
+    {
+      "era": "deity",
+      "color": "violet",
+      "tag": "Month 53+",
+      "title": "Three-Way Clash, Angel Debut & Exclusive QGP Ambush",
+      "desc": "Three-way convergence introduces Angel (386k summon, Soldier Boy-like purifier, 5–7 day lesser-tether burnout). Quark-Gluon Plasma (QGP) mechanics are reserved exclusively for an Angel-specific ambush following Month 53."
+    },
+    {
+      "era": "deity",
+      "color": "crimson",
+      "tag": "Month 60 · Finale (12.5-Fight Cap)",
+      "title": "Sovereign IV Finale: Engineered Backdoor Dirty Bomb",
+      "desc": "Endgame confrontation against permanent Homelander-like fixer Sovereign IV (4–40M transmutation), resolved through a dirty bomb featuring an engineered backdoor failure."
+    }
+  ],
+  "skillWeb": {
+    "nodes": [
+      {
+        "id": "mc_limits",
+        "label": "0m Emission & 3–5 MP",
+        "x": 0.09,
+        "y": 0.16,
+        "color": "#e3b76e",
+        "tab": "tab-mc",
+        "focus": "card-mc-sim",
+        "chains": [
+          "bard",
+          "fluid",
+          "roster"
+        ],
+        "desc": "Starting ~10 MP slow growth, 0m outward emission, and post-M18 85% suppression (3–5 MP floor). Forces every downstream workaround instead of raw spell spam."
+      },
+      {
+        "id": "bard_primary",
+        "label": "Primary Bard (Boo/Cheer/Whistle)",
+        "x": 0.12,
+        "y": 0.42,
+        "color": "#e3b76e",
+        "tab": "tab-mc",
+        "focus": "card-bard",
+        "chains": [
+          "bard",
+          "roster",
+          "threat"
+        ],
+        "desc": "Instrument-less Primary class adopted post-10-day pin. Boo breaks enemy aim, Cheer locks 1–2 beat windows & cools alignment clashes, Whistle guides Scout/Spatial extraction."
+      },
+      {
+        "id": "brain_hack",
+        "label": "Brain-Hack (180/250+ IQ)",
+        "x": 0.11,
+        "y": 0.7,
+        "color": "#e3b76e",
+        "tab": "tab-mc",
+        "focus": "card-mc-sim",
+        "chains": [
+          "bard",
+          "spin",
+          "threat"
+        ],
+        "desc": "Recursive cognitive elixirs unlocking 27–70 ft (180 IQ) and up to 199 ft (250+ IQ, min recoil @120 ft, .357 light / >55 heavy) with days-to-weeks soma debt."
+      },
+      {
+        "id": "yield_speed",
+        "label": "Yield vs. Speed (1–2 Beats)",
+        "x": 0.24,
+        "y": 0.28,
+        "color": "#e3b76e",
+        "tab": "tab-mc",
+        "focus": "card-bard",
+        "chains": [
+          "bard",
+          "fluid",
+          "roster"
+        ],
+        "desc": "Compresses 4–8 step chains into 1–2 beat side-grades via Gunner (~118 IQ), Red Mage (138 IQ), Strategist, Engineer, Chemist & Physicist."
+      },
+      {
+        "id": "spin6",
+        "label": "6 Initial Spin Utilities",
+        "x": 0.29,
+        "y": 0.55,
+        "color": "#52cc98",
+        "tab": "tab-physics",
+        "focus": "card-physics-sim",
+        "chains": [
+          "spin",
+          "fluid"
+        ],
+        "desc": "CW+CCW compression, Same-Direction wind funnel, Snatch, Projectile Spin, ~1m Touch Counter, and Fast Internal Rotation pull."
+      },
+      {
+        "id": "charge_spin",
+        "label": "Charge vs. Spin Kinematics",
+        "x": 0.27,
+        "y": 0.83,
+        "color": "#52cc98",
+        "tab": "tab-physics",
+        "focus": "card-physics-sim",
+        "chains": [
+          "spin",
+          "threat"
+        ],
+        "desc": "Stationary no-inertia ambient field absorption (+ staff overcharge) vs. rotational spin inertia. Explains why Rudy's instant charge outscales normal spin-up."
+      },
+      {
+        "id": "shell_rule",
+        "label": "Blue Flame → Shell Rule",
+        "x": 0.44,
+        "y": 0.7,
+        "color": "#52cc98",
+        "tab": "tab-physics",
+        "focus": "card-physics-sim",
+        "chains": [
+          "spin",
+          "threat"
+        ],
+        "desc": "Pushing beyond Blue Flame space or touching Gravity / Strong Nuclear Force MUST appear/act as a bounded Shell or bleed/destruct violently."
+      },
+      {
+        "id": "plasma_blur",
+        "label": "Plasma vs. Lightning Clarity",
+        "x": 0.44,
+        "y": 0.46,
+        "color": "#52cc98",
+        "tab": "tab-physics",
+        "focus": "card-physics-sim",
+        "chains": [
+          "spin",
+          "fluid"
+        ],
+        "desc": "MC initially cannot distinguish plasma from lightning; Physicist integration formalizes ionized gas vs. electrical corridor bridges."
+      },
+      {
+        "id": "carriers",
+        "label": "Oil / Mist / Vapor / Cologne",
+        "x": 0.41,
+        "y": 0.18,
+        "color": "#58c9e8",
+        "tab": "tab-fluids",
+        "focus": "card-fluid-sim",
+        "chains": [
+          "fluid",
+          "bard"
+        ],
+        "desc": "4 fluid carriers + 0.05–0.1mm abrasives & 0-MP botany. Bypasses fire-focused dossiers and feeds catalyst ignition triggers."
+      },
+      {
+        "id": "cave_pressure",
+        "label": "Caves vs. Open Pressure",
+        "x": 0.55,
+        "y": 0.28,
+        "color": "#58c9e8",
+        "tab": "tab-fluids",
+        "focus": "card-fluid-sim",
+        "chains": [
+          "fluid",
+          "bard"
+        ],
+        "desc": "Confinement, pressure retention, wall-bounce shockwaves & plume persistence in caves vs. rapid venting & sniper exposure in open space."
+      },
+      {
+        "id": "shock_net",
+        "label": "Aerosol Shock Net & 25×2",
+        "x": 0.58,
+        "y": 0.56,
+        "color": "#58c9e8",
+        "tab": "tab-fluids",
+        "focus": "card-light-matrix",
+        "chains": [
+          "fluid",
+          "spin"
+        ],
+        "desc": "Quartz/Iron/Copper dusts + Static Pinprick → Stun Web → Ionized Corridor & Fire Precision Path (bypassing Column 3 waste & sternum burnout)."
+      },
+      {
+        "id": "five_cap",
+        "label": "5-Cap Core (Scout/Paladin/Axe/Gunner)",
+        "x": 0.58,
+        "y": 0.86,
+        "color": "#ad8fff",
+        "tab": "tab-roster",
+        "focus": "card-squad-builder",
+        "chains": [
+          "roster",
+          "bard"
+        ],
+        "desc": "Pre-23.5 protection squad: Scout/Spatial (1st recruit), Paladin Tank, Axe-Warrior (50/50 lethal hostility), Gunner (~118 IQ). Protects MC during hunts & research."
+      },
+      {
+        "id": "red_white",
+        "label": "Red (138 IQ) & PT White Mage",
+        "x": 0.71,
+        "y": 0.74,
+        "color": "#ad8fff",
+        "tab": "tab-roster",
+        "focus": "card-squad-builder",
+        "chains": [
+          "roster",
+          "spin"
+        ],
+        "desc": "Only two magic exceptions (zero summoners). Red Mage shares arcane Snatch & analytics; Part-Time White Mage gives intermittent healing & alignment tension."
+      },
+      {
+        "id": "tri_spec",
+        "label": "Eng (End B3) · Chem (B4) · Phys",
+        "x": 0.71,
+        "y": 0.42,
+        "color": "#ad8fff",
+        "tab": "tab-roster",
+        "focus": "card-specialists",
+        "chains": [
+          "roster",
+          "fluid",
+          "spin",
+          "threat"
+        ],
+        "desc": "Tri-specialist physics split: Engineer (structural/bunker rigs), Chemist (Book 4 carrier/elixir purity), Physicist (forces/Shell/QGP math)."
+      },
+      {
+        "id": "heavy_enforcers",
+        "label": "Battle Mage · Inquisitor · Giant",
+        "x": 0.73,
+        "y": 0.16,
+        "color": "#ad8fff",
+        "tab": "tab-roster",
+        "focus": "card-squad-builder",
+        "chains": [
+          "roster",
+          "threat"
+        ],
+        "desc": "Post-23.5 8-field expansion: non-fire kinetic Battle Mage (+1–2 mo calib), Inquisitor (NATO intel, heavy LG friction), Giant breach enforcer."
+      },
+      {
+        "id": "m18_pin",
+        "label": "M18 Crash → Solo 10-Day Pin",
+        "x": 0.4,
+        "y": 0.9,
+        "color": "#f39e4c",
+        "tab": "tab-timeline",
+        "focus": "card-m18-zoom",
+        "chains": [
+          "roster",
+          "bard",
+          "threat"
+        ],
+        "desc": "5–6 week post-M18 window: Week 2 SOLO ambush by NATO Hunting Unit (#5), 10-day pin/evasion exposing tactics, triggering Bard pivot & 5-Cap recruitment."
+      },
+      {
+        "id": "ozma_eva",
+        "label": "Ozma / Eva Partial Breach",
+        "x": 0.86,
+        "y": 0.24,
+        "color": "#ea656e",
+        "tab": "tab-threats",
+        "focus": "card-threat-sim",
+        "chains": [
+          "threat",
+          "roster"
+        ],
+        "desc": "Incomplete summon / partial dimensional breach managed by 8-person lineup BEFORE confronting Rudy."
+      },
+      {
+        "id": "rudy_bunker",
+        "label": "Rudy: Live-Bait + Bunker Blast",
+        "x": 0.88,
+        "y": 0.5,
+        "color": "#ea656e",
+        "tab": "tab-threats",
+        "focus": "card-rudy",
+        "chains": [
+          "threat",
+          "fluid",
+          "spin"
+        ],
+        "desc": ">150s IQ, 6-spin mastery, instant charge, 500–1,000+ MP combustion, town-level thunderbolts. Defeated via MC live-bait + decoupled un-counterable bunker blast."
+      },
+      {
+        "id": "angel_qgp",
+        "label": "Angel (386k · 5–7d) & QGP Ambush",
+        "x": 0.87,
+        "y": 0.74,
+        "color": "#ea656e",
+        "tab": "tab-threats",
+        "focus": "card-threat-sim",
+        "chains": [
+          "threat",
+          "spin"
+        ],
+        "desc": "Soldier Boy-like purifier with 5–7 day lesser-tether burnout. QGP mechanics reserved exclusively for post-M53 Angel ambush."
+      },
+      {
+        "id": "sovereign_iv",
+        "label": "Sovereign IV (M60 Dirty Bomb)",
+        "x": 0.86,
+        "y": 0.91,
+        "color": "#ea656e",
+        "tab": "tab-threats",
+        "focus": "card-threat-sim",
+        "chains": [
+          "threat",
+          "fluid"
+        ],
+        "desc": "4–40M Homelander-like permanent fixer. Month 60 finale resolved via dirty bomb with an engineered backdoor failure."
+      },
+      {
+        "id": "math_calc",
+        "label": "Calc F→C & <8–10 Ceiling",
+        "x": 0.25,
+        "y": 0.11,
+        "color": "#38e5c5",
+        "tab": "tab-math",
+        "focus": "card-math-progression",
+        "chains": [
+          "math",
+          "bard",
+          "roster"
+        ],
+        "desc": "Calculus improves from F to D / Realistic C (B unlikely) while Lab/Trig climb from B to B+/A-. Shifts from linear steps to functional thinking (rates & dropoff) inside an under 8–10 variable reconstruction ceiling."
+      },
+      {
+        "id": "trig_arcs",
+        "label": "Trig Arcs · Alt · Humidity",
+        "x": 0.49,
+        "y": 0.09,
+        "color": "#38e5c5",
+        "tab": "tab-math",
+        "focus": "card-arc-sim",
+        "chains": [
+          "math",
+          "spin",
+          "fluid"
+        ],
+        "desc": "Visual sinθ/cosθ vector splits, peak-arc apex timing (vy=0), attenuation dropoff curves, and spread/effort compensation across height advantage, sea level air density, and humidity."
+      },
+      {
+        "id": "vial_flow",
+        "label": "Vial & Needle Push Rates",
+        "x": 0.61,
+        "y": 0.41,
+        "color": "#38e5c5",
+        "tab": "tab-math",
+        "focus": "card-vial-sim",
+        "chains": [
+          "math",
+          "fluid"
+        ],
+        "desc": "Applied fluid-resistance feel (Q ∝ ΔP / R): pushing Oil, Mist, Cologne, or Vapor through glass vials and fine needles cleanly without cracks, seal blowouts, clogs, or wasted Brain-Hack reagents."
+      },
+      {
+        "id": "m12_bomb",
+        "label": "M12 3-Tier Ambush Misfire",
+        "x": 0.25,
+        "y": 0.93,
+        "color": "#ff7ad9",
+        "tab": "tab-leyline",
+        "focus": "card-m12-anatomy",
+        "chains": [
+          "leyline",
+          "fluid",
+          "threat"
+        ],
+        "desc": "Month 12 pre-staged ambush trap (Sovereign stopped to tank it): 3-tier nested device (continuous oil-flour ink trace, 5-node outer concussive shell, inner thermal/Hg/CN core) failed via oil-flour clumping, Carbon-vs-Silicon/inert-sink blunders & leyline impedance rejection -> built NATO M12 dossier & drew Rudy to outer villages."
+      },
+      {
+        "id": "leyline_amp",
+        "label": "Leyline Grid (Amp vs. Mag)",
+        "x": 0.74,
+        "y": 0.58,
+        "color": "#ff7ad9",
+        "tab": "tab-leyline",
+        "focus": "card-leyline-sim",
+        "chains": [
+          "leyline",
+          "math",
+          "threat"
+        ],
+        "desc": "Month 42+ continental network upgrade: separates local surge Amplitude (A_f loudness) from logarithmic Magnitude (M = log10(A)+C). Low-A stealth trickle -> instant zero-arcane M5.5+ Rudy bunker blast."
+      },
+      {
+        "id": "dossier_mp",
+        "label": "9.8/10 Swarm & 16–18 MP",
+        "x": 0.48,
+        "y": 0.8,
+        "color": "#ff7ad9",
+        "tab": "tab-leyline",
+        "focus": "card-mp-iq-sim",
+        "chains": [
+          "leyline",
+          "roster",
+          "bard"
+        ],
+        "desc": "Scale-breaking 9.8/10 solo 10-day Hunting Unit swarm (3-stage announcement/culling/sweep filter) forcing 0–3 MP minimum efficiency, 2–4 wk / 2–4 mo Terminator-style downtime, enemy-driven IQ, and +1.2–1.5 MP/yr (16–18 EOS)."
+      },
+      {
+        "id": "scavenge_m0_6",
+        "label": "M0–M6 Scavenger & 0-MP Lighter",
+        "x": 0.12,
+        "y": 0.78,
+        "color": "#ff7ad9",
+        "tab": "tab-leyline",
+        "focus": "card-m0-6-scavenger",
+        "chains": [
+          "leyline",
+          "fluid",
+          "bard"
+        ],
+        "desc": "Months 0–6 pre-Guild scavenger grind (1–10 scale, Vanguard peak, pre-Tavern Woman): 0-MP lighter beats 6–7 MP reaction-forcing tax; 2-wk trial-and-error, B-city transit, overheard bar clue & scavenged corrosives/poisons/mists/paralytics before Guild entry."
+      }
+    ],
+    "edges": [
+      [
+        "mc_limits",
+        "bard_primary",
+        "bard"
+      ],
+      [
+        "mc_limits",
+        "carriers",
+        "fluid"
+      ],
+      [
+        "mc_limits",
+        "m18_pin",
+        "roster"
+      ],
+      [
+        "bard_primary",
+        "yield_speed",
+        "bard"
+      ],
+      [
+        "bard_primary",
+        "five_cap",
+        "roster"
+      ],
+      [
+        "bard_primary",
+        "rudy_bunker",
+        "threat"
+      ],
+      [
+        "yield_speed",
+        "carriers",
+        "fluid"
+      ],
+      [
+        "yield_speed",
+        "five_cap",
+        "bard"
+      ],
+      [
+        "yield_speed",
+        "tri_spec",
+        "roster"
+      ],
+      [
+        "brain_hack",
+        "spin6",
+        "spin"
+      ],
+      [
+        "brain_hack",
+        "tri_spec",
+        "fluid"
+      ],
+      [
+        "brain_hack",
+        "rudy_bunker",
+        "threat"
+      ],
+      [
+        "spin6",
+        "charge_spin",
+        "spin"
+      ],
+      [
+        "spin6",
+        "shell_rule",
+        "spin"
+      ],
+      [
+        "spin6",
+        "shock_net",
+        "fluid"
+      ],
+      [
+        "spin6",
+        "red_white",
+        "spin"
+      ],
+      [
+        "charge_spin",
+        "rudy_bunker",
+        "threat"
+      ],
+      [
+        "shell_rule",
+        "tri_spec",
+        "spin"
+      ],
+      [
+        "shell_rule",
+        "angel_qgp",
+        "spin"
+      ],
+      [
+        "plasma_blur",
+        "shock_net",
+        "fluid"
+      ],
+      [
+        "plasma_blur",
+        "tri_spec",
+        "spin"
+      ],
+      [
+        "carriers",
+        "cave_pressure",
+        "fluid"
+      ],
+      [
+        "carriers",
+        "shock_net",
+        "fluid"
+      ],
+      [
+        "cave_pressure",
+        "rudy_bunker",
+        "fluid"
+      ],
+      [
+        "shock_net",
+        "tri_spec",
+        "fluid"
+      ],
+      [
+        "m18_pin",
+        "five_cap",
+        "roster"
+      ],
+      [
+        "m18_pin",
+        "bard_primary",
+        "bard"
+      ],
+      [
+        "five_cap",
+        "red_white",
+        "roster"
+      ],
+      [
+        "five_cap",
+        "tri_spec",
+        "roster"
+      ],
+      [
+        "five_cap",
+        "heavy_enforcers",
+        "roster"
+      ],
+      [
+        "tri_spec",
+        "ozma_eva",
+        "threat"
+      ],
+      [
+        "tri_spec",
+        "rudy_bunker",
+        "threat"
+      ],
+      [
+        "tri_spec",
+        "angel_qgp",
+        "threat"
+      ],
+      [
+        "tri_spec",
+        "sovereign_iv",
+        "threat"
+      ],
+      [
+        "heavy_enforcers",
+        "ozma_eva",
+        "threat"
+      ],
+      [
+        "red_white",
+        "ozma_eva",
+        "roster"
+      ],
+      [
+        "ozma_eva",
+        "rudy_bunker",
+        "threat"
+      ],
+      [
+        "rudy_bunker",
+        "angel_qgp",
+        "threat"
+      ],
+      [
+        "angel_qgp",
+        "sovereign_iv",
+        "threat"
+      ],
+      [
+        "mc_limits",
+        "math_calc",
+        "math"
+      ],
+      [
+        "yield_speed",
+        "math_calc",
+        "math"
+      ],
+      [
+        "math_calc",
+        "trig_arcs",
+        "math"
+      ],
+      [
+        "math_calc",
+        "vial_flow",
+        "math"
+      ],
+      [
+        "math_calc",
+        "tri_spec",
+        "math"
+      ],
+      [
+        "brain_hack",
+        "math_calc",
+        "math"
+      ],
+      [
+        "trig_arcs",
+        "spin6",
+        "math"
+      ],
+      [
+        "trig_arcs",
+        "carriers",
+        "math"
+      ],
+      [
+        "trig_arcs",
+        "cave_pressure",
+        "math"
+      ],
+      [
+        "vial_flow",
+        "carriers",
+        "math"
+      ],
+      [
+        "vial_flow",
+        "tri_spec",
+        "math"
+      ],
+      [
+        "vial_flow",
+        "brain_hack",
+        "math"
+      ],
+      [
+        "carriers",
+        "m12_bomb",
+        "leyline"
+      ],
+      [
+        "m12_bomb",
+        "m18_pin",
+        "leyline"
+      ],
+      [
+        "m12_bomb",
+        "leyline_amp",
+        "leyline"
+      ],
+      [
+        "m18_pin",
+        "dossier_mp",
+        "leyline"
+      ],
+      [
+        "dossier_mp",
+        "five_cap",
+        "leyline"
+      ],
+      [
+        "dossier_mp",
+        "bard_primary",
+        "leyline"
+      ],
+      [
+        "dossier_mp",
+        "mc_limits",
+        "leyline"
+      ],
+      [
+        "math_calc",
+        "leyline_amp",
+        "leyline"
+      ],
+      [
+        "tri_spec",
+        "leyline_amp",
+        "leyline"
+      ],
+      [
+        "leyline_amp",
+        "rudy_bunker",
+        "leyline"
+      ],
+      [
+        "leyline_amp",
+        "sovereign_iv",
+        "leyline"
+      ],
+      [
+        "scavenge_m0_6",
+        "mc_limits",
+        "leyline"
+      ],
+      [
+        "scavenge_m0_6",
+        "carriers",
+        "fluid"
+      ],
+      [
+        "scavenge_m0_6",
+        "m12_bomb",
+        "leyline"
+      ]
+    ]
+  }
+}

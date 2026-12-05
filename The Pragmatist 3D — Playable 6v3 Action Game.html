@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE PRAGMATIST 3D — Playable 6v3 Action Game</title>
+  <!-- Tailwind CSS for crisp responsive HUD overlays -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 for real-time 3D rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Tone.js for procedural combat SFX (zero external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1522;
+      color: #f8fafc;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvasWrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Translucent tactical HUD surfaces keeping >80% of the 3D arena unobstructed */
+    .hud-glass {
+      background: rgba(10, 15, 25, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Tactile 3D game buttons */
+    .gbtn {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.38);
+      color: #f1f5f9;
+      box-shadow: 0 3px 0 rgba(2, 6, 23, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .gbtn:active {
+      transform: translateY(2px) scale(0.97);
+      box-shadow: 0 1px 0 rgba(2, 6, 23, 0.9);
+    }
+    .gbtn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .lit-amber {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.55) 0%, rgba(146, 64, 14, 0.78) 100%);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+    .lit-cyan {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.5) 0%, rgba(3, 105, 161, 0.78) 100%);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .lit-emerald {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.52) 0%, rgba(4, 120, 87, 0.78) 100%);
+      border-color: #34d399;
+      color: #d1fae5;
+    }
+    .lit-rose {
+      background: linear-gradient(180deg, rgba(225, 29, 72, 0.55) 0%, rgba(159, 18, 57, 0.82) 100%);
+      border-color: #fb7185;
+      color: #ffe4e6;
+    }
+    .lit-purple {
+      background: linear-gradient(180deg, rgba(147, 51, 234, 0.52) 0%, rgba(88, 28, 135, 0.8) 100%);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+
+    @keyframes pulseReady {
+      0%, 100% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.45); }
+      50% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.95); }
+    }
+    .pulse-ready { animation: pulseReady 1.1s ease-in-out infinite; }
+
+    /* Virtual 360° Touch Joystick */
+    #joyBase {
+      width: 106px;
+      height: 106px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.82) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      position: relative;
+      touch-action: none;
+    }
+    #joyKnob {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fde68a, #d97706);
+      border: 2px solid #fffbeb;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* Sparking! ZERO Style Letterbox Cutscene Bars */
+    .cine-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #02040a;
+      z-index: 35;
+      transition: height 0.22s ease;
+      pointer-events: none;
+    }
+    #cineTop { top: 0; border-bottom: 2px solid rgba(251, 191, 36, 0.5); }
+    #cineBot { bottom: 0; border-top: 2px solid rgba(251, 191, 36, 0.5); }
+    body.in-cutscene #cineTop,
+    body.in-cutscene #cineBot { height: 11vh; }
+    body.in-cutscene #hudTop,
+    body.in-cutscene #hudBottom { opacity: 0; pointer-events: none; }
+
+    /* Slash Callout Banner */
+    #slashBanner {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    #slashBanner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Screen 3D WebGL Arena -->
+  <div id="canvasWrap"></div>
+
+  <!-- In-Engine Sparking! ZERO Cutscene Letterbox Bars -->
+  <div id="cineTop" class="cine-bar"></div>
+  <div id="cineBot" class="cine-bar"></div>
+
+  <!-- Dynamic Action / Combo Callout Banner -->
+  <div id="slashBanner" class="px-5 py-2 rounded-xl bg-slate-950/90 border-2 border-amber-400 text-center shadow-2xl">
+    <div id="slashSub" class="font-mono text-[10px] font-extrabold tracking-widest text-amber-300 uppercase">COMBO SYNTHESIS</div>
+    <div id="slashMain" class="text-sm sm:text-lg font-black tracking-wide text-white uppercase">MIASMA AIR-POISON CYCLONE</div>
+  </div>
+
+  <!-- =========================================================================
+       TOP HUD: VITALS, STATIC MP (1x REFILL), ALLIES, OBJECTIVE & MODE CONTROLS
+       ========================================================================= -->
+  <header id="hudTop" class="fixed top-2 left-2 right-2 z-20 pointer-events-none flex items-start justify-between gap-2 transition-opacity">
+
+    <!-- Left: MC Vitals + Static MP + Ally Squad + Target Lock -->
+    <div class="hud-glass rounded-xl px-2.5 py-1.5 pointer-events-auto flex items-center gap-2 font-mono text-[10px] max-w-[66vw]">
+      <!-- MC HP & Static MP -->
+      <div class="w-24 sm:w-28 space-y-1">
+        <div>
+          <div class="flex justify-between leading-none">
+            <span class="text-emerald-300 font-extrabold">MC HP</span>
+            <span id="txtHp" class="text-white font-black">160/160</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-900 rounded-full mt-0.5 overflow-hidden border border-slate-700">
+            <div id="barHp" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-300" style="width:100%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between leading-none">
+            <span class="text-sky-300 font-extrabold">STATIC MP</span>
+            <span id="txtMp" class="text-sky-200 font-black">16.0/16</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-900 rounded-full mt-0.5 overflow-hidden border border-slate-700">
+            <div id="barMp" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strictly 1-Time Cap Refill Button -->
+      <button id="btnRefill" class="gbtn lit-cyan px-2 py-1.5 rounded-lg text-[8.5px] font-black leading-tight" title="Static MP: Strictly 1-Time Cap Refill (Key R)">
+        1×<br>REFILL
+      </button>
+
+      <!-- Allied Squad HP (Tank & Spatial/Scout) -->
+      <div class="hidden md:block border-l border-slate-700 pl-2 w-24 space-y-1">
+        <div>
+          <div class="flex justify-between text-[8.5px] leading-none">
+            <span class="text-amber-300 font-black">TANK</span>
+            <span id="txtTankHp" class="text-emerald-300 font-bold">420</span>
+          </div>
+          <div class="w-full h-1 bg-slate-900 rounded-full mt-0.5 overflow-hidden">
+            <div id="barTankHp" class="h-full bg-amber-400" style="width:100%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-[8.5px] leading-none">
+            <span class="text-cyan-300 font-black">SPATIAL</span>
+            <span id="txtScoutHp" class="text-emerald-300 font-bold">260</span>
+          </div>
+          <div class="w-full h-1 bg-slate-900 rounded-full mt-0.5 overflow-hidden">
+            <div id="barScoutHp" class="h-full bg-cyan-400" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Locked Target Readout -->
+      <div class="border-l border-slate-700 pl-2 min-w-[92px] sm:min-w-[132px]">
+        <div class="flex items-center justify-between gap-1">
+          <span id="txtTargetName" class="text-[9.5px] font-black text-amber-300 truncate max-w-[88px]">SAMURAI</span>
+          <span id="txtTargetDist" class="text-[9.5px] font-extrabold text-white">12.0m</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-900 rounded-full mt-1 overflow-hidden border border-slate-700">
+          <div id="barTargetHp" class="h-full bg-gradient-to-r from-rose-600 to-amber-400" style="width:100%"></div>
+        </div>
+        <div id="txtTargetMeta" class="text-[8.5px] font-bold text-slate-300 mt-0.5 truncate">6v3 • FOES: 6</div>
+      </div>
+    </div>
+
+    <!-- Center: Air/Poison Objective Bar & Live Sniper Flush Warning -->
+    <div class="hidden lg:flex flex-col items-center gap-1 pointer-events-none">
+      <div class="hud-glass rounded-xl px-3 py-1 font-mono text-[9.5px] flex items-center gap-2 border-emerald-500/50">
+        <span class="text-emerald-300 font-black">OBJ: AIR+POISON</span>
+        <div class="w-20 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+          <div id="barObj" class="h-full bg-gradient-to-r from-emerald-500 to-lime-300" style="width:0%"></div>
+        </div>
+        <span id="txtObjPct" class="text-white font-black">0%</span>
+        <span id="txtObjTimer" class="text-amber-300 font-bold">(28s TO 1v1)</span>
+      </div>
+      <div id="sniperAlert" class="hidden px-3 py-0.5 rounded-full bg-rose-950/90 border border-rose-500 text-rose-200 font-mono text-[9.5px] font-black shadow-[0_0_14px_rgba(244,63,94,0.7)]">
+        ⚠ SNIPER LASER LOCKING — USE COVER OR SMOKE!
+      </div>
+    </div>
+
+    <!-- Right: Weapon Cycle, Combos Modal, 6v3/1v1 Mode, Camera & Reset -->
+    <div class="flex flex-wrap justify-end items-center gap-1 pointer-events-auto font-mono">
+      <button id="btnWeap" class="gbtn lit-amber px-2 py-1.5 rounded-xl text-[9px] font-black leading-tight" title="Switch Weapon (Key Q)">
+        WEAP:<br><span id="txtWeap">STAFF</span>
+      </button>
+      <button id="btnCombos" class="gbtn lit-purple px-2 py-1.5 rounded-xl text-[9px] font-black leading-tight" title="Combo Grimoire (Key G)">
+        COMBOS:<br><span id="txtCombos">0/14</span>
+      </button>
+      <button id="btnMode" class="gbtn px-2 py-1.5 rounded-xl text-[9px] font-black text-amber-300 leading-tight" title="Toggle 6v3 Squad vs 1v1 Duel">
+        MODE:<br><span id="txtMode">6v3</span>
+      </button>
+      <button id="btnCam" class="gbtn lit-cyan px-2 py-1.5 rounded-xl text-[9px] font-black leading-tight" title="Toggle Lock-On / Free Orbit Camera (Key C)">
+        CAM:<br><span id="txtCam">LOCK</span>
+      </button>
+      <button id="btnCine" class="gbtn lit-emerald px-2 py-1.5 rounded-xl text-[9px] font-black leading-tight" title="Toggle Cutscenes">
+        CUT:<br>ON
+      </button>
+      <button id="btnReset" class="gbtn px-2 py-1.5 rounded-xl text-[9px] font-extrabold text-slate-200 leading-tight">
+        RESET
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Compact Sniper & Objective Banner -->
+  <div id="mobileObjRow" class="lg:hidden fixed top-14 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-col items-center gap-1">
+    <div class="hud-glass rounded-full px-2.5 py-0.5 font-mono text-[9px] flex items-center gap-1.5 border-emerald-500/40">
+      <span class="text-emerald-300 font-black">AIR+POISON:</span>
+      <span id="txtObjMob" class="text-white font-black">0%</span>
+      <span id="txtObjTimerMob" class="text-amber-300 font-bold">(28s)</span>
+    </div>
+    <div id="sniperAlertMob" class="hidden px-2.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-500 text-rose-200 font-mono text-[9px] font-black">
+      ⚠ SNIPER LOCK — TAKE COVER!
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       BOTTOM CONTROLS: 360° JOYSTICK (LEFT) + 8 CATALYSTS (CENTER) + ACTION PAD (RIGHT)
+       ========================================================================= -->
+  <footer id="hudBottom" class="fixed bottom-2 left-2 right-2 z-20 pointer-events-none flex items-end justify-between gap-2 transition-opacity">
+
+    <!-- Bottom-Left: 360° Touch Joystick -->
+    <div class="pointer-events-auto flex flex-col items-center gap-1 shrink-0">
+      <div id="joyBase">
+        <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] text-amber-300/70 font-mono pointer-events-none">▲</span>
+        <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] text-amber-300/70 font-mono pointer-events-none">▼</span>
+        <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[9px] text-amber-300/70 font-mono pointer-events-none">◄</span>
+        <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-amber-300/70 font-mono pointer-events-none">►</span>
+        <div id="joyKnob"></div>
+      </div>
+      <div class="hidden sm:block text-[9px] font-mono text-slate-300 bg-slate-950/70 px-2 py-0.5 rounded">WASD / DRAG CAM</div>
+    </div>
+
+    <!-- Bottom-Center: 4-7 Step Chain Counter + Combo Detonate Strip + 8 Live Catalysts -->
+    <div class="pointer-events-auto flex-1 max-w-[58vw] sm:max-w-[590px] flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-1 font-mono">
+        <div id="chainBox" class="hud-glass rounded-lg px-2 py-1 text-[9px] font-black text-sky-300 whitespace-nowrap border-sky-500/50">
+          CHAIN: <span id="txtChain">0/7</span> <span id="txtMult" class="text-amber-300">×1.0</span>
+        </div>
+
+        <div class="hud-glass rounded-lg px-2 py-1 text-[9px] flex items-center gap-1 truncate flex-1">
+          <span class="text-amber-300 font-black">MIX:</span>
+          <span id="txtMix" class="text-slate-200 truncate">Poison [1] + Wind [3] = Objective! Chain 4–7 for KO!</span>
+        </div>
+
+        <button id="btnDetonate" class="hidden gbtn lit-rose pulse-ready px-2.5 py-1 rounded-lg text-[9.5px] font-black whitespace-nowrap">
+          ⚡ TRIGGER COMBO
+        </button>
+
+        <button id="btnAmp" class="gbtn lit-amber px-2 py-1 rounded-lg text-[9px] font-black whitespace-nowrap" title="Amplify Next Reaction (Key E)">
+          AMP: ×1
+        </button>
+      </div>
+
+      <!-- 8 Base Catalysts / Primers (Keys 1-8) -->
+      <div id="catBar" class="hud-glass rounded-xl p-1 grid grid-cols-4 sm:grid-cols-8 gap-1 font-mono"></div>
+    </div>
+
+    <!-- Bottom-Right: Combat Action Pad (Target Switch, Jump, Dash, Heal, Primary Attack) -->
+    <div class="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0 font-mono">
+      <div class="flex items-center gap-1">
+        <button id="btnTabTarget" class="gbtn px-2 py-1.5 rounded-lg text-[9px] font-extrabold text-amber-300" title="Switch Target (Key Tab)">TARGET</button>
+        <button id="btnHeal" class="gbtn lit-emerald px-2 py-1.5 rounded-lg text-[9px] font-extrabold" title="Salve Heal (Key H)">SALVE:<span id="txtHeals">2</span></button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <div class="flex flex-col gap-1">
+          <button id="btnJump" class="gbtn px-3 py-2 rounded-xl text-[10px] font-black text-sky-200">▲ JUMP</button>
+          <button id="btnDash" class="gbtn lit-cyan px-3 py-2 rounded-xl text-[10px] font-black">DASH</button>
+        </div>
+        <button id="btnAttack" class="gbtn lit-amber w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center leading-tight">
+          <span id="txtAtkLbl" class="text-xs sm:text-sm font-black">STAFF</span>
+          <span class="text-[8.5px] opacity-90 mt-0.5">0 MP / PARRY</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       COMBO GRIMOIRE & WEAPON ARSENAL MODAL
+       ========================================================================= -->
+  <div id="grimoireModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hud-glass border-2 border-amber-500/60 rounded-2xl w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-mono text-amber-300 font-bold uppercase tracking-widest">Pragmatist Physics Engine</div>
+          <h2 class="text-base sm:text-lg font-black text-white">5 Weapons &amp; 14 Unlockable Item-Spell Combos</h2>
+        </div>
+        <button id="btnCloseGrim" class="gbtn px-3 py-1.5 rounded-lg font-mono text-xs font-bold">CLOSE ✕</button>
+      </div>
+      <div id="grimoireBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       VICTORY / DEFEAT MODAL (NO alert()/confirm() EVER USED)
+       ========================================================================= -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="hud-glass border-2 border-amber-500 rounded-2xl p-5 max-w-md w-full text-center space-y-3 shadow-2xl">
+      <div id="resKicker" class="font-mono text-[10px] font-extrabold tracking-widest text-amber-300 uppercase">BATTLE COMPLETE</div>
+      <h2 id="resTitle" class="text-2xl font-black text-white">SQUAD VICTORY</h2>
+      <p id="resDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div id="resStats" class="grid grid-cols-3 gap-2 font-mono text-xs bg-slate-950/90 border border-slate-800 rounded-xl p-2.5"></div>
+      <div class="flex justify-center gap-2 pt-1 font-mono">
+        <button id="btnResRetry" class="gbtn lit-amber px-4 py-2 rounded-xl text-xs font-black">PLAY AGAIN</button>
+        <button id="btnResSwap" class="gbtn lit-cyan px-4 py-2 rounded-xl text-xs font-black">SWITCH 6v3 / 1v1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       COMPLETE 3D REAL-TIME ENGINE (THREE.JS + TONE.JS + 6v3 SQUAD AI)
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. PROCEDURAL AUDIO (Tone.js — Zero External Sound URLs)
+      // =======================================================================
+      let audioInit = false;
+      let sfxHit, sfxBoom, sfxWind, sfxThunder, sfxGun;
+
+      function ensureAudio() {
+        if (audioInit || typeof Tone === 'undefined') return;
+        try {
+          Tone.start();
+          sfxHit = new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 5 }).toDestination();
+          sfxHit.volume.value = -10;
+          sfxBoom = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.005, decay: 0.35, sustain: 0 } }).toDestination();
+          sfxBoom.volume.value = -8;
+          sfxWind = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.03, decay: 0.25, sustain: 0 } }).toDestination();
+          sfxWind.volume.value = -14;
+          sfxThunder = new Tone.MetalSynth({ frequency: 180, envelope: { attack: 0.002, decay: 0.28, release: 0.1 }, harmonicity: 4.5, modulationIndex: 28 }).toDestination();
+          sfxThunder.volume.value = -12;
+          sfxGun = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.08, sustain: 0 } }).toDestination();
+          sfxGun.volume.value = -14;
+          audioInit = true;
+        } catch (e) {}
+      }
+
+      function playSfx(kind) {
+        ensureAudio();
+        if (!audioInit) return;
+        try {
+          const t = Tone.now();
+          if (kind === 'hit') sfxHit.triggerAttackRelease('C2', '8n', t);
+          else if (kind === 'boom') sfxBoom.triggerAttackRelease('4n', t);
+          else if (kind === 'wind') sfxWind.triggerAttackRelease('8n', t);
+          else if (kind === 'thunder') sfxThunder.triggerAttackRelease('8n', t);
+          else if (kind === 'gun') sfxGun.triggerAttackRelease('16n', t);
+        } catch (e) {}
+      }
+
+      // =======================================================================
+      // 2. WEAPONS, 8 LIVE CATALYSTS & 14 UNLOCKABLE PHYSICS COMBOS
+      // =======================================================================
+      const WEAPONS = [
+        { id: 'staff',  short: 'STAFF',   name: 'CHARGED STAFF',    range: 5.2,  dmg: 16, cd: 0.27, gb: false, ranged: false, desc: 'Low raw chip dmg; excels at parrying shots & triggering bombs.' },
+        { id: 'mace',   short: 'MACE',    name: 'BLUNT IRON MACE',  range: 3.9,  dmg: 24, cd: 0.35, gb: true,  ranged: false, desc: 'Smooth unspiked guard-breaker; cracks mage shields.' },
+        { id: 'knives', short: 'KNIVES',  name: '5 THROW KNIVES',   range: 19.0, dmg: 13, cd: 0.19, gb: false, ranged: true,  desc: '1-beat rapid steel throws; triggers staged bombs from safety.' },
+        { id: 'brass',  short: 'CONDUIT', name: 'BRASS SNATCH',     range: 13.5, dmg: 18, cd: 0.30, gb: true,  ranged: true,  desc: 'Pressurized brass cylinder; ignites Aerosols & Poison clouds.' },
+        { id: 'sling',  short: 'SLING',   name: 'ALCHEMICAL SLING', range: 22.0, dmg: 15, cd: 0.29, gb: false, ranged: true,  desc: 'Lobs weighted oil-iron spheres to disrupt the balcony Sniper.' }
+      ];
+
+      const BASE_ACTIONS = [
+        { id: 'poison',  key: '1', label: 'Poison',  mp: 0.0, col: '#4ade80', tag: 'OBJ',   desc: 'Toxic Blight-Ash vial — mix with Wind or Aerosol for Objective!' },
+        { id: 'aerosol', key: '2', label: 'Aerosol', mp: 0.0, col: '#fbbf24', tag: 'CLOUD', desc: 'Flammable oil-mist cloud — breaks Sniper laser & fuels blasts.' },
+        { id: 'wind',    key: '3', label: 'Wind',    mp: 1.0, col: '#38bdf8', tag: 'SPIN',  desc: 'Step-2 wind spin — spreads Poison/Aerosol or Mach-Stem bombs!' },
+        { id: 'ember',   key: '4', label: 'Ember',   mp: 1.0, col: '#f97316', tag: 'FIRE',  desc: 'Ignition spark — fires Fuel-Air Blasts, Thunder & Pipe Bombs!' },
+        { id: 'metal',   key: '5', label: 'Metal',   mp: 0.0, col: '#cbd5e1', tag: 'FILING',desc: 'Copper/iron shavings — turns Fire/Mist into AoE Thunder!' },
+        { id: 'bomb',    key: '6', label: 'Bomb',    mp: 0.0, col: '#fb7185', tag: 'STAGE', desc: 'Stages live Pipe Bomb in arena — detonate later w/ Fire/Air!' },
+        { id: 'mist',    key: '7', label: 'Mist',    mp: 1.0, col: '#7dd3fc', tag: 'VAPOR', desc: 'Ionized water mist — fuels Plasma Lightning & blocks Sniper!' },
+        { id: 'tamp',    key: '8', label: 'Tamp',    mp: 1.0, col: '#c084fc', tag: 'WARD',  desc: 'Rigid Tamping Anvil — amplifies blasts & triggers Leylines!' }
+      ];
+
+      const COMBOS = [
+        { id: 'miasma_cyclone',    name: 'MIASMA AIR-POISON CYCLONE',    sub: 'OBJECTIVE • POISON + WIND',       recipe: ['poison', 'wind'],    mp: 1.5, dmg: 120, cine: true,  color: 0x4ade80, path: 'poison',  objBoost: 55, desc: 'Whips toxic vapor into a sweeping miasma cyclone (+55% Objective), blinding the Sniper & melting enemy armor!' },
+        { id: 'toxic_fuel_air',    name: 'TOXIC AEROSOL SUFFOCATION',    sub: 'OBJECTIVE • POISON + AEROSOL',    recipe: ['poison', 'aerosol'], mp: 1.0, dmg: 108, cine: true,  color: 0x22c55e, path: 'poison',  objBoost: 55, desc: 'Suspends poison inside hanging aerosol droplets (+55% Objective), suffocating flankers!' },
+        { id: 'blight_plague_bomb',name: 'CORROSIVE POISON PIPE-BOMB',   sub: 'STAGED BOMB + POISON',            recipe: ['bomb', 'poison'],    mp: 1.5, dmg: 168, cine: true,  color: 0xa3e635, path: 'poison',  objBoost: 60, desc: 'Shatters a toxin-coated iron bomb for massive AoE poison shrapnel (+60% Objective)!' },
+        { id: 'fuel_air_blast',    name: 'FUEL-AIR FIRE BLAST',          sub: 'AEROSOL + EMBER',                 recipe: ['aerosol', 'ember'],  mp: 2.0, dmg: 142, cine: true,  color: 0xf97316, path: 'blast',   objBoost: 20, desc: 'Volumetric fuel-air detonation followed by an inward vacuum implosion!' },
+        { id: 'metal_lightning',   name: 'AMPLIFIED THUNDER-ARC STORM',  sub: 'FIRE + METAL SHAVINGS',           recipe: ['metal', 'ember'],    mp: 2.5, dmg: 178, cine: true,  color: 0xfef08a, path: 'thunder', objBoost: 15, desc: 'Superheats copper & iron filings into branching AoE Thunder bolts (2–3 Hit KO at Chain 4–7)!' },
+        { id: 'plasma_vial_storm', name: 'IONIZED MIST → PLASMA STORM',  sub: 'IONIZED MIST + EMBER',            recipe: ['mist', 'ember'],     mp: 2.5, dmg: 190, cine: true,  color: 0xc084fc, path: 'thunder', objBoost: 20, desc: 'Snaps ionized water mist + fireball into sky-to-ground electric plasma arcs!' },
+        { id: 'aerosol_shock_net', name: 'CONDUCTIVE STATIC SHOCK NET',  sub: 'MIST + METAL SHAVINGS',           recipe: ['mist', 'metal'],     mp: 1.5, dmg: 98,  cine: false, color: 0x38bdf8, path: 'thunder', objBoost: 20, desc: 'Snares the Samurai flanker and grounds both aerial Dragoons & Arch-Mages!' },
+        { id: 'bomb_fire_det',     name: 'STAGED BOMB: SHRAPNEL BLAST',  sub: 'STAGED BOMB + FIRE',              recipe: ['bomb', 'ember'],     mp: 1.5, dmg: 165, cine: true,  color: 0xf59e0b, path: 'blast',   objBoost: 15, desc: 'Ignites a staged iron-pipe bomb into a roaring concussive shrapnel wave!' },
+        { id: 'bomb_wind_mach',    name: 'MACH-STEM SHOCKWAVE IMPLOSION',sub: 'STAGED BOMB + WIND SPIN',         recipe: ['bomb', 'wind'],      mp: 2.0, dmg: 176, cine: true,  color: 0x38bdf8, path: 'blast',   objBoost: 30, desc: 'Wind-pressure reflects bomb shockwaves off stone walls for double overpressure!' },
+        { id: 'confined_breacher', name: 'CONFINED LINEAR BREACHER',     sub: 'STAGED BOMB + TAMPING WARD',      recipe: ['bomb', 'tamp'],      mp: 2.0, dmg: 198, cine: true,  color: 0xfbbf24, path: 'blast',   objBoost: 20, desc: 'Rigid tamping anvil reflects 100% of blast force straight forward!' },
+        { id: 'blue_flame_shear',  name: 'CCW+CW BLUE FLAME SHEAR',      sub: 'WIND SPIN + EMBER',               recipe: ['wind', 'ember'],     mp: 2.0, dmg: 136, cine: true,  color: 0x3b82f6, path: 'blast',   objBoost: 20, desc: 'Counter-rotating CW sternum + CCW wrist wind compresses fire into cobalt Blue Flame!' },
+        { id: 'coanda_vortex',     name: 'AEROSOL CYCLONE COVER',        sub: 'AEROSOL + WIND',                  recipe: ['aerosol', 'wind'],   mp: 1.0, dmg: 76,  cine: false, color: 0x94a3b8, path: 'poison',  objBoost: 35, desc: 'Whips aerosol into a sightline-breaking tornado (+35% Objective) blocking the Sniper!' },
+        { id: 'steam_blind',       name: 'LEIDENFROST SCALDING FOG',     sub: 'MIST + WIND',                     recipe: ['mist', 'wind'],      mp: 1.5, dmg: 88,  cine: false, color: 0xbae6fd, path: 'poison',  objBoost: 35, desc: 'Sweeps pressurized vapor across the courtyard (+35% Objective), breaking Sniper lock!' },
+        { id: 'leyline_cataclysm', name: 'LEYLINE RESONANCE DETONATION', sub: 'TAMPING WARD + EMBER',            recipe: ['tamp', 'ember'],     mp: 3.5, dmg: 235, cine: true,  color: 0xfde047, path: 'thunder', objBoost: 30, desc: 'Couples spatial anchors and chemical payloads into a golden-cyan Leyline Resonance pillar!' }
+      ];
+
+      // =======================================================================
+      // 3. THREE.JS SCENE, BRIGHT DAYLIGHT-TWILIGHT LIGHTING & PROCEDURAL TEXTURES
+      // =======================================================================
+      const canvasWrap = document.getElementById('canvasWrap');
+      const scene = new THREE.Scene();
+      // Bright, high-visibility atmospheric blue-slate courtyard sky (never pitch black!)
+      scene.background = new THREE.Color(0x23344d);
+      scene.fog = new THREE.FogExp2(0x23344d, 0.011);
+
+      const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 220);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.28;
+      canvasWrap.appendChild(renderer.domElement);
+
+      // Bright multi-source lighting for crystal-clear visibility across all 4 tiers
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x475569, 1.15));
+      const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.35);
+      sunLight.position.set(18, 36, 22);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 95;
+      const scd = 32;
+      sunLight.shadow.camera.left = -scd; sunLight.shadow.camera.right = scd;
+      sunLight.shadow.camera.top = scd; sunLight.shadow.camera.bottom = -scd;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+      rimLight.position.set(-22, 16, -24);
+      scene.add(rimLight);
+
+      // Warm lantern illuminating the Sunken Basement so it's always clearly visible
+      const basementLantern = new THREE.PointLight(0xfbbf24, 2.2, 24);
+      basementLantern.position.set(-12.5, -1.0, -4.5);
+      scene.add(basementLantern);
+
+      // Dynamic Combat FX Light
+      const fxLight = new THREE.PointLight(0x38bdf8, 0, 26);
+      scene.add(fxLight);
+
+      // Procedural Canvas Textures (Zero external image URLs!)
+      function makeCanvasTex(size, drawFn) {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        drawFn(c.getContext('2d'), size);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const TEX_STONE = makeCanvasTex(256, (g, s) => {
+        g.fillStyle = '#536073'; g.fillRect(0, 0, s, s);
+        for (let r = 0; r < 8; r++) {
+          const y = r * 32;
+          const off = (r % 2) * 32;
+          for (let col = -1; col < 5; col++) {
+            const x = col * 64 + off;
+            const shade = 74 + Math.floor(Math.random() * 24);
+            g.fillStyle = `rgb(${shade},${shade + 8},${shade + 18})`;
+            g.fillRect(x + 2, y + 2, 60, 28);
+            g.strokeStyle = '#334155'; g.lineWidth = 2;
+            g.strokeRect(x + 1, y + 1, 62, 30);
+          }
+        }
+      });
+      TEX_STONE.repeat.set(8, 8);
+
+      const TEX_WALL = makeCanvasTex(256, (g, s) => {
+        g.fillStyle = '#475569'; g.fillRect(0, 0, s, s);
+        for (let r = 0; r < 8; r++) {
+          const y = r * 32, off = (r % 2) * 24;
+          for (let col = -1; col < 6; col++) {
+            const v = 68 + Math.floor(Math.random() * 22);
+            g.fillStyle = `rgb(${v},${v + 5},${v + 12})`;
+            g.fillRect(col * 48 + off + 2, y + 2, 44, 28);
+          }
+        }
+      });
+      TEX_WALL.repeat.set(4, 2);
+
+      const TEX_RUNE = makeCanvasTex(256, (g, s) => {
+        const cx = s / 2, cy = s / 2;
+        g.clearRect(0, 0, s, s);
+        g.strokeStyle = '#fbbf24'; g.lineWidth = 4;
+        g.beginPath(); g.arc(cx, cy, 108, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, 86, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 6; i++) {
+          const a1 = (i / 6) * Math.PI * 2;
+          const a2 = ((i + 2) / 6) * Math.PI * 2;
+          g.beginPath();
+          g.moveTo(cx + Math.cos(a1) * 104, cy + Math.sin(a1) * 104);
+          g.lineTo(cx + Math.cos(a2) * 104, cy + Math.sin(a2) * 104);
+          g.stroke();
+        }
+      });
+
+      const TEX_GLOW = makeCanvasTex(128, (g, s) => {
+        const grad = g.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.35, 'rgba(255,255,255,0.65)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = grad; g.fillRect(0, 0, s, s);
+      });
+
+      const TEX_WOOD = makeCanvasTex(128, (g, s) => {
+        g.fillStyle = '#6b472a'; g.fillRect(0, 0, s, s);
+        for (let i = 0; i < 8; i++) {
+          g.fillStyle = i % 2 ? '#593920' : '#785132';
+          g.fillRect(0, i * 16, s, 14);
+        }
+      });
+
+      // =======================================================================
+      // 4. FOUR-TIER WALKABLE & JUMPABLE RUIN COURTYARD ARCHITECTURE
+      // =======================================================================
+      const ARENA_LIM = 21.5;
+      const matFloor = new THREE.MeshStandardMaterial({ map: TEX_STONE, roughness: 0.85, metalness: 0.08 });
+      const matWall  = new THREE.MeshStandardMaterial({ map: TEX_WALL, roughness: 0.88, metalness: 0.06 });
+      const matStair = new THREE.MeshStandardMaterial({ color: 0x8b7e6d, roughness: 0.82 });
+      const matWood  = new THREE.MeshStandardMaterial({ map: TEX_WOOD, roughness: 0.78 });
+      const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.82 });
+      const matBrass = new THREE.MeshStandardMaterial({ color: 0xd99b2b, roughness: 0.3, metalness: 0.85 });
+
+      // Regular Flat Courtyard Surface (y = 0) with Cutout for Sunken Basement on the Left (-18..-7, z: -10..+1)
+      function addBox(w, h, d, x, y, z, mat, cast = true) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+
+      // Courtyard Main Floor Slabs framing the Open-View Sunken Basement
+      addBox(29, 0.8, 44, 7.5, -0.4, 0, matFloor, false);      // Right & Center Flat Courtyard (x: -7..+22)
+      addBox(15, 0.8, 12, -14.5, -0.4, -16, matFloor, false);  // North of Basement
+      addBox(15, 0.8, 21, -14.5, -0.4, 11.5, matFloor, false); // South of Basement
+      addBox(4,  0.8, 12, -20.0, -0.4, -4.5, matFloor, false); // West rim of Basement
+
+      // Sunken Basement Floor (y = -3.6) & Surrounding Pit Walls
+      addBox(12, 0.6, 12, -12.5, -3.9, -4.5, matWall, false);
+      addBox(0.6, 3.8, 12, -18.2, -1.8, -4.5, matWall, false);
+      addBox(12, 3.8, 0.6, -12.5, -1.8, -10.2, matWall, false);
+      addBox(0.6, 3.8, 12, -6.8, -1.8, -4.5, matWall, false);
+
+      // Glowing Golden Leyline Floor Circle inside Sunken Basement
+      const leylineFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 7.2),
+        new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: 0xfbbf24, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      leylineFloor.rotation.x = -Math.PI / 2;
+      leylineFloor.position.set(-12.5, -3.55, -4.5);
+      scene.add(leylineFloor);
+
+      // Walkable Stone Stairwell into Sunken Basement (x: -14..-11, z: +1..+6)
+      for (let i = 0; i < 8; i++) {
+        const sy = -3.6 + (i + 1) * 0.45;
+        const sz = 0.8 + i * 0.62;
+        addBox(3.4, 0.45, 0.7, -12.5, sy - 0.225, sz, matStair, true);
+      }
+
+      // High Stone Balcony (y = +4.4) on Northeast Corner (x: 9..20, z: -18..-8) — Sniper Overwatch Perch!
+      addBox(11.5, 4.4, 10.5, 14.5, 2.2, -13.0, matWall, true);
+      // Balcony Low Battlement Trim
+      addBox(11.5, 0.55, 0.45, 14.5, 4.65, -7.9, matStair, true);
+      addBox(0.45, 0.55, 10.5, 8.9, 4.65, -13.0, matStair, true);
+
+      // Walkable Stone Stairwell up to High Balcony (x: 5..9, z: -14..-6)
+      for (let i = 0; i < 10; i++) {
+        const sy = (i + 1) * 0.44;
+        const sz = -4.2 - i * 0.75;
+        addBox(3.4, sy, 0.82, 7.2, sy / 2, sz, matStair, true);
+      }
+
+      // Jumpable Courtyard Crates (Mid-field vertical cover & launch pads!)
+      const crates = [
+        { x: -5.2, z: 7.4, w: 2.2, h: 1.5, d: 2.2 },
+        { x: 6.8,  z: 6.2, w: 2.4, h: 1.8, d: 2.4 },
+        { x: 11.2, z: 0.4, w: 2.2, h: 2.2, d: 2.2 }
+      ];
+      crates.forEach(c => addBox(c.w, c.h, c.d, c.x, c.h / 2, c.z, matWood, true));
+
+      // Reinforced 3.2m Tower Shield Barricade (MC Cover against Sniper!)
+      const shieldBox = { x: 0.8, z: 8.0, w: 4.8, h: 3.2, d: 0.55 };
+      addBox(shieldBox.w, shieldBox.h, shieldBox.d, shieldBox.x, shieldBox.h / 2, shieldBox.z, matWood, true);
+      addBox(shieldBox.w + 0.15, 0.25, shieldBox.d + 0.12, shieldBox.x, 2.95, shieldBox.z, matSteel, true);
+      addBox(shieldBox.w + 0.15, 0.25, shieldBox.d + 0.12, shieldBox.x, 0.55, shieldBox.z, matSteel, true);
+
+      // Outer Ruined Courtyard Perimeter Walls & Vaulted Pillars
+      addBox(46, 9, 1.4, 0, 4.5, -22, matWall, false);
+      addBox(46, 7, 1.4, 0, 3.5, 22, matWall, false);
+      addBox(1.4, 8, 45, -22, 4.0, 0, matWall, false);
+      addBox(1.4, 8, 45, 22, 4.0, 0, matWall, false);
+      [-15, -5, 5, 15].forEach(px => {
+        addBox(1.8, 12, 1.8, px, 6, -21, matStair, true);
+      });
+
+      // Exact Terrain Floor Height Resolver (Flat Courtyard, Sunken Basement, Both Stairwells, High Balcony & Crates!)
+      function getFloorHeight(x, z, curY) {
+        // High Balcony (y = 4.4)
+        if (x >= 8.7 && x <= 20.5 && z >= -18.5 && z <= -7.6) return 4.4;
+        // Balcony Stairs (x: 5.5..8.9, z: -11.5..-3.8)
+        if (x >= 5.4 && x <= 9.0 && z >= -11.6 && z <= -3.7) {
+          const prog = Math.max(0, Math.min(1, (-3.7 - z) / 7.8));
+          return prog * 4.4;
+        }
+        // Sunken Basement Pit (x: -18..-7, z: -10..+1)
+        if (x >= -18.0 && x <= -7.0 && z >= -10.0 && z <= 0.9) return -3.6;
+        // Basement Stairs (x: -14.2..-10.8, z: +0.9..+6.0)
+        if (x >= -14.3 && x <= -10.7 && z > 0.9 && z <= 6.0) {
+          const prog = Math.max(0, Math.min(1, (z - 0.9) / 5.1));
+          return -3.6 + prog * 3.6;
+        }
+        // Jumpable Crates (land on top if near or above crate height)
+        for (const c of crates) {
+          if (Math.abs(x - c.x) <= c.w / 2 + 0.35 && Math.abs(z - c.z) <= c.d / 2 + 0.35 && curY >= c.h - 0.55) {
+            return c.h;
+          }
+        }
+        return 0.0;
+      }
+
+      // =======================================================================
+      // 5. SCULPTED ANATOMICAL 3D CHARACTER RIGS (LATHE GEOMETRY — NOT BLOCKS!)
+      // =======================================================================
+      function makeLathe(pts, segs = 12) {
+        return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), segs);
+      }
+
+      const GEO_TORSO = makeLathe([[0.18, 0], [0.22, 0.25], [0.28, 0.65], [0.34, 0.98], [0.16, 1.12]], 12);
+      const GEO_THIGH = makeLathe([[0.09, 0], [0.13, 0.45], [0.11, 0.55]], 10);
+      const GEO_BOOT  = makeLathe([[0.10, 0], [0.09, 0.38], [0.11, 0.48]], 10);
+      const GEO_COAT  = makeLathe([[0.46, 0], [0.36, 0.42], [0.24, 0.72]], 12);
+      const GEO_ROBE  = makeLathe([[0.64, 0], [0.46, 0.62], [0.24, 1.05]], 14);
+      const GEO_HELM  = makeLathe([[0.16, 0], [0.24, 0.14], [0.23, 0.34], [0.02, 0.48]], 12);
+      const GEO_HOOD  = makeLathe([[0.24, 0], [0.29, 0.18], [0.24, 0.38], [0.03, 0.54]], 12);
+
+      // Build Sculpted Hooded & Masked Pragmatic Catalyst MC
+      const mcRig = (function () {
+        const g = new THREE.Group();
+        const darkLeather = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.68, metalness: 0.22 });
+        const coatMat     = new THREE.MeshStandardMaterial({ color: 0x283244, roughness: 0.75 });
+        const maskMat     = new THREE.MeshStandardMaterial({ color: 0x111622, roughness: 0.85 });
+
+        const legL = new THREE.Group(); legL.position.set(-0.18, 0.92, 0);
+        const thL = new THREE.Mesh(GEO_THIGH, darkLeather); thL.position.y = -0.46; thL.castShadow = true; legL.add(thL);
+        const btL = new THREE.Mesh(GEO_BOOT, maskMat); btL.position.y = -0.92; btL.castShadow = true; legL.add(btL);
+        g.add(legL);
+
+        const legR = new THREE.Group(); legR.position.set(0.18, 0.92, 0);
+        const thR = new THREE.Mesh(GEO_THIGH, darkLeather); thR.position.y = -0.46; thR.castShadow = true; legR.add(thR);
+        const btR = new THREE.Mesh(GEO_BOOT, maskMat); btR.position.y = -0.92; btR.castShadow = true; legR.add(btR);
+        g.add(legR);
+
+        const coat = new THREE.Mesh(GEO_COAT, coatMat); coat.position.y = 0.38; coat.castShadow = true; g.add(coat);
+        const torso = new THREE.Mesh(GEO_TORSO, darkLeather); torso.position.y = 0.92; torso.castShadow = true; g.add(torso);
+
+        // Crossed Chest Bandolier & Glowing Belt Vials
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.035, 6, 16), matBrass);
+        band.position.set(0, 1.44, 0.04); band.rotation.set(0.5, 0.4, 0.65); g.add(band);
+        [-0.24, -0.1, 0.1, 0.24].forEach((vx, i) => {
+          const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8), new THREE.MeshBasicMaterial({ color: [0x4ade80, 0xfbbf24, 0x38bdf8, 0xf97316][i] }));
+          vial.position.set(vx, 1.02, 0.24); g.add(vial);
+        });
+
+        // Hooded Cowl & Face Mask
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), maskMat); head.position.y = 2.18; g.add(head);
+        const hood = new THREE.Mesh(GEO_HOOD, coatMat); hood.position.set(0, 1.98, 0.02); hood.castShadow = true; g.add(hood);
+
+        // Right Weapon Arm + Switchable Weapon Meshes
+        const armR = new THREE.Group(); armR.position.set(0.38, 1.72, 0.05);
+        const weapPivot = new THREE.Group(); weapPivot.position.set(0.05, -0.35, 0.28);
+        armR.add(weapPivot);
+        g.add(armR);
+
+        // Weapon 1: Metal-Banded Charged Staff
+        const wStaff = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 2.35, 10), matWood); shaft.rotation.x = Math.PI / 2; wStaff.add(shaft);
+        [-0.75, 0.75].forEach(z => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.16, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          ring.rotation.x = Math.PI / 2; ring.position.z = z; wStaff.add(ring);
+        });
+        weapPivot.add(wStaff);
+
+        // Weapon 2: Smooth Blunt Iron Mace (No Spikes)
+        const wMace = new THREE.Group();
+        const mShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 1.35, 10), matWood); mShaft.rotation.x = Math.PI / 2; wMace.add(mShaft);
+        const mHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.42, 12), matSteel); mHead.rotation.x = Math.PI / 2; mHead.position.z = 0.65; wMace.add(mHead);
+        wMace.visible = false; weapPivot.add(wMace);
+
+        // Weapon 3: Brass Snatch Conduit
+        const wBrass = new THREE.Group();
+        const bTube = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.95, 12), matBrass); bTube.rotation.x = Math.PI / 2; bTube.position.z = 0.25; wBrass.add(bTube);
+        wBrass.visible = false; weapPivot.add(wBrass);
+
+        // Weapon 4: Throwing Knife Fan
+        const wKnife = new THREE.Group();
+        [-0.08, 0, 0.08].forEach(ox => {
+          const kn = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.48), matSteel); kn.position.set(ox, 0, 0.28); wKnife.add(kn);
+        });
+        wKnife.visible = false; weapPivot.add(wKnife);
+
+        // Spacing Reference Rings around MC's feet (3.0m Zero-Spacing & 5.2m Staff Reach) + Direction Arrow
+        const ringInner = new THREE.Mesh(new THREE.RingGeometry(2.92, 3.02, 40), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.28 }));
+        ringInner.rotation.x = -Math.PI / 2; ringInner.position.y = 0.06; g.add(ringInner);
+        const ringOuter = new THREE.Mesh(new THREE.RingGeometry(5.12, 5.22, 48), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.24 }));
+        ringOuter.rotation.x = -Math.PI / 2; ringOuter.position.y = 0.05; g.add(ringOuter);
+
+        const dirArrow = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 3), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        dirArrow.rotation.x = -Math.PI / 2; dirArrow.position.set(0, 0.12, -1.25); g.add(dirArrow);
+
+        // Left-Hand Catalyst Glow
+        const palmGlow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 }));
+        palmGlow.position.set(-0.42, 1.38, -0.35); g.add(palmGlow);
+
+        scene.add(g);
+        return { g, legL, legR, armR, weapPivot, wStaff, wMace, wBrass, wKnife, palmGlow };
+      })();
+
+      // Build Sculpted Allied Squad Members (Tank & Spatial/Scout)
+      function buildAlly(role, x, y, z) {
+        const g = new THREE.Group();
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.82 });
+        const tealMat   = new THREE.MeshStandardMaterial({ color: 0x164e63, roughness: 0.72 });
+
+        [-0.2, 0.2].forEach(lx => {
+          const th = new THREE.Mesh(GEO_THIGH, role === 'tank' ? silverMat : tealMat); th.position.set(lx, 0.46, 0); th.castShadow = true; g.add(th);
+          const bt = new THREE.Mesh(GEO_BOOT, silverMat); bt.position.set(lx, 0, 0); bt.castShadow = true; g.add(bt);
+        });
+        const torso = new THREE.Mesh(GEO_TORSO, role === 'tank' ? silverMat : tealMat);
+        torso.position.y = 0.94; torso.scale.set(role === 'tank' ? 1.3 : 1.0, 1.05, role === 'tank' ? 1.2 : 1.0); torso.castShadow = true; g.add(torso);
+
+        let riftHalo = null;
+        if (role === 'tank') {
+          const helm = new THREE.Mesh(GEO_HELM, silverMat); helm.position.y = 2.02; g.add(helm);
+          const sh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.0, 0.18), new THREE.MeshStandardMaterial({ color: 0x0f766e, emissive: 0x10b981, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.3 }));
+          sh.position.set(-0.78, 1.32, 0.48); sh.rotation.y = 0.25; g.add(sh);
+          const sw = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.9, 0.05), silverMat); sw.position.set(0.74, 1.4, 0.55); sw.rotation.x = 0.5; g.add(sw);
+        } else {
+          const skirt = new THREE.Mesh(GEO_COAT, tealMat); skirt.position.y = 0.38; g.add(skirt);
+          const hood = new THREE.Mesh(GEO_HOOD, tealMat); hood.position.set(0, 2.02, 0.02); g.add(hood);
+          const rift = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: 0x38bdf8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          rift.position.set(0, 1.52, -0.48); g.add(rift); riftHalo = rift;
+        }
+
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.92, 26), new THREE.MeshBasicMaterial({ color: role === 'tank' ? 0xfbbf24 : 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.68 }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; g.add(ring);
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.18), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+        hpBg.position.y = 2.95; g.add(hpBg);
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.78, 0.12), new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide }));
+        hpFill.position.set(0, 2.95, 0.02); g.add(hpFill);
+
+        g.position.set(x, y, z);
+        scene.add(g);
+        return {
+          role, name: role === 'tank' ? 'TANK ALLY' : 'SPATIAL SCOUT',
+          hp: role === 'tank' ? 420 : 260, maxHp: role === 'tank' ? 420 : 260,
+          spd: role === 'tank' ? 5.8 : 7.2,
+          x, y, z, group: g, hpFill, riftHalo, cd: 1.0, abilityCd: 4.5, alive: true
+        };
+      }
+
+      // Build Sculpted 6-Enemy Squad Roster
+      function buildEnemy(type, x, y, z) {
+        const g = new THREE.Group();
+        const plateMat   = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.34, metalness: 0.78 });
+        const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.42, metalness: 0.52 });
+        const blueRobe   = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.72 });
+        const purpleRobe = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.72 });
+        const skinMat    = new THREE.MeshStandardMaterial({ color: 0xe2bfa3, roughness: 0.6 });
+
+        const refs = { plumes: [], rings: [], hpFill: null };
+        const isMage = (type === 'arch_mage' || type === 'stat_mage');
+
+        if (isMage) {
+          const robe = new THREE.Mesh(GEO_ROBE, type === 'stat_mage' ? purpleRobe : blueRobe); robe.castShadow = true; g.add(robe);
+        } else {
+          [-0.2, 0.2].forEach(lx => {
+            const th = new THREE.Mesh(GEO_THIGH, type === 'samurai' ? crimsonMat : plateMat); th.position.set(lx, 0.46, 0); th.castShadow = true; g.add(th);
+            const bt = new THREE.Mesh(GEO_BOOT, plateMat); bt.position.set(lx, 0, 0); bt.castShadow = true; g.add(bt);
+          });
+        }
+
+        const torsoMat = type === 'stat_mage' ? purpleRobe : (type === 'arch_mage' ? blueRobe : (type === 'samurai' ? crimsonMat : plateMat));
+        const torso = new THREE.Mesh(GEO_TORSO, torsoMat); torso.position.y = 0.94; torso.scale.set(1.12, 1.05, 1.06); torso.castShadow = true; g.add(torso);
+
+        if (type === 'dragoon') {
+          const helm = new THREE.Mesh(GEO_HELM, plateMat); helm.position.y = 2.02; g.add(helm);
+          [-0.26, 0.26].forEach(tx => {
+            const pl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.8, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+            pl.position.set(tx, -0.3, -0.35); pl.rotation.x = Math.PI; g.add(pl); refs.plumes.push(pl);
+          });
+          const gun = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 1.4), matBrass); gun.position.set(0.34, 1.44, 0.55); g.add(gun);
+        } else if (type === 'samurai') {
+          const kab = new THREE.Mesh(GEO_HELM, crimsonMat); kab.position.y = 2.02; g.add(kab);
+          const crest = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 6, 14, Math.PI), matBrass); crest.position.set(0, 2.45, 0.16); crest.rotation.z = Math.PI; g.add(crest);
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.1, 0.1), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xef4444, emissiveIntensity: 0.5, metalness: 0.9, roughness: 0.1 }));
+          blade.position.set(0.55, 1.45, 0.72); blade.rotation.x = 1.05; g.add(blade);
+        } else if (type === 'sniper') {
+          const hood = new THREE.Mesh(GEO_HOOD, plateMat); hood.position.y = 2.0; g.add(hood);
+          const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.4, 8), matSteel); rifle.rotation.x = Math.PI / 2; rifle.position.set(0.36, 1.54, 0.95); g.add(rifle);
+          const lens = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e })); lens.position.set(0.36, 1.72, 0.6); g.add(lens);
+        } else if (type === 'gunner') {
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), skinMat); head.position.y = 2.2; g.add(head);
+          const rf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 1.35), matSteel); rf.position.set(0.42, 1.44, 0.55); g.add(rf);
+        } else {
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), skinMat); head.position.y = 2.2; g.add(head);
+          const fc = new THREE.Mesh(new THREE.PlaneGeometry(type === 'stat_mage' ? 5.2 : 3.6, type === 'stat_mage' ? 5.2 : 3.6), new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: type === 'stat_mage' ? 0xc084fc : 0xfbbf24, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          fc.rotation.x = -Math.PI / 2; fc.position.y = -0.1; g.add(fc); refs.rings.push(fc);
+          if (type === 'arch_mage') {
+            const pl = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+            pl.position.set(0, -0.5, 0); pl.rotation.x = Math.PI; g.add(pl); refs.plumes.push(pl);
+          }
+        }
+
+        // Overhead HP Bar
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.22), new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide }));
+        hpBg.position.y = 3.05; g.add(hpBg);
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.14), new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide }));
+        hpFill.position.set(0, 3.05, 0.02); g.add(hpFill); refs.hpFill = hpFill;
+
+        g.position.set(x, y, z);
+        scene.add(g);
+
+        const stats = {
+          dragoon:   { name: 'DRAGOON / JUMPER', hp: 480, spd: 5.4, aerial: true,  hoverAlt: 8.2, shieldHp: 0,   res: 0.22 },
+          gunner:    { name: 'FLANK GUNNER',     hp: 390, spd: 5.5, aerial: false, hoverAlt: 0,   shieldHp: 0,   res: 0.15 },
+          arch_mage: { name: 'AERIAL ARCH-MAGE', hp: 370, spd: 4.2, aerial: true,  hoverAlt: 7.4, shieldHp: 75,  res: 0.30 },
+          stat_mage: { name: 'STATIONARY MAGE',  hp: 430, spd: 0.0, aerial: false, hoverAlt: 0,   shieldHp: 110, res: 0.35 },
+          samurai:   { name: 'BLITZ SAMURAI',    hp: 460, spd: 7.2, aerial: false, hoverAlt: 0,   shieldHp: 0,   res: 0.20 },
+          sniper:    { name: 'OVERWATCH SNIPER', hp: 340, spd: 0.0, aerial: false, hoverAlt: 0,   shieldHp: 0,   res: 0.15 }
+        }[type];
+
+        return {
+          type, ...stats, maxHp: stats.hp, maxShieldHp: stats.shieldHp,
+          x, y, z, group: g, ...refs,
+          airClock: 30.0, airActive: stats.aerial,
+          aiState: 'position', aiTimer: 1.4 + Math.random() * 1.4, windupT: 0,
+          stunned: 0, snared: 0, poisoned: 0,
+          strafeDir: Math.random() < 0.5 ? -1 : 1, strafeTimer: 1.6,
+          teleMesh: null, telePos: null
+        };
+      }
+
+      // =======================================================================
+      // 6. VOLUMETRIC 3D FX HELPERS (LIGHTNING, HELICES, SMOKE, SPARKS, LASER)
+      // =======================================================================
+      const sprites = [];
+      const projList = [];
+      const tempMeshes = [];
+      const stagedObjects = [];
+
+      // Live 3D Sniper Crimson Laser Beam
+      const sniperLaserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const sniperLaserMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.9 });
+      const sniperLaser = new THREE.Line(sniperLaserGeo, sniperLaserMat);
+      sniperLaser.visible = false;
+      scene.add(sniperLaser);
+
+      const sniperDot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff1e56 }));
+      sniperDot.visible = false;
+      scene.add(sniperDot);
+
+      // Lock-On Reticle Ring
+      const lockRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.1, 1.3, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      lockRing.rotation.x = -Math.PI / 2;
+      scene.add(lockRing);
+
+      function spawnSprite(x, y, z, vx, vy, vz, s0, s1, colHex, life, additive = true) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: TEX_GLOW, color: colHex, transparent: true, opacity: 0.9,
+          blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false
+        }));
+        sp.position.set(x, y, z);
+        sp.scale.setScalar(s0);
+        scene.add(sp);
+        sprites.push({ sp, vx, vy, vz, s0, s1, life, maxLife: life });
+      }
+
+      function spawnTempMesh(mesh, life, updateFn = null) {
+        scene.add(mesh);
+        tempMeshes.push({ mesh, life, maxLife: life, updateFn });
+      }
+
+      function spawnSparkFan(origin, dir, count, colHex, spread = 0.55, speed = 15) {
+        for (let i = 0; i < count; i++) {
+          const d = dir.clone();
+          d.x += (Math.random() - 0.5) * spread;
+          d.y += (Math.random() - 0.5) * spread;
+          d.z += (Math.random() - 0.5) * spread;
+          d.normalize().multiplyScalar(speed * (0.45 + Math.random() * 0.7));
+          spawnSprite(origin.x, origin.y, origin.z, d.x, d.y, d.z, 0.45, 0.08, colHex, 0.35 + Math.random() * 0.25);
+        }
+      }
+
+      function buildVolumetricBolt(p1, p2, colHex, radius = 0.14, segs = 10, jagged = true) {
+        const pts = [];
+        for (let i = 0; i <= segs; i++) {
+          const f = i / segs;
+          const pt = new THREE.Vector3().lerpVectors(p1, p2, f);
+          if (jagged && i > 0 && i < segs) {
+            pt.x += (Math.random() - 0.5) * 1.4;
+            pt.y += (Math.random() - 0.5) * 1.1;
+            pt.z += (Math.random() - 0.5) * 1.4;
+          }
+          pts.push(pt);
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const geo = new THREE.TubeGeometry(curve, segs * 2, radius, 6, false);
+        const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+        return new THREE.Mesh(geo, mat);
+      }
+
+      function buildHelixRibbon(radius, height, turns, colHex) {
+        const pts = [];
+        const steps = 36;
+        for (let i = 0; i <= steps; i++) {
+          const f = i / steps;
+          const ang = f * Math.PI * 2 * turns;
+          const r = radius * (0.35 + 0.65 * Math.sin(f * Math.PI));
+          pts.push(new THREE.Vector3(Math.cos(ang) * r, f * height, Math.sin(ang) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const geo = new THREE.TubeGeometry(curve, 32, 0.11, 5, false);
+        const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false });
+        return new THREE.Mesh(geo, mat);
+      }
+
+      function spawnShockRing(pos, colHex, maxScale = 7.5) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.7, 1.05, 32),
+          new THREE.MeshBasicMaterial({ color: colHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(pos.x, pos.y + 0.18, pos.z);
+        spawnTempMesh(ring, 0.55, (t) => {
+          const prog = 1 - t / 0.55;
+          ring.scale.setScalar(0.5 + prog * maxScale);
+          ring.material.opacity = Math.max(0, 1 - prog);
+        });
+      }
+
+      // =======================================================================
+      // 7. GAME STATE & CORE COMBAT ENGINE
+      // =======================================================================
+      const st = {
+        sceneMode: '6v3',
+        weapIdx: 0,
+        ampLevel: 1,
+        cineEnabled: true,
+        over: false,
+        time: 0,
+        hitStop: 0,
+        shake: 0,
+        camLock: true,
+        camYaw: 0,
+        camPitch: 0.28,
+        lockIdx: 0,
+        parries: 0,
+        combosTriggered: 0,
+        chamber: [],
+        unlocked: new Set(),
+        chain: { steps: 0, timer: 0, path: 'none' },
+        objective: { progress: 0, completed: false, ignoreTimer: 28.0, duelForced: false, sniperLock: 0, sniperBlinded: 0 },
+        cine: { active: false, t: 0, dur: 0, origin: null, target: null, impactDone: false, onImpact: null },
+        mc: {
+          x: 0.8, y: 0, z: 11.4, vy: 0, yaw: 0, onGround: true, airJumps: 1,
+          hp: 160, maxHp: 160, mp: 16.0, maxMp: 16.0,
+          refills: 1, heals: 2,
+          atkCd: 0, swingT: 0, dashT: 0, dashCd: 0, invuln: 0, walk: 0
+        },
+        allies: [],
+        enemies: [],
+        joy: { x: 0, y: 0 },
+        keys: { w: false, s: false, a: false, d: false }
+      };
+
+      let slashTimer = null;
+      function showSlash(sub, main) {
+        const el = document.getElementById('slashBanner');
+        document.getElementById('slashSub').textContent = sub;
+        document.getElementById('slashMain').textContent = main;
+        el.classList.add('show');
+        clearTimeout(slashTimer);
+        slashTimer = setTimeout(() => el.classList.remove('show'), 1900);
+      }
+
+      function getLockedEnemy() {
+        const alive = st.enemies.filter(e => e.hp > 0);
+        if (!alive.length) return null;
+        return alive[st.lockIdx % alive.length];
+      }
+
+      function getAmpMultiplier() {
+        const amp = st.ampLevel === 3 ? 1.95 : (st.ampLevel === 2 ? 1.45 : 1.0);
+        const chainBonus = st.chain.steps >= 7 ? 2.55 : (st.chain.steps === 6 ? 2.25 : (st.chain.steps === 5 ? 1.92 : (st.chain.steps === 4 ? 1.60 : (1 + st.chain.steps * 0.12))));
+        return amp * chainBonus;
+      }
+
+      function addChainStep(pathTag = '') {
+        st.chain.steps = Math.min(7, st.chain.steps + 1);
+        st.chain.timer = 8.0;
+        if (pathTag) st.chain.path = pathTag;
+        if (st.chain.steps === 4) showSlash('4-STEP CHAIN REACHED', 'AMPLIFIED AoE 2–3 HIT KO ACTIVE!');
+        else if (st.chain.steps === 7) showSlash('7-STEP APEX CHAIN!', 'MAXIMUM POISON / THUNDER AoE MULTIPLIER!');
+      }
+
+      function boostAirPoisonObjective(amt) {
+        if (st.objective.completed || st.objective.duelForced) return;
+        st.objective.progress = Math.min(100, st.objective.progress + amt);
+        st.objective.ignoreTimer = Math.min(30, st.objective.ignoreTimer + 7.5);
+        if (st.objective.progress >= 100) {
+          st.objective.completed = true;
+          st.objective.sniperBlinded = 16.0;
+          playSfx('wind');
+          showSlash('AIR+POISON OBJECTIVE COMPLETE!', 'SNIPER BLINDED • FOES WEAKENED -40%!');
+          for (const e of st.enemies) {
+            if (e.hp > 0) {
+              e.poisoned = 18.0;
+              e.shieldHp = Math.max(0, e.shieldHp - 70);
+            }
+          }
+        }
+      }
+
+      // =======================================================================
+      // 8. LIVE 3D STAGED OBJECTS & PHYSICS COMBO ENGINE
+      // =======================================================================
+      function spawnStagedObject(kind, pos, amp = 1) {
+        const g = new THREE.Group();
+        g.position.copy(pos);
+        let radius = 4.2 + amp * 0.6;
+        let life = 20.0;
+
+        if (kind === 'poison') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(3.0, 14, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.28, depthWrite: false }));
+          dome.position.y = 1.4; g.add(dome);
+          const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.0, 26), new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+          radius = 5.4;
+        } else if (kind === 'bomb') {
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.82, 10), matSteel);
+          cyl.rotation.z = Math.PI / 2; cyl.position.y = 0.35; g.add(cyl);
+          const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          fuse.position.set(0.45, 0.45, 0); g.add(fuse);
+          const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.35, 22), new THREE.MeshBasicMaterial({ color: 0xfb7185, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+        } else if (kind === 'aerosol') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(2.8, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.22, depthWrite: false }));
+          dome.position.y = 1.3; g.add(dome);
+          radius = 5.0;
+        } else if (kind === 'metal') {
+          for (let i = 0; i < 12; i++) {
+            const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), matBrass);
+            const a = (i / 12) * Math.PI * 2;
+            sh.position.set(Math.cos(a) * 1.8, 0.8 + (i % 3) * 0.4, Math.sin(a) * 1.8);
+            g.add(sh);
+          }
+        } else if (kind === 'mist') {
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 10), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.25, depthWrite: false }));
+          dome.position.y = 1.5; g.add(dome);
+          radius = 5.4;
+        } else if (kind === 'tamp') {
+          const wall = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: 0xc084fc, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+          wall.position.y = 2.0; g.add(wall);
+        }
+
+        scene.add(g);
+        stagedObjects.push({ kind, x: pos.x, y: pos.y, z: pos.z, radius, life, amp, mesh: g });
+        updateMixUI();
+      }
+
+      function findMatchingCombo(list) {
+        if (list.length < 2) return null;
+        const a = list[list.length - 2], b = list[list.length - 1];
+        return COMBOS.find(c => (c.recipe[0] === a && c.recipe[1] === b) || (c.recipe[0] === b && c.recipe[1] === a)) || null;
+      }
+
+      function checkArenaReaction(actionId, pt) {
+        for (let i = stagedObjects.length - 1; i >= 0; i--) {
+          const obj = stagedObjects[i];
+          if (Math.hypot(obj.x - pt.x, obj.z - pt.z) > 9.5 && actionId !== 'clear') continue;
+          const pos = new THREE.Vector3(obj.x, obj.y + 1.1, obj.z);
+          const amp = Math.max(st.ampLevel, obj.amp);
+
+          const pairs = [
+            ['poison', 'wind', 'miasma_cyclone'],
+            ['poison', 'aerosol', 'toxic_fuel_air'],
+            ['bomb', 'poison', 'blight_plague_bomb'],
+            ['bomb', 'ember', 'bomb_fire_det'],
+            ['bomb', 'wind', 'bomb_wind_mach'],
+            ['bomb', 'tamp', 'confined_breacher'],
+            ['aerosol', 'ember', 'fuel_air_blast'],
+            ['aerosol', 'wind', 'coanda_vortex'],
+            ['metal', 'ember', 'metal_lightning'],
+            ['mist', 'ember', 'plasma_vial_storm'],
+            ['mist', 'metal', 'aerosol_shock_net'],
+            ['mist', 'wind', 'steam_blind'],
+            ['tamp', 'ember', 'leyline_cataclysm']
+          ];
+          for (const [k1, k2, cid] of pairs) {
+            if ((obj.kind === k1 && actionId === k2) || (obj.kind === k2 && actionId === k1)) {
+              scene.remove(obj.mesh); stagedObjects.splice(i, 1);
+              executeCombo(cid, pos, amp);
+              return true;
+            }
+          }
+          if (actionId === 'clear' && obj.kind === 'bomb') {
+            scene.remove(obj.mesh); stagedObjects.splice(i, 1);
+            executeCombo('bomb_fire_det', pos, amp);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function triggerBaseAction(actionId) {
+        if (st.over || st.cine.active) return;
+        const act = BASE_ACTIONS.find(a => a.id === actionId);
+        if (!act) return;
+        const m = st.mc;
+        if (m.mp < act.mp) {
+          showSlash('STATIC MP DEPLETED', 'USE 0-MP ITEMS OR 1× CAP REFILL!');
+          return;
+        }
+        m.mp = Math.max(0, m.mp - act.mp);
+        mcRig.palmGlow.material.color.set(act.col);
+        mcRig.palmGlow.material.opacity = 1.0;
+
+        const tgt = getLockedEnemy();
+        const aimPt = tgt
+          ? new THREE.Vector3(tgt.x, tgt.y + 1.2, tgt.z)
+          : new THREE.Vector3(m.x - Math.sin(m.yaw) * 8, m.y + 1.2, m.z - Math.cos(m.yaw) * 8);
+
+        // 1. Check live 3D arena staged object detonation first!
+        if (checkArenaReaction(actionId, aimPt)) { updateHud(); return; }
+
+        // 2. Push into Combo Chamber & check 2-step synthesis!
+        if (st.chamber[st.chamber.length - 1] !== actionId) {
+          st.chamber.push(actionId);
+          if (st.chamber.length > 2) st.chamber.shift();
+        }
+        addChainStep(actionId === 'poison' || actionId === 'wind' ? 'poison' : (actionId === 'metal' || actionId === 'mist' ? 'thunder' : 'blast'));
+
+        const floorY = getFloorHeight(aimPt.x, aimPt.z, aimPt.y);
+        const origin = new THREE.Vector3(m.x, m.y + 1.5, m.z);
+        const dir = aimPt.clone().sub(origin).normalize();
+        m.yaw = Math.atan2(-dir.x, -dir.z);
+
+        // 3. Stage Physical Object or Fire Immediate Catalyst in 3D World!
+        if (['poison', 'aerosol', 'metal', 'bomb', 'mist', 'tamp'].includes(actionId)) {
+          playSfx(actionId === 'bomb' ? 'hit' : 'wind');
+          const dest = new THREE.Vector3(aimPt.x, floorY, aimPt.z);
+          spawnStagedObject(actionId, dest, st.ampLevel);
+          if (actionId === 'poison') {
+            boostAirPoisonObjective(22);
+            showSlash('POISON VIAL STAGED (+22% OBJ)', 'HIT WITH WIND [3] OR AEROSOL [2]!');
+          } else if (actionId === 'bomb') {
+            showSlash('PIPE BOMB ARMED!', 'DETONATE WITH EMBER [4], WIND [3], OR KNIVES!');
+          } else if (actionId === 'metal') {
+            showSlash('METAL SHAVINGS SUSPENDED', 'HIT WITH EMBER [4] FOR THUNDER STORM!');
+          } else if (actionId === 'mist') {
+            showSlash('IONIZED MIST CLOUD', 'HIT WITH EMBER [4] FOR PLASMA LIGHTNING!');
+          } else {
+            showSlash(`${act.label.toUpperCase()} STAGED`, 'CHAIN NEXT ITEM OR SPELL TO AMPLIFY!');
+          }
+        } else if (actionId === 'wind') {
+          playSfx('wind');
+          boostAirPoisonObjective(12);
+          const helix = buildHelixRibbon(0.95, 7.2, 3.2, 0x38bdf8);
+          helix.position.copy(origin); helix.lookAt(aimPt); helix.rotateX(Math.PI / 2);
+          spawnTempMesh(helix, 0.42, (t, dt) => { helix.rotation.y += dt * 16; helix.material.opacity = t * 2; });
+          if (tgt && origin.distanceTo(aimPt) < 16) {
+            applyEnemyHit(tgt, Math.round(24 * getAmpMultiplier()), 'hybrid', false);
+            tgt.stunned = Math.max(tgt.stunned, 0.5);
+          }
+        } else if (actionId === 'ember') {
+          playSfx('boom');
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          mesh.position.copy(origin); scene.add(mesh);
+          projList.push({ owner: 'mc', kind: 'ember', mesh, vel: dir.multiplyScalar(28), dmg: Math.round(26 * getAmpMultiplier()), life: 1.5, colHex: 0xf97316 });
+        }
+
+        // Auto-check immediate 2-element chamber combo if both wind & ember pressed back-to-back
+        const readyCombo = findMatchingCombo(st.chamber);
+        if (readyCombo && (actionId === 'ember' || actionId === 'wind') && st.chamber.length === 2) {
+          executeCombo(readyCombo.id, aimPt, st.ampLevel);
+        }
+
+        updateMixUI();
+        updateHud();
+      }
+
+      function executeCombo(comboId, impactPos, ampTier = 1) {
+        const cb = COMBOS.find(c => c.id === comboId);
+        if (!cb) return;
+        const m = st.mc;
+        if (m.mp < cb.mp) {
+          showSlash('NOT ENOUGH MP', `NEED ${cb.mp} MP — USE 1× CAP REFILL!`);
+          return;
+        }
+        m.mp = Math.max(0, m.mp - cb.mp);
+
+        const newly = !st.unlocked.has(cb.id);
+        st.unlocked.add(cb.id);
+        st.combosTriggered++;
+        st.chamber = [];
+        addChainStep(cb.path);
+        if (cb.objBoost) boostAirPoisonObjective(cb.objBoost);
+
+        const mult = getAmpMultiplier();
+        const tag = st.chain.steps >= 4 ? ` [CHAIN ${st.chain.steps} • ×${mult.toFixed(1)}]` : (ampTier > 1 ? ` [×${ampTier} AMP]` : '');
+        showSlash(newly ? `★ UNLOCKED • ${cb.sub}` : cb.sub, cb.name + tag);
+
+        const origin = new THREE.Vector3(m.x, m.y + 1.5, m.z);
+        const dir = impactPos.clone().sub(origin).normalize();
+        m.yaw = Math.atan2(-dir.x, -dir.z);
+        m.invuln = 1.65;
+
+        const runImpact = () => {
+          fxLight.position.copy(impactPos);
+          fxLight.color.setHex(cb.color);
+          fxLight.intensity = 5.5 * Math.min(2.2, mult);
+          st.shake = 0.52;
+          st.hitStop = 0.065;
+
+          const radius = 7.0 + ampTier * 1.4 + (st.chain.steps >= 4 ? (st.chain.steps - 3) * 1.6 : 0);
+          const dmg = Math.round(cb.dmg * mult);
+          const gY = getFloorHeight(impactPos.x, impactPos.z, impactPos.y);
+
+          spawnShockRing(new THREE.Vector3(impactPos.x, gY, impactPos.z), cb.color, radius * 1.25);
+
+          if (cb.path === 'poison') {
+            playSfx('wind'); playSfx('boom');
+            st.objective.sniperBlinded = Math.max(st.objective.sniperBlinded, 10.0);
+            const h1 = buildHelixRibbon(2.6, 7.5, 4.2, 0x4ade80);
+            const h2 = buildHelixRibbon(1.5, 7.5, -4.2, 0xa855f7);
+            const cyc = new THREE.Group(); cyc.add(h1, h2); cyc.position.set(impactPos.x, gY, impactPos.z);
+            spawnTempMesh(cyc, 1.1, (t, dt) => { cyc.rotation.y += dt * 11; });
+            for (let i = 0; i < 20; i++) {
+              spawnSprite(impactPos.x + (Math.random() - 0.5) * radius, gY + 1 + Math.random() * 4, impactPos.z + (Math.random() - 0.5) * radius, (Math.random() - 0.5) * 3, 1.6, (Math.random() - 0.5) * 3, 3.0, 6.8, i % 3 === 0 ? 0xa855f7 : 0x22c55e, 1.3);
+            }
+          } else if (cb.path === 'thunder') {
+            playSfx('thunder'); playSfx('boom');
+            // Sky-to-Ground + Branching Volumetric Thunder Bolts!
+            for (let b = 0; b < 5; b++) {
+              const skyPt = new THREE.Vector3(impactPos.x + (Math.random() - 0.5) * 6, impactPos.y + 18, impactPos.z + (Math.random() - 0.5) * 6);
+              const gndPt = new THREE.Vector3(impactPos.x + (Math.random() - 0.5) * radius * 0.7, gY + 0.5, impactPos.z + (Math.random() - 0.5) * radius * 0.7);
+              const bolt = buildVolumetricBolt(skyPt, gndPt, b % 2 === 0 ? 0xfef08a : 0x7dd3fc, 0.22, 12, true);
+              spawnTempMesh(bolt, 0.55, (t) => { bolt.material.opacity = t * 1.8; });
+            }
+            spawnSparkFan(impactPos, new THREE.Vector3(0, 1, 0), 34, 0xfef08a, 1.6, 18);
+          } else {
+            playSfx('boom');
+            const h = buildHelixRibbon(2.2, 6.8, 3.5, cb.color);
+            h.position.set(impactPos.x, gY, impactPos.z);
+            spawnTempMesh(h, 0.9, (t, dt) => { h.rotation.y += dt * 14; });
+            spawnSparkFan(impactPos, new THREE.Vector3(0, 1, 0), 30, cb.color, 1.5, 16);
+          }
+
+          // Apply Amplified AoE Damage to all enemies in blast radius!
+          for (const e of st.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - impactPos.x, e.z - impactPos.z) < radius) {
+              applyEnemyHit(e, dmg, cb.path, true);
+              e.stunned = Math.max(e.stunned, 1.3 + ampTier * 0.35);
+              if (cb.path === 'poison') e.poisoned = Math.max(e.poisoned, 12.0);
+              if (cb.id === 'aerosol_shock_net') { e.snared = 4.5; e.airActive = false; }
+            }
+          }
+
+          st.ampLevel = 1;
+          syncAmpBtn();
+          updateMixUI();
+          updateHud();
+        };
+
+        // Trigger Crisp In-Engine Sparking! ZERO 3D Camera Cutscene (1.05s total)
+        if (st.cineEnabled && cb.cine) {
+          st.cine = { active: true, t: 0, dur: 1.05, origin: origin.clone(), target: impactPos.clone(), impactDone: false, onImpact: runImpact };
+          document.body.classList.add('in-cutscene');
+          playSfx('wind');
+        } else {
+          runImpact();
+        }
+      }
+
+      // =======================================================================
+      // 9. PRIMARY 0-MP WEAPON ATTACK, PARRY, DAMAGE & MOVEMENT
+      // =======================================================================
+      function doWeaponAttack() {
+        const m = st.mc;
+        if (st.over || st.cine.active || m.atkCd > 0) return;
+        const w = WEAPONS[st.weapIdx];
+        m.atkCd = w.cd;
+        m.swingT = 0.22;
+        playSfx('hit');
+
+        const tgt = getLockedEnemy();
+        const origin = new THREE.Vector3(m.x, m.y + 1.45, m.z);
+        const aimPt = tgt
+          ? new THREE.Vector3(tgt.x, tgt.y + 1.2, tgt.z)
+          : new THREE.Vector3(m.x - Math.sin(m.yaw) * 8, m.y + 1.3, m.z - Math.cos(m.yaw) * 8);
+        const dir = aimPt.clone().sub(origin).normalize();
+        m.yaw = Math.atan2(-dir.x, -dir.z);
+
+        // Melee Projectile Parry Window!
+        for (let i = projList.length - 1; i >= 0; i--) {
+          const p = projList[i];
+          if (p.owner === 'enemy' && p.mesh.position.distanceTo(origin) < 4.5) {
+            p.owner = 'mc';
+            p.vel.negate().multiplyScalar(1.35);
+            p.dmg = 55;
+            st.parries++;
+            addChainStep('blast');
+            st.hitStop = 0.05;
+            showSlash('PERFECT PARRY!', 'PROJECTILE DEFLECTED (+1 CHAIN)!');
+          }
+        }
+
+        if (w.ranged) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.12, 0.65),
+            new THREE.MeshBasicMaterial({ color: w.id === 'brass' ? 0xf59e0b : 0xe2e8f0 })
+          );
+          mesh.position.copy(origin); mesh.lookAt(aimPt);
+          scene.add(mesh);
+          projList.push({ owner: 'mc', kind: w.id, mesh, vel: dir.multiplyScalar(32), dmg: w.dmg, life: 1.4, colHex: 0xfbbf24 });
+        } else {
+          // Melee Hit & Shock Spark
+          spawnSparkFan(origin.clone().addScaledVector(dir, 1.8), dir, 10, 0xfbbf24, 0.9, 9);
+          for (const e of st.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - m.x, e.z - m.z) < w.range + 1.0 && Math.abs(e.y - m.y) < 3.0) {
+              const isCounter = e.aiState === 'windup';
+              applyEnemyHit(e, isCounter ? Math.round(w.dmg * 1.65) : w.dmg, 'blunt', w.gb || isCounter);
+              if (isCounter) {
+                clearTele(e);
+                e.stunned = 1.1;
+                addChainStep('blast');
+                showSlash('COUNTER INTERRUPT!', `${e.name} STAGGERED!`);
+              }
+            }
+          }
+        }
+      }
+
+      function applyEnemyHit(e, rawDmg, kind, guardBreak = false) {
+        if (e.hp <= 0) return;
+        let dmg = rawDmg;
+        if (e.poisoned > 0 || st.objective.completed) dmg *= 1.45;
+        if (e.shieldHp > 0) {
+          if (guardBreak || kind === 'thunder' || kind === 'poison') {
+            e.shieldHp = Math.max(0, e.shieldHp - dmg * 0.85);
+            dmg *= 0.65;
+          } else {
+            e.shieldHp = Math.max(0, e.shieldHp - dmg * 0.45);
+            dmg *= 0.3;
+          }
+        }
+        const finalDmg = Math.max(4, Math.round(dmg * (1 - e.res * 0.4)));
+        e.hp = Math.max(0, e.hp - finalDmg);
+        spawnSparkFan(new THREE.Vector3(e.x, e.y + 1.4, e.z), new THREE.Vector3(0, 1, 0), 10, 0xfbbf24, 1.3, 10);
+
+        if (e.hp <= 0) {
+          clearTele(e);
+          e.group.visible = false;
+          playSfx('boom');
+          spawnShockRing(new THREE.Vector3(e.x, e.y, e.z), 0xf43f5e, 5.5);
+          showSlash('TARGET ELIMINATED', `${e.name} NEUTRALIZED!`);
+        }
+      }
+
+      function damageMC(amt, sourceLabel) {
+        const m = st.mc;
+        if (m.invuln > 0 || st.over) return;
+        m.hp = Math.max(0, m.hp - amt);
+        m.invuln = 0.55;
+        st.shake = 0.45;
+        playSfx('hit');
+        showSlash(`HIT BY ${sourceLabel}`, `-${amt} HP`);
+        if (m.hp <= 0) finishMatch(false);
+      }
+
+      function clearTele(e) {
+        e.windupT = 0;
+        e.aiState = 'position';
+        if (e.teleMesh) { scene.remove(e.teleMesh); e.teleMesh = null; }
+      }
+
+      // =======================================================================
+      // 10. 6v3 SQUAD AI (TANK, SPATIAL SCOUT & 6 COORDINATED FLANK/FLUSH FOES)
+      // =======================================================================
+      function isMcCoveredFromSniper(sn) {
+        const m = st.mc;
+        if (st.objective.sniperBlinded > 0) return true;
+        if (m.y < -1.4) return true;
+        const sToM = Math.hypot(m.x - sn.x, m.z - sn.z);
+        const sToSh = Math.hypot(shieldBox.x - sn.x, shieldBox.z - sn.z);
+        if (m.z > shieldBox.z && Math.abs(m.x - shieldBox.x) < 2.8 && m.y < 2.8 && sToSh < sToM) return true;
+        for (const o of stagedObjects) {
+          if ((o.kind === 'poison' || o.kind === 'aerosol' || o.kind === 'mist') && Math.hypot(o.x - m.x, o.z - m.z) < 5.6) return true;
+        }
+        return false;
+      }
+
+      function stepAlliesAI(dt) {
+        const m = st.mc;
+        const aliveEnemies = st.enemies.filter(e => e.hp > 0);
+        for (const al of st.allies) {
+          if (!al.alive) continue;
+          al.hpFill.scale.x = Math.max(0.01, al.hp / al.maxHp);
+          al.hpFill.lookAt(camera.position);
+          al.cd = Math.max(0, al.cd - dt);
+          al.abilityCd = Math.max(0, al.abilityCd - dt);
+          if (al.riftHalo) al.riftHalo.rotation.z += dt * 3.0;
+          if (!aliveEnemies.length) continue;
+
+          if (al.role === 'tank') {
+            const tgt = aliveEnemies.find(e => e.type === 'samurai') || aliveEnemies.find(e => e.type === 'gunner') || aliveEnemies[0];
+            const dx = tgt.x - al.x, dz = tgt.z - al.z, dist = Math.hypot(dx, dz) || 0.01;
+            if (dist > 2.6) {
+              al.x += (dx / dist) * al.spd * dt;
+              al.z += (dz / dist) * al.spd * dt;
+            } else if (al.cd <= 0) {
+              al.cd = 1.4;
+              applyEnemyHit(tgt, 22, 'blunt', true);
+              tgt.stunned = Math.max(tgt.stunned, 0.35);
+            }
+            al.y = getFloorHeight(al.x, al.z, al.y);
+            al.group.position.set(al.x, al.y, al.z);
+            al.group.lookAt(tgt.x, al.y, tgt.z);
+          } else {
+            const gx = m.x - 4.0 * Math.cos(st.time * 0.65);
+            const gz = m.z + 2.8 * Math.sin(st.time * 0.65);
+            al.x += (gx - al.x) * Math.min(1, dt * 2.2);
+            al.z += (gz - al.z) * Math.min(1, dt * 2.2);
+            al.y = getFloorHeight(al.x, al.z, al.y);
+            al.group.position.set(al.x, al.y, al.z);
+            al.group.lookAt(aliveEnemies[0].x, al.y, aliveEnemies[0].z);
+
+            if (al.abilityCd <= 0) {
+              al.abilityCd = 7.0;
+              const flanker = aliveEnemies.find(e => Math.hypot(e.x - m.x, e.z - m.z) < 7.5 && e.type !== 'sniper');
+              const anchor = stagedObjects.find(o => o.kind === 'poison' || o.kind === 'bomb' || o.kind === 'aerosol');
+              if (flanker) {
+                const rift = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: 0x38bdf8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+                rift.position.set(flanker.x, flanker.y + 1.5, flanker.z);
+                spawnTempMesh(rift, 0.65, (t, dt2) => { rift.rotation.z += dt2 * 6; });
+                flanker.x = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, anchor ? anchor.x : flanker.x + (flanker.x - m.x) * 1.4));
+                flanker.z = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, anchor ? anchor.z : flanker.z - 6.0));
+                flanker.stunned = Math.max(flanker.stunned, 0.85);
+                showSlash('SPATIAL SCOUT RIFT!', anchor ? `${flanker.name} WARPED INTO TRAP!` : `${flanker.name} BLINK-PEELED!`);
+              } else if (st.objective.sniperLock > 0.45) {
+                st.objective.sniperLock = 0;
+                m.invuln = Math.max(m.invuln, 0.9);
+                showSlash('SPATIAL BLINK PEEL', 'SCOUT BROKE SNIPER LASER LOCK!');
+              }
+            }
+          }
+        }
+      }
+
+      function stepEnemyAI(dt) {
+        const m = st.mc;
+        const alive = st.enemies.filter(e => e.hp > 0);
+        if (!alive.length) { finishMatch(true); return; }
+
+        if (st.sceneMode === '6v3' && !st.objective.completed && !st.objective.duelForced) {
+          st.objective.ignoreTimer = Math.max(0, st.objective.ignoreTimer - dt);
+          if (st.objective.ignoreTimer <= 0) {
+            st.objective.duelForced = true;
+            st.allies.forEach(a => { a.hp = Math.min(a.hp, 65); });
+            showSlash('OBJECTIVE IGNORED — ISOLATED!', 'ALLIES PINNED — FIGHTING 1v1!');
+          }
+        }
+        st.objective.sniperBlinded = Math.max(0, st.objective.sniperBlinded - dt);
+
+        // Sniper Crimson Laser Lock Logic
+        const sniper = alive.find(e => e.type === 'sniper');
+        const pillDesk = document.getElementById('sniperAlert');
+        const pillMob = document.getElementById('sniperAlertMob');
+        if (sniper && sniper.stunned <= 0) {
+          const covered = isMcCoveredFromSniper(sniper);
+          const sPos = new THREE.Vector3(sniper.x, sniper.y + 1.65, sniper.z);
+          const mPos = new THREE.Vector3(m.x, m.y + 1.35, m.z);
+          sniperLaser.visible = true;
+          sniperDot.visible = !covered;
+
+          if (covered) {
+            st.objective.sniperLock = Math.max(0, st.objective.sniperLock - dt * 0.9);
+            sniperLaserMat.color.setHex(0x64748b);
+            sniperLaserMat.opacity = 0.35;
+            sniperLaserGeo.setFromPoints([sPos, sPos.clone().lerp(mPos, 0.55)]);
+            pillDesk.classList.add('hidden');
+            pillMob.classList.add('hidden');
+          } else {
+            st.objective.sniperLock += dt * 0.45;
+            sniperLaserMat.color.setHex(st.objective.sniperLock > 0.7 ? 0xff1144 : 0xf43f5e);
+            sniperLaserMat.opacity = 0.88;
+            sniperLaserGeo.setFromPoints([sPos, mPos]);
+            sniperDot.position.copy(mPos);
+            const pct = Math.min(100, Math.round(st.objective.sniperLock * 100));
+            pillDesk.textContent = `⚠ SNIPER LOCK ${pct}% — USE COVER OR SMOKE!`;
+            pillMob.textContent = `⚠ SNIPER ${pct}% — COVER!`;
+            pillDesk.classList.remove('hidden');
+            pillMob.classList.remove('hidden');
+
+            if (st.objective.sniperLock >= 1.0) {
+              st.objective.sniperLock = 0;
+              playSfx('boom'); playSfx('gun');
+              const bolt = buildVolumetricBolt(sPos, mPos, 0xf43f5e, 0.14, 6, false);
+              spawnTempMesh(bolt, 0.28);
+              damageMC(st.objective.completed ? 32 : 56, 'SNIPER SHOT');
+            }
+          }
+        } else {
+          sniperLaser.visible = false;
+          sniperDot.visible = false;
+          pillDesk.classList.add('hidden');
+          pillMob.classList.add('hidden');
+        }
+
+        const activeWindups = alive.filter(e => e.aiState === 'windup').length;
+        const maxSimul = st.objective.duelForced ? 3 : 2;
+
+        for (const e of alive) {
+          e.stunned = Math.max(0, e.stunned - dt);
+          e.snared = Math.max(0, e.snared - dt);
+          if (e.poisoned > 0) {
+            e.poisoned = Math.max(0, e.poisoned - dt);
+            e.hp = Math.max(1, e.hp - 12 * dt);
+            if (Math.random() < dt * 3.5) spawnSprite(e.x, e.y + 1.4, e.z, 0, 1.0, 0, 0.8, 1.9, 0x4ade80, 0.45);
+          }
+
+          e.hpFill.scale.x = Math.max(0.01, e.hp / e.maxHp);
+          e.hpFill.lookAt(camera.position);
+
+          e.plumes.forEach((pl, i) => {
+            pl.visible = e.airActive && e.airClock > 0 && e.stunned <= 0;
+            if (pl.visible) pl.scale.y = 0.85 + Math.sin(st.time * 26 + i) * 0.22;
+          });
+          e.rings.forEach(rg => { rg.rotation.z += dt * 1.6; });
+
+          if (e.aerial && e.airActive) {
+            e.airClock = Math.max(0, e.airClock - dt);
+            if (e.airClock <= 0 || e.snared > 0 || e.stunned > 0) {
+              if (e.airClock <= 0) showSlash('30.0s AERIAL CUTOFF', `${e.name} FORCED TO LAND!`);
+              e.airActive = false;
+            }
+          }
+
+          if (e.stunned > 0) {
+            const gY = getFloorHeight(e.x, e.z, e.y);
+            e.y = Math.max(gY, e.y - 16 * dt);
+            e.group.position.set(e.x, e.y, e.z);
+            continue;
+          }
+
+          const tank = st.allies.find(a => a.role === 'tank' && a.alive);
+          const focusObj = (!st.objective.duelForced && tank && e.type === 'gunner' && Math.hypot(tank.x - e.x, tank.z - e.z) < 7.5) ? tank : m;
+          const dx = focusObj.x - e.x, dz = focusObj.z - e.z, dist = Math.hypot(dx, dz) || 0.01;
+          const nx = dx / dist, nz = dz / dist;
+          e.group.lookAt(focusObj.x, e.y, focusObj.z);
+
+          e.strafeTimer -= dt;
+          if (e.strafeTimer <= 0) { e.strafeTimer = 1.4 + Math.random() * 1.4; e.strafeDir *= -1; }
+
+          const mvMult = e.snared > 0 ? 0.14 : 1.0;
+          let mx = 0, mz = 0;
+
+          if (e.aiState === 'position' && e.spd > 0) {
+            if (e.type === 'samurai') {
+              mx = (nx * 0.92 - nz * e.strafeDir * 0.52) * e.spd;
+              mz = (nz * 0.92 + nx * e.strafeDir * 0.52) * e.spd;
+            } else if (e.type === 'gunner') {
+              const side = e.x >= 0 ? 1 : -1;
+              mx = (nx * 0.42 - nz * side * 0.85) * e.spd;
+              mz = (nz * 0.42 + nx * side * 0.85) * e.spd;
+            } else {
+              if (dist > 11.5) { mx += nx * e.spd; mz += nz * e.spd; }
+              else if (dist < 7.0) { mx -= nx * e.spd * 0.7; mz -= nz * e.spd * 0.7; }
+              mx += -nz * e.strafeDir * e.spd * 0.65; mz += nx * e.strafeDir * e.spd * 0.65;
+            }
+          }
+
+          e.x = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, e.x + mx * mvMult * dt));
+          e.z = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, e.z + mz * mvMult * dt));
+
+          const gY = getFloorHeight(e.x, e.z, e.y);
+          if (e.aerial && e.airActive) {
+            const goalY = Math.max(gY + 2.6, e.hoverAlt + Math.sin(st.time * 2.4 + e.x) * 0.55);
+            e.y += (goalY - e.y) * Math.min(1, dt * 3.5);
+          } else if (e.type !== 'sniper' && e.type !== 'stat_mage') {
+            e.y += (gY - e.y) * Math.min(1, dt * 8.0);
+          }
+          e.group.position.set(e.x, e.y, e.z);
+
+          if (e.type === 'sniper') continue;
+
+          if (e.aiState === 'position') {
+            e.aiTimer -= dt;
+            if (e.aiTimer <= 0 && activeWindups < maxSimul && dist < 26) {
+              e.aiState = 'windup';
+              e.windupT = e.type === 'samurai' ? 0.72 : 1.05;
+              e.telePos = new THREE.Vector3(m.x, m.y + 0.08, m.z);
+              const tRing = new THREE.Mesh(
+                new THREE.PlaneGeometry(e.type === 'stat_mage' ? 6.0 : 4.4, e.type === 'stat_mage' ? 6.0 : 4.4),
+                new THREE.MeshBasicMaterial({ map: TEX_RUNE, color: e.type === 'samurai' ? 0xf43f5e : (e.type === 'stat_mage' ? 0xc084fc : 0xf97316), transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+              );
+              tRing.rotation.x = -Math.PI / 2; tRing.position.copy(e.telePos); scene.add(tRing); e.teleMesh = tRing;
+            }
+          } else if (e.aiState === 'windup') {
+            e.windupT -= dt;
+            if (e.teleMesh) {
+              e.teleMesh.rotation.z += dt * 4.5;
+              if (e.windupT > 0.45) { e.telePos.set(m.x, m.y + 0.08, m.z); e.teleMesh.position.copy(e.telePos); }
+            }
+            if (e.windupT <= 0) {
+              fireEnemyAttack(e); clearTele(e); e.aiTimer = 1.9 + Math.random() * 1.4;
+            }
+          }
+        }
+      }
+
+      function fireEnemyAttack(e) {
+        const m = st.mc;
+        const dmgScale = st.objective.completed ? 0.62 : 1.0;
+        const start = new THREE.Vector3(e.x, e.y + 1.5, e.z);
+        const goal = (e.telePos || new THREE.Vector3(m.x, m.y, m.z)).clone().add(new THREE.Vector3(0, 1.0, 0));
+        const dir = goal.sub(start).normalize();
+
+        if (e.type === 'dragoon' || e.type === 'gunner') {
+          playSfx('gun');
+          spawnSparkFan(start, dir, 14, 0xfbbf24, 0.35, 20);
+          for (let i = -1; i <= 1; i++) {
+            const d = dir.clone(); d.x += i * 0.08; d.z += i * 0.08; d.normalize();
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: i === 0 ? 0x38bdf8 : 0xfbbf24 }));
+            mesh.position.copy(start); scene.add(mesh);
+            projList.push({ owner: 'enemy', mesh, vel: d.multiplyScalar(22), dmg: Math.round((e.type === 'dragoon' ? 24 : 18) * dmgScale), life: 3.0, colHex: 0xfbbf24 });
+          }
+        } else if (e.type === 'arch_mage' || e.type === 'stat_mage') {
+          playSfx('boom');
+          const tp = e.telePos || new THREE.Vector3(m.x, m.y, m.z);
+          const col = e.type === 'stat_mage' ? 0xc084fc : 0xf97316;
+          spawnSprite(tp.x, tp.y + 1.4, tp.z, 0, 2.0, 0, 2.6, 6.2, col, 0.72);
+          spawnShockRing(tp, col, 4.2);
+          if (Math.hypot(m.x - tp.x, m.z - tp.z) < 3.4 && Math.abs(m.y - tp.y) < 2.6) {
+            damageMC(Math.round((e.type === 'stat_mage' ? 36 : 30) * dmgScale), e.type === 'stat_mage' ? 'BLIGHT BLAST' : 'AERIAL FLUSH');
+          }
+        } else if (e.type === 'samurai') {
+          playSfx('hit');
+          e.x = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, e.x + dir.x * 4.2));
+          e.z = Math.max(-ARENA_LIM + 2, Math.min(ARENA_LIM - 2, e.z + dir.z * 4.2));
+          spawnSparkFan(new THREE.Vector3(e.x, e.y + 1.3, e.z), dir, 18, 0xf43f5e, 1.0, 14);
+          if (Math.hypot(m.x - e.x, m.z - e.z) < 3.4 && Math.abs(m.y - e.y) < 2.2) {
+            damageMC(Math.round(36 * dmgScale), 'SAMURAI BLITZ');
+          }
+        }
+      }
+
+      // =======================================================================
+      // 11. MAIN SIMULATION STEP & 3RD-PERSON BEHIND-MC CAMERA
+      // =======================================================================
+      function stepSimulation(dt) {
+        if (st.over) return;
+        if (st.hitStop > 0) { st.hitStop -= dt; return; }
+
+        // In-Engine 3D Cutscene Camera Orbit
+        if (st.cine.active) {
+          st.cine.t += dt;
+          if (!st.cine.impactDone && st.cine.t >= 0.42) {
+            st.cine.impactDone = true;
+            if (st.cine.onImpact) st.cine.onImpact();
+          }
+          const f = st.cine.t / st.cine.dur;
+          const focus = f < 0.42 ? st.cine.origin : st.cine.target;
+          const ang = st.camYaw + f * 1.4;
+          camera.position.set(focus.x + Math.sin(ang) * 7.5, focus.y + 3.4, focus.z + Math.cos(ang) * 7.5);
+          camera.lookAt(focus);
+          stepVisualFX(dt);
+          if (st.cine.t >= st.cine.dur) {
+            st.cine.active = false;
+            document.body.classList.remove('in-cutscene');
+          }
+          return;
+        }
+
+        st.time += dt;
+        const m = st.mc;
+        fxLight.intensity = Math.max(0, fxLight.intensity - dt * 5.0);
+        st.shake = Math.max(0, st.shake - dt * 2.4);
+        leylineFloor.rotation.z += dt * 0.4;
+        mcRig.palmGlow.material.opacity = Math.max(0, mcRig.palmGlow.material.opacity - dt * 2.5);
+
+        if (st.chain.steps > 0) {
+          st.chain.timer -= dt;
+          if (st.chain.timer <= 0) { st.chain.steps = 0; st.chain.path = 'none'; }
+        }
+
+        m.atkCd = Math.max(0, m.atkCd - dt);
+        m.swingT = Math.max(0, m.swingT - dt);
+        m.dashT = Math.max(0, m.dashT - dt);
+        m.dashCd = Math.max(0, m.dashCd - dt);
+        m.invuln = Math.max(0, m.invuln - dt);
+
+        // 360° Free Movement Relative to Behind-MC Camera Yaw
+        let inX = st.joy.x + (st.keys.d ? 1 : 0) - (st.keys.a ? 1 : 0);
+        let inY = st.joy.y + (st.keys.s ? 1 : 0) - (st.keys.w ? 1 : 0);
+        const mag = Math.hypot(inX, inY);
+        if (mag > 1) { inX /= mag; inY /= mag; }
+
+        const spd = m.dashT > 0 ? 18.0 : 8.6;
+        if (mag > 0.08 || m.dashT > 0) {
+          const sinY = Math.sin(st.camYaw), cosY = Math.cos(st.camYaw);
+          const fwdX = -sinY, fwdZ = -cosY;
+          const rgtX = cosY,  rgtZ = -sinY;
+          const mvX = mag > 0.08 ? (rgtX * inX - fwdX * inY) : -Math.sin(m.yaw);
+          const mvZ = mag > 0.08 ? (rgtZ * inX - fwdZ * inY) : -Math.cos(m.yaw);
+          const nextX = Math.max(-ARENA_LIM + 1.2, Math.min(ARENA_LIM - 1.2, m.x + mvX * spd * dt));
+          const nextZ = Math.max(-ARENA_LIM + 1.2, Math.min(ARENA_LIM - 1.2, m.z + mvZ * spd * dt));
+
+          // Prevent walking through solid 3.2m Shield or high balcony vertical wall unless jumping above!
+          const curFloor = getFloorHeight(m.x, m.z, m.y);
+          const nextFloor = getFloorHeight(nextX, nextZ, m.y);
+          const hitsShield = Math.abs(nextX - shieldBox.x) < (shieldBox.w / 2 + 0.5) && Math.abs(nextZ - shieldBox.z) < (shieldBox.d / 2 + 0.5) && m.y < shieldBox.h - 0.3;
+          if (!hitsShield && nextFloor <= m.y + 1.15) {
+            m.x = nextX; m.z = nextZ;
+          }
+          if (mag > 0.08) m.yaw = Math.atan2(-mvX, -mvZ);
+          m.walk += dt * (m.dashT > 0 ? 20 : 12);
+        }
+
+        // Gravity & Jumping across the 4 Tiers
+        m.vy -= 26.0 * dt;
+        m.y += m.vy * dt;
+        const floorY = getFloorHeight(m.x, m.z, m.y);
+        if (m.y <= floorY) {
+          m.y = floorY;
+          m.vy = 0;
+          m.onGround = true;
+          m.airJumps = 1;
+        } else {
+          m.onGround = false;
+        }
+
+        // Animate Sculpted MC Limbs & Weapon Swing
+        mcRig.g.position.set(m.x, m.y, m.z);
+        mcRig.g.rotation.y = m.yaw;
+        const stride = mag > 0.08 ? Math.sin(m.walk) * 0.55 : 0;
+        mcRig.legL.rotation.x = stride;
+        mcRig.legR.rotation.x = -stride;
+        mcRig.armR.rotation.x = m.swingT > 0 ? -1.4 * Math.sin((m.swingT / 0.22) * Math.PI) : -0.25;
+
+        // Smooth Behind-the-MC 3rd-Person Action Camera
+        const tgt = getLockedEnemy();
+        if (tgt) {
+          lockRing.visible = true;
+          lockRing.position.set(tgt.x, tgt.y + 0.12, tgt.z);
+          lockRing.rotation.z += dt * 3.0;
+          if (st.camLock) {
+            const desiredYaw = Math.atan2(m.x - tgt.x, m.z - tgt.z);
+            let diff = desiredYaw - st.camYaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            st.camYaw += diff * Math.min(1, dt * 4.2);
+          }
+        } else {
+          lockRing.visible = false;
+        }
+
+        const camDist = 9.4;
+        const camH = 3.8 + st.camPitch * 4.5;
+        const shakeX = (Math.random() - 0.5) * st.shake;
+        const shakeY = (Math.random() - 0.5) * st.shake;
+        const wantPos = new THREE.Vector3(
+          m.x + Math.sin(st.camYaw) * camDist + shakeX,
+          Math.max(1.2, m.y + camH + shakeY),
+          m.z + Math.cos(st.camYaw) * camDist
+        );
+        camera.position.lerp(wantPos, Math.min(1, dt * 9.0));
+        const lookPt = tgt && st.camLock
+          ? new THREE.Vector3((m.x * 0.55 + tgt.x * 0.45), (m.y + 1.8) * 0.55 + (tgt.y + 1.2) * 0.45, (m.z * 0.55 + tgt.z * 0.45))
+          : new THREE.Vector3(m.x - Math.sin(st.camYaw) * 6, m.y + 1.9, m.z - Math.cos(st.camYaw) * 6);
+        camera.lookAt(lookPt);
+
+        stepAlliesAI(dt);
+        stepEnemyAI(dt);
+        stepProjectilesAndStaged(dt);
+        stepVisualFX(dt);
+        updateHud();
+      }
+
+      function stepProjectilesAndStaged(dt) {
+        const m = st.mc;
+        for (let i = stagedObjects.length - 1; i >= 0; i--) {
+          const o = stagedObjects[i];
+          o.life -= dt;
+          if (o.kind === 'poison') {
+            o.mesh.rotation.y += dt * 1.1;
+            for (const e of st.enemies) {
+              if (e.hp > 0 && Math.hypot(e.x - o.x, e.z - o.z) < o.radius) e.poisoned = Math.max(e.poisoned, 2.5);
+            }
+          } else if (o.kind === 'bomb' && Math.random() < dt * 7) {
+            spawnSprite(o.x, o.y + 0.5, o.z, 0, 1.2, 0, 0.35, 0.05, 0xfbbf24, 0.25);
+          } else {
+            o.mesh.rotation.y += dt * 1.4;
+          }
+          if (o.life <= 0) { scene.remove(o.mesh); stagedObjects.splice(i, 1); updateMixUI(); }
+        }
+
+        for (let i = projList.length - 1; i >= 0; i--) {
+          const p = projList[i];
+          p.life -= dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+
+          // 3.2m Shield Barricade Blocking
+          if (Math.abs(p.mesh.position.x - shieldBox.x) < (shieldBox.w / 2 + 0.25) && Math.abs(p.mesh.position.z - shieldBox.z) < (shieldBox.d / 2 + 0.35) && p.mesh.position.y <= shieldBox.h) {
+            spawnSparkFan(p.mesh.position, p.vel.clone().negate().normalize(), 8, 0xfbbf24, 0.8, 8);
+            scene.remove(p.mesh); projList.splice(i, 1); continue;
+          }
+
+          if (p.owner === 'enemy') {
+            let hitAlly = false;
+            for (const al of st.allies) {
+              if (al.alive && p.mesh.position.distanceTo(new THREE.Vector3(al.x, al.y + 1.3, al.z)) < 1.35) {
+                al.hp = Math.max(0, al.hp - (al.role === 'tank' ? Math.round(p.dmg * 0.45) : p.dmg));
+                if (al.hp <= 0) { al.alive = false; al.group.visible = false; showSlash('ALLY DOWN!', `${al.name} KNOCKED OUT!`); }
+                hitAlly = true; break;
+              }
+            }
+            if (hitAlly) { scene.remove(p.mesh); projList.splice(i, 1); continue; }
+            if (p.mesh.position.distanceTo(new THREE.Vector3(m.x, m.y + 1.3, m.z)) < 1.15) {
+              damageMC(p.dmg, 'PROJECTILE');
+              scene.remove(p.mesh); projList.splice(i, 1); continue;
+            }
+          } else {
+            // MC Projectile hits a Staged Bomb -> Remote Detonation!
+            let triggered = false;
+            for (let s = stagedObjects.length - 1; s >= 0; s--) {
+              const o = stagedObjects[s];
+              if (o.kind === 'bomb' && p.mesh.position.distanceTo(new THREE.Vector3(o.x, o.y + 0.5, o.z)) < 1.8) {
+                scene.remove(o.mesh); stagedObjects.splice(s, 1);
+                executeCombo('bomb_fire_det', new THREE.Vector3(o.x, o.y + 1.0, o.z), Math.max(st.ampLevel, o.amp));
+                triggered = true; break;
+              }
+            }
+            if (triggered) { scene.remove(p.mesh); projList.splice(i, 1); continue; }
+
+            for (const e of st.enemies) {
+              if (e.hp > 0 && p.mesh.position.distanceTo(new THREE.Vector3(e.x, e.y + 1.3, e.z)) < 1.4) {
+                applyEnemyHit(e, p.dmg, 'hybrid', p.kind === 'brass');
+                scene.remove(p.mesh); projList.splice(i, 1);
+                triggered = true; break;
+              }
+            }
+            if (triggered) continue;
+          }
+
+          if (p.life <= 0) { scene.remove(p.mesh); projList.splice(i, 1); }
+        }
+      }
+
+      function stepVisualFX(dt) {
+        for (let i = sprites.length - 1; i >= 0; i--) {
+          const s = sprites[i];
+          s.life -= dt;
+          s.sp.position.x += s.vx * dt;
+          s.sp.position.y += s.vy * dt;
+          s.sp.position.z += s.vz * dt;
+          const prog = 1 - Math.max(0, s.life / s.maxLife);
+          s.sp.scale.setScalar(s.s0 + (s.s1 - s.s0) * prog);
+          s.sp.material.opacity = Math.max(0, (1 - prog) * 0.9);
+          if (s.life <= 0) { scene.remove(s.sp); sprites.splice(i, 1); }
+        }
+        for (let i = tempMeshes.length - 1; i >= 0; i--) {
+          const t = tempMeshes[i];
+          t.life -= dt;
+          if (t.updateFn) t.updateFn(Math.max(0, t.life), dt);
+          if (t.life <= 0) { scene.remove(t.mesh); tempMeshes.splice(i, 1); }
+        }
+      }
+
+      // =======================================================================
+      // 12. HUD, MIX BAR, GRIMOIRE & ENCOUNTER LOADER
+      // =======================================================================
+      function renderCatalystBar() {
+        document.getElementById('catBar').innerHTML = BASE_ACTIONS.map(a => `
+          <button data-act="${a.id}" class="cat-btn gbtn rounded-lg px-1 py-1.5 text-center leading-tight flex flex-col items-center justify-center">
+            <span class="text-[8px] opacity-75">[${a.key}] ${a.mp > 0 ? a.mp + 'M' : '0M'}</span>
+            <span class="text-[10px] font-black" style="color:${a.col}">${a.label}</span>
+          </button>
+        `).join('');
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => triggerBaseAction(btn.dataset.act));
+        });
+      }
+
+      function syncWeaponVisuals() {
+        const w = WEAPONS[st.weapIdx];
+        document.getElementById('txtWeap').textContent = w.short;
+        document.getElementById('txtAtkLbl').textContent = w.short;
+        mcRig.wStaff.visible = w.id === 'staff';
+        mcRig.wMace.visible  = w.id === 'mace';
+        mcRig.wBrass.visible = w.id === 'brass';
+        mcRig.wKnife.visible = w.id === 'knives' || w.id === 'sling';
+      }
+
+      function syncAmpBtn() {
+        const b = document.getElementById('btnAmp');
+        b.textContent = st.ampLevel === 3 ? 'AMP: ×3' : (st.ampLevel === 2 ? 'AMP: ×2' : 'AMP: ×1');
+        b.className = st.ampLevel === 3
+          ? 'gbtn lit-rose px-2 py-1 rounded-lg text-[9px] font-black whitespace-nowrap'
+          : (st.ampLevel === 2 ? 'gbtn lit-cyan px-2 py-1 rounded-lg text-[9px] font-black whitespace-nowrap' : 'gbtn lit-amber px-2 py-1 rounded-lg text-[9px] font-black whitespace-nowrap');
+      }
+
+      function updateMixUI() {
+        const cb = findMatchingCombo(st.chamber);
+        const btn = document.getElementById('btnDetonate');
+        const txt = document.getElementById('txtMix');
+        const hasBomb = stagedObjects.some(o => o.kind === 'bomb');
+
+        if (cb) {
+          txt.textContent = `READY: ${cb.name} (${cb.mp} MP)`;
+          btn.textContent = `⚡ CAST ${cb.name.split(' ')[0]}`;
+          btn.classList.remove('hidden');
+        } else if (hasBomb) {
+          txt.textContent = 'LIVE BOMB STAGED — Fire [4], Wind [3], Poison [1] or DETONATE!';
+          btn.textContent = '⚡ DETONATE BOMB';
+          btn.classList.remove('hidden');
+        } else if (st.chamber.length) {
+          txt.textContent = `PRIMED: [${st.chamber.join(' + ').toUpperCase()}] — Add 2nd Catalyst!`;
+          btn.classList.add('hidden');
+        } else {
+          txt.textContent = 'Poison [1] + Wind [3] = Objective! Chain 4–7 for KO!';
+          btn.classList.add('hidden');
+        }
+      }
+
+      function updateHud() {
+        const m = st.mc;
+        document.getElementById('txtHp').textContent = `${Math.ceil(m.hp)}/${m.maxHp}`;
+        document.getElementById('barHp').style.width = `${(m.hp / m.maxHp) * 100}%`;
+        document.getElementById('txtMp').textContent = `${m.mp.toFixed(1)}/${m.maxMp}`;
+        document.getElementById('barMp').style.width = `${(m.mp / m.maxMp) * 100}%`;
+        document.getElementById('txtHeals').textContent = m.heals;
+        document.getElementById('txtCombos').textContent = `${st.unlocked.size}/${COMBOS.length}`;
+
+        const rb = document.getElementById('btnRefill');
+        rb.disabled = m.refills <= 0;
+        rb.innerHTML = m.refills > 0 ? '1×<br>REFILL' : '0×<br>USED';
+
+        const tk = st.allies.find(a => a.role === 'tank');
+        const sc = st.allies.find(a => a.role === 'scout');
+        if (tk) {
+          document.getElementById('txtTankHp').textContent = tk.alive ? Math.ceil(tk.hp) : 'DOWN';
+          document.getElementById('barTankHp').style.width = `${(tk.hp / tk.maxHp) * 100}%`;
+        }
+        if (sc) {
+          document.getElementById('txtScoutHp').textContent = sc.alive ? Math.ceil(sc.hp) : 'DOWN';
+          document.getElementById('barScoutHp').style.width = `${(sc.hp / sc.maxHp) * 100}%`;
+        }
+
+        // Objective & 4-7 Step Chain
+        document.getElementById('barObj').style.width = `${st.objective.progress}%`;
+        const pctTxt = st.objective.completed ? 'DONE!' : `${Math.round(st.objective.progress)}%`;
+        document.getElementById('txtObjPct').textContent = pctTxt;
+        document.getElementById('txtObjMob').textContent = pctTxt;
+
+        const ow = document.getElementById('txtObjTimer');
+        const owm = document.getElementById('txtObjTimerMob');
+        if (st.objective.completed) {
+          ow.textContent = 'FOES WEAKENED!'; owm.textContent = 'WEAKENED!';
+          ow.className = 'text-emerald-300 font-black';
+        } else if (st.objective.duelForced) {
+          ow.textContent = '1v1 ISOLATED!'; owm.textContent = '1v1!';
+          ow.className = 'text-rose-400 font-black';
+        } else {
+          const sec = Math.ceil(st.objective.ignoreTimer);
+          ow.textContent = `(${sec}s TO 1v1)`; owm.textContent = `(${sec}s)`;
+          ow.className = 'text-amber-300 font-bold';
+        }
+
+        document.getElementById('txtChain').textContent = `${st.chain.steps}/7`;
+        document.getElementById('txtMult').textContent = `×${getAmpMultiplier().toFixed(1)}`;
+        document.getElementById('chainBox').className = st.chain.steps >= 4
+          ? 'hud-glass rounded-lg px-2 py-1 text-[9px] font-black text-amber-200 whitespace-nowrap border-amber-400 pulse-ready'
+          : 'hud-glass rounded-lg px-2 py-1 text-[9px] font-black text-sky-300 whitespace-nowrap border-sky-500/50';
+
+        const aliveCount = st.enemies.filter(e => e.hp > 0).length;
+        const tgt = getLockedEnemy();
+        if (tgt) {
+          document.getElementById('txtTargetName').textContent = tgt.name;
+          document.getElementById('txtTargetDist').textContent = `${Math.hypot(tgt.x - m.x, tgt.z - m.z).toFixed(1)}m`;
+          document.getElementById('barTargetHp').style.width = `${(tgt.hp / tgt.maxHp) * 100}%`;
+          const meta = [`FOES ${aliveCount}`];
+          if (tgt.aerial) meta.push(tgt.airActive ? `AIR ${tgt.airClock.toFixed(0)}s` : 'GROUNDED');
+          if (tgt.poisoned > 0) meta.push('POISON');
+          if (tgt.shieldHp > 0) meta.push(`SHD ${Math.ceil(tgt.shieldHp)}`);
+          document.getElementById('txtTargetMeta').textContent = meta.join(' • ');
+        }
+      }
+
+      function openGrimoire() {
+        const body = document.getElementById('grimoireBody');
+        body.innerHTML = `
+          <div>
+            <div class="font-mono text-[10px] font-black text-amber-300 uppercase mb-1.5">Active Weapons (Tap to Equip)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${WEAPONS.map((w, i) => `
+                <button data-eq="${i}" class="eq-btn text-left p-2.5 rounded-xl border ${i === st.weapIdx ? 'border-amber-400 bg-amber-950/35' : 'border-slate-700 bg-slate-900/80'}">
+                  <div class="font-mono font-black text-white">${w.name} <span class="text-amber-300">(${w.dmg} DMG • ${w.range}m)</span></div>
+                  <div class="text-slate-300 text-[11px] mt-0.5">${w.desc}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] font-black text-purple-300 uppercase mb-1.5">14 Unlockable Physics Combinations (Chain 4–7 Steps for 2–3 Hit KO!)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${COMBOS.map(c => {
+                const unl = st.unlocked.has(c.id);
+                return `
+                  <div class="p-2.5 rounded-xl border ${unl ? 'border-emerald-500/60 bg-emerald-950/20' : 'border-slate-700 bg-slate-900/80'} flex flex-col justify-between gap-1.5">
+                    <div>
+                      <div class="flex justify-between font-mono text-[10px]">
+                        <span class="${unl ? 'text-emerald-300' : 'text-amber-300'} font-black">${unl ? '★ UNLOCKED' : 'RECIPE'}</span>
+                        <span class="text-sky-300 font-bold">${c.mp} MP • ${c.dmg} BASE</span>
+                      </div>
+                      <div class="font-black text-white text-xs mt-0.5">${c.name}</div>
+                      <div class="font-mono text-[10px] text-amber-200">${c.recipe.join(' + ').toUpperCase()}</div>
+                      <div class="text-slate-300 text-[11px] mt-0.5">${c.desc}</div>
+                    </div>
+                    <button data-qcast="${c.id}" class="qcast-btn gbtn lit-cyan py-1 px-2 rounded-lg font-mono text-[10px] font-black">CAST IN 3D NOW</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('.eq-btn').forEach(b => b.addEventListener('click', () => {
+          st.weapIdx = Number(b.dataset.eq);
+          syncWeaponVisuals();
+          openGrimoire();
+        }));
+        body.querySelectorAll('.qcast-btn').forEach(b => b.addEventListener('click', () => {
+          document.getElementById('grimoireModal').classList.add('hidden');
+          const tgt = getLockedEnemy();
+          const pt = tgt ? new THREE.Vector3(tgt.x, tgt.y + 1.2, tgt.z) : new THREE.Vector3(st.mc.x, st.mc.y + 1.2, st.mc.z - 8);
+          executeCombo(b.dataset.qcast, pt, st.ampLevel);
+        }));
+        document.getElementById('grimoireModal').classList.remove('hidden');
+      }
+
+      function finishMatch(won) {
+        st.over = true;
+        document.getElementById('resKicker').textContent = won ? 'TACTICAL VICTORY' : 'SQUAD OVERWHELMED';
+        document.getElementById('resTitle').textContent = won ? 'KILL-SQUAD NEUTRALIZED' : 'PROTAGONIST DOWN';
+        document.getElementById('resDesc').textContent = won
+          ? `Cleared the ${st.sceneMode.toUpperCase()} ruin courtyard ambush using Air+Poison saturation and ${st.combosTriggered} amplified physics chains!`
+          : 'Enemies hit hard when they flush you into the Sniper laser! Stay behind the 3.2m Shield, deploy Poison [1] + Wind [3] early, and build 4–7 step Thunder/Poison chains.';
+        document.getElementById('resStats').innerHTML = `
+          <div><div class="text-slate-400">TIME</div><div class="text-amber-300 font-black">${st.time.toFixed(1)}s</div></div>
+          <div><div class="text-slate-400">COMBOS</div><div class="text-sky-300 font-black">${st.combosTriggered}</div></div>
+          <div><div class="text-slate-400">PARRIES</div><div class="text-emerald-300 font-black">${st.parries}</div></div>
+        `;
+        document.getElementById('resultModal').classList.remove('hidden');
+      }
+
+      function loadEncounter(mode) {
+        st.sceneMode = mode;
+        st.enemies.forEach(e => { clearTele(e); scene.remove(e.group); });
+        st.allies.forEach(a => scene.remove(a.group));
+        projList.forEach(p => scene.remove(p.mesh));
+        tempMeshes.forEach(t => scene.remove(t.mesh));
+        sprites.forEach(s => scene.remove(s.sp));
+        stagedObjects.forEach(o => scene.remove(o.mesh));
+        st.enemies = []; st.allies = []; projList.length = 0; tempMeshes.length = 0; sprites.length = 0; stagedObjects.length = 0;
+        sniperLaser.visible = false; sniperDot.visible = false;
+
+        st.over = false; st.time = 0; st.lockIdx = 0; st.parries = 0; st.combosTriggered = 0; st.chamber = []; st.ampLevel = 1;
+        st.chain = { steps: 0, timer: 0, path: 'none' };
+        st.objective = { progress: 0, completed: false, ignoreTimer: 28.0, duelForced: mode === 'duel', sniperLock: 0, sniperBlinded: 0 };
+        st.cine.active = false;
+        document.body.classList.remove('in-cutscene');
+
+        const m = st.mc;
+        m.x = 0.8; m.y = 0; m.z = 11.4; m.vy = 0; m.yaw = 0; m.onGround = true; m.airJumps = 1;
+        m.hp = m.maxHp; m.mp = m.maxMp; m.refills = 1; m.heals = 2;
+        m.atkCd = 0; m.swingT = 0; m.dashT = 0; m.dashCd = 0; m.invuln = 0;
+
+        if (mode === '6v3') {
+          document.getElementById('txtMode').textContent = '6v3';
+          st.allies = [
+            buildAlly('tank', -1.8, 0.0, 5.2),
+            buildAlly('scout', -4.2, 0.0, 10.5)
+          ];
+          st.enemies = [
+            buildEnemy('samurai',   -5.5, 0.0, -2.5),
+            buildEnemy('gunner',     7.2, 0.0, -1.0),
+            buildEnemy('dragoon',   10.5, 8.2, -7.5),
+            buildEnemy('arch_mage', -9.5, 7.4, -7.5),
+            buildEnemy('stat_mage', -12.5, -3.6, -4.5),
+            buildEnemy('sniper',    14.2, 4.4, -12.5)
+          ];
+          showSlash('6 vs 3 KILL-SQUAD AMBUSH', 'MIX POISON [1] + WIND [3] & CHAIN 4–7 STEPS!');
+        } else {
+          document.getElementById('txtMode').textContent = '1v1';
+          st.enemies = [buildEnemy('samurai', 0.5, 0.0, -3.5)];
+          st.enemies[0].hp = 620; st.enemies[0].maxHp = 620;
+          showSlash('FORCED 1v1 DUEL', 'TOUGHER BOSS — CHAIN 4–7 STEPS TO WIN!');
+        }
+
+        document.getElementById('resultModal').classList.add('hidden');
+        renderCatalystBar();
+        syncWeaponVisuals();
+        syncAmpBtn();
+        updateMixUI();
+        updateHud();
+      }
+
+      // =======================================================================
+      // 13. INPUT BINDINGS (TOUCH JOYSTICK + DRAG ORBIT + KEYBOARD)
+      // =======================================================================
+      // 360° Virtual Touch Joystick
+      const joyBase = document.getElementById('joyBase');
+      const joyKnob = document.getElementById('joyKnob');
+      let joyTouchId = null;
+
+      function updateJoy(clientX, clientY) {
+        const r = joyBase.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const maxR = r.width * 0.42;
+        let dx = clientX - cx, dy = clientY - cy;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        st.joy.x = dx / maxR;
+        st.joy.y = dy / maxR;
+      }
+
+      function resetJoy() {
+        joyTouchId = null;
+        joyKnob.style.transform = 'translate(-50%, -50%)';
+        st.joy.x = 0; st.joy.y = 0;
+      }
+
+      joyBase.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoy(t.clientX, t.clientY);
+      }, { passive: false });
+      joyBase.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyTouchId) updateJoy(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+      joyBase.addEventListener('touchend', resetJoy);
+      joyBase.addEventListener('touchcancel', resetJoy);
+
+      let mouseJoy = false;
+      joyBase.addEventListener('mousedown', (e) => { mouseJoy = true; updateJoy(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', (e) => { if (mouseJoy) updateJoy(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', () => { if (mouseJoy) { mouseJoy = false; resetJoy(); } });
+
+      // Free 360° Drag-to-Orbit Camera on Open Canvas
+      let camDrag = false, camPrevX = 0, camPrevY = 0;
+      renderer.domElement.addEventListener('mousedown', (e) => { camDrag = true; camPrevX = e.clientX; camPrevY = e.clientY; });
+      window.addEventListener('mouseup', () => { camDrag = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!camDrag || mouseJoy) return;
+        st.camLock = false; document.getElementById('txtCam').textContent = 'FREE';
+        st.camYaw -= (e.clientX - camPrevX) * 0.007;
+        st.camPitch = Math.max(-0.05, Math.min(0.85, st.camPitch + (e.clientY - camPrevY) * 0.005));
+        camPrevX = e.clientX; camPrevY = e.clientY;
+      });
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) { camDrag = true; camPrevX = e.touches[0].clientX; camPrevY = e.touches[0].clientY; }
+      }, { passive: true });
+      renderer.domElement.addEventListener('touchend', () => { camDrag = false; });
+      renderer.domElement.addEventListener('touchmove', (e) => {
+        if (!camDrag || e.touches.length !== 1) return;
+        st.camLock = false; document.getElementById('txtCam').textContent = 'FREE';
+        st.camYaw -= (e.touches[0].clientX - camPrevX) * 0.008;
+        st.camPitch = Math.max(-0.05, Math.min(0.85, st.camPitch + (e.touches[0].clientY - camPrevY) * 0.005));
+        camPrevX = e.touches[0].clientX; camPrevY = e.touches[0].clientY;
+      }, { passive: true });
+
+      // Action Buttons
+      document.getElementById('btnAttack').addEventListener('click', doWeaponAttack);
+      document.getElementById('btnJump').addEventListener('click', () => {
+        const m = st.mc;
+        if (m.onGround) { m.vy = 11.4; m.onGround = false; playSfx('wind'); }
+        else if (m.airJumps > 0) { m.vy = 10.6; m.airJumps--; playSfx('wind'); spawnShockRing(new THREE.Vector3(m.x, m.y, m.z), 0x38bdf8, 2.2); }
+      });
+      document.getElementById('btnDash').addEventListener('click', () => {
+        const m = st.mc;
+        if (m.dashCd <= 0) { m.dashT = 0.24; m.dashCd = 0.9; m.invuln = 0.35; playSfx('wind'); spawnShockRing(new THREE.Vector3(m.x, m.y + 0.5, m.z), 0x38bdf8, 2.4); }
+      });
+      document.getElementById('btnHeal').addEventListener('click', () => {
+        const m = st.mc;
+        if (m.heals > 0 && m.hp < m.maxHp) {
+          m.heals--; m.hp = Math.min(m.maxHp, m.hp + 55);
+          playSfx('wind'); showSlash('TRIAGE SALVE', '+55 HP RESTORED'); updateHud();
+        }
+      });
+      document.getElementById('btnRefill').addEventListener('click', () => {
+        const m = st.mc;
+        if (m.refills > 0) {
+          m.refills--; m.mp = m.maxMp;
+          playSfx('thunder'); showSlash('1× STATIC MP CAP REFILL', 'MANA RESTORED TO 16.0 / 16!'); updateHud();
+        }
+      });
+      document.getElementById('btnWeap').addEventListener('click', () => {
+        st.weapIdx = (st.weapIdx + 1) % WEAPONS.length;
+        syncWeaponVisuals();
+        showSlash('WEAPON SWITCHED', WEAPONS[st.weapIdx].name);
+      });
+      document.getElementById('btnAmp').addEventListener('click', () => {
+        st.ampLevel = (st.ampLevel % 3) + 1;
+        syncAmpBtn();
+      });
+      document.getElementById('btnDetonate').addEventListener('click', () => {
+        const cb = findMatchingCombo(st.chamber);
+        const tgt = getLockedEnemy();
+        const pt = tgt ? new THREE.Vector3(tgt.x, tgt.y + 1.2, tgt.z) : new THREE.Vector3(st.mc.x, st.mc.y + 1.2, st.mc.z - 8);
+        if (cb) executeCombo(cb.id, pt, st.ampLevel);
+        else checkArenaReaction('clear', pt);
+      });
+      document.getElementById('btnTabTarget').addEventListener('click', () => { st.lockIdx++; updateHud(); });
+      document.getElementById('btnCombos').addEventListener('click', openGrimoire);
+      document.getElementById('btnCloseGrim').addEventListener('click', () => document.getElementById('grimoireModal').classList.add('hidden'));
+      document.getElementById('btnCam').addEventListener('click', () => {
+        st.camLock = !st.camLock;
+        document.getElementById('txtCam').textContent = st.camLock ? 'LOCK' : 'FREE';
+      });
+      document.getElementById('btnMode').addEventListener('click', () => loadEncounter(st.sceneMode === '6v3' ? 'duel' : '6v3'));
+      document.getElementById('btnCine').addEventListener('click', (e) => {
+        st.cineEnabled = !st.cineEnabled;
+        e.currentTarget.innerHTML = st.cineEnabled ? 'CUT:<br>ON' : 'CUT:<br>OFF';
+        e.currentTarget.className = st.cineEnabled ? 'gbtn lit-emerald px-2 py-1.5 rounded-xl text-[9px] font-black leading-tight' : 'gbtn px-2 py-1.5 rounded-xl text-[9px] font-extrabold text-slate-300 leading-tight';
+      });
+      document.getElementById('btnReset').addEventListener('click', () => loadEncounter(st.sceneMode));
+      document.getElementById('btnResRetry').addEventListener('click', () => loadEncounter(st.sceneMode));
+      document.getElementById('btnResSwap').addEventListener('click', () => loadEncounter(st.sceneMode === '6v3' ? 'duel' : '6v3'));
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') st.keys.w = true;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') st.keys.s = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') st.keys.a = true;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') st.keys.d = true;
+        if (e.code === 'Space') { e.preventDefault(); document.getElementById('btnJump').click(); }
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') document.getElementById('btnDash').click();
+        if (e.code === 'KeyJ' || e.code === 'KeyF') doWeaponAttack();
+        if (e.code === 'KeyQ') document.getElementById('btnWeap').click();
+        if (e.code === 'KeyE') document.getElementById('btnAmp').click();
+        if (e.code === 'KeyR') document.getElementById('btnRefill').click();
+        if (e.code === 'KeyH') document.getElementById('btnHeal').click();
+        if (e.code === 'KeyG') openGrimoire();
+        if (e.code === 'KeyC') document.getElementById('btnCam').click();
+        if (e.code === 'Tab') { e.preventDefault(); st.lockIdx++; updateHud(); }
+        if (e.key >= '1' && e.key <= '8') triggerBaseAction(BASE_ACTIONS[Number(e.key) - 1].id);
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') st.keys.w = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') st.keys.s = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') st.keys.a = false;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') st.keys.d = false;
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =======================================================================
+      // 14. MAIN 60FPS ANIMATION LOOP (STARTED ON WINDOW.ONLOAD)
+      // =======================================================================
+      let lastTime = null;
+      function animate(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        stepSimulation(dt);
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        loadEncounter('6v3');
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

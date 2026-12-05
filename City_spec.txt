@@ -1,0 +1,53 @@
+# === GLOBAL WORLD & PHYSICS LIMITS ===
+WORLD: 5000m x 5000m | FLOATING_ORIGIN: 100m | CHUNK: 50m
+PHYSICS_AXES: 15 (6_render, 9_telemetry: pressure_Pa, temp_K, joules_J, acoustic_dB, gas_rho, buoyancy, flow_xyz)
+
+# === LEVEL 1 (TOP): ROMAN CENTER (45m Band: +45m to +90m) ===
+[L1 | Y: +45m..+90m | STYLE: Roman_Monumental]
+ANCHORS: 45m (Piazza_Floor), 58m (Arch_Springline), 72m (Aqueduct_Channel), 90m (Dome_Apex)
+LANDMARKS:
+  - Trevi_Fountain: pos(0, 45, 0), size(49m x 26m), water_depth(1.2m), pressurized_jets(350_kPa)
+  - Roman_Metro_Station: pos(140, 45, -60), size(80m x 35m), deep_vents_to(L2)
+  - Triumphal_Arches: span(12m), height(21m), slanted_marble_ramps(angle=24deg)
+BLEND_ZONE (+42m to +48m): Roman_Travertine_Piers + Reinforced_Steel_Girders -> L2
+
+# === LEVEL 2 (MID): CA / ATLANTA / NYC HYBRID METRO (50m Band: -5m to +45m) ===
+[L2 | Y: -5m..+45m | STYLE: Modern_Hybrid_Metro]
+ANCHORS: -5m (Bay_Waterline), +8m (Atlanta_Highway_Overpass), +25m (NYC_Midrise_Deck), +45m (Support_Ceiling)
+LANDMARKS:
+  - Mega_Stadium: pos(-220, 0, 180), size(240m x 190m x 42m), acoustic_reverb(3.8s)
+  - Skyline_Core: pos(90, 0, 210), towers(height=40m..45m_capped_by_L1), wind_tunnels(18_m/s)
+  - Bay_Port: pos(380, -5, -150), size(400m x 300m), wave_height(1.4m), salt_water_density(1025)
+BLEND_ZONE (-8m to -2m): Concrete_Caissons + Natural_Canyon_Overhangs -> L3
+
+# === LEVEL 3 (SUB-SURFACE): OPEN WILD PLAIN (55m Band: -60m to -5m) ===
+[L3 | Y: -60m..+5m | STYLE: Open_Wild_Plain]
+LANDMARKS:
+  - Open_Savanna_Plain: size(2500m x 2500m), rolling_hills(amplitude=14m), crosswinds(12_m/s)
+  - Geothermal_Vents: pos(-90, -60, -90), temp(420K), upward_draft(22_m/s)
+
+# === LEVELS 4–8 (DEEP STACK): OSLO / MYKONOS / VENICE / TURKEY (-335m to -60m) ===
+[L4_L8 | Y: -335m..-60m | STYLE: Oslo_Mykonos_Venice_Turkey_Blend]
+ZONES: Oslo_Fortress(-60m..-125m), Mykonos_Alleys(-125m..-195m), Venice_Canals(-195m..-265m), Turkish_Cisterns(-265m..-335m)
+FEATURES: stairless_slanted_columns(32deg), flooded_basements, acoustic_cistern_domes
+
+# === COMPOSITE TEST OBJECTS (FULL, HOLLOW, PARTIAL WATER/EARTH) ===
+OBJECT: spear_01   | shape=spear      | state=hollow  | fill=0.00 | element=air   | pos(5, 65, 5)
+OBJECT: cyl_01     | shape=cylinder   | state=partial | fill=0.45 | element=water | pos(12, 55, -8)
+OBJECT: ball_01    | shape=steel_ball | state=full    | fill=1.00 | element=steel | pos(0, 88, 2)
+OBJECT: knife_01   | shape=knife      | state=partial | fill=0.30 | element=earth | pos(-15, 50, 10)
+OBJECT: sphere_01  | shape=sphere     | state=partial | fill=0.60 | element=water | pos(380, 15, -140)
+
+
+* Parses shape, state, fill (0.00 to 1.00), and element (water, earth, air, steel) into a compact 15-float state buffer per object:
+o Hollow (fill=0.00): Computes trapped air volume for Boyle's Law (P?V? = P?V?)
+, upward buoyancy in Trevi Fountain / Bay Port water, and hollow metallic/stone acoustic ring frequency.
+o Partial Water (fill=0.01..0.99, element=water): Activates a 1D damped slosh pendulum inside the cylinder/sphere/spear shaft—creating erratic roll damping on slanted Roman/Mykonos columns and thermal Joule absorption (Q = mc?T) over geothermal vents.
+o Partial Earth (fill=0.01..0.99, element=earth): Activates 32° angle-of-repose mass shifting—when a knife or cylinder tilts past 32°, the earth center-of-mass slides and locks, causing heavy, non-bouncing thuds and realistic nose-dives in flight.
+o Full Steel (fill=1.00, element=steel): High density (7850 kg/m³), zero internal slosh, maximum kinetic Joules (½mv²), and deep splash displacement when dropped from the 90m Roman dome into the -5m Bay Port.
+
+
+
+
+Give me the real-world meter dimensions (width, depth, height, arch spans, water depth) for [Landmark Name] formatted as a single LANDMARK: line for my city_spec.txt."
+Read city_spec.txt and engine.js. Add a procedural InstancedMesh generator for any new landmarks in city_spec.txt and ensure all OBJECT: entries run through the 15-axis physics step (Boyle's Law, Joule heating, slosh/repose torque, and Web Audio acoustic feedback). Output only the updated function block."

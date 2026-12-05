@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / TypeScript
+node_modules/
+dist/
+
+# Godot 4
+godot_addon/.godot/
+*.import
+export_presets.cfg
+
+# Unreal Engine 5
+unreal_engine/Binaries/
+unreal_engine/DerivedDataCache/
+unreal_engine/Intermediate/
+unreal_engine/Saved/
+unreal_engine/Plugins/*/Binaries/
+unreal_engine/Plugins/*/Intermediate/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

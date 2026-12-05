@@ -1,0 +1,3756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pragmatist 3D — Unified Vessel, Behavior & Environment Physics Engine (v1.2)</title>
+  <style>
+    :root {
+      --bg-canvas: #0a0f18;
+      --bg-panel: #0e1522;
+      --bg-card: #131c2e;
+      --bg-card-hover: #182338;
+      --border: #24324a;
+      --border-bright: #364b6e;
+      --parchment: #f0ead6;
+      --parchment-dim: #b7b09c;
+      --muted: #7c89a1;
+      --ochre: #e5b567;
+      --cyan: #38bdf8;
+      --violet: #c084fc;
+      --rose: #fb7185;
+      --emerald: #34d399;
+      --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--parchment);
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+
+    /* Layout Shell */
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #viewport-pane {
+      position: relative;
+      width: 100%;
+      height: 52dvh;
+      flex: 0 0 52dvh;
+      background: var(--bg-canvas);
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #sim-canvas.grabbing { cursor: grabbing; }
+    #sim-canvas.spin-mode { cursor: crosshair; }
+
+    #drawer-pane {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 48dvh;
+      flex: 1 1 auto;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    @media (min-width: 980px) {
+      #app {
+        flex-direction: row;
+      }
+      #viewport-pane {
+        width: calc(100% - 430px);
+        min-width: 58%;
+        height: 100dvh;
+        flex: 1 1 auto;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+      }
+      #drawer-pane {
+        width: 430px;
+        min-width: 380px;
+        max-width: 490px;
+        height: 100dvh;
+        flex: 0 0 430px;
+      }
+    }
+
+    /* HUD Overlays */
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hud-hidden .hud-layer,
+    .hud-hidden #telemetry-bar,
+    .hud-hidden #quick-bar {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    #restore-hud-btn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 40;
+      background: rgba(14, 21, 34, 0.92);
+      color: var(--ochre);
+      border: 1px solid var(--ochre);
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+    .hud-hidden #restore-hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Top POV Bar */
+    #top-pov-bar {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      background: rgba(10, 15, 24, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-btn {
+      background: rgba(19, 28, 46, 0.9);
+      color: var(--parchment-dim);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+    .hud-btn:hover {
+      color: var(--parchment);
+      border-color: var(--border-bright);
+      background: var(--bg-card-hover);
+    }
+    .hud-btn.active {
+      color: var(--bg-canvas);
+      background: var(--ochre);
+      border-color: var(--ochre);
+      font-weight: 700;
+    }
+    .hud-btn.active-cyan {
+      color: var(--bg-canvas);
+      background: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+    .hud-btn.active-violet {
+      color: var(--bg-canvas);
+      background: var(--violet);
+      border-color: var(--violet);
+      font-weight: 700;
+    }
+    .hud-btn.rec-active {
+      color: #fff;
+      background: #dc2626;
+      border-color: #f87171;
+      font-weight: 700;
+      animation: pulseRec 1s infinite;
+    }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+    }
+
+    /* Camera Micro-Bar */
+    #cam-micro-bar {
+      position: absolute;
+      top: 46px;
+      right: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(10, 15, 24, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px;
+      backdrop-filter: blur(6px);
+    }
+    @media (min-width: 640px) {
+      #cam-micro-bar {
+        top: 8px;
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        flex-direction: row;
+      }
+      #top-pov-bar {
+        flex-wrap: nowrap;
+      }
+    }
+
+    /* Attitude Reticle */
+    #attitude-reticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 96px;
+      height: 96px;
+      margin-left: -48px;
+      margin-top: -48px;
+      pointer-events: none;
+      opacity: 0.55;
+      transition: opacity 0.15s ease;
+    }
+    #attitude-reticle.hidden-reticle {
+      opacity: 0;
+    }
+
+    /* Bottom Telemetry & Quick Bar */
+    #bottom-hud-stack {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    #telemetry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      background: rgba(10, 15, 24, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .telem-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--parchment-dim);
+    }
+    .telem-k {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .telem-v {
+      color: var(--parchment);
+      font-weight: 700;
+    }
+    .telem-v.cyan { color: var(--cyan); }
+    .telem-v.ochre { color: var(--ochre); }
+    .telem-v.emerald { color: var(--emerald); }
+    .telem-v.rose { color: var(--rose); }
+    .telem-v.violet { color: var(--violet); }
+
+    #quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      background: rgba(10, 15, 24, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 6px;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Drawer Tabs & Content */
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #0b111c;
+    }
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ochre);
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #0b111c;
+    }
+    .tab-btn {
+      padding: 9px 6px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .tab-btn:hover {
+      color: var(--parchment);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .tab-btn.active {
+      color: var(--ochre);
+      border-bottom-color: var(--ochre);
+      background: rgba(229, 181, 103, 0.06);
+    }
+
+    .tab-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ochre);
+    }
+
+    /* Entity Registry Rows */
+    .entity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(10, 15, 24, 0.55);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .entity-row:hover {
+      border-color: var(--border-bright);
+      background: rgba(24, 35, 56, 0.75);
+    }
+    .entity-row.selected {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.09);
+    }
+    .entity-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .entity-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--parchment);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .entity-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Controls */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--parchment-dim);
+      margin-bottom: 2px;
+    }
+    .field-val {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    select, input[type="range"] {
+      width: 100%;
+      accent-color: var(--ochre);
+    }
+    select {
+      background: #0a0f18;
+      color: var(--parchment);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .check-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(10, 15, 24, 0.6);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--parchment-dim);
+      cursor: pointer;
+    }
+    .check-pill input {
+      margin: 0;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .btn {
+      background: #182338;
+      color: var(--parchment);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .btn:hover {
+      background: #22324f;
+      border-color: var(--ochre);
+    }
+    .btn.primary {
+      background: var(--ochre);
+      color: var(--bg-canvas);
+      border-color: var(--ochre);
+      font-weight: 700;
+    }
+    .btn.primary:hover {
+      filter: brightness(1.07);
+    }
+    .btn.danger {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.5);
+    }
+    .btn.danger:hover {
+      background: rgba(251, 113, 133, 0.25);
+    }
+
+    /* Stress & Telemetry Bars */
+    .meter-track {
+      width: 100%;
+      height: 7px;
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--ochre), var(--rose));
+      transition: width 0.12s linear;
+    }
+
+    /* Axis Cards */
+    .axis-card {
+      background: rgba(10, 15, 24, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .axis-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+    .badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    /* Output Report & Event Log */
+    .report-box {
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--parchment);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #event-log {
+      max-height: 170px;
+      overflow-y: auto;
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .log-line {
+      color: var(--parchment-dim);
+      border-bottom: 1px dashed rgba(54, 75, 110, 0.35);
+      padding-bottom: 2px;
+    }
+    .log-t { color: var(--ochre); font-weight: 700; }
+    .log-warn { color: var(--rose); }
+    .log-info { color: var(--cyan); }
+
+    /* Toast Banner */
+    #toast-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%) translateY(80px);
+      z-index: 60;
+      background: rgba(14, 21, 34, 0.96);
+      color: var(--parchment);
+      border: 1px solid var(--ochre);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Recording Preview Modal */
+    #rec-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(5, 8, 14, 0.82);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #rec-modal-backdrop.open {
+      display: flex;
+    }
+    #rec-modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+    }
+    #rec-preview-video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 6px;
+      background: #05080e;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 3D VIEWPORT -->
+    <div id="viewport-pane">
+      <canvas id="sim-canvas"></canvas>
+
+      <div class="hud-layer">
+        <div id="top-pov-bar" class="hud-interactive">
+          <div class="pill-group" id="pov-pills">
+            <button class="hud-btn active" data-pov="courtyard">Courtyard 360°</button>
+            <button class="hud-btn" data-pov="follow">Follow Selected</button>
+            <button class="hud-btn" data-pov="gimbal">Gimbal</button>
+            <button class="hud-btn" id="focus-one-btn">Focus One: OFF</button>
+          </div>
+          <div class="pill-group" id="drag-mode-pills">
+            <button class="hud-btn active-cyan" id="mode-orbit-btn">Orbit 3D</button>
+            <button class="hud-btn" id="mode-spin-btn">Fingertip Spin</button>
+          </div>
+        </div>
+
+        <div id="cam-micro-bar" class="hud-interactive">
+          <button class="hud-btn" id="cam-zoom-out" title="Zoom Out">−</button>
+          <button class="hud-btn" id="cam-zoom-in" title="Zoom In">+</button>
+          <button class="hud-btn" id="cam-roll-ccw" title="Roll CCW">↺R</button>
+          <button class="hud-btn" id="cam-roll-cw" title="Roll CW">↻R</button>
+          <button class="hud-btn" id="cam-auto-orbit" title="Toggle Auto Orbit">⟳ 360°</button>
+          <button class="hud-btn" id="cam-reset" title="Reset View">Reset View</button>
+          <button class="hud-btn" id="clean-screen-btn" title="Hide HUD">Clean Screen</button>
+        </div>
+
+        <!-- Attitude Reticle -->
+        <svg id="attitude-reticle" viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle cx="0" cy="0" r="36" fill="none" stroke="#e5b567" stroke-width="0.9" stroke-dasharray="3 3" />
+          <line x1="-44" y1="0" x2="-20" y2="0" stroke="#38bdf8" stroke-width="1.1" />
+          <line x1="20" y1="0" x2="44" y2="0" stroke="#38bdf8" stroke-width="1.1" />
+          <line x1="0" y1="-44" x2="0" y2="-22" stroke="#38bdf8" stroke-width="1.1" />
+          <line x1="0" y1="22" x2="0" y2="44" stroke="#38bdf8" stroke-width="1.1" />
+          <polygon points="0,-11 -4,-4 4,-4" fill="#e5b567" />
+          <circle cx="0" cy="0" r="2.2" fill="#f0ead6" />
+        </svg>
+
+        <!-- Bottom Telemetry + Quick Bar -->
+        <div id="bottom-hud-stack">
+          <div id="telemetry-bar">
+            <span class="telem-item"><span class="telem-k">FPS</span><span class="telem-v emerald" id="tel-fps">60</span></span>
+            <span class="telem-item"><span class="telem-k">T</span><span class="telem-v" id="tel-t">0.0s</span></span>
+            <span class="telem-item"><span class="telem-k">P/R/Y</span><span class="telem-v cyan" id="tel-pry">0°/0°/0°</span></span>
+            <span class="telem-item"><span class="telem-k">SPD</span><span class="telem-v" id="tel-spd">0.0m/s</span></span>
+            <span class="telem-item"><span class="telem-k">SPIN</span><span class="telem-v ochre" id="tel-spin">0RPM</span></span>
+            <span class="telem-item"><span class="telem-k">TEMP/P</span><span class="telem-v" id="tel-tp">293K·101.3kPa</span></span>
+            <span class="telem-item"><span class="telem-k">MATTER</span><span class="telem-v cyan" id="tel-matter">Solid</span></span>
+            <span class="telem-item"><span class="telem-k">STRESS</span><span class="telem-v" id="tel-stress">0%</span></span>
+            <span class="telem-item"><span class="telem-k">FIELD</span><span class="telem-v violet" id="tel-field">Violet Plasma</span></span>
+          </div>
+
+          <div id="quick-bar" class="hud-interactive">
+            <button class="hud-btn active" id="qb-launch-all">Launch All</button>
+            <button class="hud-btn" id="qb-step">Step</button>
+            <button class="hud-btn" id="qb-reset">Reset/Repair</button>
+            <button class="hud-btn" id="qb-slowmo">Slow-Mo (0.35x)</button>
+            <button class="hud-btn" id="qb-pause">Pause/Resume</button>
+            <button class="hud-btn" id="qb-record">Record (.webm/.mp4)</button>
+            <button class="hud-btn" id="qb-snapshot">Snapshot (.png)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button id="restore-hud-btn">Show HUD</button>
+
+    <!-- RIGHT / BOTTOM 3-TAB CONTROL DRAWER -->
+    <aside id="drawer-pane">
+      <div class="drawer-header">
+        <div>
+          <div class="brand-title">PRAGMATIST 3D // v1.2</div>
+          <div class="brand-sub">1m=1u · g=9.81m/s² · 4-Substep · 10-Law</div>
+        </div>
+        <span class="badge" id="selected-badge">VESSEL 1</span>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="tab-objects">1. Objects & Behaviors</button>
+        <button class="tab-btn" data-tab="tab-env">2. Environment & Axes</button>
+        <button class="tab-btn" data-tab="tab-report">3. Report & Presets</button>
+      </div>
+
+      <div class="tab-scroll">
+        <!-- TAB 1: OBJECTS & BEHAVIORS -->
+        <div class="tab-panel active" id="tab-objects">
+          <div class="section-card">
+            <div class="section-title">
+              <span>3-Tier Entity Registry</span>
+              <span class="brand-sub">Click row or 3D mesh</span>
+            </div>
+            <div id="entity-registry-list"></div>
+          </div>
+
+          <div class="section-card" id="vessel-config-card">
+            <div class="section-title">
+              <span id="cfg-vessel-title">Selected Vessel Config</span>
+              <span class="badge" id="cfg-vessel-mass">1.50 kg</span>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <div class="field-label"><span>Fill State</span></div>
+                <select id="cfg-fill-select"></select>
+              </div>
+              <div>
+                <div class="field-label"><span>Seal State</span></div>
+                <select id="cfg-seal-select">
+                  <option value="open">Open (Vents)</option>
+                  <option value="vented">Vented (Partial)</option>
+                  <option value="closed">Closed (PV=nRT)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label">
+                <span id="cfg-state-readout">Solid · 293 K · 101.3 kPa</span>
+                <span class="field-val" id="cfg-stress-pct">0% Stress</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="cfg-stress-bar"></div>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <button class="btn danger" id="cfg-test-fracture">Test Fracture</button>
+              <button class="btn" id="cfg-repair-one">Repair Selected</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">
+              <span>Stackable Behaviors</span>
+              <span class="field-val" id="beh-ke-apex">KE 0.0J · Apex 0.0m</span>
+            </div>
+
+            <div class="row-2">
+              <label class="check-pill"><input type="checkbox" id="beh-thrown" />Thrown</label>
+              <label class="check-pill"><input type="checkbox" id="beh-rolled" />Rolled</label>
+              <label class="check-pill"><input type="checkbox" id="beh-gyro" />Gyroscopic</label>
+              <label class="check-pill"><input type="checkbox" id="beh-yoyo" />Yo-Yo Tether</label>
+            </div>
+
+            <label class="check-pill">
+              <input type="checkbox" id="beh-confinement" />
+              <span>Spin Confinement (High-ω Thermal/Pressure Shield)</span>
+            </label>
+
+            <div>
+              <div class="field-label"><span>Launch Speed v0</span><span class="field-val" id="lbl-v0">9.5 m/s</span></div>
+              <input type="range" id="sl-v0" min="2.0" max="16.0" step="0.1" value="9.5" />
+            </div>
+
+            <div class="row-2">
+              <div>
+                <div class="field-label"><span>Elevation</span><span class="field-val" id="lbl-elev">32°</span></div>
+                <input type="range" id="sl-elev" min="-35" max="75" step="1" value="32" />
+              </div>
+              <div>
+                <div class="field-label"><span>Azimuth</span><span class="field-val" id="lbl-azim">40°</span></div>
+                <input type="range" id="sl-azim" min="0" max="360" step="1" value="40" />
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label"><span>Axial Spin ω_axis</span><span class="field-val" id="lbl-spin">26.0 rad/s</span></div>
+              <input type="range" id="sl-spin" min="-70" max="70" step="0.5" value="26.0" />
+            </div>
+
+            <div class="row-3">
+              <div>
+                <div class="field-label"><span>ωx</span><span class="field-val" id="lbl-wx">0.0</span></div>
+                <input type="range" id="sl-wx" min="-25" max="25" step="0.5" value="0" />
+              </div>
+              <div>
+                <div class="field-label"><span>ωy</span><span class="field-val" id="lbl-wy">8.0</span></div>
+                <input type="range" id="sl-wy" min="-25" max="25" step="0.5" value="8" />
+              </div>
+              <div>
+                <div class="field-label"><span>ωz</span><span class="field-val" id="lbl-wz">0.0</span></div>
+                <input type="range" id="sl-wz" min="-25" max="25" step="0.5" value="0" />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <button class="btn" id="btn-zero-spin">Zero Spin</button>
+              <button class="btn primary" id="btn-apply-launch">Apply & Launch Selected</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">
+              <span>Entity 4 — Uncontained Field</span>
+              <span class="badge" id="e4-temp-badge">11,500 K</span>
+            </div>
+            <div class="row-2" id="e4-mode-buttons">
+              <button class="hud-btn" data-e4="cryo">Cryo Mist (260 K)</button>
+              <button class="hud-btn" data-e4="amber">Amber Flame (1,300 K)</button>
+              <button class="hud-btn" data-e4="cobalt">Cobalt Blue (1,920 K)</button>
+              <button class="hud-btn active-violet" data-e4="plasma">Violet Plasma (11,500 K)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ENVIRONMENT & AXES -->
+        <div class="tab-panel" id="tab-env">
+          <div class="section-card">
+            <div class="section-title"><span>Global Physics Rules</span></div>
+            <div class="row-2">
+              <label class="check-pill"><input type="checkbox" id="rule-gravity" checked />Gravity & Bounce</label>
+              <label class="check-pill"><input type="checkbox" id="rule-wind" checked />Cross-Draft Wind</label>
+              <label class="check-pill"><input type="checkbox" id="rule-confinement" checked />Spin Confinement</label>
+              <label class="check-pill"><input type="checkbox" id="rule-fracture" checked />Thermal Fracture</label>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title"><span>Courtyard & Field Parameters</span></div>
+
+            <div>
+              <div class="field-label"><span>Ambient Temp</span><span class="field-val" id="lbl-amb-t">295 K</span></div>
+              <input type="range" id="sl-amb-t" min="250" max="11500" step="10" value="295" />
+            </div>
+
+            <div class="row-2">
+              <div>
+                <div class="field-label"><span>Wind Speed</span><span class="field-val" id="lbl-wind-spd">3.2 m/s</span></div>
+                <input type="range" id="sl-wind-spd" min="0" max="15" step="0.1" value="3.2" />
+              </div>
+              <div>
+                <div class="field-label"><span>Wind Azimuth</span><span class="field-val" id="lbl-wind-az">45°</span></div>
+                <input type="range" id="sl-wind-az" min="0" max="360" step="1" value="45" />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <div class="field-label"><span>Coandă Coupling</span><span class="field-val" id="lbl-coanda">45%</span></div>
+                <input type="range" id="sl-coanda" min="0" max="100" step="1" value="45" />
+              </div>
+              <div>
+                <div class="field-label"><span>Turbulence</span><span class="field-val" id="lbl-turb">0.35</span></div>
+                <input type="range" id="sl-turb" min="0" max="1.5" step="0.02" value="0.35" />
+              </div>
+            </div>
+
+            <div class="row-3">
+              <div>
+                <div class="field-label"><span>Gravity Scale</span><span class="field-val" id="lbl-g-scale">1.00×</span></div>
+                <input type="range" id="sl-g-scale" min="0" max="2.5" step="0.05" value="1.0" />
+              </div>
+              <div>
+                <div class="field-label"><span>Time Scale</span><span class="field-val" id="lbl-t-scale">1.00×</span></div>
+                <input type="range" id="sl-t-scale" min="0.1" max="2.5" step="0.05" value="1.0" />
+              </div>
+              <div>
+                <div class="field-label"><span>Restitution</span><span class="field-val" id="lbl-rest">0.68</span></div>
+                <input type="range" id="sl-rest" min="0.1" max="0.98" step="0.02" value="0.68" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title"><span>4-Layer Renderer & HUD Toggles</span></div>
+            <div class="row-2">
+              <label class="check-pill"><input type="checkbox" id="lyr-vectors" checked />10-Law Vectors (V1–V10)</label>
+              <label class="check-pill"><input type="checkbox" id="lyr-splines" checked />Dual-Splines & Drop-Lines</label>
+              <label class="check-pill"><input type="checkbox" id="lyr-vapor" checked />Vapor Planes (Layer 2)</label>
+              <label class="check-pill"><input type="checkbox" id="lyr-reticle" checked />Attitude Reticle</label>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">
+              <span>3D Rotation Axes (<span id="axis-count-lbl">3</span> / 10)</span>
+              <div style="display:flex;gap:4px;">
+                <button class="btn" id="btn-rem-axis" style="padding:2px 7px;">− Remove</button>
+                <button class="btn" id="btn-add-axis" style="padding:2px 7px;">+ Add Axis</button>
+              </div>
+            </div>
+            <div id="axes-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: REPORT & PRESETS -->
+        <div class="tab-panel" id="tab-report">
+          <div class="section-card">
+            <div class="section-title">
+              <span>Live 3-Field Output Report</span>
+              <button class="btn" id="btn-log-snapshot" style="padding:3px 8px;">+ Log Snapshot</button>
+            </div>
+            <div class="report-box" id="live-report-box"></div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title"><span>One-Click Scenario Presets (5)</span></div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <button class="btn" data-preset="1">1. Quartz Spear: Thrown + Gyroscopic → Blue Flame (1,920 K)</button>
+              <button class="btn" data-preset="2">2. Pipette-Beaker: Rolled Stairs + Open Vent</button>
+              <button class="btn" data-preset="3">3. Dense Spear: Yo-Yo + Gyroscopic Parapet Shear</button>
+              <button class="btn" data-preset="4">4. All 3 Vessels + Violet Plasma (11,500 K)</button>
+              <button class="btn" data-preset="5">5. Cryo Quench (260 K) Sunken Pit Trap</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">
+              <span>Simulation Event & Step Log</span>
+              <button class="btn" id="btn-clear-log" style="padding:3px 8px;">Clear Log</button>
+            </div>
+            <div id="event-log"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast-banner"></div>
+
+  <!-- Recording Preview Modal -->
+  <div id="rec-modal-backdrop">
+    <div id="rec-modal">
+      <div class="section-title">
+        <span>Recording Capture Preview</span>
+        <span class="badge" id="rec-meta-badge">0.00 MB</span>
+      </div>
+      <video id="rec-preview-video" controls autoplay loop playsinline></video>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="brand-sub" id="rec-filename-lbl">pragmatist-3d-capture.webm</span>
+        <button class="btn primary" id="rec-close-btn">Close Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. CONSTANTS & GEOMETRY HELPERS
+      // =========================================================================
+      const G_BASE = 9.81;
+      const P_AMB = 101.325; // kPa
+      const T_AMB_DEFAULT = 295.0; // K
+      const COURT_HALF = 5.5; // -5.5 to +5.5 m (11m x 11m)
+      const CEILING_Y = 8.8;
+      const PIT_HALF = 2.4; // -2.4 to +2.4 m (4.8m x 4.8m)
+      const PIT_Y = -3.6;
+      const BASE_Y = 0.0;
+      const PARAPET_Y = 5.8;
+
+      // 12 discrete stair steps from x: 1.2..5.4, z: -5.2..-2.4, y: 0.0..5.8
+      const STAIR_STEPS = (() => {
+        const steps = [];
+        const count = 12;
+        const x0 = 1.2, x1 = 5.4;
+        const z0 = -5.2, z1 = -2.4;
+        for (let i = 0; i < count; i++) {
+          const t0 = i / count;
+          const t1 = (i + 1) / count;
+          const topY = ((i + 1) / count) * PARAPET_Y;
+          steps.push({
+            index: i + 1,
+            xMin: x0 + t0 * (x1 - x0),
+            xMax: x0 + t1 * (x1 - x0),
+            zMin: z0 + t0 * (z1 - z0),
+            zMax: z0 + t1 * (z1 - z0),
+            yMin: -3.6,
+            yMax: topY
+          });
+        }
+        return steps;
+      })();
+
+      const E4_PROFILES = {
+        cryo: {
+          key: "cryo",
+          label: "Cryo Quench Mist (260 K)",
+          short: "Cryo Mist",
+          temp: 260,
+          density: 1.85,
+          color: "#38bdf8",
+          glow: "rgba(56, 189, 248, 0.24)"
+        },
+        amber: {
+          key: "amber",
+          label: "Fuel-Rich Amber Flame (1,300 K)",
+          short: "Amber Flame",
+          temp: 1300,
+          density: 0.42,
+          color: "#f59e0b",
+          glow: "rgba(245, 158, 11, 0.25)"
+        },
+        cobalt: {
+          key: "cobalt",
+          label: "Stoichiometric Cobalt Blue (1,920 K)",
+          short: "Cobalt Blue",
+          temp: 1920,
+          density: 0.30,
+          color: "#3b82f6",
+          glow: "rgba(59, 130, 246, 0.28)"
+        },
+        plasma: {
+          key: "plasma",
+          label: "Ionized Violet Plasma Field (11,500 K)",
+          short: "Violet Plasma",
+          temp: 11500,
+          density: 0.09,
+          color: "#c084fc",
+          glow: "rgba(192, 132, 252, 0.30)"
+        }
+      };
+
+      const LAW_COLORS = {
+        V1: "#94a3b8", // Gravity
+        V2: "#38bdf8", // Buoyancy
+        V3: "#fbbf24", // PV=nRT / Venturi Thrust
+        V4: "#34d399", // Drag/Wind
+        V5: "#22d3ee", // Magnus Lift
+        V6: "#f97316", // Coanda Wall Pull
+        V7: "#60a5fa", // Precession & Sloshing
+        V8: "#fb923c", // Yo-Yo Tether / Roll
+        V9: "#fb7185", // Structural Stress
+        V10: "#c084fc" // Ionized E x B Coupling
+      };
+
+      function clamp(v, min, max) {
+        return v < min ? min : v > max ? max : v;
+      }
+
+      function sanitizeNum(v, fallback = 0, limit = 1e6) {
+        if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+        return clamp(v, -limit, limit);
+      }
+
+      function vec3(x = 0, y = 0, z = 0) {
+        return { x: sanitizeNum(x), y: sanitizeNum(y), z: sanitizeNum(z) };
+      }
+      function vAdd(a, b) { return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }; }
+      function vSub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+      function vScale(a, s) { return { x: a.x * s, y: a.y * s, z: a.z * s }; }
+      function vDot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+      function vCross(a, b) {
+        return {
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x
+        };
+      }
+      function vLen(a) { return Math.hypot(a.x, a.y, a.z); }
+      function vNorm(a) {
+        const l = vLen(a);
+        return l > 1e-7 ? { x: a.x / l, y: a.y / l, z: a.z / l } : { x: 0, y: 1, z: 0 };
+      }
+
+      // 3x3 Matrix helpers for Gimbal-Lock-Free Camera & Vessel Orientation
+      function mat3Identity() {
+        return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      }
+      function mat3MulVec(m, v) {
+        return {
+          x: m[0] * v.x + m[1] * v.y + m[2] * v.z,
+          y: m[3] * v.x + m[4] * v.y + m[5] * v.z,
+          z: m[6] * v.x + m[7] * v.y + m[8] * v.z
+        };
+      }
+      function mat3MulVecT(m, v) {
+        // Transpose (inverse for orthonormal matrix) * v
+        return {
+          x: m[0] * v.x + m[3] * v.y + m[6] * v.z,
+          y: m[1] * v.x + m[4] * v.y + m[7] * v.z,
+          z: m[2] * v.x + m[5] * v.y + m[8] * v.z
+        };
+      }
+      function mat3Mul(a, b) {
+        const r = new Array(9);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 3; col++) {
+            r[row * 3 + col] =
+              a[row * 3 + 0] * b[0 * 3 + col] +
+              a[row * 3 + 1] * b[1 * 3 + col] +
+              a[row * 3 + 2] * b[2 * 3 + col];
+          }
+        }
+        return r;
+      }
+      function mat3FromAxisAngle(axis, angle) {
+        const u = vNorm(axis);
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        const t = 1 - c;
+        const { x, y, z } = u;
+        return [
+          t * x * x + c,     t * x * y - s * z, t * x * z + s * y,
+          t * x * y + s * z, t * y * y + c,     t * y * z - s * x,
+          t * x * z - s * y, t * y * z + s * x, t * z * z + c
+        ];
+      }
+      function orthonormalizeMat3(m) {
+        let r0 = vNorm({ x: m[0], y: m[1], z: m[2] });
+        let r1 = { x: m[3], y: m[4], z: m[5] };
+        const d01 = vDot(r0, r1);
+        r1 = vNorm(vSub(r1, vScale(r0, d01)));
+        let r2 = vCross(r0, r1);
+        r2 = vNorm(r2);
+        r1 = vCross(r2, r0);
+        return [
+          r0.x, r0.y, r0.z,
+          r1.x, r1.y, r1.z,
+          r2.x, r2.y, r2.z
+        ];
+      }
+
+      // =========================================================================
+      // 2. TOAST & EVENT LOG SYSTEM
+      // =========================================================================
+      const toastEl = document.getElementById("toast-banner");
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = String(msg);
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2600);
+      }
+
+      const eventLogEl = document.getElementById("event-log");
+      const eventLogs = [];
+      function logEvent(msg, level = "normal") {
+        const tStr = state ? state.simTime.toFixed(1) : "0.0";
+        eventLogs.unshift({ t: tStr, msg, level });
+        if (eventLogs.length > 140) eventLogs.pop();
+        renderEventLog();
+      }
+      function renderEventLog() {
+        eventLogEl.innerHTML = eventLogs
+          .slice(0, 60)
+          .map((e) => {
+            const cls = e.level === "warn" ? "log-line log-warn" : e.level === "info" ? "log-line log-info" : "log-line";
+            return `<div class="${cls}"><span class="log-t">[${e.t}s]</span> ${e.msg}</div>`;
+          })
+          .join("");
+      }
+
+      // =========================================================================
+      // 3. SIMULATION STATE & VESSEL FACTORIES
+      // =========================================================================
+      function createVessel(id, kind, name, color, pos, emptyMass, payloadMass, radius) {
+        return {
+          id,
+          kind, // 'spear_liquid' | 'spear_dense' | 'pipette'
+          name,
+          color,
+          enabled: true,
+          fractured: false,
+          pos: vec3(pos.x, pos.y, pos.z),
+          vel: vec3(0, 0, 0),
+          rotMat: mat3Identity(),
+          omega: vec3(0, 8.0, 0),
+          spinAxisRate: 26.0,
+          emptyMass,
+          payloadMass,
+          radius,
+          fillState: "filled", // 'empty' | 'partial' | 'filled'
+          sealState: "vented", // 'open' | 'vented' | 'closed'
+          temp: 295.0,
+          pressure: P_AMB,
+          stress: 0.0,
+          matterPhase: "Solid",
+          sloshAngle: 0.0,
+          sloshVel: 0.0,
+          yoyoAnchor: vec3(pos.x, Math.max(2.5, pos.y + 3.2), pos.z),
+          yoyoLength: 4.55,
+          behaviors: {
+            thrown: false,
+            rolled: false,
+            gyro: false,
+            yoyo: false,
+            confinement: false
+          },
+          launchParams: {
+            v0: 9.5,
+            elev: 32,
+            azim: 40
+          },
+          idealTrail: [],
+          actualTrail: [],
+          lastVectors: {},
+          lastSpeed: 0,
+          lastGForce: 1.0,
+          ventJetActive: false
+        };
+      }
+
+      function createDefaultAxes() {
+        return [
+          { id: 1, pitch: 18, yaw: 25, torque: 14, inertia: 1.4, friction: 0.22, omega: 4.5, phase: 0.0 },
+          { id: 2, pitch: -24, yaw: 110, torque: -10, inertia: 1.8, friction: 0.28, omega: -3.2, phase: 1.4 },
+          { id: 3, pitch: 42, yaw: -65, torque: 8, inertia: 1.2, friction: 0.20, omega: 5.1, phase: 2.8 }
+        ];
+      }
+
+      function createInitialState() {
+        const v1 = createVessel(1, "spear_liquid", "Quartz / Port Spear", "#38bdf8", { x: -2.2, y: 1.2, z: 1.4 }, 0.65, 0.85, 0.36);
+        const v2 = createVessel(2, "spear_dense", "Dense Matter Spear", "#fb7185", { x: 0.2, y: 1.5, z: 0.6 }, 1.10, 2.20, 0.34);
+        const v3 = createVessel(3, "pipette", "Pipette-Beaker Vessel", "#34d399", { x: 2.1, y: 0.9, z: 1.6 }, 0.45, 0.75, 0.35);
+
+        v1.yoyoAnchor = vec3(-2.2, 4.4, 1.4);
+        v2.yoyoAnchor = vec3(0.2, 4.8, 0.6);
+        v3.yoyoAnchor = vec3(2.1, 4.2, 1.6);
+
+        return {
+          simTime: 0,
+          paused: false,
+          selectedId: 1,
+          focusOne: false,
+          pov: "courtyard",
+          dragMode: "orbit", // 'orbit' | 'spin'
+          cleanScreen: false,
+          entity4: {
+            enabled: true,
+            mode: "plasma",
+            pos: vec3(0, 1.2, -0.5),
+            vel: vec3(0.4, 0.2, -0.3),
+            swirlPhase: 0
+          },
+          vessels: [v1, v2, v3],
+          rules: {
+            gravity: true,
+            wind: true,
+            confinement: true,
+            fracture: true
+          },
+          env: {
+            ambientTemp: T_AMB_DEFAULT,
+            windSpeed: 3.2,
+            windAzimuth: 45,
+            coanda: 45,
+            turbulence: 0.35,
+            gravityScale: 1.0,
+            timeScale: 1.0,
+            restitution: 0.68
+          },
+          layers: {
+            vectors: true,
+            splines: true,
+            vapor: true,
+            reticle: true
+          },
+          axes: createDefaultAxes(),
+          shards: [],
+          shockRings: [],
+          vaporParticles: [],
+          streamlines: [],
+          lightningArcs: [],
+          snapshots: []
+        };
+      }
+
+      let state = createInitialState();
+
+      // Seed Layer 2 particles (130 stipple dots + 300 streamlines)
+      function seedAtmosphere() {
+        state.vaporParticles = [];
+        for (let i = 0; i < 130; i++) {
+          state.vaporParticles.push({
+            x: (Math.random() * 2 - 1) * 5.0,
+            y: -3.2 + Math.random() * 11.2,
+            z: (Math.random() * 2 - 1) * 5.0,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.6,
+            vz: (Math.random() - 0.5) * 0.8,
+            r: 1.3 + Math.random() * 1.8
+          });
+        }
+
+        state.streamlines = [];
+        for (let i = 0; i < 300; i++) {
+          state.streamlines.push({
+            x: (Math.random() * 2 - 1) * 5.2,
+            y: -3.4 + Math.random() * 11.6,
+            z: (Math.random() * 2 - 1) * 5.2,
+            life: Math.random() * 2.5 + 0.4,
+            maxLife: 2.8,
+            hist: []
+          });
+        }
+      }
+      seedAtmosphere();
+
+      function getVesselMass(v) {
+        let factor = 0;
+        if (v.fillState === "filled") factor = 1.0;
+        else if (v.fillState === "partial" && v.kind !== "spear_dense") factor = 0.5;
+        return Math.max(0.2, v.emptyMass + v.payloadMass * factor);
+      }
+
+      function getFillFraction(v) {
+        if (v.fillState === "filled") return 1.0;
+        if (v.fillState === "partial" && v.kind !== "spear_dense") return 0.5;
+        return 0.0;
+      }
+
+      function getSelectedVessel() {
+        return state.vessels.find((v) => v.id === state.selectedId) || state.vessels[0];
+      }
+
+      // =========================================================================
+      // 4. 3x3 ORTHONORMAL GIMBAL-LOCK-FREE CAMERA
+      // =========================================================================
+      const cam = {
+        target: vec3(0, 1.0, 0),
+        distance: 13.8,
+        rot: mat3Identity(), // rows: right (0..2), up (3..5), back/forward (6..8)
+        roll: 0,
+        autoOrbit: false
+      };
+
+      function setCameraAngles(yawDeg, pitchDeg, rollDeg = 0) {
+        const yaw = (yawDeg * Math.PI) / 180;
+        const pitch = (pitchDeg * Math.PI) / 180;
+        const roll = (rollDeg * Math.PI) / 180;
+        const mYaw = mat3FromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+        const mPitch = mat3FromAxisAngle({ x: 1, y: 0, z: 0 }, pitch);
+        const mRoll = mat3FromAxisAngle({ x: 0, y: 0, z: 1 }, roll);
+        cam.rot = orthonormalizeMat3(mat3Mul(mRoll, mat3Mul(mPitch, mYaw)));
+        cam.roll = roll;
+      }
+      setCameraAngles(-32, 22, 0);
+
+      function orbitCamera(dx, dy) {
+        const sens = 0.0065;
+        const right = { x: cam.rot[0], y: cam.rot[1], z: cam.rot[2] };
+        const worldUp = { x: 0, y: 1, z: 0 };
+        const rYaw = mat3FromAxisAngle(worldUp, -dx * sens);
+        const rPitch = mat3FromAxisAngle(right, -dy * sens);
+        cam.rot = orthonormalizeMat3(mat3Mul(rPitch, mat3Mul(rYaw, cam.rot)));
+      }
+
+      function rollCamera(dRollRad) {
+        const viewFwd = { x: -cam.rot[6], y: -cam.rot[7], z: -cam.rot[8] };
+        const rRoll = mat3FromAxisAngle(viewFwd, dRollRad);
+        cam.rot = orthonormalizeMat3(mat3Mul(rRoll, cam.rot));
+        cam.roll = ((cam.roll + dRollRad + Math.PI) % (Math.PI * 2)) - Math.PI;
+      }
+
+      function getCameraPosition() {
+        const back = { x: cam.rot[6], y: cam.rot[7], z: cam.rot[8] };
+        return vAdd(cam.target, vScale(back, cam.distance));
+      }
+
+      function getCameraPRYDeg() {
+        // Extract approximate Pitch, Roll, Yaw from orthonormal basis
+        const back = { x: cam.rot[6], y: cam.rot[7], z: cam.rot[8] };
+        const right = { x: cam.rot[0], y: cam.rot[1], z: cam.rot[2] };
+        const up = { x: cam.rot[3], y: cam.rot[4], z: cam.rot[5] };
+        const pitch = (Math.asin(clamp(-back.y, -1, 1)) * 180) / Math.PI;
+        const yaw = (Math.atan2(back.x, back.z) * 180) / Math.PI;
+        const roll = (Math.atan2(right.y, up.y) * 180) / Math.PI;
+        return {
+          pitch: Math.round(pitch),
+          roll: Math.round(roll),
+          yaw: Math.round(yaw)
+        };
+      }
+
+      function project3D(pt, width, height) {
+        const camPos = getCameraPosition();
+        const rel = vSub(pt, camPos);
+        // Camera basis: right = rot[0..2], up = rot[3..5], back = rot[6..8], forward = -back
+        const cx = vDot(rel, { x: cam.rot[0], y: cam.rot[1], z: cam.rot[2] });
+        const cy = vDot(rel, { x: cam.rot[3], y: cam.rot[4], z: cam.rot[5] });
+        const cz = -vDot(rel, { x: cam.rot[6], y: cam.rot[7], z: cam.rot[8] });
+        if (cz <= 0.15) return null;
+        const fov = Math.min(width, height) * 0.92;
+        const sx = width * 0.5 + (cx / cz) * fov;
+        const sy = height * 0.5 - (cy / cz) * fov;
+        return { x: sx, y: sy, z: cz, scale: fov / cz };
+      }
+
+      // =========================================================================
+      // 5. COURTYARD FLOOR / AIRFLOW / ROTATION AXES FIELD HELPERS
+      // =========================================================================
+      function getFloorHeightAt(x, z) {
+        // Check 12 discrete stair steps first (x: 1.2..5.4, z: -5.2..-2.4)
+        for (let i = 0; i < STAIR_STEPS.length; i++) {
+          const s = STAIR_STEPS[i];
+          if (x >= s.xMin && x <= s.xMax && z >= s.zMin && z <= s.zMax) {
+            return s.yMax;
+          }
+        }
+        // Parapet rim (x: 2.5..5.5, z: -5.5..+2.4)
+        if (x >= 2.5 && x <= COURT_HALF && z >= -COURT_HALF && z <= 2.4) {
+          return PARAPET_Y;
+        }
+        // Sunken central pit (-2.4..+2.4 in x and z)
+        if (Math.abs(x) <= PIT_HALF && Math.abs(z) <= PIT_HALF) {
+          return PIT_Y;
+        }
+        // Mixing base
+        return BASE_Y;
+      }
+
+      function getZoneWindFactor(pos) {
+        if (Math.abs(pos.x) <= PIT_HALF && Math.abs(pos.z) <= PIT_HALF && pos.y < BASE_Y + 0.2) {
+          return 0.14; // Confined pit damped wind
+        }
+        if (pos.x >= 2.5 && pos.x <= COURT_HALF && pos.z >= -COURT_HALF && pos.z <= 2.4 && pos.y >= PARAPET_Y - 0.3) {
+          return 0.95; // Parapet rim exposed crosswind
+        }
+        if (pos.x >= 1.0 && pos.x <= COURT_HALF && pos.z >= -5.4 && pos.z <= -2.2 && pos.y >= -0.2 && pos.y <= PARAPET_Y + 0.6) {
+          return 0.55; // Staircase chimney updraft zone
+        }
+        return 0.35; // Mixing base
+      }
+
+      function getAxisVector(ax) {
+        const p = (ax.pitch * Math.PI) / 180;
+        const y = (ax.yaw * Math.PI) / 180;
+        return vNorm({
+          x: Math.cos(p) * Math.sin(y),
+          y: Math.sin(p),
+          z: Math.cos(p) * Math.cos(y)
+        });
+      }
+
+      function getRotationalAirflowAt(pos) {
+        // Axes A1..A10 centered at (0, 1.5, 0)
+        const center = { x: 0, y: 1.5, z: 0 };
+        const rel = vSub(pos, center);
+        let air = vec3(0, 0, 0);
+        for (let i = 0; i < state.axes.length; i++) {
+          const ax = state.axes[i];
+          const dir = getAxisVector(ax);
+          const swirl = vCross(dir, rel);
+          const falloff = 1.0 / (1.0 + 0.08 * vDot(rel, rel));
+          air = vAdd(air, vScale(swirl, ax.omega * 0.14 * falloff));
+        }
+        return air;
+      }
+
+      function sampleAmbientWind(pos, t) {
+        if (!state.rules.wind) return vec3(0, 0, 0);
+        const az = (state.env.windAzimuth * Math.PI) / 180;
+        const baseDir = { x: Math.cos(az), y: 0, z: Math.sin(az) };
+        const zFactor = getZoneWindFactor(pos);
+        const turb = state.env.turbulence;
+        const gust =
+          1.0 +
+          0.25 * turb * Math.sin(t * 2.1 + pos.x * 0.9 + pos.z * 0.7);
+        let w = vScale(baseDir, state.env.windSpeed * zFactor * gust);
+
+        // Staircase thermal chimney stack-effect updraft
+        if (pos.x >= 1.0 && pos.x <= COURT_HALF && pos.z >= -5.4 && pos.z <= -2.2 && pos.y >= -0.2 && pos.y <= PARAPET_Y + 1.2) {
+          w.y += 1.45 * zFactor * (0.6 + 0.4 * Math.sin(t * 3.0 + pos.y));
+        }
+
+        // Add rotational airflow from A1..A10
+        w = vAdd(w, getRotationalAirflowAt(pos));
+
+        // Turbulence jitter
+        if (turb > 0.001) {
+          w.x += Math.sin(t * 4.3 + pos.y * 2.1 + pos.z) * turb * 0.75;
+          w.y += Math.cos(t * 3.7 + pos.x * 1.8) * turb * 0.45;
+          w.z += Math.sin(t * 4.9 - pos.x * 1.5 + pos.y) * turb * 0.75;
+        }
+        return w;
+      }
+
+      function computePhase(v) {
+        if (v.kind === "spear_dense") {
+          if (v.temp >= 7200) return "Plasma";
+          if (v.temp >= 1550) return "Gas";
+          if (v.temp >= 620) return "Condensed Energetic";
+          return "Solid";
+        }
+        // Clausius-Clapeyron boiling point shift with pressure
+        const pRatio = Math.max(0.25, v.pressure / P_AMB);
+        const tBoil = 373.15 * Math.pow(pRatio, 0.22);
+        const tMelt = 273.15;
+        if (v.temp >= 6500) return "Plasma";
+        if (v.temp >= tBoil) return "Gas";
+        if (v.temp >= tMelt) return "Liquid";
+        return "Solid";
+      }
+
+      // =========================================================================
+      // 6. MULTI-SUBSTEP PHYSICS ENGINE (4 SUBSTEPS / FRAME)
+      // =========================================================================
+      function stepSimulation(rawDt) {
+        if (state.paused) return;
+        const clampedDt = clamp(rawDt, 0.001, 0.05);
+        const effectiveDt = clampedDt * state.env.timeScale;
+        const subDt = effectiveDt / 4;
+
+        // Update 1-10 Rotation Axes
+        for (let i = 0; i < state.axes.length; i++) {
+          const ax = state.axes[i];
+          const alpha = (ax.torque - ax.friction * ax.omega * 2.2) / Math.max(0.5, ax.inertia);
+          ax.omega = sanitizeNum(ax.omega + alpha * effectiveDt, 0, 120);
+          ax.phase = sanitizeNum((ax.phase + ax.omega * effectiveDt) % (Math.PI * 200), 0, 1e5);
+        }
+
+        // Update Entity 4 (Uncontained Field)
+        updateEntity4(effectiveDt);
+
+        // 4 physics substeps per frame
+        for (let s = 0; s < 4; s++) {
+          state.simTime = sanitizeNum(state.simTime + subDt, 0, 1e7);
+          stepVesselsSubstep(subDt);
+          resolveVesselToVesselCollisions();
+        }
+
+        // Record splines & update atmosphere/shards/lightning
+        recordTrails();
+        updateAtmosphere(effectiveDt);
+        updateShardsAndRings(effectiveDt);
+        updateLightningArcs();
+      }
+
+      function updateEntity4(dt) {
+        const e4 = state.entity4;
+        const prof = E4_PROFILES[e4.mode] || E4_PROFILES.plasma;
+        e4.swirlPhase = (e4.swirlPhase + dt * (e4.mode === "cobalt" ? 5.2 : 2.4)) % (Math.PI * 200);
+        if (!e4.enabled) return;
+
+        const wind = sampleAmbientWind(e4.pos, state.simTime);
+        // Buoyancy / density settling: Cryo (1.85) sinks into pit; hot flames/plasma rise
+        const buoyancyY = (1.0 - prof.density) * 1.35;
+        e4.vel.x = sanitizeNum(e4.vel.x * 0.96 + wind.x * 0.28 * dt, 0, 20);
+        e4.vel.y = sanitizeNum(e4.vel.y * 0.96 + (buoyancyY + wind.y * 0.25) * dt, 0, 20);
+        e4.vel.z = sanitizeNum(e4.vel.z * 0.96 + wind.z * 0.28 * dt, 0, 20);
+
+        e4.pos = vAdd(e4.pos, vScale(e4.vel, dt));
+
+        // Attract Cryo Mist into Level 1 sunken pit (-3.6m)
+        if (e4.mode === "cryo") {
+          const toPit = vSub({ x: 0, y: PIT_Y + 0.65, z: 0 }, e4.pos);
+          e4.pos = vAdd(e4.pos, vScale(toPit, Math.min(1, dt * 1.4)));
+        } else if (e4.mode === "amber" || e4.mode === "cobalt") {
+          // Rise toward Level 2/3
+          const targetY = e4.mode === "amber" ? 2.4 : 1.7;
+          e4.pos.y += (targetY - e4.pos.y) * Math.min(1, dt * 0.9);
+        }
+
+        // Coanda wall pull on Entity 4
+        const coandaFactor = (state.env.coanda / 100) * 0.45 * dt;
+        if (e4.pos.x > 1.5) e4.pos.x += (COURT_HALF - 0.8 - e4.pos.x) * coandaFactor;
+        if (e4.pos.z < -1.5) e4.pos.z += (-COURT_HALF + 0.8 - e4.pos.z) * coandaFactor;
+
+        e4.pos.x = clamp(e4.pos.x, -COURT_HALF + 0.8, COURT_HALF - 0.8);
+        e4.pos.z = clamp(e4.pos.z, -COURT_HALF + 0.8, COURT_HALF - 0.8);
+        e4.pos.y = clamp(e4.pos.y, PIT_Y + 0.5, CEILING_Y - 0.8);
+      }
+
+      function stepVesselsSubstep(dt) {
+        const gMag = state.rules.gravity ? G_BASE * state.env.gravityScale : 0;
+        const e4 = state.entity4;
+        const prof = E4_PROFILES[e4.mode] || E4_PROFILES.plasma;
+
+        for (let i = 0; i < state.vessels.length; i++) {
+          const v = state.vessels[i];
+          if (!v.enabled || v.fractured) {
+            v.ventJetActive = false;
+            continue;
+          }
+
+          const mass = getVesselMass(v);
+          const fillFrac = getFillFraction(v);
+          const wind = sampleAmbientWind(v.pos, state.simTime);
+          const vRel = vSub(wind, v.vel);
+          const speed = vLen(v.vel);
+          v.lastSpeed = speed;
+
+          // --- Thermodynamics & Phase Ladder ---
+          const distE4 = vLen(vSub(v.pos, e4.pos));
+          const proxE4 = e4.enabled ? Math.exp(-distE4 * 0.42) : 0;
+          const targetTemp = state.env.ambientTemp * (1 - proxE4) + prof.temp * proxE4;
+          const heatRate = v.sealState === "open" ? 2.4 : v.sealState === "vented" ? 1.55 : 1.15;
+          const rawDeltaT = (targetTemp - v.temp) * heatRate * dt;
+          const clampedDeltaT = clamp(rawDeltaT, -120, 120);
+          v.temp = sanitizeNum(clamp(v.temp + clampedDeltaT, 200, 14000), 295, 14000);
+
+          const prevPhase = v.matterPhase;
+          v.matterPhase = computePhase(v);
+          if (v.matterPhase !== prevPhase) {
+            logEvent(`${v.name} phase transition: ${prevPhase} → ${v.matterPhase} (${Math.round(v.temp)} K)`, "info");
+          }
+
+          // Pressure (PV = nRT approximation)
+          const nFactor = 0.65 + fillFrac * 0.9 + (v.matterPhase === "Gas" ? 1.2 : v.matterPhase === "Plasma" ? 2.4 : 0);
+          const closedTargetP = P_AMB * (v.temp / 293.15) * nFactor;
+          if (v.sealState === "open") {
+            v.pressure += (P_AMB - v.pressure) * Math.min(1, dt * 7.5);
+          } else if (v.sealState === "vented") {
+            const ventTarget = P_AMB + (closedTargetP - P_AMB) * 0.35;
+            v.pressure += (ventTarget - v.pressure) * Math.min(1, dt * 3.2);
+          } else {
+            v.pressure += (closedTargetP - v.pressure) * Math.min(1, dt * 2.6);
+          }
+          v.pressure = sanitizeNum(clamp(v.pressure, 40, 950), P_AMB, 1000);
+
+          // --- 10-Law Force Vectors (V1 - V10) ---
+          // V1: Gravity
+          const v1 = vec3(0, -mass * gMag, 0);
+
+          // V2: Buoyancy (hot Gas/Plasma lifts; cold Solid sinks)
+          let buoyLift = 0;
+          if (v.matterPhase === "Gas") buoyLift = mass * gMag * 0.58;
+          else if (v.matterPhase === "Plasma") buoyLift = mass * gMag * 0.85;
+          else if (v.temp < 275) buoyLift = -mass * gMag * 0.14;
+          const v2 = vec3(0, buoyLift, 0);
+
+          // V3: PV=nRT / Venturi Jet Thrust
+          let v3 = vec3(0, 0, 0);
+          v.ventJetActive = false;
+          if (v.kind === "pipette" && (v.sealState === "open" || v.sealState === "vented") && (v.temp > 345 || speed > 3.5) && fillFrac > 0.05) {
+            v.ventJetActive = true;
+            // Neck axis in world space (local +Y rotated by rotMat)
+            const neckDir = vNorm({ x: v.rotMat[3], y: v.rotMat[4], z: v.rotMat[5] });
+            const thrustMag = clamp((v.temp - 340) * 0.0045 + speed * 0.28, 0.3, 4.2);
+            v3 = vScale(neckDir, thrustMag);
+          } else if (v.sealState === "closed" && v.pressure > 220) {
+            const pSpike = (v.pressure - 220) * 0.004;
+            v3 = vec3(0, pSpike, 0);
+          }
+
+          // V4: Drag / Wind
+          const dragCoeff = v.behaviors.thrown ? 0.14 : 0.26;
+          const v4 = vScale(vRel, dragCoeff * (0.7 + v.radius));
+
+          // V5: Magnus Lift (omega x v_rel)
+          const magnusRaw = vCross(v.omega, vRel);
+          const v5 = vScale(magnusRaw, 0.045);
+
+          // V6: Coanda Wall Pull (right x=+5.5m and back z=-5.5m walls)
+          const coandaStrength = (state.env.coanda / 100) * 2.4;
+          let cxPull = 0, czPull = 0;
+          const distRight = COURT_HALF - v.pos.x;
+          const distBack = v.pos.z - (-COURT_HALF);
+          if (distRight < 2.2 && v.pos.x > 0) {
+            cxPull = coandaStrength * (1 - distRight / 2.2);
+          }
+          if (distBack < 2.2 && v.pos.z < 0) {
+            czPull = -coandaStrength * (1 - distBack / 2.2);
+          }
+          const v6 = vec3(cxPull, 0, czPull);
+
+          // V7: Precession & Free-Surface Sloshing (damped harmonic oscillator on partial liquids)
+          const sloshStiff = 16.0;
+          const sloshDamp = 2.4;
+          const accelDrive = -(v.vel.x * 0.55 + v.omega.z * 0.25) * (fillFrac > 0 ? 1.0 : 0.15);
+          const sloshAccel = accelDrive - sloshStiff * v.sloshAngle - sloshDamp * v.sloshVel;
+          v.sloshVel = sanitizeNum(v.sloshVel + sloshAccel * dt, 0, 20);
+          v.sloshAngle = sanitizeNum(clamp(v.sloshAngle + v.sloshVel * dt, -0.65, 0.65), 0, 0.7);
+          const wobbleMag = Math.abs(v.sloshAngle) * (fillFrac * 2.2 + 0.25);
+          const v7 = vec3(v.sloshAngle * 1.4, Math.abs(v.sloshAngle) * 0.6, -v.sloshVel * 0.35);
+
+          // V8: Yo-Yo Tether / Roll
+          let v8 = vec3(0, 0, 0);
+          if (v.behaviors.yoyo) {
+            const toAnchor = vSub(v.yoyoAnchor, v.pos);
+            const dist = vLen(toAnchor);
+            if (dist > v.yoyoLength && dist > 1e-4) {
+              const dir = vScale(toAnchor, 1 / dist);
+              const stretch = dist - v.yoyoLength;
+              const vRad = vDot(v.vel, dir);
+              const springF = stretch * 34.0 - Math.min(0, vRad) * 9.5;
+              v8 = vScale(dir, springF);
+            }
+          }
+
+          // V9: Structural Stress Vector (visual indicator of stress gradient)
+          const v9 = vec3(0, v.stress * 0.025, 0);
+
+          // V10: Ionized E x B Coupling near Violet Plasma
+          let v10 = vec3(0, 0, 0);
+          if (e4.enabled && e4.mode === "plasma" && distE4 < 4.5) {
+            const toField = vSub(e4.pos, v.pos);
+            const eField = vScale(toField, 0.45 / Math.max(0.6, distE4));
+            const bField = { x: 0, y: 1.0, z: 0.4 };
+            const exb = vCross(eField, bField);
+            v10 = vScale(exb, 2.2);
+          }
+
+          const totalForce = vAdd(
+            vAdd(vAdd(vAdd(v1, v2), vAdd(v3, v4)), vAdd(vAdd(v5, v6), v7)),
+            vAdd(v8, v10)
+          );
+
+          const accel = vScale(totalForce, 1 / mass);
+          v.lastGForce = vLen(accel) / G_BASE;
+          v.vel = vAdd(v.vel, vScale(accel, dt));
+          v.vel.x = sanitizeNum(v.vel.x, 0, 45);
+          v.vel.y = sanitizeNum(v.vel.y, 0, 45);
+          v.vel.z = sanitizeNum(v.vel.z, 0, 45);
+
+          v.pos = vAdd(v.pos, vScale(v.vel, dt));
+
+          // --- Angular Spin & Gyroscopic Precession ---
+          const gyroBoost = v.behaviors.gyro ? 1.35 : 1.0;
+          const precTorque = vCross(v.omega, { x: v7.x * 0.5, y: wobbleMag * 0.4, z: v7.z * 0.5 });
+          v.omega = vAdd(v.omega, vScale(precTorque, dt * gyroBoost));
+          v.omega.x = sanitizeNum(clamp(v.omega.x * (1 - 0.15 * dt), -80, 80), 0, 80);
+          v.omega.y = sanitizeNum(clamp(v.omega.y * (1 - 0.10 * dt), -80, 80), 0, 80);
+          v.omega.z = sanitizeNum(clamp(v.omega.z * (1 - 0.15 * dt), -80, 80), 0, 80);
+
+          const wMag = vLen(v.omega);
+          if (wMag > 1e-4) {
+            const dRot = mat3FromAxisAngle(v.omega, wMag * dt);
+            v.rotMat = orthonormalizeMat3(mat3Mul(dRot, v.rotMat));
+          }
+
+          // --- Courtyard Boundary, Pit Wall, Stair Step & Floor Collisions ---
+          const floorY = getFloorHeightAt(v.pos.x, v.pos.z);
+          const restBase = v.behaviors.rolled ? 0.34 : state.env.restitution;
+
+          // Pit vertical walls (-2.4..+2.4) when vessel is below base floor
+          if (v.pos.y < BASE_Y + v.radius * 0.4) {
+            if (Math.abs(v.pos.x) < PIT_HALF + v.radius && Math.abs(v.pos.z) < PIT_HALF + v.radius) {
+              const dxWall = PIT_HALF + v.radius - Math.abs(v.pos.x);
+              const dzWall = PIT_HALF + v.radius - Math.abs(v.pos.z);
+              if (v.pos.y < floorY + v.radius * 0.3) {
+                if (dxWall < dzWall) {
+                  const signX = v.pos.x >= 0 ? 1 : -1;
+                  v.pos.x = signX * (PIT_HALF + v.radius);
+                  v.vel.x = -v.vel.x * restBase;
+                } else {
+                  const signZ = v.pos.z >= 0 ? 1 : -1;
+                  v.pos.z = signZ * (PIT_HALF + v.radius);
+                  v.vel.z = -v.vel.z * restBase;
+                }
+              }
+            }
+          }
+
+          // Outer courtyard walls (-5.5..+5.5) and ceiling (+8.8)
+          const wallLimit = COURT_HALF - v.radius;
+          if (v.pos.x > wallLimit) {
+            v.pos.x = wallLimit;
+            v.vel.x = -Math.abs(v.vel.x) * restBase;
+            addStressFromWall(v, Math.abs(v.vel.x));
+          } else if (v.pos.x < -wallLimit) {
+            v.pos.x = -wallLimit;
+            v.vel.x = Math.abs(v.vel.x) * restBase;
+            addStressFromWall(v, Math.abs(v.vel.x));
+          }
+
+          if (v.pos.z > wallLimit) {
+            v.pos.z = wallLimit;
+            v.vel.z = -Math.abs(v.vel.z) * restBase;
+            addStressFromWall(v, Math.abs(v.vel.z));
+          } else if (v.pos.z < -wallLimit) {
+            v.pos.z = -wallLimit;
+            v.vel.z = Math.abs(v.vel.z) * restBase;
+            addStressFromWall(v, Math.abs(v.vel.z));
+          }
+
+          if (v.pos.y > CEILING_Y - v.radius) {
+            v.pos.y = CEILING_Y - v.radius;
+            v.vel.y = -Math.abs(v.vel.y) * restBase;
+          }
+
+          // Floor / Stair / Parapet contact
+          const minY = floorY + v.radius;
+          if (v.pos.y < minY) {
+            const impactVy = Math.abs(v.vel.y);
+            v.pos.y = minY;
+            if (impactVy > 0.35) {
+              v.vel.y = impactVy * restBase;
+              v.sloshVel += impactVy * 0.45;
+              if (impactVy > 5.0) {
+                v.stress = clamp(v.stress + (impactVy - 5.0) * 1.4, 0, 100);
+              }
+            } else {
+              v.vel.y = 0;
+            }
+
+            // Rolling / surface-coupled angular rotation on stairs & floors
+            const onStairs = v.pos.x >= 1.1 && v.pos.x <= COURT_HALF && v.pos.z >= -5.3 && v.pos.z <= -2.3;
+            const groundFriction = v.behaviors.rolled ? (onStairs ? 0.04 : 0.08) : 0.18;
+            v.vel.x *= Math.max(0, 1 - groundFriction * dt * 8);
+            v.vel.z *= Math.max(0, 1 - groundFriction * dt * 8);
+
+            if (v.behaviors.rolled || onStairs) {
+              v.omega.x = v.vel.z / Math.max(0.15, v.radius);
+              v.omega.z = -v.vel.x / Math.max(0.15, v.radius);
+              if (onStairs && Math.hypot(v.vel.x, v.vel.z) > 0.4) {
+                // Step momentum transfer toward parapet (+x, -z)
+                v.vel.x += 0.55 * dt;
+                v.vel.z -= 0.35 * dt;
+              }
+            }
+          }
+
+          // --- Structural Stress Accumulation (G-force, Overpressure > 240 kPa, Thermal & Plasma) ---
+          const shielded = state.rules.confinement && v.behaviors.confinement && (wMag > 16 || Math.abs(v.spinAxisRate) > 16);
+          const shieldMult = shielded ? 0.22 : 1.0;
+
+          let stressRate = 0;
+          if (v.lastGForce > 4.5) stressRate += (v.lastGForce - 4.5) * 1.8;
+          if (v.pressure > 240) stressRate += ((v.pressure - 240) / 100) * 4.5;
+          if (Math.abs(clampedDeltaT) > 65) stressRate += ((Math.abs(clampedDeltaT) - 65) / 55) * 3.2;
+
+          // Unshielded plasma wall contact
+          const nearWall =
+            Math.abs(v.pos.x) > COURT_HALF - v.radius - 0.15 ||
+            Math.abs(v.pos.z) > COURT_HALF - v.radius - 0.15;
+          if (e4.enabled && e4.mode === "plasma" && distE4 < 2.2 && nearWall) {
+            stressRate += 8.5 * shieldMult;
+          } else {
+            stressRate *= shieldMult;
+          }
+
+          if (stressRate > 0) {
+            v.stress = clamp(v.stress + stressRate * dt, 0, 100);
+          } else {
+            v.stress = clamp(v.stress - 1.2 * dt, 0, 100);
+          }
+
+          if (state.rules.fracture && v.stress >= 100 && !v.fractured) {
+            triggerFracture(v);
+          }
+
+          v.lastVectors = { V1: v1, V2: v2, V3: v3, V4: v4, V5: v5, V6: v6, V7: v7, V8: v8, V9: v9, V10: v10 };
+        }
+      }
+
+      function addStressFromWall(v, normalSpeed) {
+        if (normalSpeed > 6.5) {
+          const shielded = state.rules.confinement && v.behaviors.confinement && vLen(v.omega) > 15;
+          const mult = shielded ? 0.25 : 1.0;
+          v.stress = clamp(v.stress + (normalSpeed - 6.5) * 1.9 * mult, 0, 100);
+        }
+      }
+
+      function resolveVesselToVesselCollisions() {
+        const active = state.vessels.filter((v) => v.enabled && !v.fractured);
+        const rest = state.env.restitution;
+
+        for (let i = 0; i < active.length; i++) {
+          for (let j = i + 1; j < active.length; j++) {
+            const a = active[i];
+            const b = active[j];
+            const delta = vSub(b.pos, a.pos);
+            const dist = vLen(delta);
+            const minDist = a.radius + b.radius;
+            if (dist < minDist && dist > 1e-5) {
+              const n = vScale(delta, 1 / dist);
+              const overlap = minDist - dist;
+              const ma = getVesselMass(a);
+              const mb = getVesselMass(b);
+              const totalM = ma + mb;
+
+              // Mass-weighted separation
+              a.pos = vSub(a.pos, vScale(n, overlap * (mb / totalM)));
+              b.pos = vAdd(b.pos, vScale(n, overlap * (ma / totalM)));
+
+              // Relative velocity along normal
+              const rVel = vSub(b.vel, a.vel);
+              const velAlongNormal = vDot(rVel, n);
+              if (velAlongNormal < 0) {
+                const jImp = (-(1 + rest) * velAlongNormal) / (1 / ma + 1 / mb);
+                const impulse = vScale(n, jImp);
+                a.vel = vSub(a.vel, vScale(impulse, 1 / ma));
+                b.vel = vAdd(b.vel, vScale(impulse, 1 / mb));
+
+                // Spin exchange & slosh impulse
+                const spinTransfer = vCross(n, rVel);
+                a.omega = vAdd(a.omega, vScale(spinTransfer, 0.22));
+                b.omega = vSub(b.omega, vScale(spinTransfer, 0.22));
+                a.sloshVel += Math.abs(velAlongNormal) * 0.25;
+                b.sloshVel -= Math.abs(velAlongNormal) * 0.25;
+
+                const impactMag = Math.abs(velAlongNormal);
+                if (impactMag > 5.5) {
+                  a.stress = clamp(a.stress + (impactMag - 5.5) * 1.2, 0, 100);
+                  b.stress = clamp(b.stress + (impactMag - 5.5) * 1.2, 0, 100);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function triggerFracture(v) {
+        if (v.fractured) return;
+        v.fractured = true;
+        v.stress = 100;
+        logEvent(`FRACTURE: ${v.name} shattered at ${Math.round(v.temp)} K / ${Math.round(v.pressure)} kPa!`, "warn");
+        showToast(`${v.name} fractured!`);
+
+        // Dual shockwave rings
+        state.shockRings.push({
+          pos: vec3(v.pos.x, v.pos.y, v.pos.z),
+          radius: 0.25,
+          maxRadius: 3.4,
+          alpha: 0.95,
+          color: v.color
+        });
+        state.shockRings.push({
+          pos: vec3(v.pos.x, v.pos.y, v.pos.z),
+          radius: 0.15,
+          maxRadius: 2.3,
+          alpha: 0.85,
+          color: "#e5b567"
+        });
+
+        // 28 tumbling 3D triangular shards + payload release
+        for (let i = 0; i < 28; i++) {
+          const theta = (i / 28) * Math.PI * 2 + Math.random() * 0.3;
+          const phi = (Math.random() - 0.25) * Math.PI * 0.65;
+          const spd = 2.5 + Math.random() * 6.5;
+          state.shards.push({
+            pos: vec3(v.pos.x, v.pos.y, v.pos.z),
+            vel: vec3(
+              v.vel.x * 0.4 + Math.cos(theta) * Math.cos(phi) * spd,
+              Math.max(1.2, v.vel.y * 0.3 + Math.sin(phi) * spd + 2.2),
+              v.vel.z * 0.4 + Math.sin(theta) * Math.cos(phi) * spd
+            ),
+            size: 0.14 + Math.random() * 0.16,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 14,
+            color: i % 4 === 0 ? "#e5b567" : v.color,
+            life: 4.5 + Math.random() * 2.0
+          });
+        }
+
+        // Release payload gas/liquid particles
+        for (let p = 0; p < 22; p++) {
+          state.vaporParticles.push({
+            x: v.pos.x + (Math.random() - 0.5) * 0.5,
+            y: v.pos.y + (Math.random() - 0.5) * 0.5,
+            z: v.pos.z + (Math.random() - 0.5) * 0.5,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 0.8 + Math.random() * 3.5,
+            vz: (Math.random() - 0.5) * 4.5,
+            r: 2.0 + Math.random() * 2.2
+          });
+        }
+      }
+
+      function recordTrails() {
+        const gMag = state.rules.gravity ? G_BASE * state.env.gravityScale : 0;
+        for (const v of state.vessels) {
+          if (!v.enabled || v.fractured) continue;
+          v.actualTrail.push(vec3(v.pos.x, v.pos.y, v.pos.z));
+          if (v.actualTrail.length > 75) v.actualTrail.shift();
+
+          // Ideal gravity-only arc preview from current state
+          if (v.idealTrail.length === 0) {
+            const pts = [];
+            let p = vec3(v.pos.x, v.pos.y, v.pos.z);
+            let vel = vec3(v.vel.x, v.vel.y, v.vel.z);
+            for (let k = 0; k < 28; k++) {
+              pts.push(vec3(p.x, p.y, p.z));
+              vel.y -= gMag * 0.04;
+              p = vAdd(p, vScale(vel, 0.04));
+              if (p.y < PIT_Y) break;
+            }
+            v.idealTrail = pts;
+          }
+        }
+      }
+
+      function refreshIdealArc(v) {
+        const gMag = state.rules.gravity ? G_BASE * state.env.gravityScale : 0;
+        const pts = [];
+        let p = vec3(v.pos.x, v.pos.y, v.pos.z);
+        let vel = vec3(v.vel.x, v.vel.y, v.vel.z);
+        for (let k = 0; k < 34; k++) {
+          pts.push(vec3(p.x, p.y, p.z));
+          vel.y -= gMag * 0.045;
+          p = vAdd(p, vScale(vel, 0.045));
+          if (p.y < PIT_Y) break;
+        }
+        v.idealTrail = pts;
+      }
+
+      function updateAtmosphere(dt) {
+        const e4 = state.entity4;
+        const prof = E4_PROFILES[e4.mode] || E4_PROFILES.plasma;
+
+        for (const p of state.vaporParticles) {
+          const w = sampleAmbientWind({ x: p.x, y: p.y, z: p.z }, state.simTime);
+          p.vx += (w.x * 0.45 - p.vx) * Math.min(1, dt * 3);
+          p.vy += (w.y * 0.45 + (1.0 - prof.density) * 0.4 - p.vy) * Math.min(1, dt * 3);
+          p.vz += (w.z * 0.45 - p.vz) * Math.min(1, dt * 3);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+
+          if (Math.abs(p.x) > COURT_HALF || Math.abs(p.z) > COURT_HALF || p.y > CEILING_Y || p.y < PIT_Y) {
+            p.x = (Math.random() * 2 - 1) * 4.8;
+            p.y = getFloorHeightAt(p.x, p.z) + 0.3 + Math.random() * 5.0;
+            p.z = (Math.random() * 2 - 1) * 4.8;
+          }
+        }
+
+        for (const sl of state.streamlines) {
+          const w = sampleAmbientWind({ x: sl.x, y: sl.y, z: sl.z }, state.simTime);
+          sl.x += w.x * dt * 0.65;
+          sl.y += w.y * dt * 0.65;
+          sl.z += w.z * dt * 0.65;
+          sl.life -= dt;
+          sl.hist.push({ x: sl.x, y: sl.y, z: sl.z });
+          if (sl.hist.length > 7) sl.hist.shift();
+
+          if (sl.life <= 0 || Math.abs(sl.x) > COURT_HALF || Math.abs(sl.z) > COURT_HALF || sl.y > CEILING_Y || sl.y < PIT_Y) {
+            sl.x = (Math.random() * 2 - 1) * 5.0;
+            sl.y = PIT_Y + 0.2 + Math.random() * 8.2;
+            sl.z = (Math.random() * 2 - 1) * 5.0;
+            sl.life = 1.0 + Math.random() * 1.8;
+            sl.hist = [{ x: sl.x, y: sl.y, z: sl.z }];
+          }
+        }
+      }
+
+      function updateShardsAndRings(dt) {
+        const gMag = state.rules.gravity ? G_BASE * state.env.gravityScale : 0;
+        for (let i = state.shards.length - 1; i >= 0; i--) {
+          const sh = state.shards[i];
+          sh.vel.y -= gMag * dt;
+          sh.pos = vAdd(sh.pos, vScale(sh.vel, dt));
+          sh.rot += sh.vRot * dt;
+          sh.life -= dt;
+
+          const fY = getFloorHeightAt(sh.pos.x, sh.pos.z) + sh.size * 0.5;
+          if (sh.pos.y < fY) {
+            sh.pos.y = fY;
+            sh.vel.y = Math.abs(sh.vel.y) * 0.42;
+            sh.vel.x *= 0.84;
+            sh.vel.z *= 0.84;
+          }
+          sh.pos.x = clamp(sh.pos.x, -COURT_HALF + 0.15, COURT_HALF - 0.15);
+          sh.pos.z = clamp(sh.pos.z, -COURT_HALF + 0.15, COURT_HALF - 0.15);
+
+          if (sh.life <= 0) {
+            state.shards.splice(i, 1);
+          }
+        }
+
+        for (let i = state.shockRings.length - 1; i >= 0; i--) {
+          const r = state.shockRings[i];
+          r.radius += (r.maxRadius - r.radius) * Math.min(1, dt * 6.5) + dt * 2.2;
+          r.alpha -= dt * 1.35;
+          if (r.alpha <= 0.02) {
+            state.shockRings.splice(i, 1);
+          }
+        }
+      }
+
+      function updateLightningArcs() {
+        state.lightningArcs = [];
+        const e4 = state.entity4;
+        if (!e4.enabled || e4.mode !== "plasma") return;
+
+        // Branching dielectric lightning arcs from Entity 4 toward nearby vessels or courtyard nodes
+        const targets = state.vessels.filter((v) => v.enabled && !v.fractured);
+        const count = Math.max(2, targets.length + 1);
+        for (let b = 0; b < count; b++) {
+          const endPt =
+            b < targets.length
+              ? targets[b].pos
+              : {
+                  x: Math.cos(state.simTime * 3.1 + b * 2.1) * 3.2,
+                  y: 1.5 + Math.sin(state.simTime * 2.4 + b) * 2.0,
+                  z: Math.sin(state.simTime * 2.9 + b * 1.7) * 3.2
+                };
+          const pts = [vec3(e4.pos.x, e4.pos.y, e4.pos.z)];
+          const segs = 6;
+          for (let s = 1; s < segs; s++) {
+            const t = s / segs;
+            const jitter = 0.42 * Math.sin(t * Math.PI);
+            pts.push({
+              x: e4.pos.x + (endPt.x - e4.pos.x) * t + (Math.random() - 0.5) * jitter * 2.2,
+              y: e4.pos.y + (endPt.y - e4.pos.y) * t + (Math.random() - 0.5) * jitter * 2.2,
+              z: e4.pos.z + (endPt.z - e4.pos.z) * t + (Math.random() - 0.5) * jitter * 2.2
+            });
+          }
+          pts.push(vec3(endPt.x, endPt.y, endPt.z));
+          state.lightningArcs.push(pts);
+        }
+      }
+
+      // =========================================================================
+      // 7. ACTIONS: LAUNCH, PRESETS, RESET, FINGERTIP SPIN
+      // =========================================================================
+      function applyAndLaunchVessel(v) {
+        v.enabled = true;
+        v.fractured = false;
+        v.stress = 0;
+
+        const mass = getVesselMass(v);
+        const massScale = Math.sqrt(1.5 / Math.max(0.25, mass)); // inverse-sqrt mass scaling
+        const speed = v.launchParams.v0 * massScale;
+        const elev = (v.launchParams.elev * Math.PI) / 180;
+        const azim = (v.launchParams.azim * Math.PI) / 180;
+
+        const horiz = Math.cos(elev) * speed;
+        v.vel = {
+          x: Math.cos(azim) * horiz,
+          y: Math.sin(elev) * speed,
+          z: Math.sin(azim) * horiz
+        };
+
+        if (v.behaviors.gyro) {
+          v.omega.y = v.spinAxisRate;
+        }
+        if (v.behaviors.yoyo) {
+          v.yoyoAnchor = vec3(v.pos.x, Math.max(2.6, v.pos.y + 3.0), v.pos.z);
+        }
+
+        v.actualTrail = [vec3(v.pos.x, v.pos.y, v.pos.z)];
+        refreshIdealArc(v);
+        logEvent(`Launched ${v.name} (v0=${v.launchParams.v0.toFixed(1)}m/s, elev=${v.launchParams.elev}°, azim=${v.launchParams.azim}°)`);
+      }
+
+      function launchAllActive() {
+        let count = 0;
+        for (const v of state.vessels) {
+          if (v.enabled) {
+            v.fractured = false;
+            v.stress = 0;
+            applyAndLaunchVessel(v);
+            count++;
+          }
+        }
+        showToast(count ? `Launched ${count} active vessel(s)` : "No vessels enabled");
+      }
+
+      function resetAndRepairAll() {
+        const keepAxes = state.axes.map((a) => ({ ...a }));
+        const keepLayers = { ...state.layers };
+        state = createInitialState();
+        state.axes = keepAxes;
+        state.layers = keepLayers;
+        seedAtmosphere();
+        for (const v of state.vessels) {
+          refreshIdealArc(v);
+        }
+        syncAllUI();
+        logEvent("Courtyard reset & all vessels repaired", "info");
+        showToast("Reset & Repaired");
+      }
+
+      function applyPreset(num) {
+        resetAndRepairAll();
+        const [v1, v2, v3] = state.vessels;
+        if (num === 1) {
+          // 1. Quartz Spear: Thrown + Gyroscopic -> Blue Flame (1,920 K)
+          state.selectedId = 1;
+          v1.enabled = true;
+          v1.pos = vec3(-2.6, 0.8, 1.8);
+          v1.fillState = "partial";
+          v1.sealState = "vented";
+          v1.behaviors.thrown = true;
+          v1.behaviors.gyro = true;
+          v1.spinAxisRate = 38;
+          v1.launchParams = { v0: 10.5, elev: 36, azim: 28 };
+          v2.enabled = false;
+          v3.enabled = false;
+          state.entity4.mode = "cobalt";
+          state.entity4.pos = vec3(0.4, 1.6, 0.4);
+          applyAndLaunchVessel(v1);
+        } else if (num === 2) {
+          // 2. Pipette-Beaker: Rolled Stairs + Open Vent
+          state.selectedId = 3;
+          v1.enabled = false;
+          v2.enabled = false;
+          v3.enabled = true;
+          v3.pos = vec3(1.5, 0.7, -3.6);
+          v3.fillState = "partial";
+          v3.sealState = "open";
+          v3.temp = 410;
+          v3.behaviors.rolled = true;
+          v3.launchParams = { v0: 5.2, elev: 10, azim: 335 };
+          state.entity4.mode = "amber";
+          state.entity4.pos = vec3(2.8, 2.2, -3.4);
+          applyAndLaunchVessel(v3);
+        } else if (num === 3) {
+          // 3. Dense Spear: Yo-Yo + Gyroscopic Parapet Shear
+          state.selectedId = 2;
+          v1.enabled = false;
+          v3.enabled = false;
+          v2.enabled = true;
+          v2.pos = vec3(3.6, PARAPET_Y + 0.9, -1.2);
+          v2.yoyoAnchor = vec3(3.8, PARAPET_Y + 3.2, -1.2);
+          v2.yoyoLength = 3.2;
+          v2.behaviors.yoyo = true;
+          v2.behaviors.gyro = true;
+          v2.behaviors.confinement = true;
+          v2.spinAxisRate = 46;
+          v2.launchParams = { v0: 8.8, elev: 15, azim: 195 };
+          state.env.windSpeed = 11.5;
+          state.env.windAzimuth = 210;
+          state.entity4.mode = "plasma";
+          state.entity4.pos = vec3(3.5, PARAPET_Y + 1.2, -0.5);
+          applyAndLaunchVessel(v2);
+        } else if (num === 4) {
+          // 4. All 3 Vessels + Violet Plasma (11,500 K)
+          v1.enabled = true; v2.enabled = true; v3.enabled = true;
+          v1.pos = vec3(-2.4, 1.4, 2.0); v1.behaviors.thrown = true; v1.behaviors.gyro = true; v1.launchParams = { v0: 9.2, elev: 34, azim: 32 };
+          v2.pos = vec3(0.0, 2.2, -2.2); v2.behaviors.thrown = true; v2.behaviors.confinement = true; v2.launchParams = { v0: 8.0, elev: 28, azim: 110 };
+          v3.pos = vec3(2.4, 1.2, 2.0); v3.sealState = "open"; v3.behaviors.thrown = true; v3.launchParams = { v0: 9.8, elev: 38, azim: 145 };
+          state.entity4.mode = "plasma";
+          state.entity4.pos = vec3(0, 1.5, 0);
+          launchAllActive();
+        } else if (num === 5) {
+          // 5. Cryo Quench (260 K) Sunken Pit Trap
+          v1.enabled = true; v2.enabled = true; v3.enabled = true;
+          v1.pos = vec3(-0.9, -1.5, 0.8); v1.fillState = "filled"; v1.sealState = "closed"; v1.behaviors.rolled = true;
+          v2.pos = vec3(0.8, -1.8, -0.7); v2.fillState = "filled"; v2.sealState = "closed"; v2.behaviors.rolled = true;
+          v3.pos = vec3(0.0, -1.2, 1.1); v3.fillState = "partial"; v3.sealState = "vented"; v3.behaviors.rolled = true;
+          state.entity4.mode = "cryo";
+          state.entity4.pos = vec3(0, PIT_Y + 0.7, 0);
+          state.env.ambientTemp = 260;
+        }
+        syncAllUI();
+        logEvent(`Loaded Preset #${num}`, "info");
+        showToast(`Preset #${num} applied`);
+      }
+
+      // Fingertip Spin swirl trails
+      const swirlTrails = [];
+      function injectFingertipSpinTorque(dx, dy, px, py) {
+        const mag = Math.hypot(dx, dy);
+        if (mag < 0.5) return;
+        const torqueInject = clamp(dx * 0.25 - dy * 0.2, -18, 18);
+
+        for (const ax of state.axes) {
+          ax.omega = sanitizeNum(clamp(ax.omega + torqueInject * 0.35, -120, 120), 0, 120);
+        }
+
+        const sel = getSelectedVessel();
+        if (sel && sel.enabled && !sel.fractured) {
+          sel.omega.y = sanitizeNum(clamp(sel.omega.y + torqueInject * 1.4, -80, 80), 0, 80);
+          sel.omega.x = sanitizeNum(clamp(sel.omega.x - dy * 0.22, -80, 80), 0, 80);
+          sel.spinAxisRate = sanitizeNum(clamp(sel.spinAxisRate + torqueInject * 1.1, -70, 70), -70, 70);
+        }
+
+        swirlTrails.push({
+          x: px,
+          y: py,
+          vx: dx * 0.25,
+          vy: dy * 0.25,
+          alpha: 1.0
+        });
+        if (swirlTrails.length > 48) swirlTrails.shift();
+      }
+
+      // =========================================================================
+      // 8. STRICT 4-LAYER 3D CANVAS RENDERER
+      // =========================================================================
+      const canvas = document.getElementById("sim-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        const rect = document.getElementById("viewport-pane").getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function drawSegment3D(a, b, w, h, color, lineWidth = 1.2, dash = null) {
+        const pa = project3D(a, w, h);
+        const pb = project3D(b, w, h);
+        if (!pa || !pb) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrow3D(origin, dirVec, length, w, h, color, label = "", lineWidth = 2.0) {
+        const len = Math.max(0.05, length);
+        const tip = vAdd(origin, vScale(dirVec, len));
+        const p0 = project3D(origin, w, h);
+        const p1 = project3D(tip, w, h);
+        if (!p0 || !p1) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+
+        const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        const headLen = clamp(6.5 * Math.min(1.4, Math.hypot(p1.x - p0.x, p1.y - p0.y) / 28), 4.5, 9.5);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p1.x - headLen * Math.cos(ang - 0.45), p1.y - headLen * Math.sin(ang - 0.45));
+        ctx.lineTo(p1.x - headLen * Math.cos(ang + 0.45), p1.y - headLen * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.font = "bold 10px monospace";
+          ctx.fillText(label, p1.x + 5, p1.y - 3);
+        }
+        ctx.restore();
+      }
+
+      // Layer 1: 0.5-0.8pt Wireframe 4-Level Sunken Courtyard + 1m Grid + Callouts
+      function renderLayer1Courtyard(w, h) {
+        ctx.save();
+        ctx.lineWidth = 0.65;
+
+        // 1m metric grid on base floor (y = 0) outside central pit
+        for (let g = -5; g <= 5; g++) {
+          // X lines
+          if (Math.abs(g) <= 2) {
+            drawSegment3D({ x: g, y: 0, z: -5.5 }, { x: g, y: 0, z: -2.4 }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+            drawSegment3D({ x: g, y: 0, z: 2.4 }, { x: g, y: 0, z: 5.5 }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+          } else {
+            drawSegment3D({ x: g, y: 0, z: -5.5 }, { x: g, y: 0, z: 5.5 }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+          }
+          // Z lines
+          if (Math.abs(g) <= 2) {
+            drawSegment3D({ x: -5.5, y: 0, z: g }, { x: -2.4, y: 0, z: g }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+            drawSegment3D({ x: 2.4, y: 0, z: g }, { x: 5.5, y: 0, z: g }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+          } else {
+            drawSegment3D({ x: -5.5, y: 0, z: g }, { x: 5.5, y: 0, z: g }, w, h, "rgba(148, 163, 184, 0.16)", 0.6);
+          }
+        }
+
+        // Level 1: Confined Pit (-3.6m, +/-2.4m)
+        const pitCol = "rgba(56, 189, 248, 0.48)";
+        drawSegment3D({ x: -PIT_HALF, y: PIT_Y, z: -PIT_HALF }, { x: PIT_HALF, y: PIT_Y, z: -PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: PIT_HALF, y: PIT_Y, z: -PIT_HALF }, { x: PIT_HALF, y: PIT_Y, z: PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: PIT_HALF, y: PIT_Y, z: PIT_HALF }, { x: -PIT_HALF, y: PIT_Y, z: PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: -PIT_HALF, y: PIT_Y, z: PIT_HALF }, { x: -PIT_HALF, y: PIT_Y, z: -PIT_HALF }, w, h, pitCol, 0.75);
+
+        // Pit vertical walls (-3.6m to 0m)
+        for (const cx of [-PIT_HALF, PIT_HALF]) {
+          for (const cz of [-PIT_HALF, PIT_HALF]) {
+            drawSegment3D({ x: cx, y: PIT_Y, z: cz }, { x: cx, y: BASE_Y, z: cz }, w, h, pitCol, 0.7);
+          }
+        }
+        drawSegment3D({ x: -PIT_HALF, y: BASE_Y, z: -PIT_HALF }, { x: PIT_HALF, y: BASE_Y, z: -PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: PIT_HALF, y: BASE_Y, z: -PIT_HALF }, { x: PIT_HALF, y: BASE_Y, z: PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: PIT_HALF, y: BASE_Y, z: PIT_HALF }, { x: -PIT_HALF, y: BASE_Y, z: PIT_HALF }, w, h, pitCol, 0.75);
+        drawSegment3D({ x: -PIT_HALF, y: BASE_Y, z: PIT_HALF }, { x: -PIT_HALF, y: BASE_Y, z: -PIT_HALF }, w, h, pitCol, 0.75);
+
+        // Outer courtyard wireframe (11m x 11m, ceiling +8.8m)
+        const wallCol = "rgba(240, 234, 214, 0.28)";
+        const coandaCol = "rgba(249, 115, 22, 0.52)";
+        const corners = [
+          [-COURT_HALF, -COURT_HALF],
+          [COURT_HALF, -COURT_HALF],
+          [COURT_HALF, COURT_HALF],
+          [-COURT_HALF, COURT_HALF]
+        ];
+        for (let i = 0; i < 4; i++) {
+          const [x0, z0] = corners[i];
+          const [x1, z1] = corners[(i + 1) % 4];
+          const isCoanda = (x0 === COURT_HALF && x1 === COURT_HALF) || (z0 === -COURT_HALF && z1 === -COURT_HALF);
+          const col = isCoanda ? coandaCol : wallCol;
+          drawSegment3D({ x: x0, y: BASE_Y, z: z0 }, { x: x1, y: BASE_Y, z: z1 }, w, h, col, 0.7);
+          drawSegment3D({ x: x0, y: CEILING_Y, z: z0 }, { x: x1, y: CEILING_Y, z: z1 }, w, h, "rgba(148, 163, 184, 0.16)", 0.55);
+          drawSegment3D({ x: x0, y: BASE_Y, z: z0 }, { x: x0, y: CEILING_Y, z: z0 }, w, h, col, 0.7);
+        }
+
+        // Level 3: 12 Discrete Stone Stair Steps
+        for (const s of STAIR_STEPS) {
+          const sc = "rgba(229, 181, 103, 0.55)";
+          drawSegment3D({ x: s.xMin, y: s.yMax, z: s.zMin }, { x: s.xMax, y: s.yMax, z: s.zMin }, w, h, sc, 0.7);
+          drawSegment3D({ x: s.xMax, y: s.yMax, z: s.zMin }, { x: s.xMax, y: s.yMax, z: s.zMax }, w, h, sc, 0.7);
+          drawSegment3D({ x: s.xMax, y: s.yMax, z: s.zMax }, { x: s.xMin, y: s.yMax, z: s.zMax }, w, h, sc, 0.7);
+          drawSegment3D({ x: s.xMin, y: s.yMax, z: s.zMax }, { x: s.xMin, y: s.yMax, z: s.zMin }, w, h, sc, 0.7);
+          drawSegment3D({ x: s.xMin, y: BASE_Y, z: s.zMax }, { x: s.xMin, y: s.yMax, z: s.zMax }, w, h, "rgba(229, 181, 103, 0.25)", 0.55);
+        }
+
+        // Level 4: Parapet Rim (+5.8m, x: 2.5..5.5, z: -5.5..+2.4)
+        const pc = "rgba(229, 181, 103, 0.65)";
+        drawSegment3D({ x: 2.5, y: PARAPET_Y, z: -5.5 }, { x: 5.5, y: PARAPET_Y, z: -5.5 }, w, h, pc, 0.8);
+        drawSegment3D({ x: 5.5, y: PARAPET_Y, z: -5.5 }, { x: 5.5, y: PARAPET_Y, z: 2.4 }, w, h, pc, 0.8);
+        drawSegment3D({ x: 5.5, y: PARAPET_Y, z: 2.4 }, { x: 2.5, y: PARAPET_Y, z: 2.4 }, w, h, pc, 0.8);
+        drawSegment3D({ x: 2.5, y: PARAPET_Y, z: 2.4 }, { x: 2.5, y: PARAPET_Y, z: -5.5 }, w, h, pc, 0.8);
+        drawSegment3D({ x: 2.5, y: BASE_Y, z: 2.4 }, { x: 2.5, y: PARAPET_Y, z: 2.4 }, w, h, pc, 0.7);
+
+        // Blueprint elevation callouts
+        const callouts = [
+          { pt: { x: 0, y: PIT_Y, z: PIT_HALF }, text: "L1 PIT -3.6m", col: "#38bdf8" },
+          { pt: { x: -4.6, y: BASE_Y, z: 4.8 }, text: "L2 BASE 0.0m", col: "#b7b09c" },
+          { pt: { x: 3.3, y: 2.9, z: -3.8 }, text: "L3 STAIRS 0..+5.8m", col: "#e5b567" },
+          { pt: { x: 4.0, y: PARAPET_Y, z: 1.8 }, text: "L4 PARAPET +5.8m", col: "#e5b567" }
+        ];
+        ctx.font = "9.5px monospace";
+        for (const c of callouts) {
+          const p = project3D(c.pt, w, h);
+          if (p) {
+            ctx.fillStyle = c.col;
+            ctx.fillText(c.text, p.x + 4, p.y - 3);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Layer 2: Vapor Planes, 130 Stipple Dots, 300 Streamlines, Vent Jets, Shards, Shock Rings, A1-A10
+      function renderLayer2Atmosphere(w, h) {
+        const e4 = state.entity4;
+        const prof = E4_PROFILES[e4.mode] || E4_PROFILES.plasma;
+
+        // 3 depth-stepped translucent vapor planes (-2.3m, 1.5m, 4.7m)
+        if (state.layers.vapor) {
+          const heights = [-2.3, 1.5, 4.7];
+          for (const yPlane of heights) {
+            const c0 = project3D({ x: -5.2, y: yPlane, z: -5.2 }, w, h);
+            const c1 = project3D({ x: 5.2, y: yPlane, z: -5.2 }, w, h);
+            const c2 = project3D({ x: 5.2, y: yPlane, z: 5.2 }, w, h);
+            const c3 = project3D({ x: -5.2, y: yPlane, z: 5.2 }, w, h);
+            if (c0 && c1 && c2 && c3) {
+              ctx.save();
+              ctx.fillStyle = e4.mode === "cryo" ? "rgba(56, 189, 248, 0.045)" : "rgba(192, 132, 252, 0.032)";
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+              ctx.lineWidth = 0.6;
+              ctx.beginPath();
+              ctx.moveTo(c0.x, c0.y);
+              ctx.lineTo(c1.x, c1.y);
+              ctx.lineTo(c2.x, c2.y);
+              ctx.lineTo(c3.x, c3.y);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+
+        // 130 stippled density dots
+        ctx.save();
+        ctx.fillStyle = e4.mode === "cryo" ? "rgba(56, 189, 248, 0.45)" : "rgba(240, 234, 214, 0.28)";
+        for (const p of state.vaporParticles) {
+          const pr = project3D(p, w, h);
+          if (!pr) continue;
+          const rad = clamp(p.r * (pr.scale / 220), 0.9, 3.0);
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 300 tapered velocity streamlines
+        ctx.save();
+        for (const sl of state.streamlines) {
+          if (sl.hist.length < 2) continue;
+          for (let k = 1; k < sl.hist.length; k++) {
+            const p0 = project3D(sl.hist[k - 1], w, h);
+            const p1 = project3D(sl.hist[k], w, h);
+            if (!p0 || !p1) continue;
+            const frac = k / sl.hist.length;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${0.06 + frac * 0.22})`;
+            ctx.lineWidth = 0.5 + frac * 1.1;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Venturi spray jets & open/vented vapor plumes
+        for (const v of state.vessels) {
+          if (!v.enabled || v.fractured) continue;
+          const neckDir = vNorm({ x: v.rotMat[3], y: v.rotMat[4], z: v.rotMat[5] });
+          const nozzle = vAdd(v.pos, vScale(neckDir, v.radius * 0.9));
+          if (v.ventJetActive) {
+            drawArrow3D(nozzle, neckDir, 1.35, w, h, "#fbbf24", "JET", 2.4);
+          } else if ((v.sealState === "open" || v.sealState === "vented") && v.temp > 330) {
+            const plumeLen = v.sealState === "open" ? 0.85 : 0.5;
+            drawSegment3D(nozzle, vAdd(nozzle, vScale(neckDir, plumeLen)), w, h, "rgba(240, 234, 214, 0.45)", 1.2, [2, 2]);
+          }
+        }
+
+        // 1-10 Rotation Axes (A1..A10) centered at (0, 1.5, 0)
+        const axisOrigin = { x: 0, y: 1.5, z: 0 };
+        for (const ax of state.axes) {
+          const dir = getAxisVector(ax);
+          const col = ax.omega >= 0 ? "#38bdf8" : "#c084fc";
+          drawSegment3D(vSub(axisOrigin, vScale(dir, 1.8)), vAdd(axisOrigin, vScale(dir, 1.8)), w, h, col, 1.2, [3, 3]);
+          drawArrow3D(axisOrigin, dir, 1.9, w, h, col, `A${ax.id}`, 1.8);
+        }
+
+        // Shockwave rings
+        for (const r of state.shockRings) {
+          const steps = 28;
+          ctx.save();
+          ctx.strokeStyle = r.color;
+          ctx.globalAlpha = clamp(r.alpha, 0, 1);
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const pt = {
+              x: r.pos.x + Math.cos(a) * r.radius,
+              y: r.pos.y,
+              z: r.pos.z + Math.sin(a) * r.radius
+            };
+            const pr = project3D(pt, w, h);
+            if (!pr) continue;
+            if (i === 0) ctx.moveTo(pr.x, pr.y);
+            else ctx.lineTo(pr.x, pr.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 28 tumbling 3D triangular fracture shards
+        for (const sh of state.shards) {
+          const c = Math.cos(sh.rot), s = Math.sin(sh.rot);
+          const pA = project3D({ x: sh.pos.x + c * sh.size, y: sh.pos.y + s * sh.size, z: sh.pos.z }, w, h);
+          const pB = project3D({ x: sh.pos.x - s * sh.size, y: sh.pos.y + c * sh.size, z: sh.pos.z + sh.size * 0.5 }, w, h);
+          const pC = project3D({ x: sh.pos.x - c * sh.size * 0.8, y: sh.pos.y - sh.size * 0.7, z: sh.pos.z - sh.size * 0.5 }, w, h);
+          if (pA && pB && pC) {
+            ctx.save();
+            ctx.fillStyle = sh.color;
+            ctx.strokeStyle = "#0a0f18";
+            ctx.lineWidth = 0.8;
+            ctx.globalAlpha = clamp(sh.life / 2.0, 0.1, 0.92);
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.lineTo(pC.x, pC.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // Layer 3: Dual-Spline Trajectories, Vertical Drop-Lines + Floor Shadow Dots, V1-V10 Vectors
+      function renderLayer3TrajectoriesAndVectors(w, h) {
+        if (state.layers.splines) {
+          for (const v of state.vessels) {
+            if (!v.enabled) continue;
+            if (state.focusOne && v.id !== state.selectedId) continue;
+
+            // Ideal gravity-only dashed arc
+            if (v.idealTrail.length > 1) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(240, 234, 214, 0.35)";
+              ctx.lineWidth = 1.0;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              let started = false;
+              for (const pt of v.idealTrail) {
+                const pr = project3D(pt, w, h);
+                if (!pr) continue;
+                if (!started) { ctx.moveTo(pr.x, pr.y); started = true; }
+                else ctx.lineTo(pr.x, pr.y);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Thick glowing actual deflected trail
+            if (v.actualTrail.length > 1) {
+              ctx.save();
+              ctx.strokeStyle = v.color;
+              ctx.lineWidth = v.id === state.selectedId ? 2.8 : 1.9;
+              ctx.shadowColor = v.color;
+              ctx.shadowBlur = 6;
+              ctx.beginPath();
+              let started = false;
+              for (const pt of v.actualTrail) {
+                const pr = project3D(pt, w, h);
+                if (!pr) continue;
+                if (!started) { ctx.moveTo(pr.x, pr.y); started = true; }
+                else ctx.lineTo(pr.x, pr.y);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Vertical 3D coordinate drop-line + floor shadow dot
+            if (!v.fractured) {
+              const fy = getFloorHeightAt(v.pos.x, v.pos.z);
+              const floorPt = { x: v.pos.x, y: fy + 0.02, z: v.pos.z };
+              drawSegment3D(v.pos, floorPt, w, h, "rgba(148, 163, 184, 0.35)", 0.9, [2, 3]);
+              const fp = project3D(floorPt, w, h);
+              if (fp) {
+                ctx.save();
+                ctx.fillStyle = "rgba(5, 8, 14, 0.72)";
+                ctx.strokeStyle = v.color;
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.ellipse(fp.x, fp.y, clamp(8 * (fp.scale / 220), 3, 14), clamp(4.5 * (fp.scale / 220), 2, 8), 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
+          }
+        }
+
+        // 10-Law Force Vectors (V1 - V10) on selected vessel
+        if (state.layers.vectors) {
+          const sel = getSelectedVessel();
+          if (sel && sel.enabled && !sel.fractured && sel.lastVectors) {
+            const keys = ["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10"];
+            for (const k of keys) {
+              const vec = sel.lastVectors[k];
+              if (!vec) continue;
+              const mag = vLen(vec);
+              if (mag < 0.08) continue;
+              const dir = vScale(vec, 1 / mag);
+              const arrowLen = clamp(0.45 + mag * 0.14, 0.45, 2.2);
+              drawArrow3D(sel.pos, dir, arrowLen, w, h, LAW_COLORS[k], k, 1.8);
+            }
+          }
+        }
+      }
+
+      // Layer 4: Volumetric Entity 4 (+ Lightning Arcs) & Depth-Sorted Shaded/Wireframe Vessels + Overlays
+      function renderLayer4Entities(w, h) {
+        const e4 = state.entity4;
+        const prof = E4_PROFILES[e4.mode] || E4_PROFILES.plasma;
+
+        // Volumetric Entity 4 cloud
+        if (e4.enabled && !state.focusOne) {
+          const pCenter = project3D(e4.pos, w, h);
+          if (pCenter) {
+            const baseR = clamp(44 * (pCenter.scale / 220), 18, 95);
+            ctx.save();
+            const grad = ctx.createRadialGradient(pCenter.x, pCenter.y, baseR * 0.08, pCenter.x, pCenter.y, baseR);
+            grad.addColorStop(0, prof.color + "88");
+            grad.addColorStop(0.55, prof.color + "33");
+            grad.addColorStop(1, "rgba(10, 15, 24, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(pCenter.x, pCenter.y, baseR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Swirl / volumetric lobes
+            for (let k = 0; k < 5; k++) {
+              const ang = e4.swirlPhase + (k / 5) * Math.PI * 2;
+              const lobePt = {
+                x: e4.pos.x + Math.cos(ang) * 0.75,
+                y: e4.pos.y + Math.sin(ang * 1.3) * 0.45,
+                z: e4.pos.z + Math.sin(ang) * 0.75
+              };
+              const lp = project3D(lobePt, w, h);
+              if (lp) {
+                ctx.fillStyle = prof.color + "26";
+                ctx.beginPath();
+                ctx.arc(lp.x, lp.y, baseR * 0.52, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            ctx.font = "bold 10px monospace";
+            ctx.fillStyle = prof.color;
+            ctx.fillText(`E4: ${prof.short} (${prof.temp}K)`, pCenter.x + 8, pCenter.y - baseR * 0.55);
+            ctx.restore();
+          }
+
+          // Branching dielectric lightning arcs in Violet Plasma mode
+          if (e4.mode === "plasma") {
+            ctx.save();
+            ctx.strokeStyle = "#e9d5ff";
+            ctx.shadowColor = "#c084fc";
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 1.6;
+            for (const arc of state.lightningArcs) {
+              ctx.beginPath();
+              for (let i = 0; i < arc.length; i++) {
+                const pr = project3D(arc[i], w, h);
+                if (!pr) continue;
+                if (i === 0) ctx.moveTo(pr.x, pr.y);
+                else ctx.lineTo(pr.x, pr.y);
+              }
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // Depth-sort active unfractured vessels (far to near)
+        const visibleVessels = state.vessels
+          .filter((v) => v.enabled && !v.fractured && (!state.focusOne || v.id === state.selectedId))
+          .map((v) => {
+            const p = project3D(v.pos, w, h);
+            return { v, depth: p ? p.z : 999, screen: p };
+          })
+          .sort((a, b) => b.depth - a.depth);
+
+        for (const item of visibleVessels) {
+          const { v, screen } = item;
+          if (!screen) continue;
+          drawVessel3D(v, screen, w, h);
+        }
+      }
+
+      function drawVessel3D(v, screen, w, h) {
+        const isSelected = v.id === state.selectedId;
+        const r = v.radius;
+        const toWorld = (lx, ly, lz) => {
+          const p = mat3MulVec(v.rotMat, { x: lx, y: ly, z: lz });
+          return vAdd(v.pos, p);
+        };
+
+        // Yo-Yo 3D tether line
+        if (v.behaviors.yoyo) {
+          const dist = vLen(vSub(v.yoyoAnchor, v.pos));
+          const taut = dist >= v.yoyoLength * 0.98;
+          if (taut) {
+            drawSegment3D(v.yoyoAnchor, v.pos, w, h, "#fb923c", 2.2);
+          } else {
+            const mid = {
+              x: (v.yoyoAnchor.x + v.pos.x) * 0.5,
+              y: (v.yoyoAnchor.y + v.pos.y) * 0.5 - 0.55,
+              z: (v.yoyoAnchor.z + v.pos.z) * 0.5
+            };
+            drawSegment3D(v.yoyoAnchor, mid, w, h, "rgba(251, 146, 60, 0.65)", 1.2, [4, 3]);
+            drawSegment3D(mid, v.pos, w, h, "rgba(251, 146, 60, 0.65)", 1.2, [4, 3]);
+          }
+          const ap = project3D(v.yoyoAnchor, w, h);
+          if (ap) {
+            ctx.save();
+            ctx.fillStyle = "#fb923c";
+            ctx.beginPath();
+            ctx.arc(ap.x, ap.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Build faceted 3D geometry per vessel type
+        const sides = v.kind === "spear_liquid" ? 4 : v.kind === "spear_dense" ? 6 : 8;
+        const hBot = -r * 1.1;
+        const hMid = r * 0.45;
+        const hTip = r * 1.55;
+
+        const baseRing = [];
+        const midRing = [];
+        for (let i = 0; i < sides; i++) {
+          const a = (i / sides) * Math.PI * 2;
+          const radBase = v.kind === "pipette" ? r * 1.05 : r * 0.72;
+          const radMid = v.kind === "pipette" ? r * 0.36 : r * 0.78;
+          baseRing.push(toWorld(Math.cos(a) * radBase, hBot, Math.sin(a) * radBase));
+          midRing.push(toWorld(Math.cos(a) * radMid, hMid, Math.sin(a) * radMid));
+        }
+        const tipPt = toWorld(0, hTip, 0);
+
+        // Draw shaded side quads with wireframe edges
+        for (let i = 0; i < sides; i++) {
+          const ni = (i + 1) % sides;
+          const p0 = project3D(baseRing[i], w, h);
+          const p1 = project3D(baseRing[ni], w, h);
+          const p2 = project3D(midRing[ni], w, h);
+          const p3 = project3D(midRing[i], w, h);
+          if (p0 && p1 && p2 && p3) {
+            ctx.save();
+            ctx.fillStyle = v.color + (i % 2 === 0 ? "38" : "22");
+            ctx.strokeStyle = isSelected ? "#f0ead6" : v.color;
+            ctx.lineWidth = isSelected ? 1.5 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(p3.x, p3.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Tapered spearhead / pipette neck facets
+          const ptTip = project3D(tipPt, w, h);
+          if (p3 && p2 && ptTip) {
+            ctx.save();
+            ctx.fillStyle = v.color + "44";
+            ctx.strokeStyle = isSelected ? "#e5b567" : v.color;
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.moveTo(p3.x, p3.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(ptTip.x, ptTip.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Internal fluid / sloshing meniscus or dense energetic core
+        const fillFrac = getFillFraction(v);
+        if (v.kind === "spear_dense") {
+          const corePos = toWorld(0, 0.1, 0);
+          const cp = project3D(corePos, w, h);
+          if (cp) {
+            const coreR = clamp((fillFrac > 0 ? 11 : 5) * (cp.scale / 220), 3, 22);
+            ctx.save();
+            ctx.fillStyle = v.matterPhase === "Plasma" ? "#e879f9" : v.matterPhase === "Gas" ? "#fbbf24" : "#fb7185";
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y, coreR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else if (fillFrac > 0) {
+          const levelY = hBot + (hMid - hBot) * fillFrac;
+          const meniscusPt = toWorld(v.sloshAngle * 0.25, levelY, v.sloshVel * 0.05);
+          const mp = project3D(meniscusPt, w, h);
+          if (mp) {
+            const mRad = clamp(r * 0.65 * (mp.scale / 220), 4, 24);
+            ctx.save();
+            ctx.fillStyle = v.matterPhase === "Gas" ? "rgba(251, 191, 36, 0.55)" : "rgba(56, 189, 248, 0.62)";
+            ctx.beginPath();
+            ctx.ellipse(mp.x, mp.y, mRad, mRad * 0.45, v.sloshAngle, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Spin Confinement golden ring
+        if (v.behaviors.confinement && state.rules.confinement) {
+          const ringSteps = 24;
+          ctx.save();
+          ctx.strokeStyle = "#e5b567";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i <= ringSteps; i++) {
+            const a = (i / ringSteps) * Math.PI * 2;
+            const pt = toWorld(Math.cos(a) * r * 1.18, 0, Math.sin(a) * r * 1.18);
+            const pr = project3D(pt, w, h);
+            if (!pr) continue;
+            if (i === 0) ctx.moveTo(pr.x, pr.y);
+            else ctx.lineTo(pr.x, pr.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Gyroscopic overlays: 3 stroboscopic ghosts, CW/CCW equator arrow, CoM axial pin, precession cone
+        if (v.behaviors.gyro) {
+          // 3 stroboscopic motion-blur ghosts
+          for (let g = 1; g <= 3; g++) {
+            const ghostPos = vSub(v.pos, vScale(v.vel, g * 0.022));
+            const gp = project3D(ghostPos, w, h);
+            if (gp) {
+              ctx.save();
+              ctx.strokeStyle = v.color;
+              ctx.globalAlpha = 0.28 / g;
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.arc(gp.x, gp.y, clamp(r * 0.75 * (gp.scale / 220), 4, 24), 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // High-contrast CoM axial pin
+          const spinDir = vLen(v.omega) > 0.1 ? vNorm(v.omega) : { x: 0, y: 1, z: 0 };
+          drawSegment3D(vSub(v.pos, vScale(spinDir, r * 1.5)), vAdd(v.pos, vScale(spinDir, r * 1.7)), w, h, "#f0ead6", 1.5);
+
+          // Dashed wireframe precession cone
+          const coneTip = vAdd(v.pos, vScale(spinDir, r * 1.65));
+          const coneSteps = 16;
+          for (let i = 0; i < coneSteps; i += 2) {
+            const a = (i / coneSteps) * Math.PI * 2 + state.simTime * 5;
+            const perp = vNorm(vCross(spinDir, { x: 1, y: 0, z: 0 }));
+            const perp2 = vCross(spinDir, perp);
+            const rimPt = vAdd(
+              vAdd(v.pos, vScale(spinDir, r * 0.4)),
+              vAdd(vScale(perp, Math.cos(a) * r * 0.65), vScale(perp2, Math.sin(a) * r * 0.65))
+            );
+            drawSegment3D(coneTip, rimPt, w, h, "rgba(229, 181, 103, 0.45)", 0.8, [2, 2]);
+          }
+
+          // CW/CCW directional equator label
+          const cwLabel = v.spinAxisRate >= 0 ? "CW ↻" : "CCW ↺";
+          ctx.save();
+          ctx.font = "bold 9.5px monospace";
+          ctx.fillStyle = "#e5b567";
+          ctx.fillText(cwLabel, screen.x + 10, screen.y + 12);
+          ctx.restore();
+        }
+
+        // Selection ring / label
+        ctx.save();
+        ctx.font = isSelected ? "bold 10.5px monospace" : "9.5px monospace";
+        ctx.fillStyle = isSelected ? "#38bdf8" : v.color;
+        ctx.fillText(`${isSelected ? "▶ " : ""}${v.name}`, screen.x + 8, screen.y - 10);
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const rect = document.getElementById("viewport-pane").getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background radial gradient
+        const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+        bgGrad.addColorStop(0, "#111b2e");
+        bgGrad.addColorStop(1, "#0a0f18");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        renderLayer1Courtyard(w, h);
+        renderLayer2Atmosphere(w, h);
+        renderLayer3TrajectoriesAndVectors(w, h);
+        renderLayer4Entities(w, h);
+
+        // Fingertip Spin glowing cyan swirl trails
+        if (swirlTrails.length > 0) {
+          ctx.save();
+          for (let i = swirlTrails.length - 1; i >= 0; i--) {
+            const st = swirlTrails[i];
+            ctx.fillStyle = `rgba(56, 189, 248, ${st.alpha * 0.75})`;
+            ctx.shadowColor = "#38bdf8";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, 4.5 * st.alpha + 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            st.x += st.vx;
+            st.y += st.vy;
+            st.alpha -= 0.05;
+            if (st.alpha <= 0) swirlTrails.splice(i, 1);
+          }
+          ctx.restore();
+        }
+
+        // Burn live red REC 00:00 timer badge directly onto canvas when recording
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          const elapsedSec = Math.floor((performance.now() - recStartTime) / 1000);
+          const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+          const ss = String(elapsedSec % 60).padStart(2, "0");
+          ctx.save();
+          ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
+          ctx.fillRect(w - 118, h - 78, 108, 24);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 12px monospace";
+          ctx.fillText(`● REC ${mm}:${ss}`, w - 109, h - 62);
+          ctx.restore();
+        }
+
+        // Update attitude reticle with camera pitch & roll
+        const reticleEl = document.getElementById("attitude-reticle");
+        if (state.layers.reticle && !state.cleanScreen) {
+          reticleEl.classList.remove("hidden-reticle");
+          const pry = getCameraPRYDeg();
+          const pitchShift = clamp(pry.pitch * 0.35, -18, 18);
+          reticleEl.style.transform = `translate(0px, ${pitchShift}px) rotate(${-pry.roll}deg)`;
+        } else {
+          reticleEl.classList.add("hidden-reticle");
+        }
+      }
+
+      // =========================================================================
+      // 9. CANVAS POINTER / TOUCH / WHEEL CAMERA & VESSEL PICKING
+      // =========================================================================
+      let pointerDown = false;
+      let pointerButton = 0;
+      let lastX = 0, lastY = 0;
+      let downX = 0, downY = 0;
+      let pinchStartDist = 0;
+      let pinchStartAngle = 0;
+
+      function pickVesselAt(px, py) {
+        const rect = document.getElementById("viewport-pane").getBoundingClientRect();
+        let bestId = null;
+        let bestDist = 34;
+        for (const v of state.vessels) {
+          if (!v.enabled || v.fractured) continue;
+          const pr = project3D(v.pos, rect.width, rect.height);
+          if (!pr) continue;
+          const d = Math.hypot(pr.x - px, pr.y - py);
+          if (d < bestDist) {
+            bestDist = d;
+            bestId = v.id;
+          }
+        }
+        if (bestId !== null) {
+          state.selectedId = bestId;
+          syncAllUI();
+          const v = getSelectedVessel();
+          showToast(`Selected: ${v.name}`);
+          return true;
+        }
+        return false;
+      }
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointerDown = true;
+        pointerButton = e.button;
+        lastX = downX = e.clientX;
+        lastY = downY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+        if (state.dragMode !== "spin") {
+          canvas.classList.add("grabbing");
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!pointerDown) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (state.dragMode === "spin") {
+          const rect = canvas.getBoundingClientRect();
+          injectFingertipSpinTorque(dx, dy, e.clientX - rect.left, e.clientY - rect.top);
+          return;
+        }
+
+        if (e.shiftKey || pointerButton === 2) {
+          rollCamera(dx * 0.008);
+        } else {
+          orbitCamera(dx, dy);
+        }
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (pointerDown) {
+          const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (moved < 6 && pointerButton === 0) {
+            const rect = canvas.getBoundingClientRect();
+            pickVesselAt(e.clientX - rect.left, e.clientY - rect.top);
+          }
+        }
+        pointerDown = false;
+        canvas.classList.remove("grabbing");
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          if (e.shiftKey) {
+            rollCamera(e.deltaY * 0.0012);
+          } else {
+            cam.distance = clamp(cam.distance + e.deltaY * 0.008, 4.5, 26.0);
+          }
+        },
+        { passive: false }
+      );
+
+      // 2-finger pinch zoom & twist-to-roll
+      canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 2) {
+            const t0 = e.touches[0], t1 = e.touches[1];
+            pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+            pinchStartAngle = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
+          }
+        },
+        { passive: true }
+      );
+
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (e.touches.length === 2) {
+            const t0 = e.touches[0], t1 = e.touches[1];
+            const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+            const ang = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
+            if (pinchStartDist > 10) {
+              cam.distance = clamp(cam.distance * (pinchStartDist / dist), 4.5, 26.0);
+              pinchStartDist = dist;
+            }
+            rollCamera(ang - pinchStartAngle);
+            pinchStartAngle = ang;
+          }
+        },
+        { passive: true }
+      );
+
+      // =========================================================================
+      // 10. SNAPSHOT (.PNG) & CANVAS RECORDING (.WEBM/.MP4) WITH PREVIEW MODAL
+      // =========================================================================
+      document.getElementById("qb-snapshot").addEventListener("click", () => {
+        renderScene();
+        const url = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pragmatist-3d-t${state.simTime.toFixed(1)}s.png`;
+        a.click();
+        logEvent("Saved PNG snapshot", "info");
+        showToast("Snapshot (.png) downloaded");
+      });
+
+      let mediaRecorder = null;
+      let recChunks = [];
+      let recStartTime = 0;
+      const recBtn = document.getElementById("qb-record");
+      const recModalBackdrop = document.getElementById("rec-modal-backdrop");
+      const recVideoEl = document.getElementById("rec-preview-video");
+      const recMetaBadge = document.getElementById("rec-meta-badge");
+      const recFilenameLbl = document.getElementById("rec-filename-lbl");
+
+      recBtn.addEventListener("click", () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+          return;
+        }
+
+        if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+          showToast("Canvas MediaRecorder unsupported in this browser");
+          return;
+        }
+
+        const mimeCandidates = ["video/webm;codecs=vp9", "video/webm", "video/mp4"];
+        let chosenMime = "";
+        for (const m of mimeCandidates) {
+          if (MediaRecorder.isTypeSupported(m)) {
+            chosenMime = m;
+            break;
+          }
+        }
+
+        try {
+          const stream = canvas.captureStream(30);
+          mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+          recChunks = [];
+          recStartTime = performance.now();
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            recBtn.classList.remove("rec-active");
+            recBtn.textContent = "Record (.webm/.mp4)";
+            const actualMime = mediaRecorder.mimeType || chosenMime || "video/webm";
+            const ext = actualMime.includes("mp4") ? "mp4" : "webm";
+            const blob = new Blob(recChunks, { type: actualMime });
+            const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+            const filename = `pragmatist-3d-${Date.now()}.${ext}`;
+            const url = URL.createObjectURL(blob);
+
+            // Auto-download on stop
+            const dl = document.createElement("a");
+            dl.href = url;
+            dl.download = filename;
+            dl.click();
+
+            // Open preview modal showing file format & MB size
+            recVideoEl.src = url;
+            recMetaBadge.textContent = `${actualMime.split(";")[0]} · ${sizeMB} MB`;
+            recFilenameLbl.textContent = filename;
+            recModalBackdrop.classList.add("open");
+            logEvent(`Recording finished (${filename}, ${sizeMB} MB)`, "info");
+            showToast(`Recorded ${sizeMB} MB (${ext})`);
+          };
+
+          mediaRecorder.start();
+          recBtn.classList.add("rec-active");
+          recBtn.textContent = "Stop Recording";
+          showToast("Recording started...");
+        } catch (err) {
+          showToast("Could not start recording");
+        }
+      });
+
+      document.getElementById("rec-close-btn").addEventListener("click", () => {
+        recModalBackdrop.classList.remove("open");
+        recVideoEl.pause();
+      });
+
+      // =========================================================================
+      // 11. HUD, QUICK BAR & 3-TAB DRAWER BINDINGS + THROTTLED DOM SYNC (~11 Hz)
+      // =========================================================================
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Top POV Pills
+      document.querySelectorAll("#pov-pills .hud-btn[data-pov]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#pov-pills .hud-btn[data-pov]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.pov = btn.dataset.pov;
+          if (state.pov === "courtyard") {
+            cam.target = vec3(0, 1.0, 0);
+            cam.distance = 13.8;
+            setCameraAngles(-32, 22, 0);
+          } else if (state.pov === "gimbal") {
+            setCameraAngles(0, 10, 0);
+          }
+          showToast(`POV: ${btn.textContent}`);
+        });
+      });
+
+      const focusOneBtn = document.getElementById("focus-one-btn");
+      focusOneBtn.addEventListener("click", () => {
+        state.focusOne = !state.focusOne;
+        focusOneBtn.textContent = `Focus One: ${state.focusOne ? "ON" : "OFF"}`;
+        focusOneBtn.classList.toggle("active-cyan", state.focusOne);
+      });
+
+      const modeOrbitBtn = document.getElementById("mode-orbit-btn");
+      const modeSpinBtn = document.getElementById("mode-spin-btn");
+      modeOrbitBtn.addEventListener("click", () => {
+        state.dragMode = "orbit";
+        modeOrbitBtn.classList.add("active-cyan");
+        modeSpinBtn.classList.remove("active-cyan");
+        canvas.classList.remove("spin-mode");
+      });
+      modeSpinBtn.addEventListener("click", () => {
+        state.dragMode = "spin";
+        modeSpinBtn.classList.add("active-cyan");
+        modeOrbitBtn.classList.remove("active-cyan");
+        canvas.classList.add("spin-mode");
+        showToast("Fingertip Spin active — drag to inject torque");
+      });
+
+      // Camera Micro-Bar
+      document.getElementById("cam-zoom-in").addEventListener("click", () => {
+        cam.distance = clamp(cam.distance - 1.2, 4.5, 26.0);
+      });
+      document.getElementById("cam-zoom-out").addEventListener("click", () => {
+        cam.distance = clamp(cam.distance + 1.2, 4.5, 26.0);
+      });
+      document.getElementById("cam-roll-ccw").addEventListener("click", () => rollCamera(-0.18));
+      document.getElementById("cam-roll-cw").addEventListener("click", () => rollCamera(0.18));
+      const autoOrbitBtn = document.getElementById("cam-auto-orbit");
+      autoOrbitBtn.addEventListener("click", () => {
+        cam.autoOrbit = !cam.autoOrbit;
+        autoOrbitBtn.classList.toggle("active", cam.autoOrbit);
+      });
+      document.getElementById("cam-reset").addEventListener("click", () => {
+        cam.target = vec3(0, 1.0, 0);
+        cam.distance = 13.8;
+        cam.autoOrbit = false;
+        autoOrbitBtn.classList.remove("active");
+        setCameraAngles(-32, 22, 0);
+        showToast("Camera reset");
+      });
+      document.getElementById("clean-screen-btn").addEventListener("click", () => {
+        state.cleanScreen = true;
+        document.getElementById("app").classList.add("hud-hidden");
+      });
+      document.getElementById("restore-hud-btn").addEventListener("click", () => {
+        state.cleanScreen = false;
+        document.getElementById("app").classList.remove("hud-hidden");
+      });
+
+      // Quick Bar Buttons
+      document.getElementById("qb-launch-all").addEventListener("click", launchAllActive);
+      document.getElementById("qb-step").addEventListener("click", () => {
+        state.paused = true;
+        document.getElementById("qb-pause").classList.add("active");
+        const prevPaused = state.paused;
+        state.paused = false;
+        stepSimulation(1 / 60);
+        state.paused = prevPaused;
+        renderScene();
+        updateLiveTelemetryAndReport();
+      });
+      document.getElementById("qb-reset").addEventListener("click", resetAndRepairAll);
+      const slowmoBtn = document.getElementById("qb-slowmo");
+      let slowmoOn = false;
+      let savedTimeScale = 1.0;
+      slowmoBtn.addEventListener("click", () => {
+        slowmoOn = !slowmoOn;
+        if (slowmoOn) {
+          savedTimeScale = state.env.timeScale;
+          state.env.timeScale = 0.35;
+          slowmoBtn.classList.add("active");
+        } else {
+          state.env.timeScale = savedTimeScale;
+          slowmoBtn.classList.remove("active");
+        }
+        syncEnvControls();
+      });
+      const pauseBtn = document.getElementById("qb-pause");
+      pauseBtn.addEventListener("click", () => {
+        state.paused = !state.paused;
+        pauseBtn.classList.toggle("active", state.paused);
+      });
+
+      // Tab 1 Bindings: Selected Vessel Config & Behaviors
+      const fillSelect = document.getElementById("cfg-fill-select");
+      const sealSelect = document.getElementById("cfg-seal-select");
+
+      function populateFillOptions(v) {
+        fillSelect.innerHTML = "";
+        const opts =
+          v.kind === "spear_dense"
+            ? [
+                { val: "empty", lbl: "Empty" },
+                { val: "filled", lbl: "Filled (100%)" }
+              ]
+            : [
+                { val: "empty", lbl: "Empty" },
+                { val: "partial", lbl: "Partial (50%)" },
+                { val: "filled", lbl: "Filled (100%)" }
+              ];
+        for (const o of opts) {
+          const el = document.createElement("option");
+          el.value = o.val;
+          el.textContent = o.lbl;
+          fillSelect.appendChild(el);
+        }
+        if (v.kind === "spear_dense" && v.fillState === "partial") {
+          v.fillState = "filled";
+        }
+        fillSelect.value = v.fillState;
+      }
+
+      fillSelect.addEventListener("change", () => {
+        const v = getSelectedVessel();
+        v.fillState = fillSelect.value;
+        syncVesselForm();
+      });
+
+      sealSelect.addEventListener("change", () => {
+        const v = getSelectedVessel();
+        v.sealState = sealSelect.value;
+        logEvent(`${v.name} seal → ${v.sealState.toUpperCase()}`);
+      });
+
+      document.getElementById("cfg-test-fracture").addEventListener("click", () => {
+        const v = getSelectedVessel();
+        if (!v.enabled) v.enabled = true;
+        triggerFracture(v);
+        syncAllUI();
+      });
+
+      document.getElementById("cfg-repair-one").addEventListener("click", () => {
+        const v = getSelectedVessel();
+        v.fractured = false;
+        v.stress = 0;
+        v.temp = state.env.ambientTemp;
+        v.pressure = P_AMB;
+        v.vel = vec3(0, 0, 0);
+        const home = v.id === 1 ? { x: -2.2, y: 1.2, z: 1.4 } : v.id === 2 ? { x: 0.2, y: 1.5, z: 0.6 } : { x: 2.1, y: 0.9, z: 1.6 };
+        v.pos = home;
+        refreshIdealArc(v);
+        syncAllUI();
+        logEvent(`Repaired ${v.name}`, "info");
+        showToast(`Repaired ${v.name}`);
+      });
+
+      const behThrown = document.getElementById("beh-thrown");
+      const behRolled = document.getElementById("beh-rolled");
+      const behGyro = document.getElementById("beh-gyro");
+      const behYoyo = document.getElementById("beh-yoyo");
+      const behConf = document.getElementById("beh-confinement");
+
+      for (const [el, key] of [
+        [behThrown, "thrown"],
+        [behRolled, "rolled"],
+        [behGyro, "gyro"],
+        [behYoyo, "yoyo"],
+        [behConf, "confinement"]
+      ]) {
+        el.addEventListener("change", () => {
+          const v = getSelectedVessel();
+          v.behaviors[key] = el.checked;
+          if (key === "yoyo" && el.checked) {
+            v.yoyoAnchor = vec3(v.pos.x, Math.max(2.6, v.pos.y + 3.0), v.pos.z);
+          }
+          syncAllUI();
+        });
+      }
+
+      const slV0 = document.getElementById("sl-v0");
+      const slElev = document.getElementById("sl-elev");
+      const slAzim = document.getElementById("sl-azim");
+      const slSpin = document.getElementById("sl-spin");
+      const slWx = document.getElementById("sl-wx");
+      const slWy = document.getElementById("sl-wy");
+      const slWz = document.getElementById("sl-wz");
+
+      slV0.addEventListener("input", () => {
+        const v = getSelectedVessel();
+        v.launchParams.v0 = parseFloat(slV0.value);
+        syncVesselForm();
+      });
+      slElev.addEventListener("input", () => {
+        const v = getSelectedVessel();
+        v.launchParams.elev = parseFloat(slElev.value);
+        syncVesselForm();
+      });
+      slAzim.addEventListener("input", () => {
+        const v = getSelectedVessel();
+        v.launchParams.azim = parseFloat(slAzim.value);
+        syncVesselForm();
+      });
+      slSpin.addEventListener("input", () => {
+        const v = getSelectedVessel();
+        v.spinAxisRate = parseFloat(slSpin.value);
+        if (v.behaviors.gyro) v.omega.y = v.spinAxisRate;
+        syncVesselForm();
+      });
+      slWx.addEventListener("input", () => {
+        getSelectedVessel().omega.x = parseFloat(slWx.value);
+        syncVesselForm();
+      });
+      slWy.addEventListener("input", () => {
+        getSelectedVessel().omega.y = parseFloat(slWy.value);
+        syncVesselForm();
+      });
+      slWz.addEventListener("input", () => {
+        getSelectedVessel().omega.z = parseFloat(slWz.value);
+        syncVesselForm();
+      });
+
+      document.getElementById("btn-zero-spin").addEventListener("click", () => {
+        const v = getSelectedVessel();
+        v.omega = vec3(0, 0, 0);
+        v.spinAxisRate = 0;
+        syncVesselForm();
+        showToast(`Zeroed spin on ${v.name}`);
+      });
+
+      document.getElementById("btn-apply-launch").addEventListener("click", () => {
+        const v = getSelectedVessel();
+        applyAndLaunchVessel(v);
+        syncAllUI();
+        showToast(`Launched ${v.name}`);
+      });
+
+      // Entity 4 buttons
+      document.querySelectorAll("#e4-mode-buttons .hud-btn[data-e4]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const modeKey = btn.dataset.e4;
+          state.entity4.mode = modeKey;
+          state.entity4.enabled = true;
+          const prof = E4_PROFILES[modeKey];
+          logEvent(`Entity 4 → ${prof.label}`, "info");
+          syncAllUI();
+        });
+      });
+
+      // Tab 2 Bindings: Global Rules, Environment Sliders, Layers, Axes 1..10
+      document.getElementById("rule-gravity").addEventListener("change", (e) => { state.rules.gravity = e.target.checked; });
+      document.getElementById("rule-wind").addEventListener("change", (e) => { state.rules.wind = e.target.checked; });
+      document.getElementById("rule-confinement").addEventListener("change", (e) => { state.rules.confinement = e.target.checked; });
+      document.getElementById("rule-fracture").addEventListener("change", (e) => { state.rules.fracture = e.target.checked; });
+
+      const slAmbT = document.getElementById("sl-amb-t");
+      const slWindSpd = document.getElementById("sl-wind-spd");
+      const slWindAz = document.getElementById("sl-wind-az");
+      const slCoanda = document.getElementById("sl-coanda");
+      const slTurb = document.getElementById("sl-turb");
+      const slGScale = document.getElementById("sl-g-scale");
+      const slTScale = document.getElementById("sl-t-scale");
+      const slRest = document.getElementById("sl-rest");
+
+      slAmbT.addEventListener("input", () => { state.env.ambientTemp = parseFloat(slAmbT.value); syncEnvControls(); });
+      slWindSpd.addEventListener("input", () => { state.env.windSpeed = parseFloat(slWindSpd.value); syncEnvControls(); });
+      slWindAz.addEventListener("input", () => { state.env.windAzimuth = parseFloat(slWindAz.value); syncEnvControls(); });
+      slCoanda.addEventListener("input", () => { state.env.coanda = parseFloat(slCoanda.value); syncEnvControls(); });
+      slTurb.addEventListener("input", () => { state.env.turbulence = parseFloat(slTurb.value); syncEnvControls(); });
+      slGScale.addEventListener("input", () => { state.env.gravityScale = parseFloat(slGScale.value); syncEnvControls(); });
+      slTScale.addEventListener("input", () => { state.env.timeScale = parseFloat(slTScale.value); syncEnvControls(); });
+      slRest.addEventListener("input", () => { state.env.restitution = parseFloat(slRest.value); syncEnvControls(); });
+
+      document.getElementById("lyr-vectors").addEventListener("change", (e) => { state.layers.vectors = e.target.checked; });
+      document.getElementById("lyr-splines").addEventListener("change", (e) => { state.layers.splines = e.target.checked; });
+      document.getElementById("lyr-vapor").addEventListener("change", (e) => { state.layers.vapor = e.target.checked; });
+      document.getElementById("lyr-reticle").addEventListener("change", (e) => { state.layers.reticle = e.target.checked; });
+
+      document.getElementById("btn-add-axis").addEventListener("click", () => {
+        if (state.axes.length >= 10) {
+          showToast("Maximum 10 rotation axes reached");
+          return;
+        }
+        const nextId = state.axes.length + 1;
+        state.axes.push({
+          id: nextId,
+          pitch: ((nextId * 29) % 140) - 70,
+          yaw: ((nextId * 67) % 360) - 180,
+          torque: ((nextId % 2 === 0 ? -1 : 1) * 10),
+          inertia: 1.5,
+          friction: 0.25,
+          omega: 3.0,
+          phase: nextId * 0.7
+        });
+        renderAxesList();
+        showToast(`Added Rotation Axis A${nextId}`);
+      });
+
+      document.getElementById("btn-rem-axis").addEventListener("click", () => {
+        if (state.axes.length <= 1) {
+          showToast("At least 1 rotation axis required");
+          return;
+        }
+        const removed = state.axes.pop();
+        renderAxesList();
+        showToast(`Removed Rotation Axis A${removed.id}`);
+      });
+
+      // Tab 3 Bindings: Presets, Snapshot Log, Clear Log
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => applyPreset(parseInt(btn.dataset.preset, 10)));
+      });
+      document.getElementById("btn-log-snapshot").addEventListener("click", () => {
+        const sel = getSelectedVessel();
+        const prof = E4_PROFILES[state.entity4.mode] || E4_PROFILES.plasma;
+        logEvent(
+          `SNAP [${sel.name}: ${sel.matterPhase}, ${Math.round(sel.temp)}K, ${Math.round(sel.pressure)}kPa, stress ${Math.round(sel.stress)}% | E4: ${prof.short}]`,
+          "info"
+        );
+        showToast("Logged snapshot to event feed");
+      });
+      document.getElementById("btn-clear-log").addEventListener("click", () => {
+        eventLogs.length = 0;
+        renderEventLog();
+        showToast("Event log cleared");
+      });
+
+      // =========================================================================
+      // 12. UI RENDERERS (REGISTRY, AXES, FORM, TELEMETRY & REPORT)
+      // =========================================================================
+      const registryListEl = document.getElementById("entity-registry-list");
+      function renderEntityRegistry() {
+        let html = "";
+        for (const v of state.vessels) {
+          const selCls = v.id === state.selectedId ? "entity-row selected" : "entity-row";
+          const statusTxt = v.fractured ? "FRACTURED" : `${v.matterPhase} · ${Math.round(v.temp)}K`;
+          html += `
+            <div class="${selCls}" data-vid="${v.id}">
+              <div class="entity-meta">
+                <div class="entity-name" style="color:${v.color}">${v.name}</div>
+                <div class="entity-sub">${statusTxt} · ${getVesselMass(v).toFixed(2)}kg</div>
+              </div>
+              <label style="display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;cursor:pointer;" onclick="event.stopPropagation()">
+                <input type="checkbox" class="v-toggle" data-vid="${v.id}" ${v.enabled ? "checked" : ""} />
+                <span>ON</span>
+              </label>
+            </div>
+          `;
+        }
+
+        const prof = E4_PROFILES[state.entity4.mode] || E4_PROFILES.plasma;
+        html += `
+          <div class="entity-row" id="e4-registry-row">
+            <div class="entity-meta">
+              <div class="entity-name" style="color:${prof.color}">Entity 4 — ${prof.short}</div>
+              <div class="entity-sub">Uncontained Field · ${prof.temp.toLocaleString()} K · ρ=${prof.density}</div>
+            </div>
+            <label style="display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;cursor:pointer;" onclick="event.stopPropagation()">
+              <input type="checkbox" id="e4-toggle-chk" ${state.entity4.enabled ? "checked" : ""} />
+              <span>ON</span>
+            </label>
+          </div>
+        `;
+        registryListEl.innerHTML = html;
+
+        registryListEl.querySelectorAll(".entity-row[data-vid]").forEach((row) => {
+          row.addEventListener("click", () => {
+            state.selectedId = parseInt(row.dataset.vid, 10);
+            syncAllUI();
+          });
+        });
+        registryListEl.querySelectorAll(".v-toggle").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const vid = parseInt(chk.dataset.vid, 10);
+            const target = state.vessels.find((x) => x.id === vid);
+            if (target) {
+              target.enabled = chk.checked;
+              logEvent(`${target.name} ${target.enabled ? "enabled" : "disabled"}`);
+            }
+          });
+        });
+        const e4Chk = document.getElementById("e4-toggle-chk");
+        if (e4Chk) {
+          e4Chk.addEventListener("change", () => {
+            state.entity4.enabled = e4Chk.checked;
+            logEvent(`Entity 4 ${state.entity4.enabled ? "enabled" : "disabled"}`);
+          });
+        }
+      }
+
+      function syncVesselForm() {
+        const v = getSelectedVessel();
+        document.getElementById("selected-badge").textContent = `VESSEL ${v.id}`;
+        document.getElementById("cfg-vessel-title").textContent = v.name;
+        document.getElementById("cfg-vessel-mass").textContent = `${getVesselMass(v).toFixed(2)} kg`;
+        populateFillOptions(v);
+        sealSelect.value = v.sealState;
+
+        document.getElementById("cfg-state-readout").textContent =
+          `${v.fractured ? "FRACTURED" : v.matterPhase} · ${Math.round(v.temp)} K · ${v.pressure.toFixed(1)} kPa`;
+        document.getElementById("cfg-stress-pct").textContent = `${Math.round(v.stress)}% Stress`;
+        document.getElementById("cfg-stress-bar").style.width = `${clamp(v.stress, 0, 100)}%`;
+
+        behThrown.checked = v.behaviors.thrown;
+        behRolled.checked = v.behaviors.rolled;
+        behGyro.checked = v.behaviors.gyro;
+        behYoyo.checked = v.behaviors.yoyo;
+        behConf.checked = v.behaviors.confinement;
+
+        slV0.value = v.launchParams.v0;
+        slElev.value = v.launchParams.elev;
+        slAzim.value = v.launchParams.azim;
+        slSpin.value = v.spinAxisRate;
+        slWx.value = v.omega.x;
+        slWy.value = v.omega.y;
+        slWz.value = v.omega.z;
+
+        document.getElementById("lbl-v0").textContent = `${v.launchParams.v0.toFixed(1)} m/s`;
+        document.getElementById("lbl-elev").textContent = `${v.launchParams.elev}°`;
+        document.getElementById("lbl-azim").textContent = `${v.launchParams.azim}°`;
+        document.getElementById("lbl-spin").textContent = `${v.spinAxisRate.toFixed(1)} rad/s`;
+        document.getElementById("lbl-wx").textContent = v.omega.x.toFixed(1);
+        document.getElementById("lbl-wy").textContent = v.omega.y.toFixed(1);
+        document.getElementById("lbl-wz").textContent = v.omega.z.toFixed(1);
+
+        const mass = getVesselMass(v);
+        const massScale = Math.sqrt(1.5 / Math.max(0.25, mass));
+        const effV0 = v.launchParams.v0 * massScale;
+        const elevRad = (v.launchParams.elev * Math.PI) / 180;
+        const ke = 0.5 * mass * effV0 * effV0;
+        const gEff = Math.max(0.1, G_BASE * state.env.gravityScale);
+        const apex = Math.max(0, v.pos.y + Math.pow(Math.max(0, effV0 * Math.sin(elevRad)), 2) / (2 * gEff));
+        document.getElementById("beh-ke-apex").textContent = `KE ${ke.toFixed(1)}J · Apex ${apex.toFixed(1)}m`;
+
+        document.querySelectorAll("#e4-mode-buttons .hud-btn[data-e4]").forEach((btn) => {
+          const active = btn.dataset.e4 === state.entity4.mode;
+          btn.classList.toggle("active-violet", active);
+        });
+        const prof = E4_PROFILES[state.entity4.mode] || E4_PROFILES.plasma;
+        document.getElementById("e4-temp-badge").textContent = `${prof.temp.toLocaleString()} K`;
+      }
+
+      function syncEnvControls() {
+        slAmbT.value = state.env.ambientTemp;
+        slWindSpd.value = state.env.windSpeed;
+        slWindAz.value = state.env.windAzimuth;
+        slCoanda.value = state.env.coanda;
+        slTurb.value = state.env.turbulence;
+        slGScale.value = state.env.gravityScale;
+        slTScale.value = state.env.timeScale;
+        slRest.value = state.env.restitution;
+
+        document.getElementById("lbl-amb-t").textContent = `${Math.round(state.env.ambientTemp)} K`;
+        document.getElement

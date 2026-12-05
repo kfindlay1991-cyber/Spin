@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0.0",
+  "spatial_scale": {
+    "unit_to_meters": 1.0,
+    "arena_radius_meters": 45.0,
+    "core_hover_height_meters": 3.2,
+    "max_aerial_maintenance_seconds": 30,
+    "aerial_classes": [
+      "arcane_mage",
+      "battle_mage",
+      "dragoon"
+    ]
+  },
+  "mp_caps_c_rank": {
+    "standard": [
+      15,
+      16
+    ],
+    "no_debt": 20,
+    "dedicated_mage": 25
+  },
+  "mc_efficiency_curve": {
+    "month_0_spell_cost_mp": [
+      4,
+      8
+    ],
+    "month_24_spell_cost_mp": 2,
+    "blue_flame_dual_cast_mp": "2+2"
+  },
+  "interaction_outcomes": [
+    "additive",
+    "synergy",
+    "dispersal",
+    "inert"
+  ],
+  "fire_system": {
+    "base_variations": [
+      20,
+      25
+    ],
+    "permutations": 250,
+    "plasma_requirement": "energy_density_confinement_via_spin_rotation_centrifugal_pressure",
+    "exceptions": {
+      "rudy_sss": "direct_fireball_to_plasma_no_spin_no_field"
+    }
+  },
+  "thermodynamics": {
+    "ignition_temp_k": 1173,
+    "fireball_temp_k": 1350,
+    "stoichiometric_blue_temp_k": 1920,
+    "plasma_onset_temp_k": 8500,
+    "apex_plasma_temp_k": 11500,
+    "dielectric_breakdown_kv": 80,
+    "breakdown_temp_k": 9800,
+    "stoichiometric_phi": 1.0,
+    "base_fireball_radius_m": 2.4,
+    "min_confined_radius_m": 0.45
+  },
+  "spin_polarities": {
+    "0-SPIN": {
+      "label": "0-SPIN (UNCONFINED)",
+      "confinement_gain": 0.0,
+      "pressure_coeff": 2.0,
+      "plasma_multiplier": 0.15,
+      "dual_axis": false
+    },
+    "CCW": {
+      "label": "CCW SINGLE VORTEX",
+      "confinement_gain": 0.35,
+      "pressure_coeff": -8.5,
+      "plasma_multiplier": 0.45,
+      "dual_axis": false
+    },
+    "CW": {
+      "label": "CW SINGLE VORTEX",
+      "confinement_gain": 0.35,
+      "pressure_coeff": -8.5,
+      "plasma_multiplier": 0.45,
+      "dual_axis": false
+    },
+    "CCW+CC": {
+      "label": "CCW + CC (COUNTER-SHEAR)",
+      "confinement_gain": 0.78,
+      "pressure_coeff": -20.7,
+      "plasma_multiplier": 0.85,
+      "dual_axis": false
+    },
+    "CCW+CW": {
+      "label": "CCW + CW FULL-AXIS ORBIT",
+      "confinement_gain": 1.0,
+      "pressure_coeff": -24.0,
+      "plasma_multiplier": 1.35,
+      "dual_axis": true
+    },
+    "RUDY-SSS": {
+      "label": "SSS DIRECT PLASMA (NO SPIN)",
+      "confinement_gain": 1.0,
+      "pressure_coeff": -30.0,
+      "plasma_multiplier": 2.2,
+      "dual_axis": true
+    }
+  },
+  "cinematic_timeline": {
+    "duration_seconds": 22.0,
+    "beats": [
+      {
+        "id": 1,
+        "start": 0.0,
+        "end": 2.2,
+        "kicker": "SHORELINE TRIAL // BEAT I",
+        "title": "LOWER HAND SPARK & IGNITION",
+        "phase_title": "1. Lower Hand Light Spark",
+        "phase_desc": "Lower hand sparks a catalyst light, igniting a sharp pilot flame on the beach.",
+        "polarity": "0-SPIN",
+        "shear_rad_s": 0,
+        "phi": 1.35,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 2,
+        "start": 2.2,
+        "end": 5.5,
+        "kicker": "SHORELINE TRIAL // BEAT II",
+        "title": "FLAME TRAIL TO EXPANDED FIREBALL",
+        "phase_title": "2. Flame Extension & Fireball",
+        "phase_desc": "Flame extends upward from the hand, trailing and swelling into a roaring fireball.",
+        "polarity": "0-SPIN",
+        "shear_rad_s": 6,
+        "phi": 1.28,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 3,
+        "start": 5.5,
+        "end": 11.0,
+        "kicker": "SHORELINE TRIAL // BEAT III",
+        "title": "CCW + CC SHEAR -> COBALT BLUE CORE",
+        "phase_title": "3. Gradual Counter-Shear Compression",
+        "phase_desc": "Opposing winds slice inward, slowly compressing the fireball into dense Cobalt Blue flame.",
+        "polarity": "CCW+CC",
+        "shear_rad_s": 28,
+        "phi": 1.0,
+        "mist_molarity": 0.0
+      },
+      {
+        "id": 4,
+        "start": 11.0,
+        "end": 16.5,
+        "kicker": "SHORELINE TRIAL // BEAT IV",
+        "title": "IONIZED MIST & FULL-AXIS ORBITAL BAKE",
+        "phase_title": "4. Mist Sprinkle & Wobbly Compression",
+        "phase_desc": "Hovering hand sprinkles 2.0 M mist; opposite-angle wobbly orbit compresses into violet plasma.",
+        "polarity": "CCW+CW",
+        "shear_rad_s": 30,
+        "phi": 1.0,
+        "mist_molarity": 2.0
+      },
+      {
+        "id": 5,
+        "start": 16.5,
+        "end": 22.0,
+        "kicker": "APEX SYNTHESIS // BEAT V",
+        "title": "DIELECTRIC LIGHTNING ERUPTION",
+        "phase_title": "5. Violent Energy & Lightning Storm",
+        "phase_desc": "Camera whips around the compressed core as 11,500 K plasma lightning arcs across the shore.",
+        "polarity": "CCW+CW",
+        "shear_rad_s": 62,
+        "phi": 1.0,
+        "mist_molarity": 2.4
+      }
+    ]
+  }
+}

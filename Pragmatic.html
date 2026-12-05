@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 3D — Physics Trailer Simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #05070d;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    transition: opacity 0.25s ease;
+  }
+  .panel {
+    background: rgba(10, 15, 28, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    backdrop-filter: blur(6px);
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 340px;
+  }
+  .title {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #38bdf8;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .phase-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 4px;
+  }
+  .metrics {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+    margin-top: 4px;
+  }
+  #controls {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(10, 15, 28, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 8px 12px;
+    border-radius: 999px;
+    z-index: 10;
+  }
+  button {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  button:hover { background: #334155; border-color: #38bdf8; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.primary:hover { background: #0369a1; }
+  button.record { background: #be123c; border-color: #fb7185; }
+  button.record.recording { background: #ef4444; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+  .hidden { opacity: 0 !important; }
+  #timeline-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #f97316, #38bdf8, #7dd3fc, #c084fc);
+    width: 0%;
+    transition: width 0.05s linear;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="simCanvas"></canvas>
+
+<div id="hud">
+  <div class="panel">
+    <div class="title">The Pragmatist 3D // Trailer Sequence</div>
+    <div class="phase-name" id="phaseTitle">Beat 1: Light &amp; Ember Ignition</div>
+    <div class="metrics" id="phaseDesc">Focused light beam sparks fuel-rich combustion (Phi &gt; 1.2)</div>
+    <div class="badge" id="polarityBadge">0-Spin &rarr; Ember Primer (1,250 K)</div>
+  </div>
+  <div class="panel" style="text-align: right;">
+    <div class="title">Thermodynamics &amp; Shear</div>
+    <div class="metrics" id="telemetry">
+      Time: 0.00s / 10.00s<br>
+      Core Temp: 1,250 K<br>
+      Shear (&omega;): 0 / 0 rad/s<br>
+      Core &Delta;P: 0 Pa
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button class="primary" id="btnReplay">Replay</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnHud">Toggle HUD</button>
+  <button class="record" id="btnRecord">Record Video</button>
+</div>
+
+<div id="timeline-bar"></div>
+
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+let W = 0;
+let H = 0;
+let CX = 0;
+let CY = 0;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  CX = W * 0.5;
+  CY = H * 0.52;
+}
+window.addEventListener("resize", resize);
+resize();
+
+const TOTAL_DURATION = 10.0;
+let elapsed = 0;
+let paused = false;
+let lastTimestamp = null;
+let hudVisible = true;
+let screenFlash = 0;
+
+function hexToRgb(hex) {
+  const clean = hex.replace("#", "");
+  const num = parseInt(clean, 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * Math.max(0, Math.min(1, t));
+}
+
+function lerpColor(c1, c2, t) {
+  const k = Math.max(0, Math.min(1, t));
+  const r = Math.round(c1.r + (c2.r - c1.r) * k);
+  const g = Math.round(c1.g + (c2.g - c1.g) * k);
+  const b = Math.round(c1.b + (c2.b - c1.b) * k);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+const COL_SPARK_GOLD = hexToRgb("#FDE047");
+const COL_ORANGE     = hexToRgb("#F97316");
+const COL_BLUE_OUTER = hexToRgb("#38BDF8");
+const COL_BLUE_DEEP  = hexToRgb("#1D4ED8");
+const COL_BLUE_CORE  = hexToRgb("#E0F2FE");
+const COL_MIST       = hexToRgb("#7DD3FC");
+const COL_PLASMA     = hexToRgb("#C084FC");
+const COL_WHITE      = hexToRgb("#F8FAFC");
+
+const particles = [];
+const mistParticles = [];
+const bolts = [];
+
+class FlameParticle {
+  constructor() {
+    this.reset(true);
+  }
+  reset(initial) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = initial ? Math.random() * 65 : Math.random() * 45;
+    this.x = CX + Math.cos(angle) * dist;
+    this.y = CY + (initial ? (Math.random() - 0.5) * 40 : 25 + Math.random() * 20);
+    this.vx = (Math.random() - 0.5) * 35;
+    this.vy = -45 - Math.random() * 75;
+    this.size = 2.5 + Math.random() * 4.5;
+    this.life = 0;
+    this.maxLife = 0.7 + Math.random() * 0.9;
+    this.layer = Math.random() < 0.5 ? 1 : -1;
+  }
+}
+
+class MistParticle {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    const angle = Math.random() * Math.PI * 2;
+    const rad = 110 + Math.random() * 170;
+    this.x = CX + Math.cos(angle) * rad;
+    this.y = CY + Math.sin(angle) * rad * 0.75;
+    this.vx = -Math.cos(angle) * (15 + Math.random() * 20);
+    this.vy = -Math.sin(angle) * (15 + Math.random() * 20);
+    this.radius = 24 + Math.random() * 38;
+    this.alpha = 0;
+    this.maxAlpha = 0.07 + Math.random() * 0.08;
+    this.life = 0;
+    this.maxLife = 2.4 + Math.random() * 1.6;
+  }
+}
+
+for (let i = 0; i < 240; i++) particles.push(new FlameParticle());
+for (let i = 0; i < 85; i++) mistParticles.push(new MistParticle());
+
+function spawnLightningBolt(intensity) {
+  const startAngle = Math.random() * Math.PI * 2;
+  const startR = 14 + Math.random() * 18;
+  const x0 = CX + Math.cos(startAngle) * startR;
+  const y0 = CY + Math.sin(startAngle) * startR;
+  const length = (120 + Math.random() * 190) * intensity;
+  const segments = 12;
+  const pts = [{ x: x0, y: y0 }];
+  let curX = x0;
+  let curY = y0;
+  let dir = startAngle + (Math.random() - 0.5) * 0.5;
+
+  for (let i = 1; i <= segments; i++) {
+    dir += (Math.random() - 0.5) * 0.75;
+    const step = length / segments;
+    curX += Math.cos(dir) * step;
+    curY += Math.sin(dir) * step;
+    pts.push({ x: curX, y: curY });
+  }
+
+  bolts.push({
+    pts: pts,
+    life: 0,
+    maxLife: 0.14 + Math.random() * 0.14,
+    width: 1.5 + Math.random() * 2.2
+  });
+}
+
+function updateSimulation(dt, t) {
+  const pTitle = document.getElementById("phaseTitle");
+  const pDesc = document.getElementById("phaseDesc");
+  const pBadge = document.getElementById("polarityBadge");
+  const telem = document.getElementById("telemetry");
+  const bar = document.getElementById("timeline-bar");
+
+  bar.style.width = Math.min(100, (t / TOTAL_DURATION) * 100) + "%";
+
+  let cwOmega = 0;
+  let ccwOmega = 0;
+  let pullStrength = 0;
+  let tempK = 1250;
+  let deltaP = 0;
+  let blueFactor = 0;
+  let mistFactor = 0;
+  let plasmaFactor = 0;
+
+  if (t < 2.2) {
+    const k = t / 2.2;
+    pTitle.textContent = "Beat 1: Light & Ember Ignition";
+    pDesc.textContent = "Focused light beam sparks fuel-rich combustion (Phi > 1.2)";
+    pBadge.textContent = "0-Spin -> Ember Primer (1,250 K)";
+    tempK = Math.round(lerp(900, 1250, k));
+  } else if (t < 4.8) {
+    const k = (t - 2.2) / 2.6;
+    pTitle.textContent = "Beat 2: CCW + CC Counter-Shear";
+    pDesc.textContent = "Opposing vortices compress flame into stoichiometric Cobalt Blue Ball (Phi = 1.00)";
+    pBadge.textContent = "CCW + CC (+28 / -28 rad/s | -580 Pa)";
+    cwOmega = lerp(0, -4.8, k);
+    ccwOmega = lerp(0, 4.8, k);
+    pullStrength = lerp(0.5, 6.2, k);
+    blueFactor = k;
+    tempK = Math.round(lerp(1250, 1920, k));
+    deltaP = Math.round(lerp(0, -580, k));
+  } else if (t < 7.2) {
+    const k = (t - 4.8) / 2.4;
+    pTitle.textContent = "Beat 3: Ionized Water-Mist & Bake";
+    pDesc.textContent = "2.0 M saline mist swirls around core; rotational shear bakes plasma";
+    pBadge.textContent = "Ionized Mist (#7DD3FC) + Counter-Rotation";
+    cwOmega = lerp(-4.8, -5.6, k);
+    ccwOmega = lerp(4.8, 5.6, k);
+    pullStrength = 6.5;
+    blueFactor = 1.0;
+    mistFactor = k;
+    plasmaFactor = k * 0.7;
+    tempK = Math.round(lerp(1920, 8500, k));
+    deltaP = -580;
+  } else {
+    const k = Math.min(1, (t - 7.2) / 2.8);
+    pTitle.textContent = "Beat 4: Ionization & Lightning Arcs";
+    pDesc.textContent = "Dielectric breakdown triggers 5-8 jagged plasma-lightning discharges";
+    pBadge.textContent = "Baked Plasma Core (11,500 K | #C084FC)";
+    cwOmega = -6.0;
+    ccwOmega = 6.0;
+    pullStrength = 6.8;
+    blueFactor = 1.0;
+    mistFactor = 1.0;
+    plasmaFactor = lerp(0.7, 1.0, k);
+    tempK = Math.round(lerp(8500, 11500, k));
+    deltaP = -640;
+
+    if (Math.random() < (0.18 + k * 0.25)) {
+      spawnLightningBolt(0.75 + k * 0.55);
+      if (Math.random() < 0.25) screenFlash = 0.22;
+    }
+  }
+
+  telem.innerHTML =
+    "Time: " + t.toFixed(2) + "s / " + TOTAL_DURATION.toFixed(2) + "s<br>" +
+    "Core Temp: " + tempK.toLocaleString() + " K<br>" +
+    "Shear (&omega;): " + (ccwOmega * 5.8).toFixed(0) + " / " + (cwOmega * 5.8).toFixed(0) + " rad/s<br>" +
+    "Core &Delta;P: " + deltaP + " Pa";
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.life += dt;
+    if (p.life >= p.maxLife) p.reset(false);
+
+    const dx = p.x - CX;
+    const dy = p.y - CY;
+    const dist = Math.hypot(dx, dy) + 0.001;
+    const nx = dx / dist;
+    const ny = dy / dist;
+
+    if (t < 2.2) {
+      p.vx += (Math.random() - 0.5) * 90 * dt;
+      p.vy -= 55 * dt;
+    } else {
+      const omega = p.layer > 0 ? ccwOmega : cwOmega;
+      const tx = -ny;
+      const ty = nx;
+      const targetRadius = lerp(52, 26, plasmaFactor);
+      const radialError = dist - targetRadius;
+
+      const swirlSpeed = omega * Math.min(dist, 95);
+      const desiredVx = tx * swirlSpeed - nx * radialError * pullStrength;
+      const desiredVy = ty * swirlSpeed - ny * radialError * pullStrength;
+
+      p.vx = lerp(p.vx, desiredVx, 6.5 * dt);
+      p.vy = lerp(p.vy, desiredVy, 6.5 * dt);
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+
+  for (let i = 0; i < mistParticles.length; i++) {
+    const m = mistParticles[i];
+    if (mistFactor <= 0.01) {
+      m.alpha = 0;
+      continue;
+    }
+    m.life += dt;
+    if (m.life >= m.maxLife) m.reset();
+
+    const dx = m.x - CX;
+    const dy = m.y - CY;
+    const dist = Math.hypot(dx, dy) + 0.001;
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const tx = -ny;
+    const ty = nx;
+
+    const swirl = 1.65 * Math.min(dist, 160);
+    m.vx = lerp(m.vx, tx * swirl - nx * (dist - 85) * 0.45, 2.5 * dt);
+    m.vy = lerp(m.vy, ty * swirl - ny * (dist - 85) * 0.45, 2.5 * dt);
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+
+    const env = Math.sin((m.life / m.maxLife) * Math.PI);
+    m.alpha = m.maxAlpha * env * mistFactor;
+  }
+
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    bolts[i].life += dt;
+    if (bolts[i].life >= bolts[i].maxLife) bolts.splice(i, 1);
+  }
+
+  screenFlash = Math.max(0, screenFlash - dt * 1.4);
+
+  return { blueFactor: blueFactor, mistFactor: mistFactor, plasmaFactor: plasmaFactor, t: t };
+}
+
+function renderScene(state) {
+  const blueFactor = state.blueFactor;
+  const mistFactor = state.mistFactor;
+  const plasmaFactor = state.plasmaFactor;
+  const t = state.t;
+
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(5, 7, 13, 0.34)";
+  ctx.fillRect(0, 0, W, H);
+
+  if (screenFlash > 0.005) {
+    ctx.fillStyle = "rgba(192, 132, 252, " + (screenFlash * 0.45) + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (t < 2.4) {
+    const beamAlpha = t < 0.4 ? (t / 0.4) : Math.max(0, 1 - (t - 1.4) / 1.0);
+    const grad = ctx.createLinearGradient(CX - 180, 0, CX, CY);
+    grad.addColorStop(0, "rgba(253, 224, 71, 0)");
+    grad.addColorStop(0.6, "rgba(253, 224, 71, " + (0.28 * beamAlpha) + ")");
+    grad.addColorStop(1, "rgba(255, 251, 235, " + (0.75 * beamAlpha) + ")");
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 6 + beamAlpha * 10;
+    ctx.beginPath();
+    ctx.moveTo(CX - 220, 0);
+    ctx.lineTo(CX, CY);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < mistParticles.length; i++) {
+    const m = mistParticles[i];
+    if (m.alpha <= 0.002) continue;
+    const g = ctx.createRadialGradient(m.x, m.y, 2, m.x, m.y, m.radius);
+    const mistCol = lerpColor(COL_MIST, COL_PLASMA, plasmaFactor * 0.45);
+    g.addColorStop(0, mistCol.replace("rgb", "rgba").replace(")", "," + m.alpha + ")"));
+    g.addColorStop(1, "rgba(125, 211, 252, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalCompositeOperation = "lighter";
+
+  const coreRadius = lerp(34, 58, Math.max(blueFactor, plasmaFactor));
+  const coreGrad = ctx.createRadialGradient(CX, CY, 2, CX, CY, coreRadius * 2.2);
+  if (blueFactor < 0.2) {
+    coreGrad.addColorStop(0, "rgba(253, 224, 71, 0.55)");
+    coreGrad.addColorStop(0.5, "rgba(249, 115, 22, 0.22)");
+    coreGrad.addColorStop(1, "rgba(249, 115, 22, 0)");
+  } else if (plasmaFactor < 0.4) {
+    coreGrad.addColorStop(0, "rgba(224, 242, 254, 0.85)");
+    coreGrad.addColorStop(0.35, "rgba(56, 189, 248, 0.45)");
+    coreGrad.addColorStop(0.7, "rgba(29, 78, 216, 0.18)");
+    coreGrad.addColorStop(1, "rgba(29, 78, 216, 0)");
+  } else {
+    coreGrad.addColorStop(0, "rgba(248, 250, 252, 0.95)");
+    coreGrad.addColorStop(0.3, "rgba(192, 132, 252, 0.55)");
+    coreGrad.addColorStop(0.65, "rgba(56, 189, 248, 0.25)");
+    coreGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+  }
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(CX, CY, coreRadius * 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    const lifeRatio = p.life / p.maxLife;
+    const alpha = Math.sin(lifeRatio * Math.PI) * 0.85;
+    if (alpha <= 0.02) continue;
+
+    let col;
+    if (blueFactor < 0.99) {
+      const baseFlame = lerpColor(COL_SPARK_GOLD, COL_ORANGE, lifeRatio);
+      const blueTone = p.layer > 0 ? COL_BLUE_OUTER : COL_BLUE_CORE;
+      col = lerpColor(hexToRgbFromStr(baseFlame), blueTone, blueFactor);
+    } else {
+      const blueTone = p.layer > 0 ? COL_BLUE_OUTER : COL_BLUE_DEEP;
+      const plasmaTone = p.layer > 0 ? COL_PLASMA : COL_WHITE;
+      col = lerpColor(blueTone, plasmaTone, plasmaFactor);
+    }
+
+    ctx.fillStyle = col.replace("rgb", "rgba").replace(")", "," + alpha + ")");
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * (1 - lifeRatio * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < bolts.length; i++) {
+    const b = bolts[i];
+    const k = 1 - b.life / b.maxLife;
+
+    ctx.strokeStyle = "rgba(56, 189, 248, " + (k * 0.55) + ")";
+    ctx.lineWidth = b.width * 3.4;
+    ctx.beginPath();
+    ctx.moveTo(b.pts[0].x, b.pts[0].y);
+    for (let j = 1; j < b.pts.length; j++) ctx.lineTo(b.pts[j].x, b.pts[j].y);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(192, 132, 252, " + (k * 0.85) + ")";
+    ctx.lineWidth = b.width * 1.8;
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(248, 250, 252, " + k + ")";
+    ctx.lineWidth = b.width * 0.75;
+    ctx.stroke();
+  }
+
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function hexToRgbFromStr(rgbStr) {
+  const m = rgbStr.match(/\d+/g);
+  return { r: Number(m[0]), g: Number(m[1]), b: Number(m[2]) };
+}
+
+function loop(timestamp) {
+  if (lastTimestamp === null) lastTimestamp = timestamp;
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+  lastTimestamp = timestamp;
+
+  if (!paused) {
+    elapsed += dt;
+    if (elapsed > TOTAL_DURATION) elapsed = 0;
+  }
+
+  const state = updateSimulation(paused ? 0 : dt, elapsed);
+  renderScene(state);
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+
+document.getElementById("btnReplay").addEventListener("click", function () {
+  elapsed = 0;
+  bolts.length = 0;
+  for (let i = 0; i < particles.length; i++) particles[i].reset(true);
+  for (let i = 0; i < mistParticles.length; i++) mistParticles[i].reset();
+  paused = false;
+  document.getElementById("btnPause").textContent = "Pause";
+});
+
+document.getElementById("btnPause").addEventListener("click", function () {
+  paused = !paused;
+  this.textContent = paused ? "Resume" : "Pause";
+});
+
+document.getElementById("btnHud").addEventListener("click", function () {
+  hudVisible = !hudVisible;
+  document.getElementById("hud").classList.toggle("hidden", !hudVisible);
+});
+
+let mediaRecorder = null;
+let recordedChunks = [];
+
+document.getElementById("btnRecord").addEventListener("click", function () {
+  const btn = this;
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    return;
+  }
+
+  if (!canvas.captureStream || typeof MediaRecorder === "undefined") {
+    alert("Direct video recording is supported on Chrome Desktop (your Dell laptop).");
+    return;
+  }
+
+  recordedChunks = [];
+  const stream = canvas.captureStream(60);
+  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+
+  mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+  mediaRecorder.ondataavailable = function (e) {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  };
+  mediaRecorder.onstop = function () {
+    btn.textContent = "Record Video";
+    btn.classList.remove("recording");
+    const blob = new Blob(recordedChunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Pragmatist_3D_Trailer_Physics.webm";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  elapsed = 0;
+  bolts.length = 0;
+  paused = false;
+  document.getElementById("btnPause").textContent = "Pause";
+  mediaRecorder.start();
+  btn.textContent = "Stop & Save";
+  btn.classList.add("recording");
+
+  setTimeout(function () {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+    }
+  }, TOTAL_DURATION * 1000 + 150);
+});
+</script>
+</body>
+</html>

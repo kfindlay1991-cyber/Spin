@@ -1,0 +1,3680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE PRAGMATIST 3D · SPIN DYNAMICS LAB (v0.3)</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & CORE PALETTE (Exact Pragmatist 3D Blueprint Theme)
+       ========================================================================= */
+    :root {
+      --bg: #0b1220;
+      --panel: #131f30;
+      --panel2: #19283b;
+      --line: #30445d;
+      --ink: #e9f0f8;
+      --muted: #9eb0c5;
+      --gold: #e9bb72;
+      --gold-soft: #f2d5a4;
+      --cyan: #54c7df;
+      --green: #55d6a1;
+      --red: #ff8c75;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(3, 8, 18, 0.45);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 0%, rgba(84, 199, 223, 0.08), transparent 42%),
+        radial-gradient(circle at 86% 6%, rgba(233, 187, 114, 0.07), transparent 40%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* =========================================================================
+       STICKY HEADER
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 18px;
+    }
+
+    .topbar-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1rem, 2.2vw, 1.32rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold-soft);
+      text-transform: uppercase;
+    }
+
+    .brand .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .header-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill.gold {
+      color: var(--gold-soft);
+      border-color: rgba(233, 187, 114, 0.45);
+      background: rgba(233, 187, 114, 0.1);
+    }
+
+    .pill.cyan {
+      color: var(--cyan);
+      border-color: rgba(84, 199, 223, 0.45);
+      background: rgba(84, 199, 223, 0.1);
+    }
+
+    .pill.running {
+      color: var(--green);
+      border-color: rgba(85, 214, 161, 0.45);
+      background: rgba(85, 214, 161, 0.1);
+    }
+
+    .pill.paused {
+      color: var(--red);
+      border-color: rgba(255, 140, 117, 0.5);
+      background: rgba(255, 140, 117, 0.12);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* =========================================================================
+       TWO-COLUMN RESPONSIVE LAB LAYOUT
+       ========================================================================= */
+    .shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(310px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .shell {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 12px 12px 24px;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(48, 68, 93, 0.65);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .panel-subpills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* =========================================================================
+       LEFT MAIN PANEL: 3D CANVAS STAGE & OVERLAYS
+       ========================================================================= */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.48 / 1;
+      min-height: 290px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: radial-gradient(circle at 50% 45%, #122036 0%, #090f1b 82%);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (max-width: 600px) {
+      .stage-wrap {
+        aspect-ratio: 1.18 / 1;
+        min-height: 310px;
+      }
+    }
+
+    #view {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #view.grabbing {
+      cursor: grabbing;
+    }
+
+    #view.fingertip-mode {
+      cursor: crosshair;
+    }
+
+    /* Canvas Floating HUD Controls */
+    .canvas-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-chip {
+      background: rgba(11, 18, 32, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(48, 68, 93, 0.9);
+      color: var(--ink);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .hud-chip:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .hud-chip.active-cyan {
+      background: rgba(84, 199, 223, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(84, 199, 223, 0.25);
+    }
+
+    .hud-chip.active-gold {
+      background: rgba(233, 187, 114, 0.2);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+      box-shadow: 0 0 12px rgba(233, 187, 114, 0.25);
+    }
+
+    .hud-chip.active-green {
+      background: rgba(85, 214, 161, 0.2);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .stars-badge {
+      background: rgba(11, 18, 32, 0.8);
+      border: 1px solid rgba(233, 187, 114, 0.4);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .canvas-hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .cam-hint {
+      background: rgba(11, 18, 32, 0.72);
+      border: 1px solid rgba(48, 68, 93, 0.7);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Playable Drill Overlay Card */
+    .drill-overlay {
+      pointer-events: auto;
+      max-width: 340px;
+      background: rgba(15, 25, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(233, 187, 114, 0.55);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .drill-overlay.visible {
+      display: flex;
+    }
+
+    .drill-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drill-desc {
+      font-size: 0.71rem;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .drill-bar-bg {
+      width: 100%;
+      height: 7px;
+      background: rgba(48, 68, 93, 0.6);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .drill-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    /* =========================================================================
+       LIVE HUD METRICS
+       ========================================================================= */
+    .metrics-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-card {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-label {
+      font-size: 0.69rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-value.cyan { color: var(--cyan); }
+    .metric-value.gold { color: var(--gold); }
+    .metric-value.green { color: var(--green); }
+
+    /* =========================================================================
+       ACTION BUTTONS & CALLOUT
+       ========================================================================= */
+    .actions-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button.btn {
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: linear-gradient(180deg, #21344d 0%, #172639 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      min-height: 36px;
+    }
+
+    button.btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 1px rgba(84, 199, 223, 0.25);
+    }
+
+    button.btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button.btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.btn.primary {
+      background: linear-gradient(180deg, rgba(84, 199, 223, 0.25) 0%, rgba(40, 126, 152, 0.25) 100%);
+      border-color: rgba(84, 199, 223, 0.65);
+      color: #dff8ff;
+    }
+
+    button.btn.gold {
+      background: linear-gradient(180deg, rgba(233, 187, 114, 0.25) 0%, rgba(168, 120, 48, 0.25) 100%);
+      border-color: rgba(233, 187, 114, 0.65);
+      color: var(--gold-soft);
+    }
+
+    button.btn.green {
+      background: linear-gradient(180deg, rgba(85, 214, 161, 0.24) 0%, rgba(36, 128, 92, 0.24) 100%);
+      border-color: rgba(85, 214, 161, 0.65);
+      color: #dbfff0;
+    }
+
+    button.btn.danger {
+      background: linear-gradient(180deg, rgba(255, 140, 117, 0.24) 0%, rgba(158, 63, 47, 0.24) 100%);
+      border-color: rgba(255, 140, 117, 0.65);
+      color: #ffe2dc;
+    }
+
+    .callout {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(25, 40, 59, 0.65);
+      border-left: 3px solid var(--gold);
+      border-top: 1px solid rgba(48, 68, 93, 0.55);
+      border-right: 1px solid rgba(48, 68, 93, 0.55);
+      border-bottom: 1px solid rgba(48, 68, 93, 0.55);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    .callout strong {
+      color: var(--gold-soft);
+    }
+
+    /* =========================================================================
+       SPIN POLARITY PRESETS MATRIX (2-COLUMN GRID OF 8)
+       ========================================================================= */
+    .presets-header {
+      margin-top: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .presets-header h3 {
+      margin: 0;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold-soft);
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 540px) {
+      .presets-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .preset-btn {
+      text-align: left;
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      cursor: pointer;
+      color: var(--ink);
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      background: #1e3148;
+    }
+
+    .preset-btn.active {
+      border-color: var(--gold);
+      background: rgba(233, 187, 114, 0.12);
+      box-shadow: inset 0 0 0 1px rgba(233, 187, 114, 0.3);
+    }
+
+    .preset-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .preset-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.7);
+      border: 1px solid var(--line);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .preset-desc {
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+
+    /* =========================================================================
+       RIGHT SIDEBAR: INDEPENDENT AXES & CONTROLS
+       ========================================================================= */
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .grid2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .axis-card {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .axis-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(48, 68, 93, 0.6);
+    }
+
+    .axis-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .axis-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .axis-live-badge {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+      background: rgba(11, 18, 32, 0.65);
+      border: 1px solid rgba(48, 68, 93, 0.7);
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .ctrl-val {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #0d1626;
+      border: 1px solid rgba(48, 68, 93, 0.85);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #0b1220;
+      box-shadow: 0 0 6px rgba(233, 187, 114, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #0b1220;
+      box-shadow: 0 0 6px rgba(233, 187, 114, 0.5);
+      cursor: pointer;
+    }
+
+    .axis-1 input[type="range"]::-webkit-slider-thumb { background: var(--cyan); box-shadow: 0 0 6px rgba(84,199,223,0.5); }
+    .axis-2 input[type="range"]::-webkit-slider-thumb { background: var(--gold); box-shadow: 0 0 6px rgba(233,187,114,0.5); }
+    .axis-3 input[type="range"]::-webkit-slider-thumb { background: var(--green); box-shadow: 0 0 6px rgba(85,214,161,0.5); }
+
+    select.lab-select {
+      width: 100%;
+      background: #0e1829;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.lab-select:focus {
+      border-color: var(--cyan);
+    }
+
+    .sub-block {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(48, 68, 93, 0.65);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .sub-block {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* =========================================================================
+       STAGED TRAINING & SYNERGY ORDER
+       ========================================================================= */
+    .stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-card {
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .stage-card.active-stage {
+      border-color: var(--cyan);
+      background: rgba(84, 199, 223, 0.08);
+    }
+
+    .stage-card.active-stage.s2 {
+      border-color: var(--gold);
+      background: rgba(233, 187, 114, 0.09);
+    }
+
+    .stage-card.active-stage.s3 {
+      border-color: var(--green);
+      background: rgba(85, 214, 161, 0.09);
+    }
+
+    .stage-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--gold);
+      margin-right: 4px;
+    }
+
+    .stage-desc {
+      margin: 0;
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    .stage-extras {
+      display: none;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(48, 68, 93, 0.8);
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .stage-extras.open {
+      display: flex;
+    }
+
+    .medium-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-toggle {
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.7);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .chip-toggle.on {
+      color: var(--ink);
+      border-color: var(--cyan);
+      background: rgba(84, 199, 223, 0.18);
+    }
+
+    #stageNotice {
+      margin-top: 10px;
+      border-left-color: var(--cyan);
+    }
+
+    /* =========================================================================
+       REFERENCE PLATES 2x2 GALLERY & MODAL
+       ========================================================================= */
+    .plates-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .plate-card {
+      background: #0d1626;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .plate-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .plate-canvas-wrap {
+      width: 100%;
+      aspect-ratio: 1.5 / 1;
+      background: #09101d;
+      border-bottom: 1px solid rgba(48, 68, 93, 0.7);
+      position: relative;
+    }
+
+    .plate-canvas-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .plate-caption {
+      padding: 7px 9px;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+
+    .plate-caption strong {
+      display: block;
+      color: var(--gold-soft);
+      font-size: 0.74rem;
+      margin-bottom: 2px;
+    }
+
+    /* Lightbox Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(6, 11, 20, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(860px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--gold);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      color: var(--gold-soft);
+      font-size: 1.05rem;
+    }
+
+    .modal-canvas-holder {
+      width: 100%;
+      aspect-ratio: 1.65 / 1;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      background: #08101c;
+    }
+
+    .modal-canvas-holder canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .modal-notes {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATION & FOOTER
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 120;
+      background: rgba(19, 31, 48, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    footer.lab-footer {
+      max-width: 1460px;
+      margin: 4px auto 24px;
+      padding: 14px 18px;
+      border-top: 1px solid rgba(48, 68, 93, 0.65);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       STICKY HEADER
+       ========================================================================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>THE PRAGMATIST 3D · SPIN DYNAMICS LAB</h1>
+        <p class="subtitle">Mobile browser prototype · 1 unit = 1 metre · independent axial rotation sandbox</p>
+      </div>
+      <div class="header-pills">
+        <span class="pill gold">BUILD 0.3 · WEB TEST</span>
+        <span id="simStatusPill" class="pill running">
+          <span class="status-dot"></span>
+          <span id="simStatusText">SIMULATION RUNNING</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       TWO-COLUMN MAIN LAB WORKSPACE
+       ========================================================================= -->
+  <main class="shell">
+
+    <!-- LEFT MAIN COLUMN: LIVE 3D FIELD VISUALIZATION & PLAYABLE SANDBOX -->
+    <div class="col-stack">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Live 3D Field Visualization &amp; Sandbox</h2>
+          <div class="panel-subpills">
+            <span id="activeStagePill" class="pill cyan">Stage 1 · Wind Only</span>
+            <span id="activeFormPill" class="pill">Vortex · Forward</span>
+          </div>
+        </div>
+
+        <!-- High-DPI 3D Viewport Canvas -->
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="view" aria-label="Interactive 3D spin dynamics visualization"></canvas>
+
+          <!-- Overlaid Mode Switcher & Mastery Stars -->
+          <div class="canvas-hud-top">
+            <div class="hud-group">
+              <button type="button" id="hudOrbitBtn" class="hud-chip active-cyan" title="Drag to orbit 3D view, scroll/pinch to zoom">
+                ◎ Orbit Camera
+              </button>
+              <button type="button" id="hudFingerBtn" class="hud-chip" title="Drag/swirl across field to inject fingertip wind-spin torque">
+                ✦ Fingertip Spin
+              </button>
+              <button type="button" id="hudDrillBtn" class="hud-chip" title="Toggle playable stage training drill">
+                ◈ Training Drill
+              </button>
+              <button type="button" id="hudResetCamBtn" class="hud-chip" title="Reset 3D camera angle">
+                ↺ View
+              </button>
+            </div>
+            <div class="stars-badge" id="starsBadge" title="Training drill mastery stars (Stages 1–3)">
+              ★ <span id="starCount">0</span> / 3 Mastery
+            </div>
+          </div>
+
+          <!-- Bottom Camera Hint & Active Drill HUD -->
+          <div class="canvas-hud-bottom">
+            <div class="cam-hint" id="camHint">
+              Drag to orbit 3D camera · Scroll/pinch to zoom · 1 grid square = 1 m
+            </div>
+            <div class="drill-overlay" id="drillOverlay">
+              <div class="drill-title">
+                <span id="drillTitleText">Stage 1 Drill · Wind Alignment</span>
+                <span id="drillPctText">0%</span>
+              </div>
+              <div class="drill-desc" id="drillDescText">
+                Swirl with Fingertip Spin or tune axes to sustain clean wind flux through the 3D wind rings with zero ignition.
+              </div>
+              <div class="drill-bar-bg">
+                <div class="drill-bar-fill" id="drillBarFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live HUD Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Net angular rate · rad/s</span>
+            <span class="metric-value cyan" id="mOmega">0.00</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Applied torque · N·m</span>
+            <span class="metric-value gold" id="mTorque">0.00</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Rotational energy · J (model)</span>
+            <span class="metric-value green" id="mEnergy">0.0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Emergent interaction</span>
+            <span class="metric-value" id="mEmergent">Quiescent</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons Row -->
+        <div class="actions-row">
+          <button type="button" class="btn primary" id="btnPause">⏸ Pause</button>
+          <button type="button" class="btn" id="btnReset">↺ Reset dynamics</button>
+          <button type="button" class="btn green" id="btnAddAxis">+ Add rotation axis</button>
+          <button type="button" class="btn danger" id="btnRemoveAxis">− Remove axis</button>
+          <button type="button" class="btn gold" id="btnModeToggle">✦ Switch to Fingertip Spin</button>
+          <button type="button" class="btn" id="btnDrillToggle">◈ Start Drill</button>
+        </div>
+
+        <!-- Model Rule Callout (Exact Verbatim Specification) -->
+        <div class="callout">
+          <strong>Model rule:</strong> 1–3 rotations coexist independently. Each has its own axis orientation, angular velocity, torque, inertia (mass distribution), and friction. Their phases are not synchronized. The displayed composite field is the vector sum plus interaction terms; emergent patterns are measured from relative phase, axis alignment, and rate differences.
+        </div>
+
+        <!-- Spin Polarity Presets Matrix (8 Presets in 2-Column Grid) -->
+        <div class="presets-header">
+          <h3>Spin Polarity Presets Matrix</h3>
+          <span class="pill">All axes remain independently editable</span>
+        </div>
+        <div class="presets-grid" id="presetsGrid">
+          <!-- Populated cleanly via JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT SIDEBAR COLUMN -->
+    <aside class="col-stack">
+
+      <!-- PANEL 1: INDEPENDENT SPIN AXES · AXIAL DYNAMICS -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Independent spin axes · axial dynamics</h2>
+          <div class="panel-subpills">
+            <span class="pill cyan" id="activeAxesPill">Active axes: 1 / 3</span>
+            <span class="pill">Unsynchronized phase model</span>
+          </div>
+        </div>
+
+        <div class="grid2" id="axesContainer">
+          <!-- Dynamic 1-3 Axis Cards populated via JS -->
+        </div>
+
+        <div class="sub-block">
+          <div class="ctrl">
+            <div class="ctrl-row">
+              <span>Global field angle</span>
+              <span class="ctrl-val" id="valGlobalAngle">0°</span>
+            </div>
+            <input type="range" id="inGlobalAngle" min="-90" max="90" step="1" value="0" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row">
+              <span>Inter-axis coupling</span>
+              <span class="ctrl-val" id="valCoupling">0.25</span>
+            </div>
+            <input type="range" id="inCoupling" min="0" max="1" step="0.01" value="0.25" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: GLOBAL MANIPULATION PARAMETERS -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Global manipulation parameters</h2>
+          <span class="pill">Field geometry</span>
+        </div>
+
+        <div class="grid2">
+          <div class="ctrl">
+            <label class="ctrl-row" for="selForm"><span>Rotation form</span></label>
+            <select id="selForm" class="lab-select">
+              <option value="vortex">Vortex / cylindrical</option>
+              <option value="sheet">Sheet / planar</option>
+              <option value="shell">Shell / radial boundary</option>
+              <option value="helix">Helical</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label class="ctrl-row" for="selPath"><span>Path behavior</span></label>
+            <select id="selPath" class="lab-select">
+              <option value="forward">Forward propagation</option>
+              <option value="orbit">Orbit / loop</option>
+              <option value="wall">Wall-hug / Coandă</option>
+              <option value="return">Return / reverse path</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sub-block">
+          <div class="ctrl">
+            <div class="ctrl-row">
+              <span>Spin envelope radius</span>
+              <span class="ctrl-val" id="valRadius">3.2 m</span>
+            </div>
+            <input type="range" id="inRadius" min="0.5" max="8.0" step="0.1" value="3.2" />
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-row">
+              <span>Particle density</span>
+              <span class="ctrl-val" id="valDensity">1.0×</span>
+            </div>
+            <input type="range" id="inDensity" min="0.2" max="2.5" step="0.05" value="1.0" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: STAGED TRAINING & SYNERGY ORDER -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Staged training &amp; synergy order</h2>
+          <span class="pill gold" id="synergyOrderPill">Stage 1 Active</span>
+        </div>
+
+        <div class="stage-list">
+          <!-- Stage 1 -->
+          <div class="stage-card active-stage" id="stageCard1">
+            <div class="stage-card-top">
+              <div class="stage-title"><span class="stage-num">STEP 1</span> Wind alone first — no fire</div>
+              <button type="button" class="btn primary" id="btnStage1">Active · Stage 1</button>
+            </div>
+            <p class="stage-desc">
+              Step-2 initiation spin; practice movement and fingertip wind-spin. No ignition, no elemental sparks, no elemental MP expenditure.
+            </p>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="stage-card" id="stageCard2">
+            <div class="stage-card-top">
+              <div class="stage-title"><span class="stage-num">STEP 2</span> Wind + fire + earth</div>
+              <button type="button" class="btn gold" id="btnStage2">Unlock Stage 2</button>
+            </div>
+            <p class="stage-desc">
+              Introduce multi-element dynamics, density and containment only after Stage 1 control.
+            </p>
+            <div class="stage-extras" id="stage2Extras">
+              <div class="grid2">
+                <div class="ctrl">
+                  <div class="ctrl-row">
+                    <span>Fire thermal flux</span>
+                    <span class="ctrl-val" id="valFireMix">55%</span>
+                  </div>
+                  <input type="range" id="inFireMix" min="0" max="100" step="5" value="55" />
+                </div>
+                <div class="ctrl">
+                  <div class="ctrl-row">
+                    <span>Earth granule density</span>
+                    <span class="ctrl-val" id="valEarthMix">45%</span>
+                  </div>
+                  <input type="range" id="inEarthMix" min="0" max="100" step="5" value="45" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="stage-card" id="stageCard3">
+            <div class="stage-card-top">
+              <div class="stage-title"><span class="stage-num">STEP 3</span> Glass, metals &amp; liquids</div>
+              <button type="button" class="btn green" id="btnStage3">Unlock Stage 3</button>
+            </div>
+            <p class="stage-desc">
+              Physical-medium infusions and delayed ignition. Saltwater + fire + metal is additive synergy only, not a finished attack.
+            </p>
+            <div class="stage-extras" id="stage3Extras">
+              <div class="medium-toggles">
+                <button type="button" class="chip-toggle on" id="togGlass">◇ Glass Shards</button>
+                <button type="button" class="chip-toggle on" id="togMetal">◈ Conductive Metal</button>
+                <button type="button" class="chip-toggle on" id="togSaltwater">◉ Saltwater Mist</button>
+              </div>
+              <button type="button" class="btn gold" id="btnDelayedIgnition">
+                ⚡ Trigger Delayed Ignition (Additive Synergy)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout" id="stageNotice">
+          <strong>Stage 1 Protocol:</strong> Pure aerodynamic wind-spin only. Thermal ignition, sparks, and secondary physical media are locked out so axis control and fingertip initiation spin can be observed cleanly.
+        </div>
+      </section>
+
+      <!-- PANEL 4: REFERENCE PLATES (2x2 PROCEDURAL BLUEPRINT GALLERY) -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Reference plates</h2>
+          <span class="pill">Click plate to enlarge</span>
+        </div>
+
+        <div class="plates-grid" id="platesGrid">
+          <div class="plate-card" data-plate="0" role="button" tabindex="0">
+            <div class="plate-canvas-wrap"><canvas id="plateThumb0"></canvas></div>
+            <div class="plate-caption">
+              <strong>Plate I · Axial Vectors</strong>
+              Independent axes &amp; unsynchronized phase
+            </div>
+          </div>
+          <div class="plate-card" data-plate="1" role="button" tabindex="0">
+            <div class="plate-canvas-wrap"><canvas id="plateThumb1"></canvas></div>
+            <div class="plate-caption">
+              <strong>Plate II · Rotation Forms</strong>
+              Vortex / Sheet / Shell / Helix geometry
+            </div>
+          </div>
+          <div class="plate-card" data-plate="2" role="button" tabindex="0">
+            <div class="plate-canvas-wrap"><canvas id="plateThumb2"></canvas></div>
+            <div class="plate-caption">
+              <strong>Plate III · Path Dynamics</strong>
+              Propagation, orbit &amp; Coandă wall-hug
+            </div>
+          </div>
+          <div class="plate-card" data-plate="3" role="button" tabindex="0">
+            <div class="plate-canvas-wrap"><canvas id="plateThumb3"></canvas></div>
+            <div class="plate-caption">
+              <strong>Plate IV · Training Order</strong>
+              Wind → Wind+Fire+Earth → Physical Media
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- =========================================================================
+       PROTOTYPE DISCLAIMER FOOTER
+       ========================================================================= -->
+  <footer class="lab-footer">
+    This is a browser-based physics visualization prototype, not a complete combat game. Angular dynamics are a tunable game model; pressure, temperature and force presets are sourced from the uploaded specification where shown. Unspecified emergent equations are explicitly model assumptions, not canon measurements.
+  </footer>
+
+  <!-- =========================================================================
+       ENLARGED REFERENCE PLATE MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="plateModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalPlateTitle">
+      <div class="modal-head">
+        <h3 id="modalPlateTitle">Plate I · Independent Axial Vectors &amp; Unsynchronized Phase</h3>
+        <button type="button" class="btn" id="btnCloseModal">✕ Close</button>
+      </div>
+      <div class="modal-canvas-holder">
+        <canvas id="plateModalCanvas"></canvas>
+      </div>
+      <p class="modal-notes" id="modalPlateNotes"></p>
+    </div>
+  </div>
+
+  <!-- Floating Status Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- =========================================================================
+       COMPLETE SIMULATION, 3D RENDERER, INTERACTION & REFERENCE PLATE ENGINE
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. CONSTANTS, PALETTE & PRESET DEFINITIONS
+         ----------------------------------------------------------------------- */
+      const AXIS_COLORS = ['#54c7df', '#e9bb72', '#55d6a1'];
+      const AXIS_GLOW = ['rgba(84,199,223,0.45)', 'rgba(233,187,114,0.45)', 'rgba(85,214,161,0.45)'];
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+
+      const PRESETS = [
+        {
+          id: 'single_wind',
+          name: 'Single Wind-Spin',
+          tag: '1 Axis · Vortex',
+          desc: 'Clean single-axis initiation vortex for fingertip spin control.',
+          form: 'vortex',
+          path: 'forward',
+          radius: 3.2,
+          globalAngle: 0,
+          coupling: 0.2,
+          axes: [
+            { pitch: 84, yaw: 0, torque: 14, inertia: 2.0, friction: 0.45, omega: 6.5, phase: 0.4 }
+          ]
+        },
+        {
+          id: 'counter_shear',
+          name: 'Counter-Rotating Shear',
+          tag: '2 Axes · Shear',
+          desc: 'Opposing polarity torques generating a high-shear boundary layer.',
+          form: 'sheet',
+          path: 'orbit',
+          radius: 3.6,
+          globalAngle: 0,
+          coupling: 0.35,
+          axes: [
+            { pitch: 82, yaw: 0, torque: 19, inertia: 2.2, friction: 0.42, omega: 8.5, phase: 0.2 },
+            { pitch: 76, yaw: 180, torque: -18, inertia: 2.4, friction: 0.44, omega: -8.0, phase: 2.4 }
+          ]
+        },
+        {
+          id: 'orthogonal_gyro',
+          name: 'Orthogonal Gyro-Cross',
+          tag: '2 Axes · Precess',
+          desc: 'Perpendicular spin vectors producing coupled gyroscopic precession.',
+          form: 'vortex',
+          path: 'orbit',
+          radius: 3.4,
+          globalAngle: 8,
+          coupling: 0.58,
+          axes: [
+            { pitch: 88, yaw: 0, torque: 17, inertia: 2.1, friction: 0.38, omega: 8.2, phase: 0.0 },
+            { pitch: 2, yaw: 90, torque: 14, inertia: 2.6, friction: 0.40, omega: 6.0, phase: 1.7 }
+          ]
+        },
+        {
+          id: 'dual_helix',
+          name: 'Dual Co-Spin Helix',
+          tag: '2 Axes · Helix',
+          desc: 'Offset co-rotating vectors driving an advancing helical corkscrew.',
+          form: 'helix',
+          path: 'forward',
+          radius: 3.0,
+          globalAngle: -10,
+          coupling: 0.42,
+          axes: [
+            { pitch: 66, yaw: -22, torque: 18, inertia: 1.9, friction: 0.36, omega: 9.0, phase: 0.5 },
+            { pitch: 72, yaw: 24, torque: 15, inertia: 2.3, friction: 0.38, omega: 7.4, phase: 3.1 }
+          ]
+        },
+        {
+          id: 'tri_shell',
+          name: 'Tri-Axis Containment Shell',
+          tag: '3 Axes · Shell',
+          desc: 'Three near-orthogonal axes weaving a radial containment envelope.',
+          form: 'shell',
+          path: 'orbit',
+          radius: 3.8,
+          globalAngle: 0,
+          coupling: 0.52,
+          axes: [
+            { pitch: 88, yaw: 0, torque: 16, inertia: 2.4, friction: 0.40, omega: 7.5, phase: 0.3 },
+            { pitch: 4, yaw: 0, torque: 14, inertia: 2.7, friction: 0.42, omega: 6.4, phase: 2.1 },
+            { pitch: -3, yaw: 90, torque: -15, inertia: 2.5, friction: 0.41, omega: -6.8, phase: 4.5 }
+          ]
+        },
+        {
+          id: 'coanda_wall',
+          name: 'Coandă Wall Hugger',
+          tag: '2 Axes · Wall-Hug',
+          desc: 'Skewed twin spin attaching streamlines smoothly to the virtual wall.',
+          form: 'sheet',
+          path: 'wall',
+          radius: 3.5,
+          globalAngle: 14,
+          coupling: 0.36,
+          axes: [
+            { pitch: 70, yaw: 35, torque: 20, inertia: 2.0, friction: 0.42, omega: 9.2, phase: 0.9 },
+            { pitch: 40, yaw: -25, torque: 12, inertia: 2.8, friction: 0.48, omega: 4.8, phase: 3.8 }
+          ]
+        },
+        {
+          id: 'boomerang_return',
+          name: 'Boomerang Return Loop',
+          tag: '2 Axes · Return',
+          desc: 'Asymmetric torque envelope looping outward and sweeping back.',
+          form: 'vortex',
+          path: 'return',
+          radius: 4.2,
+          globalAngle: -16,
+          coupling: 0.45,
+          axes: [
+            { pitch: 78, yaw: 18, torque: 22, inertia: 1.8, friction: 0.40, omega: 10.2, phase: 0.2 },
+            { pitch: 18, yaw: -65, torque: -11, inertia: 3.2, friction: 0.44, omega: -4.2, phase: 2.9 }
+          ]
+        },
+        {
+          id: 'harmonic_beat',
+          name: 'Harmonic Beat Oscillator',
+          tag: '3 Axes · Beat',
+          desc: 'Mismatched inertias & medium coupling yielding rhythmic phase beats.',
+          form: 'helix',
+          path: 'orbit',
+          radius: 3.6,
+          globalAngle: 5,
+          coupling: 0.68,
+          axes: [
+            { pitch: 82, yaw: 10, torque: 16, inertia: 1.2, friction: 0.34, omega: 9.8, phase: 0.1 },
+            { pitch: 38, yaw: 125, torque: 15, inertia: 3.8, friction: 0.35, omega: 5.5, phase: 1.9 },
+            { pitch: -28, yaw: -110, torque: -14, inertia: 6.2, friction: 0.36, omega: -3.9, phase: 4.2 }
+          ]
+        }
+      ];
+
+      /* -----------------------------------------------------------------------
+         2. APPLICATION STATE
+         ----------------------------------------------------------------------- */
+      const state = {
+        running: true,
+        time: 0,
+        activePresetId: 'single_wind',
+        interactionMode: 'orbit', // 'orbit' | 'fingertip'
+        drillActive: false,
+        stage: 1,                 // 1, 2, or 3
+        maxUnlockedStage: 1,
+        mastery: { 1: false, 2: false, 3: false },
+
+        // Global field params
+        globalAngle: 0,           // degrees -90..90
+        coupling: 0.25,           // 0..1
+        form: 'vortex',           // vortex | sheet | shell | helix
+        path: 'forward',          // forward | orbit | wall | return
+        radius: 3.2,              // 0.5..8.0 m
+        density: 1.0,             // 0.2..2.5x
+
+        // Stage 2 & 3 medium controls
+        fireMix: 55,
+        earthMix: 45,
+        media: {
+          glass: true,
+          metal: true,
+          saltwater: true
+        },
+
+        // Delayed Ignition (Stage 3)
+        ignition: {
+          charging: false,
+          fuseTimer: 0,
+          fuseDuration: 1.15,
+          waveActive: false,
+          waveRadius: 0,
+          waveAlpha: 0,
+          synergyBoost: 0
+        },
+
+        // Independent axes (1 to 3)
+        axes: [],
+
+        // Live computed HUD telemetry
+        metrics: {
+          netOmega: 0,
+          netTorque: 0,
+          energy: 0,
+          emergent: 'Quiescent',
+          netAxisVec: { x: 0, y: 1, z: 0 }
+        },
+
+        // 3D Orbit Camera
+        cam: {
+          yaw: 0.62,
+          pitch: 0.42,
+          dist: 13.5,
+          targetYaw: 0.62,
+          targetPitch: 0.42,
+          targetDist: 13.5,
+          fov: 640
+        },
+
+        // Fingertip impulse interactive vortices & ribbon trail
+        fingerTrail: [],
+        fingerVortices: [],
+
+        // Playable Training Drill runtime state
+        drill: {
+          progress: 0, // 0..100
+          rings: [],
+          nodesHit: 0,
+          completedThisRun: false
+        }
+      };
+
+      function createDefaultAxis(index) {
+        const defaults = [
+          { pitch: 84, yaw: 0, torque: 14, inertia: 2.0, friction: 0.45, omega: 5.0, phase: 0.3 },
+          { pitch: 12, yaw: 85, torque: -12, inertia: 2.6, friction: 0.48, omega: -4.0, phase: 2.1 },
+          { pitch: -18, yaw: -95, torque: 15, inertia: 3.1, friction: 0.42, omega: 4.5, phase: 4.4 }
+        ];
+        const d = defaults[index % 3];
+        return {
+          pitch: d.pitch,
+          yaw: d.yaw,
+          torque: d.torque,
+          inertia: d.inertia,
+          friction: d.friction,
+          omega: d.omega,
+          phase: d.phase,
+          impulseTorque: 0,
+          // cached unit vector in world space
+          ux: 0, uy: 1, uz: 0
+        };
+      }
+
+      /* -----------------------------------------------------------------------
+         3. 3D VECTOR HELPERS & PROJECTION
+         ----------------------------------------------------------------------- */
+      function computeAxisUnitVector(pitchDeg, yawDeg, globalAngleDeg) {
+        const p = pitchDeg * DEG2RAD;
+        const y = yawDeg * DEG2RAD;
+        let x = Math.cos(p) * Math.sin(y);
+        let yy = Math.sin(p);
+        let z = Math.cos(p) * Math.cos(y);
+
+        // Apply Global Field Angle tilt around Z-axis
+        const ga = globalAngleDeg * DEG2RAD;
+        const cg = Math.cos(ga);
+        const sg = Math.sin(ga);
+        const rx = x * cg - yy * sg;
+        const ry = x * sg + yy * cg;
+        const len = Math.hypot(rx, ry, z) || 1;
+        return { x: rx / len, y: ry / len, z: z / len };
+      }
+
+      function cross(ax, ay, az, bx, by, bz) {
+        return {
+          x: ay * bz - az * by,
+          y: az * bx - ax * bz,
+          z: ax * by - ay * bx
+        };
+      }
+
+      function dot(ax, ay, az, bx, by, bz) {
+        return ax * bx + ay * by + az * bz;
+      }
+
+      function buildBasis(ux, uy, uz) {
+        // Construct two orthonormal vectors perpendicular to u
+        let rx = 0, ry = 1, rz = 0;
+        if (Math.abs(uy) > 0.92) { rx = 1; ry = 0; rz = 0; }
+        const t1 = cross(ux, uy, uz, rx, ry, rz);
+        const l1 = Math.hypot(t1.x, t1.y, t1.z) || 1;
+        const bx = t1.x / l1, by = t1.y / l1, bz = t1.z / l1;
+        const t2 = cross(ux, uy, uz, bx, by, bz);
+        return {
+          b1: { x: bx, y: by, z: bz },
+          b2: { x: t2.x, y: t2.y, z: t2.z }
+        };
+      }
+
+      let canvasW = 800;
+      let canvasH = 540;
+
+      function project3D(wx, wy, wz) {
+        // Orbit camera looking at (0, 0.3, 0)
+        const targetY = 0.25;
+        const py = wy - targetY;
+
+        const cy = Math.cos(state.cam.yaw);
+        const sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch);
+        const sp = Math.sin(state.cam.pitch);
+
+        // Rotate world into camera coordinates
+        const x1 = wx * cy - wz * sy;
+        const z1 = wx * sy + wz * cy;
+        const y2 = py * cp - z1 * sp;
+        const z2 = py * sp + z1 * cp;
+
+        const camZ = z2 + state.cam.dist;
+        if (camZ <= 0.35) return null;
+
+        const scale = (Math.min(canvasW, canvasH) * 1.12) / camZ;
+        return {
+          x: canvasW * 0.5 + x1 * scale,
+          y: canvasH * 0.52 - y2 * scale,
+          scale: scale,
+          depth: camZ
+        };
+      }
+
+      // Unproject screen point roughly onto the horizontal/camera-facing plane through origin
+      function screenToWorldPlane(sx, sy) {
+        const nx = (sx - canvasW * 0.5) / (Math.min(canvasW, canvasH) * 1.12);
+        const ny = -(sy - canvasH * 0.52) / (Math.min(canvasW, canvasH) * 1.12);
+        const d = state.cam.dist;
+
+        // Camera space point on z = 0 plane (distance d from eye)
+        const cx = nx * d;
+        const cy = ny * d;
+        const cz = 0;
+
+        // Inverse pitch then inverse yaw
+        const cp = Math.cos(state.cam.pitch);
+        const sp = Math.sin(state.cam.pitch);
+        const y1 = cy * cp + cz * sp;
+        const z1 = -cy * sp + cz * cp;
+
+        const cyaw = Math.cos(state.cam.yaw);
+        const syaw = Math.sin(state.cam.yaw);
+        const wx = cx * cyaw + z1 * syaw;
+        const wz = -cx * syaw + z1 * cyaw;
+        const wy = y1 + 0.25;
+        return { x: wx, y: wy, z: wz };
+      }
+
+      /* -----------------------------------------------------------------------
+         4. PARTICLE POOL & COMPOSITE 3D FIELD ENGINE
+         ----------------------------------------------------------------------- */
+      const particles = [];
+
+      function desiredParticleCount() {
+        // Scales smoothly from 200 (0.2x) to 1250 (2.5x)
+        const t = (state.density - 0.2) / 2.3;
+        return Math.round(200 + Math.max(0, Math.min(1, t)) * 1050);
+      }
+
+      function assignParticleKind(p) {
+        // Stage 1 is strictly pure wind only (zero fire, zero sparks!)
+        if (state.stage === 1) {
+          p.kind = 'wind';
+          return;
+        }
+        const r = Math.random();
+        if (state.stage === 2) {
+          const fireW = (state.fireMix / 100) * 0.42;
+          const earthW = (state.earthMix / 100) * 0.34;
+          if (r < fireW) p.kind = 'fire';
+          else if (r < fireW + earthW) p.kind = 'earth';
+          else p.kind = 'wind';
+          return;
+        }
+        // Stage 3: wind + fire + earth + glass + metal + saltwater
+        const activeMedia = [];
+        if (state.media.glass) activeMedia.push('glass');
+        if (state.media.metal) activeMedia.push('metal');
+        if (state.media.saltwater) activeMedia.push('saltwater');
+
+        if (activeMedia.length > 0 && r < 0.44) {
+          p.kind = activeMedia[Math.floor(Math.random() * activeMedia.length)];
+        } else if (r < 0.64) {
+          p.kind = 'fire';
+        } else if (r < 0.78) {
+          p.kind = 'earth';
+        } else {
+          p.kind = 'wind';
+        }
+      }
+
+      function resetParticle(p, initialSpread) {
+        const R = state.radius;
+        const angle = Math.random() * Math.PI * 2;
+        let rad = Math.sqrt(Math.random()) * R * 1.05;
+        let h = (Math.random() - 0.5) * R * 1.4;
+
+        if (state.form === 'shell') {
+          rad = R * (0.82 + Math.random() * 0.24);
+          const phi = Math.acos(2 * Math.random() - 1);
+          p.x = rad * Math.sin(phi) * Math.cos(angle);
+          p.y = rad * Math.cos(phi) + 0.2;
+          p.z = rad * Math.sin(phi) * Math.sin(angle);
+        } else if (state.form === 'sheet') {
+          p.x = Math.cos(angle) * rad;
+          p.y = (Math.random() - 0.5) * 0.45 + 0.2;
+          p.z = Math.sin(angle) * rad;
+        } else {
+          p.x = Math.cos(angle) * rad;
+          p.y = h + 0.3;
+          p.z = Math.sin(angle) * rad;
+        }
+
+        if (state.path === 'forward' && !initialSpread) {
+          p.z = -R * 1.25 + (Math.random() - 0.5) * 0.6;
+        }
+
+        p.px = p.x;
+        p.py = p.y;
+        p.pz = p.z;
+        p.vx = 0;
+        p.vy = 0;
+        p.vz = 0;
+        p.life = initialSpread ? Math.random() * 4.0 : 2.6 + Math.random() * 2.8;
+        p.maxLife = 4.5;
+        p.seed = Math.random() * Math.PI * 2;
+        p.size = 1.4 + Math.random() * 1.6;
+        assignParticleKind(p);
+      }
+
+      function syncParticleCount() {
+        const target = desiredParticleCount();
+        while (particles.length < target) {
+          const p = {};
+          resetParticle(p, true);
+          particles.push(p);
+        }
+        if (particles.length > target) {
+          particles.length = target;
+        }
+      }
+
+      function reassignAllParticleKinds() {
+        for (let i = 0; i < particles.length; i++) {
+          assignParticleKind(particles[i]);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         5. RIGID-BODY AXIAL ODE PHYSICS & EMERGENT CLASSIFIER
+         ----------------------------------------------------------------------- */
+      function stepPhysics(dt) {
+        const n = state.axes.length;
+
+        // 1) Update unit vectors for every active axis
+        for (let i = 0; i < n; i++) {
+          const a = state.axes[i];
+          const u = computeAxisUnitVector(a.pitch, a.yaw, state.globalAngle);
+          a.ux = u.x; a.uy = u.y; a.uz = u.z;
+        }
+
+        // 2) Substepped ODE integration: alpha_i = (tau_i - c_i * omega_i + tau_coupling_i + tau_impulse_i) / I_i
+        const substeps = 2;
+        const h = dt / substeps;
+
+        for (let s = 0; s < substeps; s++) {
+          const couplingTorques = new Array(n).fill(0);
+
+          // Compute pairwise inter-axis coupling without phase locking
+          for (let i = 0; i < n; i++) {
+            const ai = state.axes[i];
+            for (let j = 0; j < n; j++) {
+              if (i === j) continue;
+              const aj = state.axes[j];
+              const align = dot(ai.ux, ai.uy, ai.uz, aj.ux, aj.uy, aj.uz);
+              const dPhase = ai.phase - aj.phase;
+              // Viscous alignment transfer along shared component
+              const viscous = state.coupling * align * (aj.omega - ai.omega) * 1.45;
+              // Gyroscopic orthogonal beat coupling
+              const gyro = state.coupling * (1 - Math.abs(align)) * aj.omega * 0.42 * Math.sin(dPhase);
+              couplingTorques[i] += viscous + gyro;
+            }
+          }
+
+          for (let i = 0; i < n; i++) {
+            const a = state.axes[i];
+            const netTau = a.torque + couplingTorques[i] + a.impulseTorque - a.friction * a.omega;
+            const alpha = netTau / Math.max(0.5, a.inertia);
+            a.omega += alpha * h;
+            // Clamp extreme runaway while allowing lively dynamics
+            if (a.omega > 48) a.omega = 48;
+            if (a.omega < -48) a.omega = -48;
+
+            a.phase = (a.phase + a.omega * h) % (Math.PI * 2);
+            if (a.phase < 0) a.phase += Math.PI * 2;
+
+            // Smooth exponential decay of fingertip impulse torque
+            a.impulseTorque *= Math.exp(-3.2 * h);
+            if (Math.abs(a.impulseTorque) < 0.01) a.impulseTorque = 0;
+          }
+        }
+
+        // 3) Compute composite vector telemetry & rotational energy
+        let wx = 0, wy = 0, wz = 0;
+        let tx = 0, ty = 0, tz = 0;
+        let energy = 0;
+
+        for (let i = 0; i < n; i++) {
+          const a = state.axes[i];
+          wx += a.ux * a.omega;
+          wy += a.uy * a.omega;
+          wz += a.uz * a.omega;
+          tx += a.ux * (a.torque + a.impulseTorque);
+          ty += a.uy * (a.torque + a.impulseTorque);
+          tz += a.uz * (a.torque + a.impulseTorque);
+          energy += 0.5 * a.inertia * a.omega * a.omega;
+        }
+
+        // Coupling interaction energy
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const ai = state.axes[i];
+            const aj = state.axes[j];
+            const align = dot(ai.ux, ai.uy, ai.uz, aj.ux, aj.uy, aj.uz);
+            energy += 0.5 * state.coupling * Math.sqrt(ai.inertia * aj.inertia) *
+              Math.abs(ai.omega * aj.omega) * (0.22 + 0.16 * (1 - Math.abs(align)));
+          }
+        }
+
+        const netOmega = Math.hypot(wx, wy, wz);
+        const netTorque = Math.hypot(tx, ty, tz);
+
+        state.metrics.netOmega = netOmega;
+        state.metrics.netTorque = netTorque;
+        state.metrics.energy = energy;
+        if (netOmega > 0.05) {
+          state.metrics.netAxisVec = { x: wx / netOmega, y: wy / netOmega, z: wz / netOmega };
+        }
+        state.metrics.emergent = classifyInteraction();
+
+        // 4) Update Stage 3 Delayed Ignition wave
+        if (state.ignition.charging) {
+          state.ignition.fuseTimer += dt;
+          if (state.ignition.fuseTimer >= state.ignition.fuseDuration) {
+            state.ignition.charging = false;
+            state.ignition.fuseTimer = 0;
+            state.ignition.waveActive = true;
+            state.ignition.waveRadius = 0.25;
+            state.ignition.waveAlpha = 1.0;
+            state.ignition.synergyBoost = 1.0;
+            // Give a subtle additive thermal-spin pulse to active axes
+            for (let i = 0; i < state.axes.length; i++) {
+              const dir = state.axes[i].omega >= 0 ? 1 : -1;
+              state.axes[i].impulseTorque += dir * 9.5;
+            }
+            showToast('Delayed ignition synergy pulse released (additive only)');
+          }
+        }
+        if (state.ignition.waveActive) {
+          state.ignition.waveRadius += dt * (state.radius * 2.1 + 3.0);
+          state.ignition.waveAlpha -= dt * 0.85;
+          state.ignition.synergyBoost = Math.max(0, state.ignition.synergyBoost - dt * 0.6);
+          if (state.ignition.waveAlpha <= 0) {
+            state.ignition.waveActive = false;
+            state.ignition.waveAlpha = 0;
+          }
+        }
+
+        // 5) Decay fingertip trail & vortices
+        for (let i = state.fingerTrail.length - 1; i >= 0; i--) {
+          state.fingerTrail[i].life -= dt;
+          if (state.fingerTrail[i].life <= 0) state.fingerTrail.splice(i, 1);
+        }
+        for (let i = state.fingerVortices.length - 1; i >= 0; i--) {
+          state.fingerVortices[i].life -= dt;
+          if (state.fingerVortices[i].life <= 0) state.fingerVortices.splice(i, 1);
+        }
+
+        // 6) Advect 3D Particles
+        stepParticles(dt);
+
+        // 7) Update Playable Training Drill
+        if (state.drillActive) {
+          stepDrill(dt);
+        }
+      }
+
+      function classifyInteraction() {
+        const n = state.axes.length;
+        let maxAbsW = 0;
+        for (let i = 0; i < n; i++) maxAbsW = Math.max(maxAbsW, Math.abs(state.axes[i].omega));
+        if (maxAbsW < 0.45) return 'Quiescent';
+
+        if (state.ignition.waveActive) return 'Additive Synergy Wave';
+        if (state.path === 'wall' && maxAbsW > 2.2) return 'Coandă Boundary';
+        if (state.path === 'return' && maxAbsW > 2.4) return 'Boomerang Eddy';
+
+        if (n === 1) {
+          if (state.form === 'helix') return 'Helical Surge';
+          if (state.form === 'shell') return 'Radial Shell';
+          if (state.form === 'sheet') return 'Planar Shear';
+          return 'Laminar Vortex';
+        }
+
+        if (n === 2) {
+          const a0 = state.axes[0];
+          const a1 = state.axes[1];
+          const align = dot(a0.ux, a0.uy, a0.uz, a1.ux, a1.uy, a1.uz);
+          const rateProd = a0.omega * a1.omega * (align >= 0 ? 1 : -1);
+          const rateDiff = Math.abs(Math.abs(a0.omega) - Math.abs(a1.omega));
+          const phaseDiff = Math.abs(Math.sin(a0.phase - a1.phase));
+
+          if (Math.abs(align) < 0.38) return 'Gyro Precession';
+          if (rateProd < -4.0) return 'Counter-Shear';
+          if (state.form === 'helix' && rateProd > 4.0) return 'Helical Surge';
+          if (state.coupling > 0.45 && rateDiff < 1.2 && phaseDiff < 0.35) return 'Harmonic Lock';
+          return 'Dual-Axis Beat';
+        }
+
+        // 3 axes
+        const a0 = state.axes[0], a1 = state.axes[1], a2 = state.axes[2];
+        const d01 = Math.abs(dot(a0.ux, a0.uy, a0.uz, a1.ux, a1.uy, a1.uz));
+        const d02 = Math.abs(dot(a0.ux, a0.uy, a0.uz, a2.ux, a2.uy, a2.uz));
+        const d12 = Math.abs(dot(a1.ux, a1.uy, a1.uz, a2.ux, a2.uy, a2.uz));
+        const avgOrtho = 1 - (d01 + d02 + d12) / 3;
+
+        if (state.form === 'shell' && avgOrtho > 0.55) return 'Containment Shell';
+        if (state.coupling > 0.52 && avgOrtho < 0.65) return 'Resonant Beat';
+        if (avgOrtho > 0.5) return 'Tri-Axis Knot';
+        return 'Tri-Shear Cascade';
+      }
+
+      function stepParticles(dt) {
+        syncParticleCount();
+        const R = state.radius;
+        const n = state.axes.length;
+        const wallX = R * 0.92;
+        const tNow = state.time;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.px = p.x;
+          p.py = p.y;
+          p.pz = p.z;
+
+          let vx = 0, vy = 0, vz = 0;
+
+          // Sum independent rotational velocity fields of all active axes
+          for (let j = 0; j < n; j++) {
+            const a = state.axes[j];
+            // Offset center slightly for multi-axis spatial separation
+            const offsetAmt = n > 1 ? 0.14 * R : 0;
+            const ox = j === 1 ? offsetAmt : (j === 2 ? -offsetAmt : 0);
+            const oz = j === 2 ? offsetAmt * 0.7 : 0;
+
+            const rx = p.x - ox;
+            const ry = p.y - 0.25;
+            const rz = p.z - oz;
+
+            // Distance perpendicular to axis
+            const proj = dot(rx, ry, rz, a.ux, a.uy, a.uz);
+            const px = rx - proj * a.ux;
+            const py = ry - proj * a.uy;
+            const pz = rz - proj * a.uz;
+            const rPerp = Math.hypot(px, py, pz) + 0.08;
+
+            // Rankine-like radial swirl profile scaled by spin envelope R
+            const normR = rPerp / Math.max(0.5, R);
+            const falloff = normR < 1.0
+              ? (0.45 + 0.55 * normR)
+              : Math.exp(-1.15 * (normR - 1.0));
+
+            const swirl = cross(a.ux, a.uy, a.uz, px, py, pz);
+            const speedScale = a.omega * 0.34 * falloff;
+
+            vx += swirl.x * speedScale;
+            vy += swirl.y * speedScale;
+            vz += swirl.z * speedScale;
+
+            // Rotation Form shaping forces
+            if (state.form === 'vortex') {
+              // Gentle inward centripetal pull + subtle upward updraft
+              const pull = (rPerp - R * 0.55) * 0.45;
+              vx -= (px / rPerp) * pull + a.ux * (0.28 * Math.sign(a.omega || 1) * Math.min(8, Math.abs(a.omega)) * 0.18);
+              vy -= (py / rPerp) * pull - a.uy * (0.32 * Math.abs(a.omega) * 0.12);
+              vz -= (pz / rPerp) * pull;
+            } else if (state.form === 'sheet') {
+              // Flatten strongly into plane perpendicular to axis
+              vx -= a.ux * proj * 2.4;
+              vy -= a.uy * proj * 2.4;
+              vz -= a.uz * proj * 2.4;
+              const edgePull = (rPerp - R * 0.78) * 0.55;
+              vx -= (px / rPerp) * edgePull;
+              vy -= (py / rPerp) * edgePull;
+              vz -= (pz / rPerp) * edgePull;
+            } else if (state.form === 'shell') {
+              // Radial spherical boundary concentration at distance R
+              const dist3D = Math.hypot(rx, ry, rz) + 0.05;
+              const shellErr = (dist3D - R * 0.92) * 2.3;
+              vx -= (rx / dist3D) * shellErr;
+              vy -= (ry / dist3D) * shellErr;
+              vz -= (rz / dist3D) * shellErr;
+            } else if (state.form === 'helix') {
+              // Helical corkscrew climbing along axis with dual strand phase
+              const phaseWave = Math.sin(proj * 1.4 - a.phase + p.seed);
+              const targetR = R * (0.58 + 0.18 * phaseWave);
+              const rErr = (rPerp - targetR) * 1.45;
+              vx -= (px / rPerp) * rErr;
+              vy -= (py / rPerp) * rErr;
+              vz -= (pz / rPerp) * rErr;
+              const climb = 0.22 * a.omega;
+              vx += a.ux * climb;
+              vy += a.uy * climb;
+              vz += a.uz * climb;
+            }
+          }
+
+          // Inter-axis coupling harmonic ripple term (unsynchronized phase beat)
+          if (n > 1 && state.coupling > 0.02) {
+            const a0 = state.axes[0];
+            const a1 = state.axes[1];
+            const beat = Math.sin(a0.phase - a1.phase + p.seed * 0.5);
+            const gCross = cross(a0.ux, a0.uy, a0.uz, a1.ux, a1.uy, a1.uz);
+            const cAmp = state.coupling * beat * 0.9;
+            vx += gCross.x * cAmp;
+            vy += gCross.y * cAmp;
+            vz += gCross.z * cAmp;
+          }
+
+          // Path Behavior modifiers
+          const netMag = Math.max(1.2, state.metrics.netOmega);
+          if (state.path === 'forward') {
+            vz += 0.42 * Math.min(12, netMag);
+            if (p.z > R * 1.45) {
+              p.z = -R * 1.35;
+              p.pz = p.z;
+            }
+          } else if (state.path === 'orbit') {
+            // Closed toroidal orbital loop keeping field tightly bound
+            const dCenter = Math.hypot(p.x, p.y - 0.25, p.z) + 0.01;
+            if (dCenter > R * 1.15) {
+              const pull = (dCenter - R * 1.15) * 2.2;
+              vx -= (p.x / dCenter) * pull;
+              vy -= ((p.y - 0.25) / dCenter) * pull;
+              vz -= (p.z / dCenter) * pull;
+            }
+          } else if (state.path === 'wall') {
+            // Coandă Wall-Hug: virtual wall plane at x = wallX; suction attracts near-wall stream & accelerates along Z
+            const distToWall = wallX - p.x;
+            if (distToWall < R * 0.85) {
+              const suction = Math.max(0, 1 - Math.abs(distToWall) / (R * 0.9)) * 2.8;
+              vx += (distToWall > 0.22 ? suction : -suction * 2.6);
+              vz += suction * 1.45;
+            }
+            if (p.x > wallX - 0.12) {
+              p.x = wallX - 0.12;
+              vx = Math.min(0, vx);
+            }
+            if (p.z > R * 1.45) {
+              p.z = -R * 1.35;
+              p.pz = p.z;
+            }
+          } else if (state.path === 'return') {
+            // Boomerang / Reverse loop: project out along +Z, arc across X, sweep back along -Z
+            const loopPhase = Math.sin(tNow * 1.1 + p.seed * 0.25);
+            const zSign = p.x >= 0 ? 1 : -1;
+            vz += zSign * (1.5 + 0.16 * netMag);
+            vx -= p.z * 0.55;
+            vy += loopPhase * 0.28;
+          }
+
+          // Fingertip Spin Impulse interactive stirring
+          for (let f = 0; f < state.fingerVortices.length; f++) {
+            const fv = state.fingerVortices[f];
+            const dx = p.x - fv.x;
+            const dy = p.y - fv.y;
+            const dz = p.z - fv.z;
+            const d2 = dx * dx + dy * dy + dz * dz + 0.35;
+            if (d2 < 16) {
+              const w = (fv.life / fv.maxLife) * (2.6 / d2);
+              vx += fv.vx * w - dz * fv.swirl * w * 0.8;
+              vy += fv.vy * w;
+              vz += fv.vz * w + dx * fv.swirl * w * 0.8;
+            }
+          }
+
+          // Stage 2 & 3 physical medium physics traits
+          if (p.kind === 'fire') {
+            // Thermal buoyancy rises slightly & dances
+            vy += 0.65 + 0.35 * Math.sin(tNow * 6 + p.seed);
+          } else if (p.kind === 'earth') {
+            // Heavier granules settle lower & carry inertia
+            vy -= 0.72;
+            vx *= 0.82;
+            vz *= 0.82;
+          } else if (p.kind === 'saltwater') {
+            vy -= 0.28;
+          } else if (p.kind === 'metal' && state.ignition.synergyBoost > 0.05) {
+            // Conductive burst expansion during delayed ignition
+            const dC = Math.hypot(p.x, p.y, p.z) + 0.1;
+            const burst = state.ignition.synergyBoost * 4.5;
+            vx += (p.x / dC) * burst;
+            vy += (p.y / dC) * burst;
+            vz += (p.z / dC) * burst;
+          }
+
+          // Integrate particle position with smooth velocity damping
+          p.vx = p.vx * 0.78 + vx * 0.22;
+          p.vy = p.vy * 0.78 + vy * 0.22;
+          p.vz = p.vz * 0.78 + vz * 0.22;
+
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+
+          // Keep above floor slightly unless returning
+          if (p.y < -2.2) {
+            p.y = -2.2;
+            p.vy = Math.abs(p.vy) * 0.4;
+          }
+
+          p.life -= dt;
+          const maxBound = Math.max(9.5, R * 2.2);
+          if (p.life <= 0 || Math.hypot(p.x, p.y, p.z) > maxBound) {
+            resetParticle(p, false);
+          }
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         6. PLAYABLE TRAINING DRILLS (PER STAGE)
+         ----------------------------------------------------------------------- */
+      function setupDrillForStage() {
+        state.drill.progress = 0;
+        state.drill.completedThisRun = false;
+        state.drill.rings = [];
+        const R = Math.max(2.2, Math.min(4.2, state.radius));
+
+        if (state.stage === 1) {
+          // 3 aligned 3D wind rings to drive clean initiation wind-spin through
+          state.drill.rings = [
+            { x: 0, y: 0.3, z: -R * 0.65, r: 1.5, charge: 0 },
+            { x: 0, y: 0.5, z: 0, r: 1.7, charge: 0 },
+            { x: 0, y: 0.3, z: R * 0.65, r: 1.5, charge: 0 }
+          ];
+        } else if (state.stage === 2) {
+          // Containment sphere challenge for Wind + Fire + Earth
+          state.drill.rings = [
+            { x: 0, y: 0.25, z: 0, r: R * 0.95, charge: 0 }
+          ];
+        } else {
+          // Stage 3: 4 additive resonance nodes around shell waiting for Delayed Ignition
+          for (let k = 0; k < 4; k++) {
+            const ang = (k / 4) * Math.PI * 2 + 0.4;
+            state.drill.rings.push({
+              x: Math.cos(ang) * R * 0.85,
+              y: 0.35 + (k % 2 === 0 ? 0.5 : -0.4),
+              z: Math.sin(ang) * R * 0.85,
+              r: 0.85,
+              charge: 0
+            });
+          }
+        }
+        updateDrillHUD();
+      }
+
+      function stepDrill(dt) {
+        if (state.drill.completedThisRun) return;
+
+        if (state.stage === 1) {
+          // Measure wind flux through the 3 wind rings & fingertip spin activity
+          const goodRate = state.metrics.netOmega >= 4.0 && state.metrics.netOmega <= 18.0;
+          const fingerBoost = state.fingerVortices.length > 0 ? 1.85 : 1.0;
+
+          let ringFlux = 0;
+          for (let rIdx = 0; rIdx < state.drill.rings.length; rIdx++) {
+            const ring = state.drill.rings[rIdx];
+            let hits = 0;
+            for (let i = 0; i < particles.length; i += 3) {
+              const p = particles[i];
+              const d = Math.hypot(p.x - ring.x, p.y - ring.y, p.z - ring.z);
+              if (d < ring.r * 1.15) hits++;
+            }
+            const active = goodRate && hits >= 5;
+            ring.charge = Math.max(0, Math.min(1, ring.charge + (active ? dt * 0.45 * fingerBoost : -dt * 0.12)));
+            ringFlux += ring.charge;
+          }
+          const avgCharge = ringFlux / state.drill.rings.length;
+          if (avgCharge > 0.35) {
+            state.drill.progress = Math.min(100, state.drill.progress + dt * 19 * avgCharge * fingerBoost);
+          } else {
+            state.drill.progress = Math.max(0, state.drill.progress - dt * 5);
+          }
+        } else if (state.stage === 2) {
+          // Contain Fire + Earth granules inside the containment envelope with healthy spin
+          const ring = state.drill.rings[0];
+          ring.r = state.radius * 0.98;
+          let inside = 0;
+          let totalElem = 0;
+          for (let i = 0; i < particles.length; i += 2) {
+            const p = particles[i];
+            if (p.kind === 'fire' || p.kind === 'earth') {
+              totalElem++;
+              if (Math.hypot(p.x, p.y - 0.25, p.z) <= ring.r * 1.2) inside++;
+            }
+          }
+          const ratio = totalElem > 10 ? inside / totalElem : 0;
+          const activeMix = state.fireMix >= 20 && state.earthMix >= 20;
+          const spinOk = state.metrics.netOmega >= 4.5 && state.metrics.energy >= 20;
+          if (activeMix && spinOk && ratio >= 0.62) {
+            ring.charge = Math.min(1, ring.charge + dt * 0.5);
+            state.drill.progress = Math.min(100, state.drill.progress + dt * 20);
+          } else {
+            ring.charge = Math.max(0, ring.charge - dt * 0.25);
+            state.drill.progress = Math.max(0, state.drill.progress - dt * 6);
+          }
+        } else {
+          // Stage 3: Have saltwater + metal active, build spin energy, and trigger Delayed Ignition wave through nodes
+          const mediaReady = state.media.saltwater && state.media.metal;
+          const energyReady = state.metrics.energy >= 28;
+          if (mediaReady && energyReady) {
+            // Base charge climbs to 60%, then Delayed Ignition wave pushes nodes to 100%!
+            if (state.drill.progress < 60) {
+              state.drill.progress = Math.min(60, state.drill.progress + dt * 18);
+            }
+            for (let k = 0; k < state.drill.rings.length; k++) {
+              const node = state.drill.rings[k];
+              if (state.ignition.waveActive) {
+                const distNode = Math.hypot(node.x, node.y - 0.25, node.z);
+                if (Math.abs(state.ignition.waveRadius - distNode) < 1.5) {
+                  node.charge = 1;
+                }
+              }
+            }
+            const chargedNodes = state.drill.rings.filter(nd => nd.charge >= 0.95).length;
+            if (chargedNodes > 0) {
+              state.drill.progress = Math.min(100, 60 + (chargedNodes / state.drill.rings.length) * 40);
+            }
+          } else {
+            state.drill.progress = Math.max(0, state.drill.progress - dt * 6);
+          }
+        }
+
+        if (state.drill.progress >= 100) {
+          state.drill.completedThisRun = true;
+          state.mastery[state.stage] = true;
+          if (state.stage < 3 && state.maxUnlockedStage < state.stage + 1) {
+            state.maxUnlockedStage = state.stage + 1;
+          }
+          updateMasteryUI();
+          updateStageUI();
+          showToast(`★ Stage ${state.stage} Mastery Earned!`);
+        }
+        updateDrillHUD();
+      }
+
+      /* -----------------------------------------------------------------------
+         7. HIGH-DPI 3D CANVAS RENDERER
+         ----------------------------------------------------------------------- */
+      const canvas = document.getElementById('view');
+      const ctx = canvas.getContext('2d');
+
+      function resizeMainCanvas() {
+        const wrap = document.getElementById('stageWrap');
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = Math.max(280, rect.width);
+        canvasH = Math.max(220, rect.height);
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawLine3D(x1, y1, z1, x2, y2, z2, color, width, dash) {
+        const p1 = project3D(x1, y1, z1);
+        const p2 = project3D(x2, y2, z2);
+        if (!p1 || !p2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width || 1;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawCircle3D(cx, cy, cz, u, radius, color, lineWidth, dash) {
+        const basis = buildBasis(u.x, u.y, u.z);
+        const segs = 44;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth || 1.2;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= segs; i++) {
+          const ang = (i / segs) * Math.PI * 2;
+          const ca = Math.cos(ang) * radius;
+          const sa = Math.sin(ang) * radius;
+          const wx = cx + basis.b1.x * ca + basis.b2.x * sa;
+          const wy = cy + basis.b1.y * ca + basis.b2.y * sa;
+          const wz = cz + basis.b1.z * ca + basis.b2.z * sa;
+          const pt = project3D(wx, wy, wz);
+          if (!pt) { started = false; continue; }
+          if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render3DScene() {
+        // 1) Clear deep technical slate backdrop
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        const bgGrad = ctx.createRadialGradient(
+          canvasW * 0.5, canvasH * 0.45, 20,
+          canvasW * 0.5, canvasH * 0.5, Math.max(canvasW, canvasH) * 0.72
+        );
+        bgGrad.addColorStop(0, '#132238');
+        bgGrad.addColorStop(0.65, '#0c1525');
+        bgGrad.addColorStop(1, '#070d18');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // 2) 3D Metre Grid Floor (y = -2.2m, 1 unit = 1 metre, -8m..+8m)
+        const floorY = -2.2;
+        const gridExtent = 8;
+        for (let i = -gridExtent; i <= gridExtent; i++) {
+          const isMajor = i % 2 === 0;
+          const isZero = i === 0;
+          const col = isZero
+            ? 'rgba(84, 199, 223, 0.28)'
+            : (isMajor ? 'rgba(48, 68, 93, 0.46)' : 'rgba(48, 68, 93, 0.22)');
+          drawLine3D(i, floorY, -gridExtent, i, floorY, gridExtent, col, isZero ? 1.3 : 0.85);
+          drawLine3D(-gridExtent, floorY, i, gridExtent, floorY, i, col, isZero ? 1.3 : 0.85);
+        }
+
+        // Subtle metre distance markers on floor
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.fillStyle = 'rgba(158, 176, 197, 0.55)';
+        for (let m = 2; m <= 8; m += 2) {
+          const px = project3D(m, floorY, 0.15);
+          if (px) ctx.fillText(`${m}m`, px.x + 2, px.y - 3);
+        }
+        // Subtle world coordinate triad at floor corner
+        const oPt = project3D(-7.5, floorY, -7.5);
+        const xPt = project3D(-6.2, floorY, -7.5);
+        const yPt = project3D(-7.5, floorY + 1.3, -7.5);
+        const zPt = project3D(-7.5, floorY, -6.2);
+        if (oPt && xPt && yPt && zPt) {
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = 'rgba(255,140,117,0.65)';
+          ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(xPt.x, xPt.y); ctx.stroke();
+          ctx.strokeStyle = 'rgba(85,214,161,0.65)';
+          ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(yPt.x, yPt.y); ctx.stroke();
+          ctx.strokeStyle = 'rgba(84,199,223,0.65)';
+          ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(zPt.x, zPt.y); ctx.stroke();
+        }
+
+        // 3) Spin Envelope Boundary Wireframe
+        const R = state.radius;
+        drawCircle3D(0, 0.25, 0, { x: 0, y: 1, z: 0 }, R, 'rgba(233, 187, 114, 0.22)', 1.1, [5, 5]);
+        if (state.form === 'shell') {
+          drawCircle3D(0, 0.25, 0, { x: 1, y: 0, z: 0 }, R, 'rgba(84, 199, 223, 0.18)', 1.0, [4, 6]);
+          drawCircle3D(0, 0.25, 0, { x: 0, y: 0, z: 1 }, R, 'rgba(85, 214, 161, 0.16)', 1.0, [4, 6]);
+        }
+
+        // 4) Coandă Virtual Wall Plane when Path == 'wall'
+        if (state.path === 'wall') {
+          const wx = R * 0.92;
+          const corners = [
+            project3D(wx, -2.2, -R * 1.35),
+            project3D(wx, 3.2, -R * 1.35),
+            project3D(wx, 3.2, R * 1.35),
+            project3D(wx, -2.2, R * 1.35)
+          ];
+          if (corners.every(Boolean)) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(84, 199, 223, 0.08)';
+            ctx.strokeStyle = 'rgba(84, 199, 223, 0.5)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(corners[0].x, corners[0].y);
+            for (let k = 1; k < 4; k++) ctx.lineTo(corners[k].x, corners[k].y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle wall blueprint hatching
+            ctx.strokeStyle = 'rgba(84, 199, 223, 0.2)';
+            ctx.lineWidth = 0.8;
+            for (let g = -1; g <= 2; g++) {
+              drawLine3D(wx, g, -R * 1.35, wx, g, R * 1.35, 'rgba(84,199,223,0.18)', 0.8);
+            }
+            ctx.fillStyle = '#54c7df';
+            ctx.font = '700 10px ui-monospace, monospace';
+            ctx.fillText('COANDĂ BOUNDARY WALL', corners[1].x - 115, corners[1].y + 14);
+            ctx.restore();
+          }
+        }
+
+        // 5) Playable Training Drill 3D Target Rings / Containment Sphere
+        if (state.drillActive) {
+          renderDrillTargets3D();
+        }
+
+        // 6) Stage 3 Delayed Ignition Fuse & Additive Synergy Wave
+        if (state.ignition.charging) {
+          const pFuse = state.ignition.fuseTimer / state.ignition.fuseDuration;
+          const pulseR = R * (0.2 + 0.55 * (1 - pFuse));
+          drawCircle3D(0, 0.25, 0, { x: 0, y: 1, z: 0 }, pulseR, `rgba(255, 165, 92, ${0.4 + 0.6 * pFuse})`, 2.4);
+          drawCircle3D(0, 0.25, 0, { x: 1, y: 0, z: 0 }, pulseR, `rgba(84, 199, 223, ${0.3 + 0.6 * pFuse})`, 1.8);
+        }
+        if (state.ignition.waveActive) {
+          const a = state.ignition.waveAlpha;
+          const wr = state.ignition.waveRadius;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          drawCircle3D(0, 0.25, 0, { x: 0, y: 1, z: 0 }, wr, `rgba(233, 187, 114, ${a * 0.85})`, 3.0);
+          drawCircle3D(0, 0.25, 0, { x: 1, y: 0, z: 0 }, wr * 0.96, `rgba(84, 199, 223, ${a * 0.65})`, 2.0);
+          drawCircle3D(0, 0.25, 0, { x: 0, y: 0, z: 1 }, wr * 0.96, `rgba(85, 214, 161, ${a * 0.5})`, 1.8);
+          ctx.restore();
+        }
+
+        // 7) Independent Spin Axis Rods + Unsynchronized Phase Rings & Curved Omega Arrows
+        renderSpinAxes3D();
+
+        // 8) Depth-Sorted 3D Particle & Streamline Field
+        renderParticles3D();
+
+        // 9) Fingertip Spin Glowing Tactile Trail
+        renderFingertipTrail();
+      }
+
+      function renderSpinAxes3D() {
+        const rodHalf = Math.max(2.2, state.radius * 0.92);
+        for (let i = 0; i < state.axes.length; i++) {
+          const a = state.axes[i];
+          const col = AXIS_COLORS[i];
+          const glow = AXIS_GLOW[i];
+
+          // Axis rod endpoints
+          const x1 = -a.ux * rodHalf, y1 = 0.25 - a.uy * rodHalf, z1 = -a.uz * rodHalf;
+          const x2 = a.ux * rodHalf,  y2 = 0.25 + a.uy * rodHalf, z2 = a.uz * rodHalf;
+
+          // Glow pass + crisp core rod
+          drawLine3D(x1, y1, z1, x2, y2, z2, glow, 5.5);
+          drawLine3D(x1, y1, z1, x2, y2, z2, col, 2.0);
+
+          // Positive pole tip marker & label
+          const pTop = project3D(x2, y2, z2);
+          if (pTop) {
+            ctx.save();
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(pTop.x, pTop.y, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '700 10px ui-monospace, monospace';
+            ctx.fillText(`A${i + 1} (${a.omega.toFixed(1)} r/s)`, pTop.x + 7, pTop.y - 4);
+            ctx.restore();
+          }
+
+          // Unsynchronized Phase Ring perpendicular to axis
+          const ringR = Math.min(2.1, state.radius * 0.52) + i * 0.22;
+          drawCircle3D(0, 0.25, 0, { x: a.ux, y: a.uy, z: a.uz }, ringR, glow, 1.4, [4, 4]);
+
+          // Rotating Phase Marker & Directional Spin Arc on the ring
+          const basis = buildBasis(a.ux, a.uy, a.uz);
+          const dir = a.omega >= 0 ? 1 : -1;
+          const arcSpan = Math.min(1.5, 0.35 + Math.abs(a.omega) * 0.06);
+
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let started = false;
+          const steps = 14;
+          for (let s = 0; s <= steps; s++) {
+            const ang = a.phase - dir * arcSpan * (1 - s / steps);
+            const ca = Math.cos(ang) * ringR;
+            const sa = Math.sin(ang) * ringR;
+            const wx = basis.b1.x * ca + basis.b2.x * sa;
+            const wy = 0.25 + basis.b1.y * ca + basis.b2.y * sa;
+            const wz = basis.b1.z * ca + basis.b2.z * sa;
+            const pt = project3D(wx, wy, wz);
+            if (!pt) continue;
+            if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+
+          // Live phase orb + arrow tip at a.phase
+          const ca = Math.cos(a.phase) * ringR;
+          const sa = Math.sin(a.phase) * ringR;
+          const headW = project3D(
+            basis.b1.x * ca + basis.b2.x * sa,
+            0.25 + basis.b1.y * ca + basis.b2.y * sa,
+            basis.b1.z * ca + basis.b2.z * sa
+          );
+          if (headW) {
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(headW.x, headW.y, 4.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function renderParticles3D() {
+        // Project & sort particles back-to-front
+        const drawList = [];
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const curr = project3D(p.x, p.y, p.z);
+          if (!curr) continue;
+          const prev = project3D(p.px, p.py, p.pz);
+          drawList.push({ p, curr, prev });
+        }
+
+        drawList.sort((a, b) => b.curr.depth - a.curr.depth);
+
+        // Pass 1: Standard crisp streamlines & dense media (wind, earth, saltwater, glass)
+        ctx.lineCap = 'round';
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          const p = item.p;
+          if (p.kind === 'fire') continue; // Drawn in additive pass for Stage 2/3
+
+          const curr = item.curr;
+          const prev = item.prev;
+          const depthAlpha = Math.max(0.18, Math.min(0.95, 1.35 - curr.depth / 22));
+          const rad = Math.max(0.9, Math.min(5.2, p.size * curr.scale * 0.025));
+
+          if (p.kind === 'wind') {
+            // Pure Stage 1/2/3 aerodynamic cyan-white ribbons
+            const speed = Math.hypot(p.vx, p.vy, p.vz);
+            const bright = Math.min(1, speed / 9);
+            const strokeCol = bright > 0.55
+              ? `rgba(205, 245, 255, ${depthAlpha * 0.85})`
+              : `rgba(84, 199, 223, ${depthAlpha * 0.72})`;
+
+            if (prev) {
+              ctx.strokeStyle = strokeCol;
+              ctx.lineWidth = Math.max(0.9, rad * 0.9);
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(curr.x, curr.y);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = strokeCol;
+              ctx.beginPath();
+              ctx.arc(curr.x, curr.y, rad * 0.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (p.kind === 'earth') {
+            // Dense ochre/amber earthen granules
+            ctx.fillStyle = `rgba(186, 138, 86, ${depthAlpha * 0.92})`;
+            ctx.beginPath();
+            ctx.arc(curr.x, curr.y, rad * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.kind === 'saltwater') {
+            // Cerulean-aqua droplets
+            ctx.fillStyle = `rgba(74, 178, 255, ${depthAlpha * 0.88})`;
+            ctx.beginPath();
+            ctx.arc(curr.x, curr.y, rad * 1.05, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(225, 247, 255, ${depthAlpha * 0.75})`;
+            ctx.beginPath();
+            ctx.arc(curr.x - rad * 0.25, curr.y - rad * 0.25, rad * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.kind === 'glass') {
+            // Crisp prism glint diamond
+            const glint = 0.65 + 0.35 * Math.sin(state.time * 9 + p.seed);
+            ctx.fillStyle = `rgba(232, 250, 255, ${depthAlpha * glint})`;
+            ctx.beginPath();
+            ctx.moveTo(curr.x, curr.y - rad * 1.4);
+            ctx.lineTo(curr.x + rad * 0.95, curr.y);
+            ctx.lineTo(curr.x, curr.y + rad * 1.4);
+            ctx.lineTo(curr.x - rad * 0.95, curr.y);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.kind === 'metal') {
+            // Conductive metallic silver-gold shard
+            const boost = state.ignition.synergyBoost;
+            ctx.fillStyle = boost > 0.1
+              ? `rgba(255, 232, 160, ${depthAlpha})`
+              : `rgba(196, 212, 228, ${depthAlpha * 0.92})`;
+            ctx.fillRect(curr.x - rad * 0.9, curr.y - rad * 0.6, rad * 1.8, rad * 1.2);
+          }
+        }
+
+        // Pass 2: Additive glow pass for Stage 2 & Stage 3 Fire/Embers & Conductive Arcs
+        // (NEVER runs in Stage 1 — guaranteeing strictly zero fire/sparks in Stage 1!)
+        if (state.stage >= 2) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < drawList.length; i++) {
+            const item = drawList[i];
+            const p = item.p;
+            if (p.kind !== 'fire') continue;
+            const curr = item.curr;
+            const prev = item.prev;
+            const depthAlpha = Math.max(0.22, Math.min(0.95, 1.35 - curr.depth / 20));
+            const rad = Math.max(1.2, Math.min(5.5, p.size * curr.scale * 0.028));
+
+            if (prev) {
+              ctx.strokeStyle = `rgba(255, 138, 66, ${depthAlpha * 0.8})`;
+              ctx.lineWidth = rad * 1.15;
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(curr.x, curr.y);
+              ctx.stroke();
+            }
+            ctx.fillStyle = `rgba(255, 214, 128, ${depthAlpha * 0.95})`;
+            ctx.beginPath();
+            ctx.arc(curr.x, curr.y, rad * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Stage 3 additive synergy electric shimmer between conductive metal flecks during wave
+          if (state.stage === 3 && state.ignition.synergyBoost > 0.12 && state.media.metal && state.media.saltwater) {
+            ctx.strokeStyle = `rgba(128, 236, 255, ${state.ignition.synergyBoost * 0.65})`;
+            ctx.lineWidth = 1.2;
+            let lastPt = null;
+            let arcs = 0;
+            for (let i = 0; i < drawList.length && arcs < 26; i++) {
+              if (drawList[i].p.kind === 'metal') {
+                if (lastPt && Math.hypot(drawList[i].curr.x - lastPt.x, drawList[i].curr.y - lastPt.y) < 68) {
+                  ctx.beginPath();
+                  ctx.moveTo(lastPt.x, lastPt.y);
+                  ctx.lineTo(drawList[i].curr.x, drawList[i].curr.y);
+                  ctx.stroke();
+                  arcs++;
+                }
+                lastPt = drawList[i].curr;
+              }
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function renderDrillTargets3D() {
+        for (let i = 0; i < state.drill.rings.length; i++) {
+          const ring = state.drill.rings[i];
+          const c = ring.charge;
+          const col = c > 0.7
+            ? `rgba(85, 214, 161, ${0.55 + 0.4 * c})`
+            : `rgba(233, 187, 114, ${0.42 + 0.45 * c})`;
+
+          if (state.stage === 1) {
+            drawCircle3D(ring.x, ring.y, ring.z, { x: 0, y: 0, z: 1 }, ring.r, col, 2.2);
+            drawCircle3D(ring.x, ring.y, ring.z, { x: 0, y: 0, z: 1 }, ring.r * 0.9, 'rgba(84,199,223,0.28)', 1.0, [3, 5]);
+          } else if (state.stage === 2) {
+            drawCircle3D(ring.x, ring.y, ring.z, { x: 0, y: 1, z: 0 }, ring.r, col, 2.2);
+            drawCircle3D(ring.x, ring.y, ring.z, { x: 1, y: 0, z: 0 }, ring.r, col, 1.4, [6, 6]);
+          } else {
+            drawCircle3D(ring.x, ring.y, ring.z, { x: 0, y: 1, z: 0 }, ring.r, col, 2.2);
+            const pt = project3D(ring.x, ring.y, ring.z);
+            if (pt) {
+              ctx.save();
+              ctx.fillStyle = c > 0.8 ? '#55d6a1' : '#e9bb72';
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+      }
+
+      function renderFingertipTrail() {
+        if (state.fingerTrail.length < 2) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < state.fingerTrail.length; i++) {
+          const p0 = state.fingerTrail[i - 1];
+          const p1 = state.fingerTrail[i];
+          const alpha = Math.max(0, p1.life / p1.maxLife);
+          ctx.strokeStyle = state.stage === 1
+            ? `rgba(120, 232, 255, ${alpha * 0.85})`
+            : `rgba(233, 187, 114, ${alpha * 0.85})`;
+          ctx.lineWidth = 2 + alpha * 6.5;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      /* -----------------------------------------------------------------------
+         8. POINTER, ORBIT CAMERA, PINCH ZOOM & FINGERTIP SPIN INTERACTION
+         ----------------------------------------------------------------------- */
+      let isDragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let pinchStartDist = 0;
+      let pinchStartCamDist = 13.5;
+
+      function getCanvasXY(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && pinchStartDist > 0) return;
+        isDragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getCanvasXY(e.clientX, e.clientY);
+        lastPointerX = pt.x;
+        lastPointerY = pt.y;
+        if (state.interactionMode === 'orbit') {
+          canvas.classList.add('grabbing');
+        } else {
+          state.fingerTrail.push({ sx: pt.x, sy: pt.y, life: 0.45, maxLife: 0.45 });
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const pt = getCanvasXY(e.clientX, e.clientY);
+        const dx = pt.x - lastPointerX;
+        const dy = pt.y - lastPointerY;
+        lastPointerX = pt.x;
+        lastPointerY = pt.y;
+
+        if (state.interactionMode === 'orbit') {
+          state.cam.targetYaw -= dx * 0.0075;
+          state.cam.targetPitch = Math.max(-0.22, Math.min(1.38, state.cam.targetPitch + dy * 0.0075));
+        } else {
+          // Fingertip Spin Impulse Mode: inject tactile wind-spin torque & particle swirl
+          state.fingerTrail.push({ sx: pt.x, sy: pt.y, life: 0.5, maxLife: 0.5 });
+          if (state.fingerTrail.length > 42) state.fingerTrail.shift();
+
+          const worldPt = screenToWorldPlane(pt.x, pt.y);
+          const speed = Math.hypot(dx, dy);
+          if (speed > 1.2) {
+            // Estimate swirl polarity from cross product relative to canvas center
+            const rx = pt.x - canvasW * 0.5;
+            const ry = pt.y - canvasH * 0.52;
+            const cross2D = rx * dy - ry * dx;
+            const swirlDir = cross2D >= 0 ? 1 : -1;
+
+            // Inject fingertip torque impulse into active axes
+            const impulseMag = Math.min(18, speed * 0.42) * swirlDir;
+            for (let i = 0; i < state.axes.length; i++) {
+              state.axes[i].impulseTorque += impulseMag * (i === 0 ? 1.0 : 0.45);
+            }
+
+            // Spawn localized tactile eddy for particles
+            state.fingerVortices.push({
+              x: worldPt.x,
+              y: worldPt.y,
+              z: worldPt.z,
+              vx: dx * 0.16,
+              vy: -dy * 0.16,
+              vz: 0,
+              swirl: swirlDir * Math.min(12, speed * 0.35),
+              life: 0.55,
+              maxLife: 0.55
+            });
+            if (state.fingerVortices.length > 14) state.fingerVortices.shift();
+          }
+        }
+      });
+
+      function endDrag() {
+        isDragging = false;
+        canvas.classList.remove('grabbing');
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.cam.targetDist = Math.max(5.5, Math.min(26, state.cam.targetDist + e.deltaY * 0.01));
+      }, { passive: false });
+
+      // Mobile 2-finger pinch zoom
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartCamDist = state.cam.targetDist;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const curDist = Math.hypot(dx, dy);
+          const ratio = pinchStartDist / Math.max(10, curDist);
+          state.cam.targetDist = Math.max(5.5, Math.min(26, pinchStartCamDist * ratio));
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+      });
+
+      /* -----------------------------------------------------------------------
+         9. PROCEDURAL TECHNICAL REFERENCE PLATES (PLATES I–IV)
+         ----------------------------------------------------------------------- */
+      const PLATE_META = [
+        {
+          title: 'Plate I · Independent Axial Vectors & Unsynchronized Phase',
+          notes: 'Up to three rotation axes coexist in the same metre-scale volume. Each vector ωᵢ is governed by its own Pitch/Yaw orientation, Torque (τᵢ), Inertia (Iᵢ), and Friction (cᵢ). Phase angles θ₁, θ₂, θ₃ drift independently rather than locking synchronously, producing emergent harmonic beats and gyroscopic cross-coupling.'
+        },
+        {
+          title: 'Plate II · Rotation Forms (Vortex / Sheet / Shell / Helix)',
+          notes: 'Global field geometry reshapes how composite velocity vectors distribute momentum: cylindrical Vortex columns draw inward along the axis; planar Sheets compress shear into a thin disk; radial Shells establish a hollow boundary at radius R; Helices propagate twin coils forward.'
+        },
+        {
+          title: 'Plate III · Path Dynamics & Coandă Wall-Hug Geometry',
+          notes: 'Beyond local spin form, bulk trajectory follows one of four path laws: linear Forward propagation, closed toroidal Orbit loops, Return/boomerang arcs, or Coandă Wall-Hug where low-pressure boundary suction attaches rotating streamlines cleanly along an adjacent surface plane.'
+        },
+        {
+          title: 'Plate IV · Staged Training Order (Wind → Wind+Fire+Earth → Physical Media)',
+          notes: 'Training enforces strict discipline: Stage 1 isolates pure aerodynamic wind-spin and fingertip initiation with zero sparks or ignition. Stage 2 introduces thermal buoyancy (fire) and heavy granule containment (earth). Stage 3 layers physical media (glass, conductive metal, saltwater) with delayed ignition as additive synergy only.'
+        }
+      ];
+
+      function drawPlateDiagram(targetCanvas, plateIndex, isLarge) {
+        const rect = targetCanvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(220, rect.width || (isLarge ? 760 : 240));
+        const h = Math.max(140, rect.height || (isLarge ? 460 : 160));
+        targetCanvas.width = Math.round(w * dpr);
+        targetCanvas.height = Math.round(h * dpr);
+        const c = targetCanvas.getContext('2d');
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Blueprint dark-slate background & fine technical grid
+        c.fillStyle = '#091220';
+        c.fillRect(0, 0, w, h);
+
+        const step = isLarge ? 28 : 16;
+        c.strokeStyle = 'rgba(48, 68, 93, 0.34)';
+        c.lineWidth = 0.7;
+        c.beginPath();
+        for (let x = 0; x <= w; x += step) { c.moveTo(x, 0); c.lineTo(x, h); }
+        for (let y = 0; y <= h; y += step) { c.moveTo(0, y); c.lineTo(w, y); }
+        c.stroke();
+
+        // Corner blueprint frame ticks
+        c.strokeStyle = 'rgba(233, 187, 114, 0.5)';
+        c.lineWidth = 1.1;
+        c.strokeRect(6, 6, w - 12, h - 12);
+
+        const fs = isLarge ? 12 : 8.5;
+        c.font = `700 ${fs}px ui-monospace, monospace`;
+        c.fillStyle = '#e9bb72';
+        c.fillText(`PLATE ${['I', 'II', 'III', 'IV'][plateIndex]}`, 14, isLarge ? 24 : 19);
+
+        if (plateIndex === 0) {
+          // Plate I: 3 Independent Axial Vectors & Unsynchronized Phase Rings
+          const cx = w * 0.48, cy = h * 0.54;
+          const R = Math.min(w, h) * 0.31;
+          const axesDef = [
+            { ang: -Math.PI * 0.48, col: '#54c7df', lbl: 'ω₁ (θ₁)', phase: 0.7 },
+            { ang: -Math.PI * 0.14, col: '#e9bb72', lbl: 'ω₂ (θ₂)', phase: 2.5 },
+            { ang: Math.PI * 0.24,  col: '#55d6a1', lbl: 'ω₃ (θ₃)', phase: 4.9 }
+          ];
+          axesDef.forEach((ax, idx) => {
+            const dx = Math.cos(ax.ang) * R * 1.18;
+            const dy = Math.sin(ax.ang) * R * 1.18;
+            c.strokeStyle = ax.col;
+            c.lineWidth = isLarge ? 2.4 : 1.5;
+            c.beginPath();
+            c.moveTo(cx - dx * 0.75, cy - dy * 0.75);
+            c.lineTo(cx + dx, cy + dy);
+            c.stroke();
+
+            // Elliptical phase orbit perpendicular to axis
+            c.save();
+            c.translate(cx, cy);
+            c.rotate(ax.ang + Math.PI * 0.5);
+            c.strokeStyle = ax.col;
+            c.globalAlpha = 0.55;
+            c.setLineDash([4, 3]);
+            c.beginPath();
+            c.ellipse(0, 0, R * (0.62 + idx * 0.14), R * 0.24, 0, 0, Math.PI * 2);
+            c.stroke();
+            c.setLineDash([]);
+            c.globalAlpha = 1;
+
+            // Phase bead
+            const px = Math.cos(ax.phase) * R * (0.62 + idx * 0.14);
+            const py = Math.sin(ax.phase) * R * 0.24;
+            c.fillStyle = '#fff';
+            c.beginPath();
+            c.arc(px, py, isLarge ? 4.5 : 2.6, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+
+            if (isLarge) {
+              c.fillStyle = ax.col;
+              c.fillText(ax.lbl, cx + dx + 6, cy + dy + 4);
+            }
+          });
+          c.fillStyle = '#9eb0c5';
+          c.font = `600 ${isLarge ? 11 : 7.5}px ui-monospace, monospace`;
+          c.fillText('αᵢ = (τᵢ − cᵢωᵢ + τ_couple) / Iᵢ   ·   θ₁ ≠ θ₂ ≠ θ₃', 14, h - 14);
+        } else if (plateIndex === 1) {
+          // Plate II: 4 Rotation Forms (Vortex / Sheet / Shell / Helix)
+          const labels = ['VORTEX', 'SHEET', 'SHELL', 'HELIX'];
+          const cols = ['#54c7df', '#e9bb72', '#55d6a1', '#ff8c75'];
+          for (let q = 0; q < 4; q++) {
+            const qx = (q % 2) * (w * 0.47) + w * 0.265;
+            const qy = Math.floor(q / 2) * (h * 0.44) + h * 0.31;
+            const r = Math.min(w, h) * 0.14;
+            c.strokeStyle = cols[q];
+            c.lineWidth = isLarge ? 1.8 : 1.1;
+
+            if (q === 0) {
+              // Vortex funnel rings
+              for (let k = -2; k <= 2; k++) {
+                c.beginPath();
+                c.ellipse(qx, qy + k * r * 0.32, r * (0.55 + (k + 2) * 0.12), r * 0.25, 0, 0, Math.PI * 2);
+                c.stroke();
+              }
+            } else if (q === 1) {
+              // Sheet concentric flat disk
+              for (let k = 1; k <= 3; k++) {
+                c.beginPath();
+                c.ellipse(qx, qy, r * (0.4 + k * 0.3), r * (0.12 + k * 0.08), 0, 0, Math.PI * 2);
+                c.stroke();
+              }
+            } else if (q === 2) {
+              // Shell radial sphere wireframe
+              c.beginPath(); c.arc(qx, qy, r * 0.92, 0, Math.PI * 2); c.stroke();
+              c.beginPath(); c.ellipse(qx, qy, r * 0.92, r * 0.34, 0, 0, Math.PI * 2); c.stroke();
+              c.beginPath(); c.ellipse(qx, qy, r * 0.34, r * 0.92, 0, 0, Math.PI * 2); c.stroke();
+            } else {
+              // Helix twin strand
+              c.beginPath();
+              for (let t = -20; t <= 20; t++) {
+                const px = qx + Math.sin(t * 0.32) * r * 0.72;
+                const py = qy + (t / 20) * r * 0.95;
+                if (t === -20) c.moveTo(px, py); else c.lineTo(px, py);
+              }
+              c.stroke();
+              c.strokeStyle = '#54c7df';
+              c.beginPath();
+              for (let t = -20; t <= 20; t++) {
+                const px = qx + Math.sin(t * 0.32 + Math.PI) * r * 0.72;
+                const py = qy + (t / 20) * r * 0.95;
+                if (t === -20) c.moveTo(px, py); else c.lineTo(px, py);
+              }
+              c.stroke();
+            }
+
+            c.fillStyle = cols[q];
+            c.font = `700 ${isLarge ? 11 : 7.5}px ui-monospace, monospace`;
+            c.textAlign = 'center';
+            c.fillText(labels[q], qx, qy + r * 1.28);
+            c.textAlign = 'left';
+          }
+        } else if (plateIndex === 2) {
+          // Plate III: Path Dynamics & Coandă Wall-Hug Geometry
+          const wallX = w * 0.78;
+          c.fillStyle = 'rgba(84, 199, 223, 0.14)';
+          c.fillRect(wallX, h * 0.16, w * 0.09, h * 0.7);
+          c.strokeStyle = '#54c7df';
+          c.lineWidth = isLarge ? 2.2 : 1.3;
+          c.beginPath();
+          c.moveTo(wallX, h * 0.16);
+          c.lineTo(wallX, h * 0.86);
+          c.stroke();
+
+          // Streamlines curving and hugging wall
+          for (let k = 0; k < 4; k++) {
+            c.strokeStyle = k === 0 ? '#e9bb72' : 'rgba(84, 199, 223, 0.8)';
+            c.lineWidth = isLarge ? 2 : 1.2;
+            c.beginPath();
+            const sx = w * (0.14 + k * 0.08);
+            c.moveTo(sx, h * 0.82);
+            c.bezierCurveTo(
+              sx + w * 0.24, h * 0.56,
+              wallX - (10 + k * 11), h * 0.48,
+              wallX - (6 + k * 9), h * 0.18
+            );
+            c.stroke();
+          }
+
+          // Return boomerang loop on left
+          c.strokeStyle = '#55d6a1';
+          c.setLineDash([4, 3]);
+          c.beginPath();
+          c.ellipse(w * 0.28, h * 0.44, w * 0.14, h * 0.22, -0.35, 0, Math.PI * 2);
+          c.stroke();
+          c.setLineDash([]);
+
+          c.fillStyle = '#9eb0c5';
+          c.font = `600 ${isLarge ? 11 : 7.5}px ui-monospace, monospace`;
+          c.fillText('RETURN LOOP', w * 0.15, h * 0.21);
+          c.fillStyle = '#54c7df';
+          c.fillText('COANDĂ WALL', wallX - (isLarge ? 86 : 44), h * 0.92);
+        } else {
+          // Plate IV: Staged Training Order (1 -> 2 -> 3)
+          const stages = [
+            { title: 'STAGE 1', sub: 'Wind Only', col: '#54c7df' },
+            { title: 'STAGE 2', sub: 'Wind+Fire+Earth', col: '#e9bb72' },
+            { title: 'STAGE 3', sub: 'Physical Media', col: '#55d6a1' }
+          ];
+          const bw = w * 0.25;
+          const bh = h * 0.44;
+          const by = h * 0.31;
+          stages.forEach((st, idx) => {
+            const bx = w * 0.08 + idx * (w * 0.295);
+            c.fillStyle = 'rgba(25, 40, 59, 0.9)';
+            c.strokeStyle = st.col;
+            c.lineWidth = isLarge ? 2 : 1.2;
+            c.beginPath();
+            c.roundRect(bx, by, bw, bh, 8);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = st.col;
+            c.font = `700 ${isLarge ? 12 : 8}px ui-monospace, monospace`;
+            c.textAlign = 'center';
+            c.fillText(st.title, bx + bw * 0.5, by + bh * 0.42);
+            c.fillStyle = '#e9f0f8';
+            c.font = `600 ${isLarge ? 10.5 : 7}px sans-serif`;
+            c.fillText(st.sub, bx + bw * 0.5, by + bh * 0.68);
+            c.textAlign = 'left';
+
+            if (idx < 2) {
+              const ax1 = bx + bw + 4;
+              const ax2 = bx + w * 0.295 - 4;
+              const ay = by + bh * 0.5;
+              c.strokeStyle = '#9eb0c5';
+              c.lineWidth = isLarge ? 2 : 1.2;
+              c.beginPath();
+              c.moveTo(ax1, ay);
+              c.lineTo(ax2, ay);
+              c.lineTo(ax2 - 5, ay - 4);
+              c.moveTo(ax2, ay);
+              c.lineTo(ax2 - 5, ay + 4);
+              c.stroke();
+            }
+          });
+          c.fillStyle = '#9eb0c5';
+          c.font = `600 ${isLarge ? 11 : 7.2}px ui-monospace, monospace`;
+          c.fillText('No Stage 1 sparks · Additive synergy only in Stage 3', 14, h - 14);
+        }
+      }
+
+      function renderAllPlateThumbnails() {
+        for (let i = 0; i < 4; i++) {
+          const el = document.getElementById(`plateThumb${i}`);
+          if (el) drawPlateDiagram(el, i, false);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         10. UI CONSTRUCTION & SYNCHRONIZATION
+         ----------------------------------------------------------------------- */
+      const axesContainer = document.getElementById('axesContainer');
+      const presetsGrid = document.getElementById('presetsGrid');
+
+      function buildPresetsUI() {
+        presetsGrid.innerHTML = '';
+        PRESETS.forEach((pr) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preset-btn' + (state.activePresetId === pr.id ? ' active' : '');
+          btn.dataset.presetId = pr.id;
+          btn.innerHTML = `
+            <div class="preset-top">
+              <span>${pr.name}</span>
+              <span class="preset-tag">${pr.tag}</span>
+            </div>
+            <div class="preset-desc">${pr.desc}</div>
+          `;
+          btn.addEventListener('click', () => applyPreset(pr.id));
+          presetsGrid.appendChild(btn);
+        });
+      }
+
+      function applyPreset(presetId) {
+        const pr = PRESETS.find((p) => p.id === presetId);
+        if (!pr) return;
+
+        state.activePresetId = pr.id;
+        state.form = pr.form;
+        state.path = pr.path;
+        state.radius = pr.radius;
+        state.globalAngle = pr.globalAngle;
+        state.coupling = pr.coupling;
+        state.axes = pr.axes.map((a) => ({
+          pitch: a.pitch,
+          yaw: a.yaw,
+          torque: a.torque,
+          inertia: a.inertia,
+          friction: a.friction,
+          omega: a.omega,
+          phase: a.phase,
+          impulseTorque: 0,
+          ux: 0, uy: 1, uz: 0
+        }));
+
+        // Sync global controls DOM
+        document.getElementById('selForm').value = state.form;
+        document.getElementById('selPath').value = state.path;
+        document.getElementById('inRadius').value = state.radius;
+        document.getElementById('valRadius').textContent = `${state.radius.toFixed(1)} m`;
+        document.getElementById('inGlobalAngle').value = state.globalAngle;
+        document.getElementById('valGlobalAngle').textContent = `${state.globalAngle}°`;
+        document.getElementById('inCoupling').value = state.coupling;
+        document.getElementById('valCoupling').textContent = state.coupling.toFixed(2);
+
+        rebuildAxisCards();
+        updatePresetHighlights();
+        updateHeaderPills();
+        if (state.drillActive) setupDrillForStage();
+        showToast(`Preset loaded: ${pr.name}`);
+      }
+
+      function updatePresetHighlights() {
+        const btns = presetsGrid.querySelectorAll('.preset-btn');
+        btns.forEach((b) => {
+          b.classList.toggle('active', b.dataset.presetId === state.activePresetId);
+        });
+      }
+
+      function rebuildAxisCards() {
+        axesContainer.innerHTML = '';
+        state.axes.forEach((axis, idx) => {
+          const card = document.createElement('div');
+          card.className = `axis-card axis-${idx + 1}`;
+          const col = AXIS_COLORS[idx];
+
+          card.innerHTML = `
+            <div class="axis-card-head">
+              <div class="axis-name">
+                <span class="axis-dot" style="background:${col}; box-shadow:0 0 8px ${col};"></span>
+                <span>Axis ${idx + 1}</span>
+              </div>
+              <span class="axis-live-badge" id="axisBadge${idx}">ω 0.0 · 0°</span>
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-row">
+                <span>Pitch</span>
+                <span class="ctrl-val" id="axValPitch${idx}">${axis.pitch}°</span>
+              </div>
+              <input type="range" min="-90" max="90" step="1" value="${axis.pitch}" data-ax="${idx}" data-prop="pitch" />
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-row">
+                <span>Yaw</span>
+                <span class="ctrl-val" id="axValYaw${idx}">${axis.yaw}°</span>
+              </div>
+              <input type="range" min="-180" max="180" step="1" value="${axis.yaw}" data-ax="${idx}" data-prop="yaw" />
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-row">
+                <span>Torque (N·m)</span>
+                <span class="ctrl-val" id="axValTorque${idx}">${axis.torque >= 0 ? '+' : ''}${axis.torque.toFixed(1)}</span>
+              </div>
+              <input type="range" min="-30" max="30" step="0.5" value="${axis.torque}" data-ax="${idx}" data-prop="torque" />
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-row">
+                <span>Inertia (kg·m²)</span>
+                <span class="ctrl-val" id="axValInertia${idx}">${axis.inertia.toFixed(1)}</span>
+              </div>
+              <input type="range" min="0.5" max="10.0" step="0.1" value="${axis.inertia}" data-ax="${idx}" data-prop="inertia" />
+            </div>
+
+            <div class="ctrl">
+              <div class="ctrl-row">
+                <span>Friction</span>
+                <span class="ctrl-val" id="axValFriction${idx}">${axis.friction.toFixed(2)}</span>
+              </div>
+              <input type="range" min="0.05" max="2.00" step="0.01" value="${axis.friction}" data-ax="${idx}" data-prop="friction" />
+            </div>
+          `;
+          axesContainer.appendChild(card);
+        });
+
+        // Bind axis slider listeners without rebuilding DOM during drag
+        axesContainer.querySelectorAll('input[type="range"]').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const idx = Number(e.target.dataset.ax);
+            const prop = e.target.dataset.prop;
+            const val = Number(e.target.value);
+            if (!state.axes[idx]) return;
+            state.axes[idx][prop] = val;
+
+            if (prop === 'pitch') document.getElementById(`axValPitch${idx}`).textContent = `${val}°`;
+            if (prop === 'yaw') document.getElementById(`axValYaw${idx}`).textContent = `${val}°`;
+            if (prop === 'torque') document.getElementById(`axValTorque${idx}`).textContent = `${val >= 0 ? '+' : ''}${val.toFixed(1)}`;
+            if (prop === 'inertia') document.getElementById(`axValInertia${idx}`).textContent = val.toFixed(1);
+            if (prop === 'friction') document.getElementById(`axValFriction${idx}`).textContent = val.toFixed(2);
+          });
+        });
+
+        // Update active axes pill & add/remove buttons
+        document.getElementById('activeAxesPill').textContent = `Active axes: ${state.axes.length} / 3`;
+        document.getElementById('btnAddAxis').disabled = state.axes.length >= 3;
+        document.getElementById('btnRemoveAxis').disabled = state.axes.length <= 1;
+      }
+
+      function updateHeaderPills() {
+        const formNames = { vortex: 'Vortex', sheet: 'Sheet', shell: 'Shell', helix: 'Helix' };
+        const pathNames = { forward: 'Forward', orbit: 'Orbit', wall: 'Coandă Wall', return: 'Return' };
+        document.getElementById('activeFormPill').textContent = `${formNames[state.form]} · ${pathNames[state.path]}`;
+
+        const stageLabels = {
+          1: 'Stage 1 · Wind Only',
+          2: 'Stage 2 · Wind+Fire+Earth',
+          3: 'Stage 3 · Physical Media'
+        };
+        document.getElementById('activeStagePill').textContent = stageLabels[state.stage];
+      }
+
+      function updateStageUI() {
+        const s = state.stage;
+        const c1 = document.getElementById('stageCard1');
+        const c2 = document.getElementById('stageCard2');
+        const c3 = document.getElementById('stageCard3');
+        const b1 = document.getElementById('btnStage1');
+        const b2 = document.getElementById('btnStage2');
+        const b3 = document.getElementById('btnStage3');
+
+        c1.className = 'stage-card' + (s === 1 ? ' active-stage' : '');
+        c2.className = 'stage-card' + (s === 2 ? ' active-stage s2' : '');
+        c3.className = 'stage-card' + (s === 3 ? ' active-stage s3' : '');
+
+        b1.textContent = s === 1 ? 'Active · Stage 1' : 'Enter Stage 1';
+        b2.textContent = s === 2 ? 'Active · Stage 2' : (state.maxUnlockedStage >= 2 ? 'Enter Stage 2' : 'Unlock Stage 2');
+        b3.textContent = s === 3 ? 'Active · Stage 3' : (state.maxUnlockedStage >= 3 ? 'Enter Stage 3' : 'Unlock Stage 3');
+
+        document.getElementById('stage2Extras').classList.toggle('open', s >= 2);
+        document.getElementById('stage3Extras').classList.toggle('open', s === 3);
+        document.getElementById('synergyOrderPill').textContent = `Stage ${s} Active`;
+
+        const notice = document.getElementById('stageNotice');
+        if (s === 1) {
+          notice.innerHTML = '<strong>Stage 1 Protocol:</strong> Pure aerodynamic wind-spin only. No ignition, no elemental sparks, and no elemental MP expenditure — focus on axis orientation and fingertip initiation spin.';
+        } else if (s === 2) {
+          notice.innerHTML = '<strong>Stage 2 Protocol:</strong> Multi-element dynamics enabled. Thermal fire trails add upward buoyancy while heavy earthen granules test radial containment inside your spin envelope.';
+        } else {
+          notice.innerHTML = '<strong>Stage 3 Protocol:</strong> Physical-medium infusions active (glass glints, conductive metal flecks, saltwater droplets). Trigger <em>Delayed Ignition</em> to observe additive saltwater + fire + metal synergy — never a finished attack.';
+        }
+        updateHeaderPills();
+      }
+
+      function enterStage(stageNum) {
+        if (stageNum > state.maxUnlockedStage) {
+          state.maxUnlockedStage = stageNum;
+        }
+        state.stage = stageNum;
+        state.ignition.charging = false;
+        state.ignition.waveActive = false;
+        reassignAllParticleKinds();
+        updateStageUI();
+        if (state.drillActive) setupDrillForStage();
+        showToast(`Entered Stage ${stageNum}`);
+      }
+
+      function updateModeUI() {
+        const isFinger = state.interactionMode === 'fingertip';
+        document.getElementById('hudOrbitBtn').classList.toggle('active-cyan', !isFinger);
+        document.getElementById('hudFingerBtn').classList.toggle('active-gold', isFinger);
+        canvas.classList.toggle('fingertip-mode', isFinger);
+
+        document.getElementById('btnModeToggle').textContent = isFinger
+          ? '◎ Switch to Orbit View'
+          : '✦ Switch to Fingertip Spin';
+
+        document.getElementById('camHint').textContent = isFinger
+          ? 'Fingertip Spin active: Swirl directly across the 3D field to inject wind-spin torque!'
+          : 'Drag to orbit 3D camera · Scroll/pinch to zoom · 1 grid square = 1 m';
+      }
+
+      function updateDrillHUD() {
+        const overlay = document.getElementById('drillOverlay');
+        overlay.classList.toggle('visible', state.drillActive);
+        document.getElementById('hudDrillBtn').classList.toggle('active-green', state.drillActive);
+        document.getElementById('btnDrillToggle').textContent = state.drillActive ? '◈ Stop Drill' : '◈ Start Drill';
+
+        if (!state.drillActive) return;
+
+        const titles = {
+          1: 'Stage 1 Drill · Clean Wind Rings',
+          2: 'Stage 2 Drill · Thermal-Earth Containment',
+          3: 'Stage 3 Drill · Delayed Synergy Resonance'
+        };
+        const descs = {
+          1: 'Sustain clean wind-spin (4–18 rad/s) through the 3D wind rings using axes or Fingertip Spin. Zero sparks.',
+          2: 'Keep ≥62% of Fire embers & Earth granules contained inside the glowing envelope with steady spin energy.',
+          3: 'Enable Saltwater + Metal, charge spin energy above 28 J, then press Trigger Delayed Ignition to sweep the nodes.'
+        };
+        document.getElementById('drillTitleText').textContent = titles[state.stage];
+        document.getElementById('drillDescText').textContent = state.drill.completedThisRun
+          ? `★ Stage ${state.stage} Mastery complete! Experiment freely or advance to the next stage.`
+          : descs[state.stage];
+        const pct = Math.round(state.drill.progress);
+        document.getElementById('drillPctText').textContent = `${pct}%`;
+        document.getElementById('drillBarFill').style.width = `${pct}%`;
+      }
+
+      function updateMasteryUI() {
+        const count = (state.mastery[1] ? 1 : 0) + (state.mastery[2] ? 1 : 0) + (state.mastery[3] ? 1 : 0);
+        document.getElementById('starCount').textContent = String(count);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+      }
+
+      /* -----------------------------------------------------------------------
+         11. EVENT LISTENERS FOR ALL CONTROLS
+         ----------------------------------------------------------------------- */
+      function bindUIEvents() {
+        // Pause / Resume
+        document.getElementById('btnPause').addEventListener('click', () => {
+          state.running = !state.running;
+          const pill = document.getElementById('simStatusPill');
+          const txt = document.getElementById('simStatusText');
+          const btn = document.getElementById('btnPause');
+          if (state.running) {
+            pill.className = 'pill running';
+            txt.textContent = 'SIMULATION RUNNING';
+            btn.textContent = '⏸ Pause';
+          } else {
+            pill.className = 'pill paused';
+            txt.textContent = 'PAUSED';
+            btn.textContent = '▶ Resume';
+          }
+        });
+
+        // Reset dynamics
+        document.getElementById('btnReset').addEventListener('click', () => {
+          state.axes.forEach((a, idx) => {
+            a.omega = 0;
+            a.phase = idx * 1.4;
+            a.impulseTorque = 0;
+          });
+          state.fingerTrail = [];
+          state.fingerVortices = [];
+          state.ignition.charging = false;
+          state.ignition.waveActive = false;
+          for (let i = 0; i < particles.length; i++) resetParticle(particles[i], true);
+          if (state.drillActive) setupDrillForStage();
+          showToast('Angular velocities & particles reset');
+        });
+
+        // Add / Remove Rotation Axis
+        document.getElementById('btnAddAxis').addEventListener('click', () => {
+          if (state.axes.length >= 3) return;
+          state.axes.push(createDefaultAxis(state.axes.length));
+          state.activePresetId = '';
+          updatePresetHighlights();
+          rebuildAxisCards();
+          showToast(`Added Axis ${state.axes.length} (independent phase)`);
+        });
+
+        document.getElementById('btnRemoveAxis').addEventListener('click', () => {
+          if (state.axes.length <= 1) return;
+          state.axes.pop();
+          state.activePresetId = '';
+          updatePresetHighlights();
+          rebuildAxisCards();
+          showToast(`Removed axis · ${state.axes.length} active`);
+        });
+
+        // Orbit vs Fingertip Spin Mode Switchers
+        document.getElementById('hudOrbitBtn').addEventListener('click', () => {
+          state.interactionMode = 'orbit';
+          updateModeUI();
+        });
+        document.getElementById('hudFingerBtn').addEventListener('click', () => {
+          state.interactionMode = 'fingertip';
+          updateModeUI();
+        });
+        document.getElementById('btnModeToggle').addEventListener('click', () => {
+          state.interactionMode = state.interactionMode === 'orbit' ? 'fingertip' : 'orbit';
+          updateModeUI();
+        });
+
+        // Reset Camera View
+        document.getElementById('hudResetCamBtn').addEventListener('click', () => {
+          state.cam.targetYaw = 0.62;
+          state.cam.targetPitch = 0.42;
+          state.cam.targetDist = 13.5;
+        });
+
+        // Toggle Training Drill
+        function toggleDrill() {
+          state.drillActive = !state.drillActive;
+          if (state.drillActive) {
+            setupDrillForStage();
+            showToast(`Stage ${state.stage} Training Drill started`);
+          }
+          updateDrillHUD();
+        }
+        document.getElementById('hudDrillBtn').addEventListener('click', toggleDrill);
+        document.getElementById('btnDrillToggle').addEventListener('click', toggleDrill);
+
+        // Global Field Angle & Coupling
+        document.getElementById('inGlobalAngle').addEventListener('input', (e) => {
+          state.globalAngle = Number(e.target.value);
+          document.getElementById('valGlobalAngle').textContent = `${state.globalAngle}°`;
+        });
+        document.getElementById('inCoupling').addEventListener('input', (e) => {
+          state.coupling = Number(e.target.value);
+          document.getElementById('valCoupling').textContent = state.coupling.toFixed(2);
+        });
+
+        // Global Manipulation Parameters
+        document.getElementById('selForm').addEventListener('change', (e) => {
+          state.form = e.target.value;
+          updateHeaderPills();
+        });
+        document.getElementById('selPath').addEventListener('change', (e) => {
+          state.path = e.target.value;
+          updateHeaderPills();
+        });
+        document.getElementById('inRadius').addEventListener('input', (e) => {
+          state.radius = Number(e.target.value);
+          document.getElementById('valRadius').textContent = `${state.radius.toFixed(1)} m`;
+        });
+        document.getElementById('inDensity').addEventListener('input', (e) => {
+          state.density = Number(e.target.value);
+          document.getElementById('valDensity').textContent = `${state.density.toFixed(2).replace(/\.00$/, '.0')}×`;
+          syncParticleCount();
+        });
+
+        // Staged Training Buttons
+        document.getElementById('btnStage1').addEventListener('click', () => enterStage(1));
+        document.getElementById('btnStage2').addEventListener('click', () => enterStage(2));
+        document.getElementById('btnStage3').addEventListener('click', () => enterStage(3));
+
+        // Stage 2 Element Mix
+        document.getElementById('inFireMix').addEventListener('input', (e) => {
+          state.fireMix = Number(e.target.value);
+          document.getElementById('valFireMix').textContent = `${state.fireMix}%`;
+          reassignAllParticleKinds();
+        });
+        document.getElementById('inEarthMix').addEventListener('input', (e) => {
+          state.earthMix = Number(e.target.value);
+          document.getElementById('valEarthMix').textContent = `${state.earthMix}%`;
+          reassignAllParticleKinds();
+        });
+
+        // Stage 3 Physical Media Toggles & Delayed Ignition
+        function bindMediaToggle(id, key) {
+          const btn = document.getElementById(id);
+          btn.addEventListener('click', () => {
+            state.media[key] = !state.media[key];
+            btn.classList.toggle('on', state.media[key]);
+            reassignAllParticleKinds();
+          });
+        }
+        bindMediaToggle('togGlass', 'glass');
+        bindMediaToggle('togMetal', 'metal');
+        bindMediaToggle('togSaltwater', 'saltwater');
+
+        document.getElementById('btnDelayedIgnition').addEventListener('click', () => {
+          if (state.stage !== 3) return;
+          if (state.ignition.charging) return;
+          state.ignition.charging = true;
+          state.ignition.fuseTimer = 0;
+          showToast('Delayed ignition fuse primed (1.15 s)...');
+        });
+
+        // Reference Plates Modal
+        const modal = document.getElementById('plateModal');
+        const modalCanvas = document.getElementById('plateModalCanvas');
+        document.querySelectorAll('.plate-card').forEach((card) => {
+          function openPlate() {
+            const idx = Number(card.dataset.plate);
+            document.getElementById('modalPlateTitle').textContent = PLATE_META[idx].title;
+            document.getElementById('modalPlateNotes').textContent = PLATE_META[idx].notes;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(() => drawPlateDiagram(modalCanvas, idx, true));
+          }
+          card.addEventListener('click', openPlate);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlate(); }
+          });
+        });
+
+        function closeModal() {
+          modal.classList.remove('open');
+          modal.setAttribute('aria-hidden', 'true');
+        }
+        document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         12. MAIN 60 FPS ANIMATION LOOP & TELEMETRY REFRESH
+         ----------------------------------------------------------------------- */
+      let lastFrameTime = 0;
+      let hudAccumulator = 0;
+
+      function updateLiveTelemetryDOM() {
+        document.getElementById('mOmega').textContent = state.metrics.netOmega.toFixed(2);
+        document.getElementById('mTorque').textContent = state.metrics.netTorque.toFixed(2);
+        document.getElementById('mEnergy').textContent = state.metrics.energy.toFixed(1);
+        document.getElementById('mEmergent').textContent = state.metrics.emergent;
+
+        for (let i = 0; i < state.axes.length; i++) {
+          const badge = document.getElementById(`axisBadge${i}`);
+          if (badge) {
+            const a = state.axes[i];
+            const deg = Math.round(a.phase * RAD2DEG) % 360;
+            badge.textContent = `ω ${a.omega.toFixed(1)} · ${deg}°`;
+          }
+        }
+      }
+
+      function animate(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const rawDt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+        // Smoothly damp 3D camera movement even while paused
+        state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * Math.min(1, dt * 12);
+        state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * Math.min(1, dt * 12);
+        state.cam.dist += (state.cam.targetDist - state.cam.dist) * Math.min(1, dt * 12);
+
+        if (state.running) {
+          state.time += dt;
+          stepPhysics(dt);
+        }
+
+        render3DScene();
+
+        hudAccumulator += dt;
+        if (hudAccumulator >= 0.06) {
+          hudAccumulator = 0;
+          updateLiveTelemetryDOM();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      /* -----------------------------------------------------------------------
+         13. INITIALIZATION ON WINDOW LOAD
+         ----------------------------------------------------------------------- */
+      window.onload = function () {
+        try {
+          buildPresetsUI();
+          bindUIEvents();
+          applyPreset('single_wind');
+          syncParticleCount();
+          updateStageUI();
+          updateModeUI();
+          updateMasteryUI();
+
+          resizeMainCanvas();
+          renderAllPlateThumbnails();
+
+          if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => {
+              resizeMainCanvas();
+              renderAllPlateThumbnails();
+            });
+            ro.observe(document.getElementById('stageWrap'));
+          } else {
+            window.addEventListener('resize', () => {
+              resizeMainCanvas();
+              renderAllPlateThumbnails();
+            });
+          }
+
+          requestAnimationFrame(animate);
+        } catch (err) {
+          console.error('Spin Dynamics Lab initialization error:', err);
+          showToast('Initialization fallback active');
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

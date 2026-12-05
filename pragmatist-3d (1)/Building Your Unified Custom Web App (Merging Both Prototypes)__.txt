@@ -1,0 +1,10 @@
+﻿When combining vessela and behavior v1.html and 3d gradiabt display v1.html into one unified software architecture, keep Three.js (WebGL) as the rendering backbone and integrate the best elements of both:
+Keep from vessela and behavior v1.html: The Three.js WebGL scene, 4-level courtyard collision geometry, 3D vessel meshes, 11-law force vector arrows, 20×14×20 Eulerian mass-field grid, 9-field telemetry recorder, and .webm/.png export.
+Merge in from 3d gradiabt display v1.html: The unsynchronized multi-axis phase model (\alpha_i = (\tau_i - c_i\omega_i + \tau_{\text{couple}}) / I_i), the Form (Vortex, Sheet, Shell, Helix) and Path (Forward, Orbit, Coandă Wall, Return) shaping forces, the Stage 1–3 training progression lockouts, and the 2x2 blueprint reference plate generator.
+Upgrade Atmospheric Smoke & Gradients in WebGL:
+Replace thin line-segment wisps with billboarded soft-alpha smoke sprites (THREE.Points or THREE.InstancedMesh with a radial noise texture) driven by your 20×14×20 mass-field velocity and temperature arrays.
+Map particle color and opacity along a temperature/scalar gradient (cold cyan mist sinking into Level 1, dense amber/cobalt plumes rising in Level 2–3, violet plasma arcs at high temperature) and add THREE.FogExp2 or volumetric light cones for atmospheric depth.
+Split Into 2–3 Clean Versions for Consistency:
+v1 — Spin & Flow Lab: Isolates 1–15 axes, rotation forms/paths, fingertip spin, and volumetric smoke/gradient visualization (no vessel collisions).
+v2 — Vessel & Environment Sandbox: Adds the 4 vessels, courtyard architecture, sloshing, venting, tethers, and fracture physics inside that same atmosphere.
+v3 — Cinematography & Telemetry Director: Locks physics into deterministic playback of your 60 traces with keyframed camera paths, FOV/roll controls, clean-screen HUD, and JSON/video export.

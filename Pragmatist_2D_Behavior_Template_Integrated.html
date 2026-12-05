@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>The Pragmatist 2D — Multi-Axis Vector, 7-Step Chain Cutscene &amp; Gas/Force Lab</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #040812;
+    color: #f8fafc;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #simCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    touch-action: none;
+  }
+  /* Cinematic Letterbox Bars */
+  .lb-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 5.5vh;
+    background: #020409;
+    z-index: 4;
+    pointer-events: none;
+    transition: height 0.28s ease, opacity 0.28s ease;
+  }
+  #lbTop { top: 0; border-bottom: 1px solid rgba(56, 189, 248, 0.22); }
+  #lbBot { bottom: 0; border-top: 1px solid rgba(56, 189, 248, 0.22); }
+  body.lab-mode .lb-bar,
+  body.clean-screen .lb-bar {
+    height: 0;
+    opacity: 0;
+  }
+
+  /* Clean Screen Hide Rules */
+  body.clean-screen #topBar,
+  body.clean-screen #leftDrawer,
+  body.clean-screen #rightDrawer,
+  body.clean-screen #bottomDock,
+  body.clean-screen #mobileDrawerToggle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Custom Scrollbars for Drawers */
+  .slim-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+  .slim-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+  .slim-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
+
+  input[type="range"] {
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+
+  @keyframes pulseRec {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  .rec-active {
+    background: #e11d48 !important;
+    border-color: #fda4af !important;
+    animation: pulseRec 1s infinite;
+  }
+</style>
+</head>
+<body class="cutscene-mode">
+
+  <!-- Full-Viewport Interactive 2D Simulation Canvas -->
+  <canvas id="simCanvas"></canvas>
+
+  <!-- Cinematic Letterbox Bars -->
+  <div id="lbTop" class="lb-bar"></div>
+  <div id="lbBot" class="lb-bar"></div>
+
+  <!-- Clean Screen Floating Button (Always Accessible) -->
+  <button id="btnCleanScreen" class="fixed bottom-3 right-3 z-30 bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-sky-400/40 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg transition">
+    Clean Screen
+  </button>
+
+  <!-- Mobile Drawer Toggle -->
+  <button id="mobileDrawerToggle" class="lg:hidden fixed bottom-3 left-3 z-30 bg-slate-900/90 hover:bg-slate-800 text-sky-300 border border-sky-400/40 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg transition">
+    Controls &amp; Plates
+  </button>
+
+  <!-- Top Header & Mode Switcher -->
+  <header id="topBar" class="fixed top-2.5 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity duration-200">
+    <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/85 border border-sky-400/30 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-lg">
+      <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+      <span class="mono text-[11px] font-extrabold tracking-wider text-sky-300">PRAGMATIST 2D</span>
+      <span class="hidden sm:inline text-[11px] text-slate-400">// MULTI-AXIS VECTOR &amp; 7-STEP LAB</span>
+      <div class="flex bg-slate-900 p-0.5 rounded-lg border border-slate-700/70 ml-1">
+        <button id="btnModeCutscene" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-sky-600 text-white transition">7-Step Cutscene</button>
+        <button id="btnModeLab" class="px-2.5 py-1 rounded-md text-[10.5px] font-bold text-slate-400 hover:text-white transition">Free Vector Lab</button>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5 bg-slate-950/85 border border-sky-400/30 backdrop-blur-md px-2.5 py-1.5 rounded-xl shadow-lg">
+      <span id="pillAxesCount" class="mono text-[10.5px] font-bold text-sky-300 px-1.5">AXES: 2/3</span>
+      <button id="btnRecord" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 border border-rose-400/50 text-white text-[10.5px] font-bold transition">
+        Record (.webm)
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Drawer: Live Physics Telemetry, Rotation Axes & Gas/Force Sliders -->
+  <aside id="leftDrawer" class="fixed top-14 left-3 bottom-14 w-72 sm:w-80 max-w-[calc(100vw-24px)] bg-slate-950/88 border border-sky-400/30 backdrop-blur-xl rounded-2xl p-3 z-20 overflow-y-auto slim-scroll flex flex-col gap-3 shadow-2xl transition-all duration-200 -translate-x-[110%] lg:translate-x-0">
+
+    <!-- Active Step / State Banner Card -->
+    <div class="bg-slate-900/90 border border-sky-400/30 rounded-xl p-2.5">
+      <div class="flex items-center justify-between gap-1 mb-1">
+        <span id="bannerKicker" class="mono text-[9.5px] font-extrabold uppercase tracking-widest text-sky-400">STEP 1 OF 7 // PRIMER</span>
+        <span id="bannerPolarity" class="mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">0-SPIN</span>
+      </div>
+      <div id="bannerTitle" class="text-xs sm:text-sm font-extrabold text-white leading-snug mb-1">1. Aerosol Oil-Mist Primer</div>
+      <div id="bannerDesc" class="text-[10.5px] text-slate-300 leading-relaxed">Disperses neutral fuel mist (&rho; 1.24 kg/m&sup3;, 0.72 opacity) to stage fuel &amp; occlude sightlines.</div>
+    </div>
+
+    <!-- 4-Card Quantitative Telemetry Grid -->
+    <div class="grid grid-cols-2 gap-1.5">
+      <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2">
+        <div class="text-[9.5px] text-slate-400">Net Angular Rate</div>
+        <div id="valNetOmega" class="mono text-xs sm:text-sm font-extrabold text-sky-400">40.0 rad/s</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2">
+        <div class="text-[9.5px] text-slate-400">Applied Torque (&tau;)</div>
+        <div id="valTorque" class="mono text-xs sm:text-sm font-extrabold text-amber-400">29.9 N&middot;m</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2">
+        <div class="text-[9.5px] text-slate-400">Core Temp / &Delta;P</div>
+        <div id="valTempDP" class="mono text-[11px] font-extrabold text-purple-300">293 K | 0 Pa</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-2">
+        <div class="text-[9.5px] text-slate-400">Density &rho; (Air 1.204)</div>
+        <div id="valDensity" class="mono text-[11px] font-extrabold text-emerald-400">1.24 kg/m&sup3;</div>
+      </div>
+    </div>
+
+    <!-- Chain Scaling Multipliers Strip -->
+    <div class="bg-slate-900/85 border border-amber-400/30 rounded-xl px-2.5 py-2 flex items-center justify-between mono text-[10px]">
+      <div>
+        <span class="text-slate-400">DMG:</span> <span id="valDmgMult" class="font-bold text-amber-300">1.12x</span>
+      </div>
+      <div>
+        <span class="text-slate-400">IMPULSE:</span> <span id="valImpMult" class="font-bold text-sky-300">1.15x</span>
+      </div>
+      <div>
+        <span class="text-slate-400">AoE:</span> <span id="valAoeBonus" class="font-bold text-purple-300">+0.0m</span>
+      </div>
+    </div>
+
+
+    <!-- Environment & Stacked CC/CCW (1–3) Quick Selector -->
+    <div class="bg-slate-900/90 border border-amber-400/35 rounded-xl p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Environment &amp; CC/CCW Stack (1–3)</span>
+        <button id="btnClearHud" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[9.5px] font-bold text-rose-300">Clear HUD</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1">
+        <button data-env="italy4x" class="env-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white border border-sky-400">Italy 4x (FCO→Lazio)</button>
+        <button data-env="africa" class="env-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Africa (Nairobi×Kigali)</button>
+        <button data-env="sector01" class="env-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Sector 01 Courtyard</button>
+        <button data-env="canyon" class="env-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">GA Mountain Canyon</button>
+      </div>
+
+      <div class="flex items-center justify-between gap-1 pt-0.5">
+        <span class="text-[9.5px] text-slate-400 font-semibold">Stack Depth:</span>
+        <div class="flex gap-1">
+          <button data-stack="1" class="stack-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">1x</button>
+          <button data-stack="2" class="stack-btn px-2 py-0.5 rounded text-[10px] font-bold bg-sky-600 text-white border border-sky-400">2x</button>
+          <button data-stack="3" class="stack-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">3x</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1">
+        <button data-perm="CCW_CC" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-amber-600/30 text-amber-200 border border-amber-400/60">CCW→CC</button>
+        <button data-perm="CC_CCW" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">CC→CCW</button>
+        <button data-perm="CC_CC" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">CC→CC</button>
+        <button data-perm="CCW_CCW" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">CCW→CCW</button>
+        <button data-perm="CCW_CC_CCW" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">CCW·CC·CCW</button>
+        <button data-perm="CC_CCW_CC" class="perm-stack-btn px-1.5 py-1 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700">CC·CCW·CC</button>
+      </div>
+      <div id="lblStackChain" class="mono text-[9.5px] text-emerald-300 truncate">Stack [2x]: CCW (+24) → CC (-24)</div>
+    </div>
+
+    <!-- 1-3 Independent Rotation Axes & Forms -->
+    <div>
+      <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-1 mb-2">Independent Rotation Axes (1–3)</div>
+      <div class="flex flex-wrap gap-1.5 mb-2">
+        <button id="btnAddAxis" class="flex-1 bg-teal-800/80 hover:bg-teal-700 border border-teal-400/40 text-teal-100 py-1 px-2 rounded-lg text-[10.5px] font-bold transition">+ Add Axis</button>
+        <button id="btnRemAxis" class="flex-1 bg-rose-900/70 hover:bg-rose-800 border border-rose-400/40 text-rose-100 py-1 px-2 rounded-lg text-[10.5px] font-bold transition">- Remove</button>
+        <button id="btnOrbitToggle" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 py-1 px-2 rounded-lg text-[10.5px] font-bold transition">View: Vector Field (Switch Orbit)</button>
+      </div>
+
+      <!-- Rotation Forms -->
+      <div class="grid grid-cols-4 gap-1 mb-2">
+        <button data-form="vortex" class="form-btn bg-sky-600 border border-sky-400 text-white py-1 rounded-lg text-[10px] font-bold">Vortex</button>
+        <button data-form="sheet" class="form-btn bg-slate-800 border border-slate-700 text-slate-300 py-1 rounded-lg text-[10px] font-bold">Sheet</button>
+        <button data-form="shell" class="form-btn bg-slate-800 border border-slate-700 text-slate-300 py-1 rounded-lg text-[10px] font-bold">Shell</button>
+        <button data-form="helix" class="form-btn bg-slate-800 border border-slate-700 text-slate-300 py-1 rounded-lg text-[10px] font-bold">Helix</button>
+      </div>
+    </div>
+
+    <!-- Per-Axis & Thermodynamic Sliders -->
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-[10.5px] text-slate-300 font-semibold">Edit Axis:</label>
+        <select id="selAxis" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10.5px] text-sky-300 font-bold">
+          <option value="0">A1 (Cyan Primary)</option>
+          <option value="1">A2 (Amber Secondary)</option>
+          <option value="2">A3 (Violet Tertiary)</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[10px] text-slate-300 mb-0.5">
+          <span>Angular Velocity (&omega;)</span>
+          <span id="lblSliderOmega" class="mono font-bold text-sky-400">40.0 rad/s</span>
+        </div>
+        <input id="rngOmega" type="range" min="-65" max="65" step="0.5" value="40" class="w-full h-1.5 bg-slate-800 rounded-lg" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[10px] text-slate-300 mb-0.5">
+          <span>Applied Torque (&tau;)</span>
+          <span id="lblSliderTorque" class="mono font-bold text-amber-400">18.0 N&middot;m</span>
+        </div>
+        <input id="rngTorque" type="range" min="0" max="45" step="0.5" value="18" class="w-full h-1.5 bg-slate-800 rounded-lg" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[10px] text-slate-300 mb-0.5">
+          <span>Coand&#259; Wall Coupling</span>
+          <span id="lblSliderCoanda" class="mono font-bold text-cyan-300">0.75</span>
+        </div>
+        <input id="rngCoanda" type="range" min="0" max="1" step="0.05" value="0.75" class="w-full h-1.5 bg-slate-800 rounded-lg" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[10px] text-slate-300 mb-0.5">
+          <span>Temperature (K) / Gas &rho;</span>
+          <span id="lblSliderTemp" class="mono font-bold text-purple-300">1,920 K</span>
+        </div>
+        <input id="rngTemp" type="range" min="265" max="11500" step="15" value="1920" class="w-full h-1.5 bg-slate-800 rounded-lg" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[10px] text-slate-300 mb-0.5">
+          <span>Gas Density Override (&rho;)</span>
+          <span id="lblSliderRho" class="mono font-bold text-emerald-300">1.24 kg/m&sup3;</span>
+        </div>
+        <input id="rngRho" type="range" min="0.18" max="1.85" step="0.01" value="1.24" class="w-full h-1.5 bg-slate-800 rounded-lg" />
+      </div>
+    </div>
+
+    <!-- Emergent Interaction Readout -->
+    <div class="bg-slate-900/80 border-l-2 border-amber-400 rounded-r-lg p-2 text-[10px] text-slate-300 leading-snug">
+      <span class="font-bold text-amber-300">Emergent State:</span> <span id="lblEmergent">Coand&#259; Boundary Hug</span> — Drag or swirl directly on the 2D canvas to inject fingertip torque &amp; shift phase.
+    </div>
+  </aside>
+
+  <!-- Right Drawer: Interactive Reference Plates I–IV -->
+  <aside id="rightDrawer" class="fixed top-14 right-3 w-72 max-w-[calc(100vw-24px)] bg-slate-950/88 border border-sky-400/30 backdrop-blur-xl rounded-2xl p-3 z-20 flex flex-col gap-2.5 shadow-2xl transition-all duration-200 translate-x-[110%] lg:translate-x-0">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Reference Plates I–IV</span>
+      <span class="text-[9.5px] text-slate-400">Click to apply</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <button data-plate="1" class="plate-btn text-left bg-slate-900/90 hover:bg-slate-800 border border-sky-400/50 rounded-xl p-1.5 transition">
+        <canvas id="plateCanvas1" width="140" height="68" class="w-full h-14 rounded-lg bg-slate-950 mb-1 block"></canvas>
+        <div class="text-[10px] font-bold text-white">Plate I &middot; Axial</div>
+        <div class="text-[9px] text-slate-400 leading-tight">Independent axes &amp; phase</div>
+      </button>
+
+      <button data-plate="2" class="plate-btn text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 rounded-xl p-1.5 transition">
+        <canvas id="plateCanvas2" width="140" height="68" class="w-full h-14 rounded-lg bg-slate-950 mb-1 block"></canvas>
+        <div class="text-[10px] font-bold text-white">Plate II &middot; Forms</div>
+        <div class="text-[9px] text-slate-400 leading-tight">Vortex / Sheet / Shell / Helix</div>
+      </button>
+
+      <button data-plate="3" class="plate-btn text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 rounded-xl p-1.5 transition">
+        <canvas id="plateCanvas3" width="140" height="68" class="w-full h-14 rounded-lg bg-slate-950 mb-1 block"></canvas>
+        <div class="text-[10px] font-bold text-white">Plate III &middot; Paths</div>
+        <div class="text-[9px] text-slate-400 leading-tight">Return loop &amp; Coand&#259; wall</div>
+      </button>
+
+      <button data-plate="4" class="plate-btn text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 rounded-xl p-1.5 transition">
+        <canvas id="plateCanvas4" width="140" height="68" class="w-full h-14 rounded-lg bg-slate-950 mb-1 block"></canvas>
+        <div class="text-[10px] font-bold text-white">Plate IV &middot; Order</div>
+        <div class="text-[9px] text-slate-400 leading-tight">Wind &rarr; W+F+E &rarr; Media</div>
+      </button>
+    </div>
+
+    <!-- Quick Polarity Matrix Presets -->
+    <div class="border-t border-slate-800 pt-2">
+      <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">6-Spin Polarity Quick-Load</div>
+      <div class="grid grid-cols-2 gap-1">
+        <button data-spin="CCW+CC" class="spin-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 py-1 px-2 rounded-lg text-[10px] font-bold">CCW+CC (-580 Pa)</button>
+        <button data-spin="CC+CCW" class="spin-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-purple-300 py-1 px-2 rounded-lg text-[10px] font-bold">CC+CCW (12 Hz)</button>
+        <button data-spin="CC+CC" class="spin-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300 py-1 px-2 rounded-lg text-[10px] font-bold">CC+CC (-407 Pa)</button>
+        <button data-spin="CCW+CCW" class="spin-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-300 py-1 px-2 rounded-lg text-[10px] font-bold">CCW+CCW (+347 Pa)</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom 7-Step Cutscene Sequencer Dock -->
+  <footer id="bottomDock" class="fixed bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-20 w-[95vw] max-w-3xl bg-slate-950/90 border border-sky-400/35 backdrop-blur-xl rounded-2xl p-2.5 shadow-2xl transition-opacity duration-200">
+    <!-- Step 1-7 Jump Pills -->
+    <div id="stepPills" class="flex flex-wrap items-center justify-center gap-1 mb-2">
+      <button data-step="0" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-600 text-white border border-sky-400">S1 Primer</button>
+      <button data-step="1" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">S2 Shear</button>
+      <button data-step="2" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">S3 Ignite</button>
+      <button data-step="3" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">S4 Break</button>
+      <button data-step="4" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">S5 Resonance</button>
+      <button data-step="5" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700">S6 Over-P</button>
+      <button data-step="6" class="step-pill px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-purple-300 border border-purple-500/40">S7 Apex</button>
+    </div>
+
+    <!-- Transport & Preset Controls -->
+    <div class="flex flex-wrap items-center justify-center gap-1.5 mb-2">
+      <button id="btnPlayPause" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">Pause</button>
+      <button id="btnRestart" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition">Restart</button>
+
+      <select id="selDuration" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-sky-300">
+        <option value="15">15s Clip</option>
+        <option value="21" selected>21s Clip (3s/Step)</option>
+        <option value="28">28s Clip (4s/Step)</option>
+      </select>
+
+      <select id="selPreset" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-100 max-w-[230px] sm:max-w-none">
+        <option value="chainA">Chain A: Fuel-Air &rarr; Blue Flame &rarr; Plasma</option>
+        <option value="chainB">Chain B: Coand&#259; &rarr; KNO3 Quench &rarr; Brittle Shatter</option>
+        <option value="chainC">Chain C: Blight-Ash Sink &rarr; Cyclone &rarr; Shock</option>
+      </select>
+    </div>
+
+    <!-- Timeline Scrubber -->
+    <div class="flex items-center gap-2.5 px-1">
+      <input id="scrubber" type="range" min="0" max="21" step="0.05" value="0" class="flex-1 h-1.5 bg-slate-800 rounded-lg" />
+      <span id="lblTime" class="mono text-[10.5px] font-bold text-slate-300 min-w-[78px] text-right">0.0s / 21.0s</span>
+    </div>
+  </footer>
+
+<script>
+window.addEventListener('load', () => {
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1;
+  function resizeCanvas() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // =========================================================================
+  // 1. CANONICAL 7-STEP CHAIN PRESETS & SPIN POLARITY MATRIX
+  // =========================================================================
+  const AMBIENT_RHO = 1.204;
+
+  const CHAINS = {
+    chainA: [
+      { step: 1, kicker: 'CHAIN A // STEP 1 OF 7', title: '1. Aerosol Oil-Mist Primer', desc: 'Neutral oil-mist globe (rho 1.24 kg/m3, 0.72 opacity) stages fuel & blocks laser lock.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: 0, rho: 1.24, pol: '0-SPIN', col: '#fbbf24', form: 'shell', axes: 1, w1: 8, w2: 0, w3: 0, coanda: 0.15 },
+      { step: 2, kicker: 'CHAIN A // STEP 2 OF 7', title: '2. Step-2 Wind-Spin Seed', desc: 'Aborted Step-2 wind seed curves <10 deg along Coanda wall & sheds Karman eddies.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: -240, rho: 1.20, pol: 'CC+CCW', col: '#38bdf8', form: 'vortex', axes: 2, w1: 26, w2: -18, w3: 0, coanda: 0.80 },
+      { step: 3, kicker: 'CHAIN A // STEP 3 OF 7', title: '3. CCW+CC Blue Flame Ignition', desc: 'Ember spark locks into -580 Pa counter-shear core; stoichiometric Phi=1.00 (1,920 K).', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 1920, dpPa: -580, rho: 0.62, pol: 'CCW+CC', col: '#38bdf8', form: 'sheet', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.65 },
+      { step: 4, kicker: 'CHAIN A // STEP 4 OF 7', title: '4. Threshold Break (+1.6m AoE)', desc: 'Combustion cascade crosses Step 4 threshold (1.60x DMG, 1.50x force, +1.6m AoE).', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 2150, dpPa: -640, rho: 0.55, pol: 'CCW+CC', col: '#60a5fa', form: 'vortex', axes: 2, w1: 36, w2: -36, w3: 0, coanda: 0.50 },
+      { step: 5, kicker: 'CHAIN A // STEP 5 OF 7', title: '5. Ionized Mist Resonance (+3.2m)', desc: '2.0M saline mist + 3rd axis precession drives 8,500 K thermal ionization (1.92x DMG).', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 8500, dpPa: -720, rho: 0.42, pol: 'CCW+CW', col: '#c084fc', form: 'helix', axes: 3, w1: 44, w2: -42, w3: 30, coanda: 0.35 },
+      { step: 6, kicker: 'CHAIN A // STEP 6 OF 7', title: '6. Over-Pressure Peak (+4.8m)', desc: 'Two-phase PV=nRT implosion & charge separation peak (2.25x DMG, 2.10x impulse).', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 10200, dpPa: -820, rho: 0.34, pol: 'CCW+CW', col: '#e879f9', form: 'shell', axes: 3, w1: 54, w2: -52, w3: 40, coanda: 0.25 },
+      { step: 7, kicker: 'CHAIN A // STEP 7 OF 7', title: '7. Apex Plasma Synthesis (+6.4m)', desc: '11,500 K dielectric lightning eruption across +6.4m AoE (2.55x DMG / 2.50x force).', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 11500, dpPa: -900, rho: 0.26, pol: 'APEX-ARC', col: '#f8fafc', form: 'vortex', axes: 3, w1: 64, w2: -62, w3: 50, coanda: 0.20 }
+    ],
+    chainB: [
+      { step: 1, kicker: 'CHAIN B // STEP 1 OF 7', title: '1. Coanda Wall-Hug Entry', desc: 'Grazing <10 deg stream attaches to boundary wall at 0.90 coupling.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 293, dpPa: -126, rho: 1.20, pol: 'CC', col: '#38bdf8', form: 'sheet', axes: 1, w1: 18, w2: 0, w3: 0, coanda: 0.90 },
+      { step: 2, kicker: 'CHAIN B // STEP 2 OF 7', title: '2. Corridor Counter-Shear Pin', desc: 'Stabilized +28/-28 rad/s shear eliminates backdraft along the wall.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 480, dpPa: -580, rho: 1.05, pol: 'CCW+CC', col: '#38bdf8', form: 'sheet', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.85 },
+      { step: 3, kicker: 'CHAIN B // STEP 3 OF 7', title: '3. Blue Flame Armor Superheat', desc: '1,920 K cobalt jet raises target plate armor to 850 K for 7.0s.', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 1920, dpPa: -580, rho: 0.60, pol: 'CCW+CC', col: '#38bdf8', form: 'vortex', axes: 2, w1: 30, w2: -30, w3: 0, coanda: 0.75 },
+      { step: 4, kicker: 'CHAIN B // STEP 4 OF 7', title: '4. KNO3 Endothermic Quench', desc: '4.0M saltpeter brine (268 K, dH +34.9 kJ/mol) induces 1.40 GPa thermal shock (+1.6m).', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 268, dpPa: -407, rho: 1.38, pol: 'CC+CC', col: '#7dd3fc', form: 'shell', axes: 2, w1: -32, w2: 26, w3: 0, coanda: 0.60 },
+      { step: 5, kicker: 'CHAIN B // STEP 5 OF 7', title: '5. Brittle Micro-Fracture Wave', desc: 'Icy fracture lines propagate through quenched plate; 1.92x DMG (+3.2m AoE).', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 520, dpPa: -510, rho: 1.28, pol: 'CC+CCW', col: '#7dd3fc', form: 'helix', axes: 3, w1: -38, w2: 32, w3: -24, coanda: 0.50 },
+      { step: 6, kicker: 'CHAIN B // STEP 6 OF 7', title: '6. Blunt Staff 2.5x Shatter Strike', desc: '2,200 N counter-impact shatters brittle armor; 2.25x chain multiplier (+4.8m).', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 1350, dpPa: -680, rho: 0.95, pol: 'CCW+CC', col: '#f97316', form: 'vortex', axes: 3, w1: 46, w2: -44, w3: 32, coanda: 0.35 },
+      { step: 7, kicker: 'CHAIN B // STEP 7 OF 7', title: '7. Apex Spallation Eruption', desc: 'Full 7-step kinetic & thermal shatter discharge (2.55x DMG, +6.4m AoE).', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 9600, dpPa: -850, rho: 0.32, pol: 'APEX-ARC', col: '#c084fc', form: 'shell', axes: 3, w1: 58, w2: -56, w3: 44, coanda: 0.25 }
+    ],
+    chainC: [
+      { step: 1, kicker: 'CHAIN C // STEP 1 OF 7', title: '1. Heavy Blight-Ash Release', desc: 'Dense toxin cloud (rho 1.65 kg/m3) sinks at -1.8 m/s2 into low ground.', dmg: 1.12, imp: 1.15, aoe: 0.0, tempK: 295, dpPa: 0, rho: 1.65, pol: '0-SPIN', col: '#4ade80', form: 'sheet', axes: 1, w1: 6, w2: 0, w3: 0, coanda: 0.25 },
+      { step: 2, kicker: 'CHAIN C // STEP 2 OF 7', title: '2. CCW+CCW Double Outward Lift', desc: '+347 Pa outward curtain lifts heavy miasma upward at +6.5 m/s.', dmg: 1.24, imp: 1.15, aoe: 0.0, tempK: 310, dpPa: 347, rho: 1.42, pol: 'CCW+CCW', col: '#4ade80', form: 'vortex', axes: 2, w1: 30, w2: 24, w3: 0, coanda: 0.45 },
+      { step: 3, kicker: 'CHAIN C // STEP 3 OF 7', title: '3. Twin Helical Cyclone Lock', desc: 'Counter-rotating shear concentrates toxin to 1.4 mol/m3 (<15% visibility).', dmg: 1.36, imp: 1.15, aoe: 0.0, tempK: 340, dpPa: -420, rho: 1.22, pol: 'CCW+CC', col: '#4ade80', form: 'helix', axes: 2, w1: 28, w2: -28, w3: 0, coanda: 0.60 },
+      { step: 4, kicker: 'CHAIN C // STEP 4 OF 7', title: '4. Threshold Break (+1.6m AoE)', desc: 'Cyclone radius expands +1.6m; inward suction pulls flankers at 3.8 m/s.', dmg: 1.60, imp: 1.50, aoe: 1.6, tempK: 920, dpPa: -540, rho: 0.98, pol: 'CC+CCW', col: '#a855f7', form: 'helix', axes: 3, w1: 34, w2: -26, w3: 20, coanda: 0.55 },
+      { step: 5, kicker: 'CHAIN C // STEP 5 OF 7', title: '5. Karman 12 Hz Flutter Spike', desc: 'Oscillating +-240 Pa boundary turbulence drives 1.92x DMG (+3.2m AoE).', dmg: 1.92, imp: 1.80, aoe: 3.2, tempK: 2400, dpPa: -620, rho: 0.72, pol: 'CC+CCW', col: '#c084fc', form: 'vortex', axes: 3, w1: 44, w2: -36, w3: 28, coanda: 0.45 },
+      { step: 6, kicker: 'CHAIN C // STEP 6 OF 7', title: '6. Corrosive Over-Pressure Peak', desc: '2.25x DMG / 2.10x impulse across +4.8m expanded cyclone.', dmg: 2.25, imp: 2.10, aoe: 4.8, tempK: 6600, dpPa: -760, rho: 0.48, pol: 'CCW+CW', col: '#c084fc', form: 'shell', axes: 3, w1: 54, w2: -48, w3: 38, coanda: 0.35 },
+      { step: 7, kicker: 'CHAIN C // STEP 7 OF 7', title: '7. Apex Miasma-Plasma Detonation', desc: '2.55x DMG / 2.50x force (+6.4m AoE) with ionized discharge arcs.', dmg: 2.55, imp: 2.50, aoe: 6.4, tempK: 11200, dpPa: -880, rho: 0.28, pol: 'APEX-ARC', col: '#f8fafc', form: 'vortex', axes: 3, w1: 62, w2: -60, w3: 48, coanda: 0.25 }
+    ]
+  };
+
+  // =========================================================================
+  // 2. SIMULATION STATE (1–3 INDEPENDENT ROTATION AXES + FLUID STREAKS)
+  // =========================================================================
+  const makeAxisPool = () => ([
+    { name: 'A1', color: '#38bdf8', angle: -0.78, omega: 40.0, torque: 18.0, inertia: 0.45, damping: 0.06, phase: 0.4 },
+    { name: 'A2', color: '#f59e0b', angle: 0.56,  omega: -31.6, torque: 11.9, inertia: 0.52, damping: 0.06, phase: 2.2 },
+    { name: 'A3', color: '#c084fc', angle: 1.42,  omega: 24.0, torque: 9.5, inertia: 0.48, damping: 0.06, phase: 4.1 }
+  ]);
+
+  const sim = {
+    mode: 'cutscene', // 'cutscene' | 'lab'
+    paused: false,
+    orbitView: false,
+    presetKey: 'chainA',
+    clipDuration: 21.0,
+    simTime: 0.0,
+    activeAxisIdx: 0,
+    axes: [makeAxisPool()[0], makeAxisPool()[1]],
+    form: 'vortex',
+    coanda: 0.75,
+    tempK: 1920,
+    rho: 1.24,
+    dpPa: -580,
+    polarity: 'CCW+CC',
+    accentCol: '#38bdf8',
+    dmgMult: 1.12,
+    impMult: 1.15,
+    aoeBonus: 0.0,
+    stepIdx: 0
+  };
+
+  const STREAK_COUNT = 250;
+  const streaks = Array.from({ length: STREAK_COUNT }, (_, i) => ({
+    x: Math.random() * 2.2 - 1.1,
+    y: Math.random() * 2.2 - 1.1,
+    len: 14 + Math.random() * 26,
+    alpha: 0.28 + Math.random() * 0.62,
+    seed: i * 0.618
+  }));
+
+  const lightningArcs = [];
+  function spawnLightningArc(cx, cy, rPx, color) {
+    const segs = 9;
+    const pts = [];
+    const baseAng = Math.random() * Math.PI * 2;
+    const sx = cx + Math.cos(baseAng) * rPx * 0.18;
+    const sy = cy + Math.sin(baseAng) * rPx * 0.18;
+    const ex = cx + Math.cos(baseAng + (Math.random() - 0.5) * 0.85) * rPx * 1.42;
+    const ey = cy + Math.sin(baseAng + (Math.random() - 0.5) * 0.85) * rPx * 1.42;
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const jit = Math.sin(f * Math.PI) * 15;
+      pts.push({
+        x: sx + (ex - sx) * f + (Math.random() - 0.5) * jit,
+        y: sy + (ey - sy) * f + (Math.random() - 0.5) * jit
+      });
+    }
+    lightningArcs.push({ pts, life: 0.16, maxLife: 0.16, color });
+  }
+
+  function applyStepSnapshot(sObj) {
+    sim.form = sObj.form;
+    sim.coanda = sObj.coanda;
+    sim.tempK = sObj.tempK;
+    sim.rho = sObj.rho;
+    sim.dpPa = sObj.dpPa;
+    sim.polarity = sObj.pol;
+    sim.accentCol = sObj.col;
+    sim.dmgMult = sObj.dmg;
+    sim.impMult = sObj.imp;
+    sim.aoeBonus = sObj.aoe;
+
+    const pool = makeAxisPool();
+    while (sim.axes.length < sObj.axes) {
+      sim.axes.push(pool[sim.axes.length]);
+    }
+    while (sim.axes.length > sObj.axes) {
+      sim.axes.pop();
+    }
+    if (sim.axes[0]) sim.axes[0].omega = sObj.w1;
+    if (sim.axes[1]) sim.axes[1].omega = sObj.w2;
+    if (sim.axes[2]) sim.axes[2].omega = sObj.w3;
+    sim.activeAxisIdx = Math.min(sim.activeAxisIdx, sim.axes.length - 1);
+
+    document.getElementById('bannerKicker').textContent = sObj.kicker;
+    document.getElementById('bannerTitle').textContent = sObj.title;
+    document.getElementById('bannerDesc').textContent = sObj.desc;
+    document.getElementById('bannerPolarity').textContent = sObj.pol;
+    highlightFormButtons(sim.form);
+  }
+
+  // =========================================================================
+  // 3. 2D VECTOR FIELD & MULTI-AXIS PHYSICS STEP
+  // =========================================================================
+  function getFieldCenter() {
+    const desktop = W >= 1024;
+    const leftPad = desktop ? 330 : 0;
+    const rightPad = desktop ? 300 : 0;
+    return {
+      cx: (W + leftPad - rightPad) * 0.5,
+      cy: H * 0.46,
+      scale: Math.min(W * (desktop ? 0.22 : 0.34), H * 0.33)
+    };
+  }
+
+  function sampleCompositeVector(nx, ny, t) {
+    let vx = 0, vy = 0;
+    for (let i = 0; i < sim.axes.length; i++) {
+      const ax = sim.axes[i];
+      const cosA = Math.cos(ax.angle);
+      const sinA = Math.sin(ax.angle);
+      const u = nx * cosA + ny * sinA;
+      const v = -nx * sinA + ny * cosA;
+
+      let formGain = 1.0;
+      if (sim.form === 'sheet') formGain = Math.max(0.2, 1.0 - Math.abs(v) * 0.72);
+      else if (sim.form === 'shell') formGain = 0.35 + Math.exp(-Math.pow(Math.hypot(nx, ny) - 0.62, 2) * 7.5);
+      else if (sim.form === 'helix') formGain = 0.65 + 0.35 * Math.cos(u * 6.5 - t * 4.2 + ax.phase);
+
+      const swirl = ax.omega * 0.017 * formGain;
+      const tx = -v * swirl;
+      const ty = u * swirl;
+      vx += tx * cosA - ty * sinA;
+      vy += tx * sinA + ty * cosA;
+    }
+
+    // Coanda Boundary Wall Coupling (pulls streamlines along right wall)
+    if (sim.coanda > 0.04 && nx > 0.12) {
+      const pull = sim.coanda * (nx - 0.12) * 1.15;
+      vx += pull * 0.42;
+      vy += pull * 1.10;
+    }
+
+    // Buoyancy vertical drift (rho vs 1.204 kg/m3 ambient air)
+    const buoyDrift = (AMBIENT_RHO - sim.rho) * 0.55;
+    vy -= buoyDrift;
+
+    return { vx, vy };
+  }
+
+  function renderScene(dt, elapsed) {
+    if (sim.mode === 'cutscene' && !sim.paused) {
+      sim.simTime += dt;
+      if (sim.simTime >= sim.clipDuration) {
+        sim.simTime = sim.clipDuration;
+        sim.paused = true;
+        document.getElementById('btnPlayPause').textContent = 'Play';
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          stopRecording();
+        }
+      }
+    }
+
+    if (sim.mode === 'cutscene') {
+      const steps = CHAINS[sim.presetKey];
+      const segDur = sim.clipDuration / 7.0;
+      const nextIdx = Math.min(6, Math.max(0, Math.floor(sim.simTime / segDur)));
+      if (nextIdx !== sim.stepIdx) {
+        sim.stepIdx = nextIdx;
+        applyStepSnapshot(steps[nextIdx]);
+      }
+      document.getElementById('scrubber').value = sim.simTime.toFixed(2);
+      document.getElementById('lblTime').textContent = `${sim.simTime.toFixed(1)}s / ${sim.clipDuration.toFixed(1)}s`;
+    }
+
+    // Advance unsynchronized phases & optional orbit rotation
+    if (!sim.paused) {
+      for (const ax of sim.axes) {
+        ax.phase += ax.omega * dt * 0.15;
+        if (sim.orbitView) {
+          ax.angle += ax.omega * dt * 0.014;
+        }
+      }
+    }
+
+    const { cx, cy, scale } = getFieldCenter();
+    const segDur = sim.clipDuration / 7.0;
+    const localProg = sim.mode === 'cutscene' ? ((sim.simTime - sim.stepIdx * segDur) / segDur) : 0.5;
+    const zoom = sim.mode === 'cutscene' ? (1.0 + Math.sin(localProg * Math.PI) * 0.06 + (sim.stepIdx >= 5 ? 0.08 : 0)) : 1.0;
+    const shake = (sim.mode === 'cutscene' && !sim.paused && sim.stepIdx >= 5)
+      ? Math.sin(elapsed * 58) * (sim.stepIdx === 6 ? 4.0 : 1.8)
+      : 0;
+
+    // 1. Dark Technical Grid Backdrop
+    ctx.fillStyle = '#040812';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+    ctx.lineWidth = 1;
+    const stepPx = 38;
+    for (let x = cx % stepPx; x < W; x += stepPx) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = cy % stepPx; y < H; y += stepPx) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Radial range rings
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.11)';
+    [0.42, 0.78, 1.12].forEach(rMult => {
+      ctx.beginPath();
+      ctx.arc(cx + shake, cy + shake * 0.5, scale * rMult * zoom, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    drawEnvironmentOverlay(cx, cy, scale, zoom, shake);
+    // 2. Coanda Boundary Wall
+    if (sim.coanda > 0.04) {
+      const wallX = cx + scale * 1.16 + shake;
+      ctx.save();
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.25 + sim.coanda * 0.65})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(wallX, cy - scale * 1.05);
+      ctx.lineTo(wallX, cy + scale * 1.05);
+      ctx.stroke();
+
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'center';
+      ctx.fillText(`COANDĂ WALL (${Math.round(sim.coanda * 100)}%)`, wallX, cy - scale * 1.12);
+      ctx.restore();
+    }
+
+    // 3. Central Core & AoE Radial Glow
+    const aoeFactor = 1.0 + (sim.aoeBonus / 6.4) * 0.45;
+    const coreR = scale * 0.65 * aoeFactor * zoom;
+    const coreGrad = ctx.createRadialGradient(cx + shake, cy + shake * 0.5, coreR * 0.06, cx + shake, cy + shake * 0.5, coreR * 1.35);
+    coreGrad.addColorStop(0, sim.tempK >= 8500 ? 'rgba(248,250,252,0.85)' : 'rgba(255,255,255,0.45)');
+    coreGrad.addColorStop(0.35, hexToRgba(sim.accentCol, 0.34));
+    coreGrad.addColorStop(1, 'rgba(4, 8, 18, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(cx + shake, cy + shake * 0.5, coreR * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Rotation Form Geometric Guide (Vortex / Sheet / Shell / Helix)
+    ctx.save();
+    ctx.translate(cx + shake, cy + shake * 0.5);
+    ctx.strokeStyle = sim.accentCol;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1.25;
+    if (sim.form === 'vortex') {
+      for (let r = 0.28; r <= 0.92; r += 0.21) {
+        ctx.beginPath();
+        ctx.arc(0, 0, scale * r * zoom, elapsed * 0.7, elapsed * 0.7 + Math.PI * 1.65);
+        ctx.stroke();
+      }
+    } else if (sim.form === 'sheet') {
+      for (let yOff = -0.55; yOff <= 0.55; yOff += 0.275) {
+        ctx.beginPath();
+        ctx.moveTo(-scale * 0.85 * zoom, scale * yOff * zoom);
+        ctx.lineTo(scale * 0.85 * zoom, scale * yOff * zoom);
+        ctx.stroke();
+      }
+    } else if (sim.form === 'shell') {
+      ctx.beginPath(); ctx.arc(0, 0, scale * 0.72 * zoom, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, scale * 0.72 * zoom, scale * 0.25 * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (sim.form === 'helix') {
+      ctx.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const u = (i / 64) * 2 - 1;
+        const hx = u * scale * 0.8 * zoom;
+        const hy = Math.sin(u * 9 - elapsed * 4.5) * scale * 0.34 * zoom;
+        if (i === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 5. High-Contrast 2D Composite Vector Streaks
+    for (const s of streaks) {
+      const vec = sampleCompositeVector(s.x, s.y, elapsed);
+      if (!sim.paused) {
+        s.x += vec.vx * dt * 0.42;
+        s.y += vec.vy * dt * 0.42;
+        if (s.x > 1.25) s.x = -1.25;
+        if (s.x < -1.25) s.x = 1.25;
+        if (s.y > 1.25) s.y = -1.25;
+        if (s.y < -1.25) s.y = 1.25;
+      }
+      const px = cx + s.x * scale * zoom + shake;
+      const py = cy + s.y * scale * zoom + shake * 0.5;
+      const mag = Math.hypot(vec.vx, vec.vy) || 0.001;
+      const dx = (vec.vx / mag) * s.len * 0.5;
+      const dy = (vec.vy / mag) * s.len * 0.5;
+
+      ctx.strokeStyle = sim.accentCol;
+      ctx.globalAlpha = s.alpha * (0.35 + Math.min(0.65, mag * 0.4));
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.moveTo(px - dx, py - dy);
+      ctx.lineTo(px + dx, py + dy);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 6. 1–3 Independent Rotation Axes & Phase Markers
+    sim.axes.forEach((ax, idx) => {
+      const rLen = scale * (0.66 + idx * 0.09) * zoom;
+      const x1 = cx - Math.cos(ax.angle) * rLen * 0.55 + shake;
+      const y1 = cy - Math.sin(ax.angle) * rLen * 0.55 + shake * 0.5;
+      const x2 = cx + Math.cos(ax.angle) * rLen + shake;
+      const y2 = cy + Math.sin(ax.angle) * rLen + shake * 0.5;
+
+      ctx.save();
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = sim.activeAxisIdx === idx ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Arrow tip
+      ctx.fillStyle = ax.color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - Math.cos(ax.angle - 0.35) * 10, y2 - Math.sin(ax.angle - 0.35) * 10);
+      ctx.lineTo(x2 - Math.cos(ax.angle + 0.35) * 10, y2 - Math.sin(ax.angle + 0.35) * 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Unsynchronized phase bead
+      const orbitR = (24 + idx * 14) * zoom;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ax.phase) * orbitR + shake, cy + Math.sin(ax.phase) * orbitR + shake * 0.5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Axis readout label
+      ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = ax.color;
+      ctx.fillText(`${ax.name} (${ax.omega.toFixed(1)} r/s)`, x2 + 6, y2 - 4);
+      ctx.restore();
+    });
+
+    // 7. Dielectric Plasma Lightning Arcs (at >= 8,500 K)
+    if (!sim.paused && sim.tempK >= 8500 && Math.random() < (sim.tempK >= 10500 ? 0.65 : 0.25)) {
+      spawnLightningArc(cx + shake, cy + shake * 0.5, coreR, sim.tempK >= 10500 ? '#f8fafc' : '#c084fc');
+    }
+    for (let i = lightningArcs.length - 1; i >= 0; i--) {
+      const arc = lightningArcs[i];
+      if (!sim.paused) arc.life -= dt;
+      if (arc.life <= 0) {
+        lightningArcs.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = arc.color;
+      ctx.globalAlpha = arc.life / arc.maxLife;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      arc.pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    syncTelemetryHUD();
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function syncTelemetryHUD() {
+    let omegaSq = 0, torqueSum = 0;
+    for (const ax of sim.axes) {
+      omegaSq += ax.omega * ax.omega;
+      torqueSum += ax.torque;
+    }
+    const netOmega = Math.sqrt(omegaSq);
+
+    document.getElementById('pillAxesCount').textContent = `AXES: ${sim.axes.length}/3`;
+    document.getElementById('valNetOmega').textContent = `${netOmega.toFixed(1)} rad/s`;
+    document.getElementById('valTorque').textContent = `${torqueSum.toFixed(1)} N·m`;
+    document.getElementById('valTempDP').textContent = `${Math.round(sim.tempK).toLocaleString()} K | ${sim.dpPa} Pa`;
+
+    const buoyTag = sim.rho > 1.25 ? 'SINKS' : (sim.rho < 1.0 ? 'RISES' : 'NEUTRAL');
+    document.getElementById('valDensity').textContent = `${sim.rho.toFixed(2)} kg/m³ (${buoyTag})`;
+
+    document.getElementById('valDmgMult').textContent = `${sim.dmgMult.toFixed(2)}x`;
+    document.getElementById('valImpMult').textContent = `${sim.impMult.toFixed(2)}x`;
+    document.getElementById('valAoeBonus').textContent = `+${sim.aoeBonus.toFixed(1)}m`;
+
+    const activeAx = sim.axes[sim.activeAxisIdx] || sim.axes[0];
+    document.getElementById('lblSliderOmega').textContent = `${activeAx.omega.toFixed(1)} rad/s`;
+    document.getElementById('rngOmega').value = activeAx.omega;
+    document.getElementById('lblSliderTorque').textContent = `${activeAx.torque.toFixed(1)} N·m`;
+    document.getElementById('rngTorque').value = activeAx.torque;
+    document.getElementById('lblSliderCoanda').textContent = sim.coanda.toFixed(2);
+    document.getElementById('rngCoanda').value = sim.coanda;
+    document.getElementById('lblSliderTemp').textContent = `${Math.round(sim.tempK).toLocaleString()} K`;
+    document.getElementById('rngTemp').value = sim.tempK;
+    document.getElementById('lblSliderRho').textContent = `${sim.rho.toFixed(2)} kg/m³`;
+    document.getElementById('rngRho').value = sim.rho;
+
+    let emergent = 'Coandă Boundary Hug';
+    if (sim.tempK >= 8500) emergent = 'Dielectric Plasma Ionization';
+    else if (sim.rho > 1.35) emergent = 'Heavy Vapor Stratification (-1.8 m/s²)';
+    else if (sim.rho < 0.75) emergent = 'Buoyant Plume Ascent';
+    else if (sim.coanda > 0.55) emergent = 'Coandă Boundary Hug';
+    else emergent = 'Counter-Shear Vortex Lock';
+    document.getElementById('lblEmergent').textContent = emergent;
+
+    document.querySelectorAll('.step-pill').forEach((btn, idx) => {
+      const isAct = sim.mode === 'cutscene' && idx === sim.stepIdx;
+      btn.classList.toggle('bg-sky-600', isAct && idx < 6);
+      btn.classList.toggle('bg-purple-700', isAct && idx === 6);
+      btn.classList.toggle('text-white', isAct);
+      btn.classList.toggle('bg-slate-900', !isAct);
+    });
+  }
+
+  // =========================================================================
+  // 4. DRAW MINIATURE REFERENCE PLATES I–IV
+  // =========================================================================
+  function renderReferencePlates() {
+    const p1 = document.getElementById('plateCanvas1').getContext('2d');
+    p1.strokeStyle = '#38bdf8'; p1.lineWidth = 2;
+    p1.beginPath(); p1.moveTo(22, 54); p1.lineTo(116, 14); p1.stroke();
+    p1.strokeStyle = '#f59e0b';
+    p1.beginPath(); p1.moveTo(26, 14); p1.lineTo(116, 54); p1.stroke();
+
+    const p2 = document.getElementById('plateCanvas2').getContext('2d');
+    p2.strokeStyle = '#38bdf8'; p2.lineWidth = 1.4;
+    for (let i = 0; i < 3; i++) {
+      p2.beginPath(); p2.ellipse(36, 18 + i * 6, 13 - i * 2, 3.5, 0, 0, Math.PI * 2); p2.stroke();
+    }
+    p2.strokeStyle = '#f59e0b';
+    p2.beginPath(); p2.ellipse(104, 22, 18, 5, 0, 0, Math.PI * 2); p2.stroke();
+    p2.strokeStyle = '#4ade80';
+    p2.beginPath(); p2.arc(36, 50, 10, 0, Math.PI * 2); p2.stroke();
+    p2.strokeStyle = '#c084fc';
+    p2.beginPath();
+    for (let x = 86; x <= 122; x += 2) {
+      const y = 50 + Math.sin((x - 86) * 0.35) * 8;
+      if (x === 86) p2.moveTo(x, y); else p2.lineTo(x, y);
+    }
+    p2.stroke();
+
+    const p3 = document.getElementById('plateCanvas3').getContext('2d');
+    p3.strokeStyle = '#64748b'; p3.setLineDash([3, 3]);
+    p3.beginPath(); p3.arc(46, 36, 17, 0, Math.PI * 2); p3.stroke();
+    p3.setLineDash([]);
+    p3.strokeStyle = '#38bdf8'; p3.lineWidth = 2;
+    p3.beginPath(); p3.moveTo(46, 54); p3.quadraticCurveTo(94, 50, 112, 12); p3.stroke();
+    p3.strokeStyle = '#f8fafc';
+    p3.beginPath(); p3.moveTo(120, 10); p3.lineTo(120, 58); p3.stroke();
+
+    const p4 = document.getElementById('plateCanvas4').getContext('2d');
+    const stages = [
+      { x: 8, t: 'Wind', c: '#38bdf8' },
+      { x: 52, t: 'W+F+E', c: '#f59e0b' },
+      { x: 96, t: 'Media', c: '#4ade80' }
+    ];
+    p4.font = '700 8px sans-serif';
+    stages.forEach((st, i) => {
+      p4.strokeStyle = st.c; p4.lineWidth = 1.4;
+      p4.strokeRect(st.x, 18, 36, 30);
+      p4.fillStyle = st.c;
+      p4.fillText(st.t, st.x + 4, 36);
+      if (i < 2) {
+        p4.fillStyle = '#94a3b8';
+        p4.fillText('>', st.x + 38, 36);
+      }
+    });
+  }
+
+  // =========================================================================
+  // 5. POINTER / FINGERTIP SWIRL TORQUE INJECTION & UI EVENTS
+  // =========================================================================
+  let isSwirling = false;
+  let lastPtr = null;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    isSwirling = true;
+    lastPtr = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!isSwirling || !lastPtr) return;
+    const dx = e.clientX - lastPtr.x;
+    const dy = e.clientY - lastPtr.y;
+    const ax = sim.axes[sim.activeAxisIdx] || sim.axes[0];
+    ax.omega = Math.max(-65, Math.min(65, ax.omega + (dx - dy) * 0.25));
+    ax.torque = Math.max(0, Math.min(45, ax.torque + Math.hypot(dx, dy) * 0.08));
+    ax.phase += (dx + dy) * 0.015;
+    lastPtr = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('pointerup', () => {
+    isSwirling = false;
+    lastPtr = null;
+  });
+
+  function highlightFormButtons(activeForm) {
+    document.querySelectorAll('.form-btn').forEach(btn => {
+      const match = btn.dataset.form === activeForm;
+      btn.classList.toggle('bg-sky-600', match);
+      btn.classList.toggle('border-sky-400', match);
+      btn.classList.toggle('text-white', match);
+      btn.classList.toggle('bg-slate-800', !match);
+      btn.classList.toggle('text-slate-300', !match);
+    });
+  }
+
+  document.getElementById('btnModeCutscene').addEventListener('click', () => {
+    sim.mode = 'cutscene';
+    document.body.classList.add('cutscene-mode');
+    document.body.classList.remove('lab-mode');
+    document.getElementById('btnModeCutscene').classList.add('bg-sky-600', 'text-white');
+    document.getElementById('btnModeLab').classList.remove('bg-sky-600', 'text-white');
+    document.getElementById('bottomDock').classList.remove('hidden');
+  });
+
+  document.getElementById('btnModeLab').addEventListener('click', () => {
+    sim.mode = 'lab';
+    document.body.classList.add('lab-mode');
+    document.body.classList.remove('cutscene-mode');
+    document.getElementById('btnModeLab').classList.add('bg-sky-600', 'text-white');
+    document.getElementById('btnModeCutscene').classList.remove('bg-sky-600', 'text-white');
+    document.getElementById('bottomDock').classList.add('hidden');
+    document.getElementById('bannerKicker').textContent = 'FREE VECTOR & GAS LAB';
+    document.getElementById('bannerTitle').textContent = 'Interactive Multi-Axis Sandbox';
+    document.getElementById('bannerDesc').textContent = 'Swirl directly on the canvas or tune sliders to test spin polarities, Coanda wall hug, and gas density.';
+  });
+
+  document.getElementById('btnAddAxis').addEventListener('click', () => {
+    const pool = makeAxisPool();
+    if (sim.axes.length < 3) {
+      sim.axes.push(pool[sim.axes.length]);
+      sim.activeAxisIdx = sim.axes.length - 1;
+      document.getElementById('selAxis').value = String(sim.activeAxisIdx);
+    }
+  });
+
+  document.getElementById('btnRemAxis').addEventListener('click', () => {
+    if (sim.axes.length > 1) {
+      sim.axes.pop();
+      sim.activeAxisIdx = Math.min(sim.activeAxisIdx, sim.axes.length - 1);
+      document.getElementById('selAxis').value = String(sim.activeAxisIdx);
+    }
+  });
+
+  document.getElementById('btnOrbitToggle').addEventListener('click', (e) => {
+    sim.orbitView = !sim.orbitView;
+    e.target.textContent = sim.orbitView ? 'View: Orbit Axes (Switch Vector)' : 'View: Vector Field (Switch Orbit)';
+  });
+
+  document.querySelectorAll('.form-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sim.form = btn.dataset.form;
+      highlightFormButtons(sim.form);
+    });
+  });
+
+  document.getElementById('selAxis').addEventListener('change', (e) => {
+    sim.activeAxisIdx = Math.min(Number(e.target.value), sim.axes.length - 1);
+  });
+  document.getElementById('rngOmega').addEventListener('input', (e) => {
+    (sim.axes[sim.activeAxisIdx] || sim.axes[0]).omega = Number(e.target.value);
+  });
+  document.getElementById('rngTorque').addEventListener('input', (e) => {
+    (sim.axes[sim.activeAxisIdx] || sim.axes[0]).torque = Number(e.target.value);
+  });
+  document.getElementById('rngCoanda').addEventListener('input', (e) => {
+    sim.coanda = Number(e.target.value);
+  });
+  document.getElementById('rngTemp').addEventListener('input', (e) => {
+    sim.tempK = Number(e.target.value);
+    if (sim.tempK >= 8500) sim.accentCol = '#c084fc';
+    else if (sim.tempK >= 1650) sim.accentCol = '#38bdf8';
+    else if (sim.tempK >= 1000) sim.accentCol = '#f97316';
+    else sim.accentCol = '#7dd3fc';
+  });
+  document.getElementById('rngRho').addEventListener('input', (e) => {
+    sim.rho = Number(e.target.value);
+  });
+
+  // 6-Spin Polarity Quick-Load Buttons
+  document.querySelectorAll('.spin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sp = btn.dataset.spin;
+      sim.polarity = sp;
+      document.getElementById('bannerPolarity').textContent = sp;
+      if (sim.axes.length < 2) sim.axes.push(makeAxisPool()[1]);
+      if (sp === 'CCW+CC') {
+        sim.axes[0].omega = 28; sim.axes[1].omega = -28; sim.dpPa = -580; sim.tempK = 1920; sim.accentCol = '#38bdf8';
+      } else if (sp === 'CC+CCW') {
+        sim.axes[0].omega = -26; sim.axes[1].omega = 18; sim.dpPa = -240; sim.tempK = 1450; sim.accentCol = '#c084fc';
+      } else if (sp === 'CC+CC') {
+        sim.axes[0].omega = -32; sim.axes[1].omega = -32; sim.dpPa = -407; sim.tempK = 268; sim.accentCol = '#fb923c';
+      } else if (sp === 'CCW+CCW') {
+        sim.axes[0].omega = 30; sim.axes[1].omega = 30; sim.dpPa = 347; sim.tempK = 340; sim.accentCol = '#4ade80';
+      }
+    });
+  });
+
+  // Reference Plates I–IV
+  document.querySelectorAll('.plate-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.plate;
+      if (id === '1') { sim.orbitView = false; sim.form = 'vortex'; }
+      else if (id === '2') { sim.form = 'helix'; }
+      else if (id === '3') { sim.coanda = 0.92; sim.form = 'sheet'; }
+      else if (id === '4') { sim.tempK = 1920; sim.dpPa = -580; sim.accentCol = '#38bdf8'; }
+      highlightFormButtons(sim.form);
+    });
+  });
+
+  // Cutscene Transport & Step Pills
+  document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+    sim.paused = !sim.paused;
+    e.target.textContent = sim.paused ? 'Play' : 'Pause';
+  });
+  document.getElementById('btnRestart').addEventListener('click', () => {
+    sim.simTime = 0;
+    sim.stepIdx = 0;
+    sim.paused = false;
+    document.getElementById('btnPlayPause').textContent = 'Pause';
+    applyStepSnapshot(CHAINS[sim.presetKey][0]);
+  });
+  document.getElementById('selDuration').addEventListener('change', (e) => {
+    sim.clipDuration = Number(e.target.value);
+    document.getElementById('scrubber').max = sim.clipDuration;
+    sim.simTime = Math.min(sim.simTime, sim.clipDuration);
+  });
+  document.getElementById('selPreset').addEventListener('change', (e) => {
+    sim.presetKey = e.target.value;
+    sim.simTime = 0;
+    sim.stepIdx = 0;
+    applyStepSnapshot(CHAINS[sim.presetKey][0]);
+  });
+  document.getElementById('scrubber').addEventListener('input', (e) => {
+    sim.simTime = Number(e.target.value);
+    sim.paused = true;
+    document.getElementById('btnPlayPause').textContent = 'Play';
+    const segDur = sim.clipDuration / 7.0;
+    sim.stepIdx = Math.min(6, Math.max(0, Math.floor(sim.simTime / segDur)));
+    applyStepSnapshot(CHAINS[sim.presetKey][sim.stepIdx]);
+  });
+  document.querySelectorAll('.step-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.step);
+      sim.stepIdx = idx;
+      sim.simTime = (idx / 7.0) * sim.clipDuration + 0.05;
+      sim.paused = true;
+      document.getElementById('btnPlayPause').textContent = 'Play';
+      applyStepSnapshot(CHAINS[sim.presetKey][idx]);
+    });
+  });
+
+  // Clean Screen & Mobile Drawer Toggles
+  document.getElementById('btnCleanScreen').addEventListener('click', (e) => {
+    document.body.classList.toggle('clean-screen');
+    e.target.textContent = document.body.classList.contains('clean-screen') ? 'Show UI' : 'Clean Screen';
+  });
+
+  let mobileDrawersOpen = false;
+  document.getElementById('mobileDrawerToggle').addEventListener('click', () => {
+    mobileDrawersOpen = !mobileDrawersOpen;
+    const left = document.getElementById('leftDrawer');
+    left.classList.toggle('-translate-x-[110%]', !mobileDrawersOpen);
+    left.classList.toggle('translate-x-0', mobileDrawersOpen);
+  });
+
+  // Built-In Canvas Video Recorder (.webm)
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  const btnRec = document.getElementById('btnRecord');
+
+  function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+    }
+    btnRec.textContent = 'Record (.webm)';
+    btnRec.classList.remove('rec-active');
+  }
+
+  btnRec.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      stopRecording();
+      return;
+    }
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') return;
+    recordedChunks = [];
+    const stream = canvas.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+    mediaRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+    };
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(recordedChunks, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Pragmatist2D_${sim.presetKey}_${sim.clipDuration}s.webm`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    if (sim.mode === 'cutscene') {
+      sim.simTime = 0;
+      sim.stepIdx = 0;
+      sim.paused = false;
+      document.getElementById('btnPlayPause').textContent = 'Pause';
+      applyStepSnapshot(CHAINS[sim.presetKey][0]);
+    }
+    mediaRecorder.start();
+    btnRec.textContent = 'Stop & Save';
+    btnRec.classList.add('rec-active');
+  });
+
+
+  // =========================================================================
+  // INTEGRATED ENVIRONMENTS & STACKED CC/CCW (1–3) BEHAVIOR MODEL
+  // =========================================================================
+  const ENVIRONMENTS = {
+    italy4x: {
+      label: 'Italy 4x (FCO→Lazio)',
+      wallX: 1.05,
+      buoyBias: 0.0,
+      zones: [
+        { name: 'FCO Concourse & B1 (-4.2m)', x: -0.65, y: -0.55, w: 0.45, h: 0.45, col: '#38bdf8' },
+        { name: 'Vicolo Alley & Catacomb', x: -0.15, y: -0.25, w: 0.45, h: 0.55, col: '#f59e0b' },
+        { name: 'Cortile Sump & Cloister', x: 0.35, y: 0.05, w: 0.50, h: 0.50, col: '#34d399' },
+        { name: 'Lazio Villa & Cellar', x: 0.68, y: 0.48, w: 0.42, h: 0.42, col: '#c084fc' }
+      ]
+    },
+    africa: {
+      label: 'Nairobi × Kigali (3-Tier)',
+      wallX: 0.98,
+      buoyBias: -0.18,
+      zones: [
+        { name: 'Lvl 0: Waterfront & Souk (95% Cover)', x: -0.55, y: 0.48, w: 0.58, h: 0.36, col: '#0284c7' },
+        { name: 'Lvl +1: CBR Vault & Kigali Arcade', x: -0.25, y: -0.25, w: 0.55, h: 0.45, col: '#059669' },
+        { name: 'Lvl +2: Kigali Spires & Ledges', x: 0.52, y: -0.55, w: 0.48, h: 0.40, col: '#ea580c' }
+      ]
+    },
+    sector01: {
+      label: 'Sector 01 Courtyard',
+      wallX: 1.02,
+      buoyBias: 0.12,
+      zones: [
+        { name: 'Balcony (+4.4m)', x: 0.0, y: -0.62, w: 0.80, h: 0.24, col: '#facc15' },
+        { name: 'Sump (-3.6m)', x: 0.0, y: 0.12, w: 0.44, h: 0.44, col: '#38bdf8' }
+      ]
+    },
+    canyon: {
+      label: 'GA Mountain Canyon',
+      wallX: 1.08,
+      buoyBias: -0.25,
+      zones: [
+        { name: 'Upper Rim (+12m)', x: -0.45, y: -0.55, w: 0.55, h: 0.32, col: '#f97316' },
+        { name: 'Ripley Basin & Gully', x: 0.25, y: 0.35, w: 0.75, h: 0.45, col: '#e2e8f0' }
+      ]
+    }
+  };
+
+  const STACK_PERMS = {
+    CCW_CC:     ['CCW', 'CC'],
+    CC_CCW:     ['CC', 'CCW'],
+    CC_CC:      ['CC', 'CC'],
+    CCW_CCW:    ['CCW', 'CCW'],
+    CCW_CC_CCW: ['CCW', 'CC', 'CCW'],
+    CC_CCW_CC:  ['CC', 'CCW', 'CC']
+  };
+
+  sim.envKey = 'italy4x';
+  sim.stackCount = 2;
+  sim.stackPermKey = 'CCW_CC';
+
+  function getStackedPolarities() {
+    const base = STACK_PERMS[sim.stackPermKey] || ['CCW', 'CC'];
+    return Array.from({ length: sim.stackCount }, (_, i) => base[i % base.length]);
+  }
+
+  function applyStackToAxes() {
+    const seq = getStackedPolarities();
+    const pool = makeAxisPool();
+    while (sim.axes.length < sim.stackCount) {
+      sim.axes.push(pool[sim.axes.length]);
+    }
+    while (sim.axes.length > sim.stackCount) {
+      sim.axes.pop();
+    }
+    seq.forEach((pol, idx) => {
+      const sign = pol.startsWith('CCW') ? 1 : -1;
+      sim.axes[idx].omega = sign * (24 + idx * 7);
+    });
+    sim.activeAxisIdx = Math.min(sim.activeAxisIdx, sim.axes.length - 1);
+    document.getElementById('selAxis').value = String(sim.activeAxisIdx);
+    const lbl = document.getElementById('lblStackChain');
+    if (lbl) {
+      lbl.textContent = `Stack [${sim.stackCount}x]: ` + seq.map((s, i) => `[${i+1}] ${s} (${sim.axes[i].omega > 0 ? '+' : ''}${sim.axes[i].omega.toFixed(0)})`).join(' → ');
+    }
+  }
+
+  function drawEnvironmentOverlay(cx, cy, scale, zoom, shake) {
+    const env = ENVIRONMENTS[sim.envKey] || ENVIRONMENTS.italy4x;
+    ctx.save();
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    for (const z of env.zones) {
+      const rx = cx + (z.x - z.w * 0.5) * scale * zoom + shake;
+      const ry = cy + (z.y - z.h * 0.5) * scale * zoom + shake * 0.5;
+      const rw = z.w * scale * zoom;
+      const rh = z.h * scale * zoom;
+      ctx.strokeStyle = z.col;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = z.col;
+      ctx.fillText(z.name, rx + 4, ry + 11);
+    }
+
+    const seq = getStackedPolarities();
+    seq.forEach((pol, idx) => {
+      const r = scale * (0.24 + idx * 0.16) * zoom;
+      ctx.strokeStyle = pol.startsWith('CCW') ? '#38bdf8' : '#f59e0b';
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const startA = elapsed * (pol.startsWith('CCW') ? 1.4 : -1.4) + idx;
+      ctx.arc(cx + shake, cy + shake * 0.5, r, startA, startA + Math.PI * 1.35);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  document.querySelectorAll('.env-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sim.envKey = btn.dataset.env;
+      document.querySelectorAll('.env-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('bg-sky-600', on); b.classList.toggle('text-white', on); b.classList.toggle('border-sky-400', on);
+        b.classList.toggle('bg-slate-800', !on); b.classList.toggle('text-slate-300', !on); b.classList.toggle('border-slate-700', !on);
+      });
+      const env = ENVIRONMENTS[sim.envKey];
+      sim.coanda = Math.min(1, Math.max(0, env.wallX * 0.8));
+      sim.rho = Math.max(0.18, Math.min(1.85, sim.rho + env.buoyBias));
+      document.getElementById('bannerDesc').textContent = `${env.label} active — ${env.zones.map(z => z.name).join(' | ')}.`;
+    });
+  });
+
+  document.querySelectorAll('.stack-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sim.stackCount = Number(btn.dataset.stack);
+      document.querySelectorAll('.stack-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('bg-sky-600', on); b.classList.toggle('text-white', on); b.classList.toggle('border-sky-400', on);
+        b.classList.toggle('bg-slate-800', !on); b.classList.toggle('text-slate-300', !on); b.classList.toggle('border-slate-700', !on);
+      });
+      applyStackToAxes();
+    });
+  });
+
+  document.querySelectorAll('.perm-stack-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sim.stackPermKey = btn.dataset.perm;
+      document.querySelectorAll('.perm-stack-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('bg-amber-600/30', on); b.classList.toggle('text-amber-200', on); b.classList.toggle('border-amber-400/60', on);
+        b.classList.toggle('bg-slate-800', !on); b.classList.toggle('text-slate-300', !on); b.classList.toggle('border-slate-700', !on);
+      });
+      applyStackToAxes();
+    });
+  });
+
+
+  document.getElementById('btnClearHud').addEventListener('click', () => {
+    document.body.classList.add('clean-screen');
+    document.getElementById('btnCleanScreen').textContent = 'Restore HUD';
+  });
+
+  // Start Main Loop
+  renderReferencePlates();
+  applyStepSnapshot(CHAINS.chainA[0]);
+
+  let lastTs = 0;
+  let elapsed = 0;
+  function animateLoop(ts) {
+    requestAnimationFrame(animateLoop);
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    if (!sim.paused) elapsed += dt;
+    renderScene(dt, elapsed);
+  }
+  requestAnimationFrame(animateLoop);
+});
+</script>
+</body>
+</html>

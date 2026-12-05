@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Codex: Foundations &amp; Full Interconnection (Books 1–6 Blueprint)</title>
+<style>
+  :root {
+    --bg: #0c0f14;
+    --bg-elev: #141923;
+    --bg-card: #1a212e;
+    --bg-card-alt: #1f2837;
+    --border: #2c384d;
+    --border-gold: #78603a;
+    --text: #e6e9ef;
+    --text-muted: #9aa7bd;
+    --gold: #e0b36a;
+    --gold-soft: rgba(224, 179, 106, 0.14);
+    --cyan: #57c7e5;
+    --cyan-soft: rgba(87, 199, 229, 0.14);
+    --crimson: #e8636c;
+    --crimson-soft: rgba(232, 99, 108, 0.14);
+    --emerald: #52c996;
+    --emerald-soft: rgba(82, 201, 150, 0.14);
+    --violet: #a98bff;
+    --violet-soft: rgba(169, 139, 255, 0.14);
+    --amber: #f29d4b;
+    --amber-soft: rgba(242, 157, 75, 0.15);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-serif: Georgia, "Times New Roman", serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    font-size: 14.5px;
+  }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, #111622 0%, #192131 55%, #121722 100%);
+    border-bottom: 2px solid var(--border-gold);
+    padding: 20px 24px 16px;
+  }
+  .hero-top {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px;
+    max-width: 1440px; margin: 0 auto;
+  }
+  .brand h1 {
+    margin: 0 0 4px;
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+    letter-spacing: 0.4px;
+    color: var(--gold);
+  }
+  .brand .subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+  .hero-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .btn {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-gold { background: var(--gold-soft); border-color: var(--border-gold); color: var(--gold); }
+  .btn-cyan { background: var(--cyan-soft); border-color: #2f7d94; color: var(--cyan); }
+  .btn-crimson { background: var(--crimson-soft); border-color: #873a40; color: var(--crimson); }
+  .btn.active { background: var(--gold); color: #10141c; border-color: var(--gold); }
+
+  /* Global Controls */
+  .controls-bar {
+    max-width: 1440px; margin: 14px auto 0;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+    background: rgba(12, 15, 20, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  @media (max-width: 960px) { .controls-bar { grid-template-columns: 1fr; } }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  .control-label {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--text-muted); font-family: var(--font-mono);
+  }
+  .search-input, .select-input {
+    width: 100%;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+  }
+  .search-input:focus, .select-input:focus { outline: none; border-color: var(--cyan); }
+  .toggle-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Suppression Alert Banner */
+  .suppression-banner {
+    display: none;
+    max-width: 1440px; margin: 10px auto 0;
+    background: var(--crimson-soft);
+    border: 1px solid var(--crimson);
+    border-radius: 6px;
+    padding: 9px 14px;
+    color: #ffd5d8;
+    font-size: 0.86rem;
+  }
+  .suppression-banner.visible { display: block; }
+
+  /* Tabs */
+  .nav-wrap {
+    background: var(--bg-elev);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .nav-tabs {
+    max-width: 1440px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; gap: 4px;
+    padding: 8px 20px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 8px 13px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--bg-card); }
+  .tab-btn.active {
+    background: var(--gold-soft);
+    border-color: var(--border-gold);
+    color: var(--gold);
+  }
+
+  /* Main container */
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 24px 60px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Section & Cards */
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: 1.32rem;
+    color: var(--gold);
+    margin: 0 0 6px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .section-lead {
+    color: var(--text-muted);
+    margin: 0 0 16px;
+    font-size: 0.92rem;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1050px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 740px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .card.gold { border-left: 3px solid var(--gold); }
+  .card.cyan { border-left: 3px solid var(--cyan); }
+  .card.crimson { border-left: 3px solid var(--crimson); }
+  .card.emerald { border-left: 3px solid var(--emerald); }
+  .card.violet { border-left: 3px solid var(--violet); }
+  .card.amber { border-left: 3px solid var(--amber); }
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 1.02rem;
+    color: #f4f7fc;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .card h4 {
+    margin: 12px 0 6px;
+    font-size: 0.9rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .card p { margin: 0 0 9px; }
+  .card ul { margin: 0 0 8px; padding-left: 18px; }
+  .card li { margin-bottom: 5px; }
+
+  /* Tags / Badges */
+  .tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .tag-gold { background: var(--gold-soft); border-color: var(--border-gold); color: var(--gold); }
+  .tag-cyan { background: var(--cyan-soft); border-color: #2f7d94; color: var(--cyan); }
+  .tag-crimson { background: var(--crimson-soft); border-color: #873a40; color: var(--crimson); }
+  .tag-emerald { background: var(--emerald-soft); border-color: #2c7a59; color: var(--emerald); }
+  .tag-violet { background: var(--violet-soft); border-color: #634fa6; color: var(--violet); }
+  .tag-amber { background: var(--amber-soft); border-color: #9e652e; color: var(--amber); }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px; margin: 12px 0 16px;
+  }
+  .kpi {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi .k-label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-family: var(--font-mono); }
+  .kpi .k-val { font-size: 1.05rem; font-weight: 700; color: var(--gold); margin-top: 3px; }
+  .kpi .k-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th {
+    background: #131924;
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+  tr:hover td { background: rgba(224, 179, 106, 0.05); }
+
+  /* Interactive 5x5 Matrices */
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 125px repeat(5, minmax(130px, 1fr));
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .m-head {
+    background: #121722;
+    border: 1px solid var(--border-gold);
+    color: var(--gold);
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-align: center;
+    font-family: var(--font-mono);
+  }
+  .m-tier {
+    background: #121722;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px;
+    border-radius: 6px;
+    font-size: 0.77rem;
+    font-weight: 700;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .m-cell {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 9px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    position: relative;
+  }
+  .m-cell:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .m-cell.selected { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset; background: #182736; }
+  .m-cell.mc-path { border-color: var(--emerald); background: rgba(82, 201, 150, 0.11); }
+  .m-cell.bridge-path { border-color: var(--violet); background: rgba(169, 139, 255, 0.12); }
+  .m-num { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+  .m-name { font-weight: 700; font-size: 0.83rem; margin-top: 2px; color: #f4f7fc; }
+  .m-inspector {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-gold);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+
+  /* Squad Builder */
+  .roster-pick {
+    cursor: pointer;
+    transition: all 0.14s ease;
+    user-select: none;
+  }
+  .roster-pick.picked {
+    border-color: var(--emerald);
+    background: rgba(82, 201, 150, 0.1);
+  }
+  .friction-box {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+  .alert-item {
+    padding: 7px 10px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 0.84rem;
+  }
+  .alert-warn { background: var(--amber-soft); border: 1px solid #9e652e; color: #ffd9b3; }
+  .alert-danger { background: var(--crimson-soft); border: 1px solid #873a40; color: #ffd5d8; }
+  .alert-ok { background: var(--emerald-soft); border: 1px solid #2c7a59; color: #c7f7e1; }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 24px; border-left: 2px solid var(--border-gold); }
+  .tl-item { position: relative; margin-bottom: 16px; }
+  .tl-dot {
+    position: absolute; left: -31px; top: 4px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--gold); border: 2px solid var(--bg);
+  }
+  .tl-dot.crimson { background: var(--crimson); }
+  .tl-dot.cyan { background: var(--cyan); }
+  .tl-dot.violet { background: var(--violet); }
+  .tl-dot.emerald { background: var(--emerald); }
+
+  /* SVG Box */
+  .svg-box {
+    background: #10151f;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0 14px;
+    overflow-x: auto;
+  }
+  svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+  /* Search hide */
+  .era-hidden, .search-hidden { display: none !important; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 99;
+    background: #162330; border: 1px solid var(--cyan); color: #dff8ff;
+    padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+
+  @media print {
+    .nav-wrap, .controls-bar, .hero-actions { display: none !important; }
+    .tab-panel { display: block !important; page-break-after: always; }
+    body { background: #fff; color: #111; }
+    .card, .kpi, .m-cell, .m-inspector { background: #fff; border-color: #bbb; color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-top">
+    <div class="brand">
+      <h1>MASTER CODEX: FOUNDATIONS &amp; FULL INTERCONNECTION (BOOKS 1–6)</h1>
+      <p class="subtitle">Complete Technical Blueprint · Mechanics, Physics, Spin Utilities, 25-Variant Matrices, 15-Slot Roster, 60-Month Gauntlet &amp; Deity Threats</p>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-gold" id="btnExportMd">Export Markdown (.md)</button>
+      <button class="btn btn-cyan" id="btnExportJson">Export JSON</button>
+      <button class="btn" id="btnCopySummary">Copy Full Text</button>
+      <button class="btn" id="btnPrint">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="control-group">
+      <label class="control-label" for="globalSearch">Live Search Across Active Tab (Keywords, Mechanics, Roles, Threats)</label>
+      <input id="globalSearch" class="search-input" type="text" placeholder="Search e.g. 199 ft, Rudy, Axe-Warrior, 10 days, Shell, Cologne, QGP, 138 IQ...">
+    </div>
+    <div class="control-group">
+      <label class="control-label" for="eraFilter">Era / Availability Scope Filter</label>
+      <select id="eraFilter" class="select-input">
+        <option value="all">All Eras (Full Books 1–6 Interconnection)</option>
+        <option value="b1-3">[Book 1–3 Core] Foundations &amp; Early Toolkit</option>
+        <option value="pre235">[Pre-23.5 / 5-Cap] Post-M18 Crash &amp; 5-Core</option>
+        <option value="post235">[End B3 / Post-23.5 / Book 4] Cap Lift &amp; Specialists</option>
+        <option value="breach">[Partial Breach / Ozma-Eva &amp; Rudy Bunker Trap]</option>
+        <option value="deity">[Deity Tier / M53–M60 Sovereign vs. Angel]</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <span class="control-label">Global Mana / Suppression Mode</span>
+      <div class="toggle-row">
+        <button class="btn active" id="modeNominal">Nominal Growth</button>
+        <button class="btn btn-crimson" id="modeSuppressed">85% Suppression (3–5 MP)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="suppressionBanner" class="suppression-banner">
+    <strong>ACTIVE CONSTRAINT — POST-MONTH 17–18 85% MANA SUPPRESSION (3–5 MP FLOOR):</strong>
+    Outward emission remains locked at 0m; zero reliance on heavy launcher recoil or bow draw; recovery managed on pain pills (no instant miracle cure); zero-MP botany/fieldcraft, 0.05–0.1mm abrasives, physical ignition triggers, and 1–2 beat step compression are mandatory. Brain-Hack Loop Elixirs carry heightened metabolic/soma debt risk under suppression.
+  </div>
+</header>
+
+<nav class="nav-wrap">
+  <div class="nav-tabs" id="navTabs">
+    <button class="tab-btn active" data-tab="tab-mc">01 · MC, Mana, IQ &amp; Bard</button>
+    <button class="tab-btn" data-tab="tab-physics">02 · Spin, Charge, Shell &amp; Forces</button>
+    <button class="tab-btn" data-tab="tab-fluids">03 · Fluids, Pressure &amp; 25×2 Matrices</button>
+    <button class="tab-btn" data-tab="tab-roster">04 · 15-Slot Roster &amp; Squad Builder</button>
+    <button class="tab-btn" data-tab="tab-timeline">05 · 60-Month Arc &amp; 12.5-Fight Gauntlet</button>
+    <button class="tab-btn" data-tab="tab-threats">06 · NATO Bloc, Rudy, Ozma/Eva &amp; Deities</button>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- ===================== TAB 1: MC, MANA, IQ & BARD ===================== -->
+  <section id="tab-mc" class="tab-panel active">
+    <h2 class="section-title">01 · Protagonist Architecture, Mana Curve, Brain-Hack Overdrive &amp; Primary Bard</h2>
+    <p class="section-lead">Hardware bottlenecks, rising mana efficiency across IQ phases (120s → 140–150s EOS), Brain-Hack Loop Elixir ballistic thresholds (180 &amp; 250+ IQ), multi-source learning beyond the Gunner, and the pivot from an inefficient starter combo to instrument-less Primary Bard.</p>
+
+    <div class="card gold" data-era="b1-3">
+      <h3>Interactive Cognitive, Mana &amp; Brain-Hack Overdrive Simulator <span class="tag tag-gold">Books 1–6 Live Telemetry</span></h3>
+      <p>Select any organic story phase or Brain-Hack Loop Elixir band to inspect exact emission range, ballistic impact/velocity envelopes, mana efficiency, recoil onset, pain, and soma debt recovery.</p>
+      <div class="toggle-row" id="iqSelector" style="margin-bottom:12px;">
+        <button class="btn active" data-iq="120">Early / Pre-Gunner (~120s)</button>
+        <button class="btn" data-iq="130">Mid-Arc / Post-Gunner (~130s)</button>
+        <button class="btn" data-iq="140">Late Arc Integration (~140s)</button>
+        <button class="btn" data-iq="150">EOS Baseline (140–150s)</button>
+        <button class="btn btn-cyan" data-iq="180">Brain-Hack: 180 IQ</button>
+        <button class="btn btn-gold" data-iq="250">Brain-Hack: 250+ IQ</button>
+        <button class="btn btn-crimson" data-iq="over250">&gt;250+ Hard Ceiling</button>
+      </div>
+      <div class="kpi-strip" id="iqKpis"></div>
+      <div id="iqDetailBox" style="background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:0.88rem;"></div>
+
+      <div class="svg-box" style="margin-top:14px;">
+        <svg id="iqCurveSvg" viewBox="0 0 920 230" width="920" height="230" aria-label="Brain-Hack Emission & Recoil Envelope">
+          <rect x="0" y="0" width="920" height="230" rx="8" fill="#0d121b"/>
+          <text x="20" y="26" fill="#e0b36a" font-family="monospace" font-size="13" font-weight="bold">EMISSION ENVELOPE &amp; RECOIL THRESHOLDS (0m BASELINE → 180 IQ → 250+ IQ)</text>
+          <!-- Baseline axis -->
+          <line x1="60" y1="168" x2="870" y2="168" stroke="#3b4c68" stroke-width="2"/>
+          <!-- Scale ticks (0 to 210 ft) -->
+          <g font-family="monospace" font-size="11" fill="#9aa7bd" text-anchor="middle">
+            <line x1="60" y1="163" x2="60" y2="174" stroke="#9aa7bd"/><text x="60" y="192">0 ft (0m)</text>
+            <line x1="164" y1="163" x2="164" y2="174" stroke="#9aa7bd"/><text x="164" y="192">27 ft</text>
+            <line x1="249" y1="163" x2="249" y2="174" stroke="#9aa7bd"/><text x="249" y="192">49 ft</text>
+            <line x1="330" y1="163" x2="330" y2="174" stroke="#9aa7bd"/><text x="330" y="192">70 ft</text>
+            <line x1="523" y1="163" x2="523" y2="174" stroke="#f29d4b"/><text x="523" y="192" fill="#f29d4b">120 ft (Min Recoil)</text>
+            <line x1="827" y1="163" x2="827" y2="174" stroke="#e0b36a"/><text x="827" y="192" fill="#e0b36a">199 ft (250+ Cap)</text>
+          </g>
+          <!-- 0m Baseline marker -->
+          <rect x="56" y="122" width="12" height="42" rx="3" fill="#e8636c"/>
+          <text x="74" y="137" fill="#ffd5d8" font-family="sans-serif" font-size="11">Baseline: 0m Outward Emission (~1m touch-object counter only)</text>
+          <!-- 180 IQ bar (27-70 ft) -->
+          <rect x="164" y="88" width="166" height="24" rx="4" fill="rgba(87,199,229,0.28)" stroke="#57c7e5" stroke-width="1.5"/>
+          <text x="247" y="104" fill="#dff8ff" font-family="monospace" font-size="11" text-anchor="middle">180 IQ: 27–70 ft (Zero Recoil)</text>
+          <!-- 250+ IQ bar (0-120 zero recoil, 120-199 min recoil) -->
+          <rect x="60" y="48" width="463" height="26" rx="4" fill="rgba(82,201,150,0.25)" stroke="#52c996" stroke-width="1.5"/>
+          <rect x="523" y="48" width="304" height="26" rx="4" fill="rgba(242,157,75,0.25)" stroke="#f29d4b" stroke-width="1.5"/>
+          <text x="290" y="65" fill="#c7f7e1" font-family="monospace" font-size="11" text-anchor="middle">250+ IQ Clean Envelope (&gt;49 ft Light: .357 / &gt;Rifle; Heavy &gt;55)</text>
+          <text x="675" y="65" fill="#ffd9b3" font-family="monospace" font-size="11" text-anchor="middle">120–199 ft: Min Recoil · 1/10 Pain (Overcomp)</text>
+          <!-- Highlight needle updated by JS -->
+          <line id="iqNeedle" x1="60" y1="36" x2="60" y2="174" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="20" y="216" fill="#9aa7bd" font-family="monospace" font-size="11">SOMA DEBT RECOVERY: Days to Weeks (NOT Months) governed by Elixir Purity &amp; Origin | &gt;250+ IQ = Death / Diminishing Returns / Incomprehensible</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card cyan" data-era="b1-3">
+        <h3>Hardware Constraints &amp; Mana Growth <span class="tag tag-cyan">[Book 1–3 Core]</span></h3>
+        <ul>
+          <li><strong>Starting Pool &amp; Growth:</strong> Modest ~10 MP starting reserve with slow linear growth; <strong>total mana pool increases over time</strong> across Books 1–6, expanding manipulation ceiling without ever turning MC into a raw-output mage.</li>
+          <li><strong>0m Outward Emission (Baseline):</strong> Cannot project raw beams/spells across open distance at baseline; relies on contact, physical carriers, acoustic cues, and a rare <strong>~1m touch-to-object spin counter</strong>.</li>
+          <li><strong>Engagement Range:</strong> <strong>Medium-range baseline</strong> (flexing close/medium with squad support); zero reliance on heavy launcher recoil or bow draw under suppression.</li>
+          <li><strong>85% Suppression Windows (3–5 MP Floor):</strong> Post-Month 17–18 forced warp/ocean crash triggers an 85% suppression lock managed via pain pills (no cure), forcing 0-MP botany, abrasives, and ultra-lean timing.</li>
+          <li><strong>Hybrid Cognition ("B in lab, F in Calculus"):</strong> Strong hands-on experimental and somatic intuition; <strong>hates messy chains yet grinds permutations under need</strong>; weak formal calculus/abstract modeling unless assisted by teammates or Brain-Hack loops.</li>
+        </ul>
+      </div>
+
+      <div class="card emerald" data-era="pre235">
+        <h3>Class Pivot: Inefficient Starter → Instrument-Less Primary Bard <span class="tag tag-emerald">[Pre-23.5 Pivot]</span></h3>
+        <ul>
+          <li><strong>Inefficient Initial Combo (Book 1 – Early Book 2):</strong> Mismatched Apothecary/Herbalist + Tinkerer/Utility hybrid fighting 0m emission and low MP, creating clunky 4–8 step chains and stalled scaling.</li>
+          <li><strong>Why Bard Is Primary (NOT Secondary or Third):</strong> Primary dictates core stat/skill scaling, passive resonance, action-economy priority, and tempo authority. Demoting Bard to Secondary/Third would gut vocal conduction while trapping Primary in a dead-end caster/combat slot.</li>
+          <li><strong>Zero Instruments Required ("Broken Conductor"):</strong> Uses voice, breath, and ambient acoustics directly, freeing Secondary &amp; Third slots for Botany/Chemistry and Sabotage/Fieldcraft.</li>
+          <li><strong>Three Signature Acoustic Cues:</strong>
+            <ul>
+              <li><strong><em>Boo</em>:</strong> Acoustic/concussive disruption breaking enemy focus, casting/aim rhythm, and spatial reads.</li>
+              <li><strong><em>Cheer</em>:</strong> Cadence/morale sync locking squadmates into 1–2 beat windows and cooling alignment clashes.</li>
+              <li><strong><em>Whistle</em>:</strong> Directional sonar/blind-spot pings, extraction cues with <strong>Scout/Spatial</strong>, and coded commands.</li>
+            </ul>
+          </li>
+          <li><strong>Adoption Timing:</strong> Informal habits in Book 1–2 → formal Primary Bard pivot in Late Book 2 / Early-to-Mid Book 3 after M17–18 crash, Gunner calibration, and the 10-day solo Hunting Unit evasion.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card violet" data-era="post235">
+      <h3>Learning Beyond the Gunner: Benefits &amp; Yield vs. Battlefield Speed <span class="tag tag-violet">[Books 2–6 Doctrine]</span></h3>
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <p>MC's cognitive growth does not stop with <strong>Gunner's (~118 IQ)</strong> early pushback against slow stacking. Across the arc he synthesizes lessons from the <strong>Strategist</strong>, <strong>138 IQ Red Mage</strong>, <strong>Physicist</strong>, <strong>Engineer (End of Book 3)</strong>, and <strong>Chemist (Book 4)</strong> to solve the core trade-off:</p>
+          <ul>
+            <li><strong>Benefits &amp; Yield Axis:</strong> Maximizing tactical return, lethality, reliability, or area leverage per unit of reagent, effort, or scarce MP (e.g., tuned carrier ratios, multi-layered traps, bunker decoupling).</li>
+            <li><strong>Battlefield Speed Axis:</strong> Deployment tempo, cue clarity, ignition speed, and escape margin before live opponents adapt or close distance.</li>
+            <li><strong>Step Compression Rule:</strong> Raw <strong>4–8 step</strong> lab chains fail under fire → compressed into <strong>1–2 beat prototype side-grades</strong> for skirmishes, while high-yield multi-stage prep is reserved for pre-staged ambushes (Ozma/Eva, Rudy Bunker Trap, Angel QGP, Sovereign IV).</li>
+          </ul>
+        </div>
+        <div class="svg-box" style="margin:0;">
+          <svg viewBox="0 0 440 230" width="440" height="230" aria-label="Yield vs Battlefield Speed Tradeoff">
+            <rect width="440" height="230" rx="8" fill="#0d121b"/>
+            <line x1="52" y1="190" x2="412" y2="190" stroke="#4c5f7f" stroke-width="1.5"/>
+            <line x1="52" y1="24" x2="52" y2="190" stroke="#4c5f7f" stroke-width="1.5"/>
+            <text x="232" y="214" fill="#9aa7bd" font-family="monospace" font-size="10.5" text-anchor="middle">BATTLEFIELD SPEED (1–2 BEAT EXECUTION →)</text>
+            <text x="18" y="108" fill="#9aa7bd" font-family="monospace" font-size="10.5" transform="rotate(-90 18 108)" text-anchor="middle">BENEFITS &amp; YIELD →</text>
+            <!-- Frontier curve -->
+            <path d="M 88 45 Q 255 60 385 162" fill="none" stroke="#57c7e5" stroke-width="2.5" stroke-dasharray="5 3"/>
+            <!-- Points -->
+            <circle cx="100" cy="148" r="6" fill="#e8636c"/>
+            <text x="112" y="151" fill="#ffd5d8" font-size="10.5">Early 4–8 Step Chains (Slow + Low Reliability)</text>
+            <circle cx="348" cy="146" r="6" fill="#52c996"/>
+            <text x="242" y="136" fill="#c7f7e1" font-size="10.5">Post-Gunner 1–2 Beat Side-Grades</text>
+            <circle cx="122" cy="54" r="6" fill="#e0b36a"/>
+            <text x="134" y="58" fill="#ffe6ba" font-size="10.5">Pre-Staged Bunker / QGP Traps (Max Yield)</text>
+            <circle cx="255" cy="86" r="7" fill="#a98bff"/>
+            <text x="267" y="84" fill="#e4d9ff" font-size="10.5" font-weight="bold">250+ IQ Brain-Hack</text>
+            <text x="267" y="97" fill="#c3b4f0" font-size="9.5">(Pushes Frontier Outward)</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: SPIN, CHARGE, SHELL & FORCES ===================== -->
+  <section id="tab-physics" class="tab-panel">
+    <h2 class="section-title">02 · Buff/Debuff, Heal ↔ Shell, Charge vs. Spin, 6 Spin Utilities &amp; Catalyst Architecture</h2>
+    <p class="section-lead">Core power-system axes, why pushing past Blue Flame or touching gravity/strong nuclear force requires a Shell, early plasma vs. lightning confusion, stationary field-charge vs. rotational spin, MC's 6 initial spin utilities, and Formal Mage vs. Pragmatic Catalyst Casting.</p>
+
+    <div class="grid-2">
+      <div class="card gold" data-era="b1-3">
+        <h3>Buff vs. Debuff Axis &amp; The Heal ↔ Shell Spectrum <span class="tag tag-gold">[Core Mechanics]</span></h3>
+        <ul>
+          <li><strong>Primary Operational Axis — Buff vs. Debuff:</strong>
+            <ul>
+              <li><strong>Buffs:</strong> Tempo sync, readiness, sensory/spatial edge, wind/spin coupling, and Primary Bard squad conduction (*Cheer*, *Whistle*).</li>
+              <li><strong>Debuffs:</strong> Sightline denial, footing/timing disruption, acoustic interruption (*Boo*), 0.05–0.1mm abrasives, carrier plumes, and environmental pressure shifts.</li>
+            </ul>
+          </li>
+          <li><strong>Heal ↔ Shell Spectrum:</strong>
+            <ul>
+              <li><strong>Heal Pole:</strong> Stabilization and recovery—strictly constrained by physical limits, 85% suppression windows, and intermittent <strong>Part-Time White Mage</strong> presence.</li>
+              <li><strong>Shell Pole (Containment Boundary):</strong> Structural barrier/envelope holding extreme gradients or isolating interactions.</li>
+            </ul>
+          </li>
+          <li><strong>The "Shell" Requirement Beyond Blue Flame &amp; Fundamental Forces:</strong> Pushing <strong>beyond Blue Flame space</strong> or attempting to touch <strong>gravity</strong> or the <strong>strong nuclear force</strong> MUST appear or function as a <strong>Shell</strong>. Without a bounded containment shell, extreme gradients bleed uselessly into open space or tear apart the user/environment.</li>
+          <li><strong>Fundamental Forces &amp; Early Plasma vs. Lightning Blur:</strong> Early on, MC has conceptual textbook familiarity with fundamental forces without reliable practical application, and <strong>cannot distinguish plasma from lightning</strong>—treating both as the same bright/superheated discharge until separating ionized gas states from electrical discharge channels.</li>
+        </ul>
+      </div>
+
+      <div class="card cyan" data-era="b1-3">
+        <h3>Charge vs. Spin Kinematics &amp; Staff Coupling <span class="tag tag-cyan">[Energy Pathways]</span></h3>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead>
+              <tr><th>Dimension</th><th>Stationary Field-Charge (No Inertia)</th><th>Internal Spin &amp; Rotation</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Requirement</strong></td>
+                <td><strong>Zero inertia.</strong> Absorbs energy while stationary directly from surrounding ambient fields (thermal, atmospheric, kinetic, arcane).</td>
+                <td><strong>Active rotational inertia.</strong> Accumulates compression, torque, and directional gradients via angular velocity.</td>
+              </tr>
+              <tr>
+                <td><strong>Internal Effects</strong></td>
+                <td>Bypasses spin-up lag and rotational shear; pure absorption and storage.</td>
+                <td>Fast internal rotation generates an <strong>inward pull</strong> (centripetal suction) and steep core-to-edge <strong>pressure &amp; density gradients</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>Staff Parallel</strong></td>
+                <td><strong>Staff blast &amp; overcharged hold</strong> operate on the same static charge-storage principle—either discharging instantly or holding overcharged potential.</td>
+                <td>Channels rotational vectors/spin-stabilized release through conduit; risks blowout or hand strain if seals fail.</td>
+              </tr>
+              <tr>
+                <td><strong>Rudy vs. MC</strong></td>
+                <td>Rudy charges <strong>instantaneously without spinning</strong> whenever kinetic spin force isn't needed.</td>
+                <td>MC relies on mechanical/wind spin &amp; physical ignition; Rudy masters <strong>all 6 spin variations</strong> too.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0;"><strong>Ignition Tension:</strong> MC must ignite flames via a <strong>lighter, stolen/existing fire, friction, spark, or spell</strong>—creating constant friction between charge-up steps/yield and battlefield speed.</p>
+      </div>
+    </div>
+
+    <div class="card emerald" data-era="b1-3">
+      <h3>MC's 6 Initial Spin Attacks &amp; Utilities (Books 1–3) vs. Rudy's 6-Spin Mastery <span class="tag tag-emerald">[Spin Matrix]</span></h3>
+      <div class="grid-3">
+        <div class="kpi">
+          <div class="k-label">Spin Utility 01 · Dual-Vector</div>
+          <div class="k-val">CW + CCW Compression</div>
+          <div class="k-sub">Counter-rotating clockwise + counter-clockwise wind flows trap particles, compress air, and build localized pressure pockets before release.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Spin Utility 02 · Aligned Flow</div>
+          <div class="k-val">Same-Direction Wind Spin</div>
+          <div class="k-sub">Aligns rotational vectors to funnel mist, vapor, cologne, or 0.05–0.1mm abrasives down tight lanes or clear/redirect gas and smoke.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Spin Utility 03 · Disarm / Yank</div>
+          <div class="k-val">Snatch (Red Mage Parallel)</div>
+          <div class="k-sub">High-torque rotational pull to yank light gear, break enemy footing, align airborne canisters, or strip items; parallels Red Mage's arcane Snatch.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Spin Utility 04 · Ballistic</div>
+          <div class="k-val">Projectile Spin + Pathing</div>
+          <div class="k-sub">Pre-Gunner dart/pellet stabilization and trajectory biasing; initially slowed by 4–8 step chains + MP drag until compressed to 1–2 beats.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Spin Utility 05 · ~10-Mo Dev (B2–3)</div>
+          <div class="k-val">Touch-to-~1m Object Counter</div>
+          <div class="k-sub">Rare close-range defensive/escape counter (never main attack). Risks: blowout, MP drain, accidental powder ignition, containment fragility, hand/conduit tax.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Spin Utility 06 · Shell Precursor</div>
+          <div class="k-val">Fast Internal Rotation Pull</div>
+          <div class="k-sub">Rapid internal spin produces inward pull and steep pressure/density gradients; foundational intuition behind why extreme forces require a Shell.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card amber" data-era="b1-3">
+      <h3>System Architecture: Formal Mage vs. Pragmatic Catalyst Casting <span class="tag tag-amber">[Blueprint 2711 Integration]</span></h3>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Formal Mage Architecture (Linear Nomenclature)</th>
+              <th>Pragmatic Catalyst Architecture (MC Physics &amp; Efficiency)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Scaling Structure</strong></td>
+              <td>Base Tier (4–6 MP) → -ra Tier (8–12 MP) → -ga Tier (25–40 MP) → -ja Tier (60–100+ MP) → Transmutation Tier.</td>
+              <td>Low-MP catalytic spark (e.g., <strong>3 MP Ignition Spark &amp; Wind Spin</strong>) or zero-MP lighter/stolen fire/friction paired with physical composition.</td>
+            </tr>
+            <tr>
+              <td><strong>Reagents &amp; Delivery</strong></td>
+              <td>Pure raw mana projection through staff/hand; relies on brute magical volume.</td>
+              <td>Belt-mounted physical catalysts: <strong>Quartz Dust, Iron Filings, Oil Rags, Copper Dust</strong> → High-Output Localized Blast &amp; <strong>Aerosol Shock Net</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>Failure Modes</strong></td>
+              <td><strong>Sternum burnout</strong>, turbulent dispersion, missed arcs, <strong>70–85% accuracy penalties</strong> without weather alignment, raw wasteful mana draw.</td>
+              <td><strong>Zero MP burnout</strong>; failure risks instead stem from excess step chains, poor density matching, accidental powder ignition, or cave rebound.</td>
+            </tr>
+            <tr>
+              <td><strong>Tactical Edge</strong></td>
+              <td>Overwhelming scale when backed by huge MP reserves (e.g., Rudy's 500–1,000+ MP &amp; atmospheric strikes).</td>
+              <td>Bypasses anti-mage dossiers expecting standard fire spells; integrates tactical vectors, wall-bounce shockwaves, and 1–2 beat squad timing.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: FLUIDS, PRESSURE & 25x2 MATRICES ===================== -->
+  <section id="tab-fluids" class="tab-panel">
+    <h2 class="section-title">03 · Fluid Carriers, Pressure/Density Geometry &amp; 25-Variant Fire / Lightning Matrices</h2>
+    <p class="section-lead">External pressure vs. internal intuition, Caves vs. Open Space (beyond drafts), Solo vs. Team density/pressure doctrine, the 4 primary carriers + metallic/abrasive dusts, and full interactive 25-Variant Fire and Lightning Matrices.</p>
+
+    <div class="card cyan" data-era="b1-3">
+      <h3>Interactive Tactical Environment Simulator: Solo vs. Team × Cave vs. Open Space <span class="tag tag-cyan">[Pressure &amp; Density Doctrine]</span></h3>
+      <div class="toggle-row" style="margin-bottom:10px;">
+        <button class="btn active" id="envSolo">Solo MC (High Exposure)</button>
+        <button class="btn" id="envTeam">Team Squad (5-Cap / 8-Field)</button>
+        <span style="width:12px;"></span>
+        <button class="btn active" id="envCave">Cave / Enclosed Geometry</button>
+        <button class="btn" id="envOpen">Open Space / Outdoor</button>
+      </div>
+      <div id="envOutput" class="grid-2" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card gold" data-era="b1-3">
+      <h3>Fluid Carrier Profiles &amp; Particulate Payloads <span class="tag tag-gold">[Carrier Ratios]</span></h3>
+      <div class="grid-4">
+        <div class="kpi">
+          <div class="k-label">Carrier 01 · Adhesion</div>
+          <div class="k-val">OIL</div>
+          <div class="k-sub"><strong>Fire required.</strong> High thermal persistence, surface coating (oil rags), sustained area denial; resists rapid wind dispersal.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Carrier 02 · Suspension</div>
+          <div class="k-val">MIST</div>
+          <div class="k-sub"><strong>Fire optional.</strong> Suspends droplets and 0.05–0.1mm abrasives in air; obscures sightlines, delivers respiratory irritants, or flashes on spark.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Carrier 03 · Diffusion</div>
+          <div class="k-val">VAPOR</div>
+          <div class="k-sub"><strong>Silent diffusion or flash.</strong> Extremely sensitive to confinement (caves trap explosive/toxic concentration; open air disperses fast).</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Carrier 04 · Alcohol Base</div>
+          <div class="k-val">COLOGNE</div>
+          <div class="k-sub"><strong>Cold stealth / marker.</strong> Alcohol-based stealth deployment, scent/chemical tracking tag, or low-threshold flash accelerant bypassing fire dossiers.</div>
+        </div>
+      </div>
+      <p style="font-size:0.86rem;margin-bottom:0;"><strong>Solid Particulates &amp; Fieldcraft:</strong> <strong>0.05–0.1mm Abrasives</strong> (optical blinding &amp; mechanical grit), <strong>Quartz Dust</strong> (abrasive/piezo-static), <strong>Iron Filings</strong> (ballistic/magnetic/spark fuel), <strong>Copper Dust</strong> (high conductivity for <strong>Aerosol Shock Nets</strong>), <strong>0-MP Botany</strong> (triage/toxins/smoke), and <strong>Wall-Bounce Shockwaves</strong>.</p>
+    </div>
+
+    <div class="card amber" data-era="b1-3">
+      <h3>The 25-Variant Fire Matrix: Mana Compression vs. Thermodynamic Delivery <span class="tag tag-amber">[Blueprint 2713 · Click Any Cell]</span></h3>
+      <p style="font-size:0.84rem;color:var(--text-muted);">Green highlight = <strong>Protagonist Precision Path</strong> (Column 1 — bypassing Column 3 High-Output/Volatile area waste). Click any cell for tactical breakdown.</p>
+      <div id="fireMatrix" class="matrix-grid"></div>
+      <div id="fireInspector" class="m-inspector">Select any Fire variant above to inspect its tier, MP cost, thermodynamic profile, and MC tactical note.</div>
+    </div>
+
+    <div class="card violet" data-era="b1-3">
+      <h3>The 25-Variant Lightning &amp; Static Matrix: Mana Compression vs. Electromagnetic Delivery <span class="tag tag-violet">[Blueprint 2714 · Click Any Cell]</span></h3>
+      <p style="font-size:0.84rem;color:var(--text-muted);">Green highlight = <strong>Protagonist Precision Path</strong> (Col 1) · Violet highlight = <strong>Protagonist Conductivity &amp; Plasma-Bridge Path</strong> (1 → 6 → 7 → 10 via Ionized Corridor, bypassing Col 3 area waste). Remember: MC initially blurs plasma vs. lightning until separating their physics.</p>
+      <div id="lightningMatrix" class="matrix-grid"></div>
+      <div id="lightningInspector" class="m-inspector">Select any Lightning/Static variant above to inspect its tier, MP cost, electromagnetic profile, and plasma-vs-lightning lore note.</div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 4: 15-SLOT ROSTER & SQUAD BUILDER ===================== -->
+  <section id="tab-roster" class="tab-panel">
+    <h2 class="section-title">04 · Tri-Specialist Physics Split, 15-Slot Roster (12+3) &amp; Live Squad Builder</h2>
+    <p class="section-lead">Hard rules: 12 Active + 3 Part-Time (15 slots total) · Pre-23.5 5-Party Cap → Post-23.5 8-Person Field Limit · No hard mages outside White &amp; Red · No summoners · Core mission: protect MC during specialized guide hunts, item gathering, and bomb/research grind.</p>
+
+    <div class="grid-3">
+      <div class="card emerald" data-era="post235">
+        <h3>Engineer <span class="tag tag-emerald">End Book 3 + 1–2 Mo Calib.</span></h3>
+        <p><strong>Physics Domain:</strong> Structural, mechanical, and system physics.</p>
+        <p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">Builds conduits, containment casings, mechanical dispersion rigs, triggers, and decoupled bunker-blast hardware. Part-Time Slot #13; integrates after off-screen calibration.</p>
+      </div>
+      <div class="card amber" data-era="post235">
+        <h3>Chemist <span class="tag tag-amber">Book 4 Arrival</span></h3>
+        <p><strong>Physics Domain:</strong> Reaction, phase, and thermodynamic chemistry.</p>
+        <p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">Refines carrier ratios, elixir purity/origin (shortening soma debt), compound yield vs. volatility, and bomb reagents. Before Book 4, MC relies on B-lab trial-and-error.</p>
+      </div>
+      <div class="card cyan" data-era="post235">
+        <h3>Physicist <span class="tag tag-cyan">Post-23.5 Expansion</span></h3>
+        <p><strong>Physics Domain:</strong> Fundamental forces, ballistic/energy math, boundary &amp; gradient modeling.</p>
+        <p style="margin-bottom:0;font-size:0.85rem;color:var(--text-muted);">Bridges MC's Calculus-F gap, formalizes plasma vs. lightning separation, models Shell boundaries beyond Blue Flame / Gravity / Strong Nuclear Force, and calculates Angel QGP mechanics.</p>
+      </div>
+    </div>
+
+    <div class="card gold" data-era="pre235">
+      <h3>Interactive Field Squad Builder &amp; Alignment Friction Checker <span class="tag tag-gold">Click Slots Below to Deploy</span></h3>
+      <div class="toggle-row" style="margin-bottom:10px;align-items:center;">
+        <button class="btn active" id="capPre">Pre-23.5 Era (5-Party Cap)</button>
+        <button class="btn" id="capPost">Post-23.5 Era (8-Person Field Limit)</button>
+        <button class="btn btn-cyan" id="presetFive">Load Canon 5-Cap Core</button>
+        <button class="btn btn-violet" id="presetOzma">Load Ozma/Eva 8-Team</button>
+        <button class="btn btn-crimson" id="presetRudy">Load Rudy Bunker 8-Team</button>
+        <button class="btn" id="clearSquad">Reset to MC Only</button>
+      </div>
+      <div id="squadSummary" class="kpi-strip"></div>
+      <div id="frictionOutput" class="friction-box"></div>
+    </div>
+
+    <div class="card" data-era="post235">
+      <h3>Complete 15-Slot Roster Matrix (12 Active + 3 Part-Time)</h3>
+      <p style="font-size:0.84rem;color:var(--text-muted);">Click any card to add/remove from the active field squad above. Alignment clashes span Lawful Good to Chaotic Evil-leaning—held together by financial stability, operational boundaries, and MC's vocal conduction (*Boo*/*Cheer*/*Whistle*).</p>
+      <div id="rosterGrid" class="grid-3"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 5: 60-MONTH ARC & GAUNTLET ===================== -->
+  <section id="tab-timeline" class="tab-panel">
+    <h2 class="section-title">05 · 60-Month Chronology, Post-M18 5–6 Week Window &amp; 12.5-Fight Gauntlet</h2>
+    <p class="section-lead">Verified chronological order across Books 1–6, correcting the exact post-Month 18 solo 10-day Hunting Unit pin and 5–6 week recruitment span, leading through Month 23.5, Ozma/Eva, Rudy, Month 53 Angel QGP ambush, and the Month 60 Sovereign IV finale.</p>
+
+    <div class="card crimson" data-era="pre235">
+      <h3>ZOOM-IN · The Corrected 5–6 Week Post-Month 18 Crash-to-5-Cap Sequence <span class="tag tag-crimson">[Verified Canon Timeline]</span></h3>
+      <div class="grid-4" style="margin-top:8px;">
+        <div class="kpi">
+          <div class="k-label">Days 0–13 · Crash &amp; Slums</div>
+          <div class="k-val">M17–18 Aftermath</div>
+          <div class="k-sub">Forced warp + ocean crash → heavy soma debt, <strong>85% suppression (3–5 MP)</strong>, pain pills (no cure). Early uneasy Rudy brush-by occurs in recovery/slums orbit.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Week 2 (~Days 14–24)</div>
+          <div class="k-val">SOLO 10-Day Pin</div>
+          <div class="k-sub"><strong>MC is SOLO</strong> when ambushed by the NATO-bloc <strong>Hunting Unit (#5)</strong> running a Month 12 dossier. Hunted &amp; pinned for <strong>10 days</strong>.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Day 24–28 · Breakout</div>
+          <div class="k-val">Evasion &amp; Exposure</div>
+          <div class="k-sub">MC slips the 10-day pin and escapes, <strong>exposing some newer tactics</strong> in the process—making solo survival unsustainable and triggering the Primary Bard pivot.</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Weeks 4–6 · Assembly</div>
+          <div class="k-val">Recruits 5-Cap Core</div>
+          <div class="k-sub">Within the <strong>~5–6 week total span</strong>, recruits 5-party core (Scout/Spatial first, Paladin Tank, Axe-Warrior, Gunner) to protect him during guide hunts, item gathering &amp; bomb research.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card gold" data-era="all">
+      <h3>Master 60-Month Arc &amp; 12.5-Fight Endgame Gauntlet</h3>
+      <div class="timeline" id="timelineList"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 6: NATO BLOC, RUDY, OZMA/EVA & DEITIES ===================== -->
+  <section id="tab-threats" class="tab-panel">
+    <h2 class="section-title">06 · NATO-Like Nations, Rudy Dossier, Ozma/Eva Logistics &amp; Sovereign vs. Angel</h2>
+    <p class="section-lead">Geopolitical coalition dynamics, Rudy's full vicinity telemetry and Month 12 blind spot, Ozma/Eva vs. Rudy 8-person operational requirements, and the Homelander vs. Soldier Boy deity architecture.</p>
+
+    <div class="grid-2">
+      <div class="card cyan" data-era="pre235">
+        <h3>NATO-Like Nations Coalition &amp; Intelligence Orbit <span class="tag tag-cyan">[Geopolitical Engine]</span></h3>
+        <ul>
+          <li><strong>Coalition Mandate:</strong> A formal bloc of nations pooling cross-border intelligence dossiers (especially the <strong>Month 12</strong> anomaly) and collective threat-response mandates.</li>
+          <li><strong>Hunting Unit (#5) Deployment:</strong> Anti-antimage task force dispatched by this coalition using Month 12 profiling—triggering the Week 2 solo ambush and 10-day pin.</li>
+          <li><strong>Rudy's Orbit Without Servitude:</strong> Rudy operates inside this geopolitical/research landscape with popular hero-functioning standing and academic/publishing reach, while quietly dodging <strong>Sovereign</strong> and preparing on his own terms.</li>
+          <li><strong>Capture/Kill Trigger:</strong> If Rudy or NATO-bloc dossiers ever connect MC directly to Month 12, institutional obligation forces capture or elimination—making opsec, grad-student cover, and decoupled execution mandatory.</li>
+        </ul>
+      </div>
+
+      <div class="card crimson" data-era="breach">
+        <h3>Rudy: Complete Vicinity Telemetry &amp; Strength Analysis <span class="tag tag-crimson">[Non-Rival Overwhelming Threat]</span></h3>
+        <ul>
+          <li><strong>Profile &amp; Standing:</strong> Older than MC (neither peer nor elder), wandering researcher/publisher/phenomena investigator, popular hero-functioning standing, avoids Sovereign, preps quietly.</li>
+          <li><strong>Intelligence Benchmark:</strong> <strong>Above 150s IQ</strong> (vs. average mage in the <strong>130s</strong>).</li>
+          <li><strong>Spin &amp; Charge Mastery:</strong> <strong>Master of all 6 spin variations</strong>, yet capable of <strong>instant stationary field-charging without spinning</strong> whenever rotational force isn't needed.</li>
+          <li><strong>Observed Output (From Vicinity Only):</strong> Could spin fire into plasma (unnecessary); demonstrates <strong>town-level AOE</strong> via rapid thunderbolt strikes by targeting/charging the atmosphere directly; capable of inducing <strong>human combustion in an 8/10 entity</strong> by applying <strong>500–1,000+ MP</strong> (potentially higher).</li>
+          <li><strong>Mana vs. Efficiency Verdict:</strong> Strong due to <strong>BOTH</strong>, but <strong>PRIMARILY overwhelming raw mana scale &amp; atmospheric authority</strong>—multiplied by &gt;150s IQ, instant charge, and 6-spin mastery.</li>
+          <li><strong>3 Pre-Relic Brush-Bys (Short, Modest, Uneasy — Zero Teaming/Raiding):</strong>
+            <ol style="margin:4px 0 0;padding-left:18px;">
+              <li>Post-Month 12 outer blast zone / surrounding villages.</li>
+              <li>Slums recovery window (MC under 85% suppression on pain pills, no cure).</li>
+              <li>Grad-student infiltration cover at a library, academy, or research site.</li>
+            </ol>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card amber" data-era="breach">
+      <h3>High-Tier Escalation Comparison: Ozma/Eva (First) vs. Rudy Bunker Trap (Second) <span class="tag tag-amber">[8-Person Field Logistics]</span></h3>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Operational Axis</th>
+              <th>Phase A: Ozma / Eva (Incomplete Summon / Partial Breach)</th>
+              <th>Phase B: Rudy Confrontation (Month 42+ / Post-Ozma)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Threat Nature</strong></td>
+              <td>Incomplete summon / partial dimensional breach anomaly; unstable boundary physics.</td>
+              <td>Fully sentient, &gt;150s IQ grand-scale mage with 6-spin mastery, instant charge, 500–1,000+ MP combustion, and town-level atmospheric thunderbolts.</td>
+            </tr>
+            <tr>
+              <td><strong>Defeat Prerequisite</strong></td>
+              <td>Tactical breach management, containment/suppression, and rapid multi-lane squad rotation before full breach manifests.</td>
+              <td><strong>Impossible to duel fairly.</strong> Requires (1) <strong>MC personally engaging as live bait/anchor</strong> + (2) a <strong>decoupled, un-counterable strategic bunker blast</strong> pre-staged so Rudy cannot counter or trace triggers in time.</td>
+            </tr>
+            <tr>
+              <td><strong>8-Person Logistics</strong></td>
+              <td>Scout/Spatial controls breach spacing; Paladin Tank &amp; Giant anchor perimeter; Former Battle Mage &amp; Red Mage disrupt vectors; Physicist models boundary stability; Chemist/MC control zone mediums; Part-Time White Mage on staggered triage.</td>
+              <td>Engineer + Chemist + Physicist rig decoupled bunker geometry/reagents off-line; Strategist runs NATO-bloc blind-spot routing; Scout/Spatial pre-sets extraction corridor; MC holds live-bait tempo via Bard cues &amp; 250+ IQ Brain-Hack window; Paladin Tank/Axe-Warrior/Gunner guard outer exit lanes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card violet" data-era="deity">
+      <h3>Deity Tier: Sovereign vs. Angel (Homelander vs. Soldier Boy Dynamic) <span class="tag tag-violet">[Month 53 – Month 60 Endgame]</span></h3>
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="kpi" style="border-color:#873a40;">
+          <div class="k-label">SOVEREIGN (4–40M Transmutation) · "Homelander" Archetype</div>
+          <div class="k-val" style="color:var(--crimson);">Permanent Fixer · Zero Time Limit</div>
+          <div class="k-sub" style="margin-top:6px;">
+            • <strong>Origin &amp; Scale:</strong> 4–40M transmutation entity; acts as an overarching world-level fixer with <strong>no summon expiration clock</strong>.<br>
+            • <strong>Narrative Pressure:</strong> Even Rudy avoids Sovereign and prepares quietly.<br>
+            • <strong>Month 12 &amp; Month 60 Arc:</strong> Triggers the Month 12 clash (Act 3 leyline misfire) and serves as the <strong>Month 60 Finale (Sovereign IV)</strong>, defeated via a <strong>dirty bomb with an engineered backdoor failure</strong>.
+          </div>
+        </div>
+        <div class="kpi" style="border-color:#2f7d94;">
+          <div class="k-label">ANGEL (386k Summon) · "Soldier Boy" Archetype</div>
+          <div class="k-val" style="color:var(--cyan);">Purifier · Lesser-Tether Burnout (5–7 Days)</div>
+          <div class="k-sub" style="margin-top:6px;">
+            • <strong>Origin &amp; Scale:</strong> 386k summon entity; relentless purifier with devastating output.<br>
+            • <strong>Hard Weakness:</strong> Bound by a <strong>lesser-tether burnout limit (5–7 day window)</strong> before destabilization/exhaustion.<br>
+            • <strong>Month 53+ Endgame Mechanics:</strong> Debuts around the <strong>Month 53 three-way clash</strong>; <strong>QGP (Quark-Gluon Plasma) mechanics</strong> are reserved <strong>exclusively for an Angel-specific ambush</strong> following Month 53.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  /* ==================== DATA STORES ==================== */
+  const IQ_DATA = {
+    "120": {
+      label: "Early / Pre-Gunner Baseline (~120s IQ)",
+      emission: "0m Outward Emission",
+      mpPool: "~10 MP Start (Slow Linear)",
+      efficiency: "Low–Moderate (4–8 Step Chains)",
+      recoilPain: "No Elixir Debt · Conduit Strain",
+      soma: "None (Baseline Human Fatigue)",
+      needleX: 60,
+      notes: "Book 1–Early Book 2 baseline. 'B in lab, F in Calculus' hands-on experimentation. Runs inefficient starter class combo, grinds permutations under need, relies on 0-MP botany, lighter/friction ignition, and basic wind spin. High MP drag on pre-Gunner dart spin/pathing."
+    },
+    "130": {
+      label: "Mid-Arc / Post-Gunner & Bard Pivot (~130s IQ)",
+      emission: "0m Baseline (~1m Touch-Object Counter)",
+      mpPool: "Rising Pool (3–5 MP Under 85% Lock)",
+      efficiency: "Rising (1–2 Beat Side-Grades)",
+      recoilPain: "Pain Pills (No Cure) Under M18 Crash",
+      soma: "Post-M18 Soma Debt Recovery",
+      needleX: 68,
+      notes: "Gunner (~118 IQ) breaks slow stacking habits; MC compresses 4–8 steps into 1–2 beat side-grades, pivots to instrument-less Primary Bard (Boo/Cheer/Whistle), survives the Week 2 solo 10-day Hunting Unit pin, and begins learning yield-vs-speed trade-offs from squadmates."
+    },
+    "140": {
+      label: "Late Arc Specialist Integration (~140s IQ)",
+      emission: "0m Baseline (High Carrier Precision)",
+      mpPool: "Expanded Mid-Late Pool",
+      efficiency: "High Tactical Yield per MP",
+      recoilPain: "Strict Containment Discipline",
+      soma: "Managed via Prep Cadence",
+      needleX: 74,
+      notes: "Post-23.5 & Book 4+. Integrates Engineer (End B3 + calib), Chemist (Book 4), Physicist, Strategist, and 138 IQ Red Mage lessons. Separates plasma vs. lightning physics, masters cave vs. open-space pressure geometry, and applies Shell logic to extreme gradients."
+    },
+    "150": {
+      label: "End-of-Series Baseline (140–150s IQ)",
+      emission: "0m Baseline (Peak Non-Elixir Mastery)",
+      mpPool: "Mature Pool & Steady Recovery",
+      efficiency: "Peak Sustainable Efficiency",
+      recoilPain: "Minimal Under Calibrated Gear",
+      soma: "Sustainable Long-Campaign Ops",
+      needleX: 80,
+      notes: "Sustainable EOS peak without elixir overdrive. Turns lean MP expenditure into high-leverage acoustic conduction, decoupled bunker traps, Angel QGP ambush coordination, and the Month 60 Sovereign IV engineered-backdoor dirty bomb."
+    },
+    "180": {
+      label: "Brain-Hack Loop Elixir — 180 IQ Band",
+      emission: "27 – 70 ft (Projectile-Dependent)",
+      mpPool: "Same Pool · Precision Allocation",
+      efficiency: "Sharp Ballistic & Spin Sync",
+      recoilPain: "ZERO Recoil · ZERO Acute Negatives",
+      soma: "Moderate Soma Debt (Days)",
+      needleX: 330,
+      notes: "Recursive cognitive elixir bridges Calculus-F blind spots and unlocks true outward emission between 27 and 70 ft depending on projectile aerodynamics, mass, and density—with zero recoil and zero immediate negative feedback inside the envelope."
+    },
+    "250": {
+      label: "Brain-Hack Loop Elixir — 250+ IQ Overdrive",
+      emission: "Up to 199 ft (Min Recoil @ 120 ft)",
+      mpPool: "Extreme Leverage per MP Spent",
+      efficiency: "Peak Synthesis & Ballistic Yield",
+      recoilPain: "Min Recoil ≥120 ft · 1/10 Pain (Overcomp)",
+      soma: "Days to Weeks (By Purity & Origin)",
+      needleX: 827,
+      notes: "Pushes outward emission up to 199 ft. Dual mass/density scaling: (1) Lighter-than-feather projectiles travel >49 ft with .357 Newton impact and faster-than-rifle velocity; (2) Heavier-than-cannonball projectiles exceed 55 velocity. 1/10 pain comes strictly from overcompensating (not system failure). Soma debt recovers in days to weeks—NOT months—governed by elixir purity and origin."
+    },
+    "over250": {
+      label: "Beyond 250+ IQ — Hard Biological/System Ceiling",
+      emission: "Unusable / Unstable Collapse",
+      mpPool: "Physical/MP Hardware Bottlenecked",
+      efficiency: "Diminishing Returns / Breakdown",
+      recoilPain: "Neurological & Metabolic Failure",
+      soma: "DEATH or Incomprehensible Lockout",
+      needleX: 870,
+      notes: "Pushing past 250+ IQ hits three hard walls: (1) Death / fatal metabolic-soma collapse, (2) Diminishing returns because body, conduit, and MP physics cannot physically execute faster, or (3) Incomprehensible thought loops too detached to translate into live combat steps or Bard squad cues."
+    }
+  };
+
+  const FIRE_MATRIX = [
+    ["Tier 1: Base (3–6 MP)", [
+      {n:1, name:"Friction Spark", path:"mc", desc:"Low-MP kinetic/friction ignition catalyst. Core MC starter alongside lighters and stolen fire; feeds oil/mist/vapor/cologne carriers with zero burnout."},
+      {n:2, name:"Pilot Flame", path:"", desc:"Sustained micro-ignition flame; stable readiness anchor for rapid follow-up combustion."},
+      {n:3, name:"Flash Powder", path:"", desc:"Volatile short-burst flare; blinds and startles but burns reagents quickly with high dispersion risk."},
+      {n:4, name:"Backdraft Puff", path:"", desc:"Pressure-driven oxygen-starved flare; dangerous recoil in enclosed caves if mistimed."},
+      {n:5, name:"Heat Shimmer", path:"", desc:"Thermal distortion field; degrades enemy visual targeting and marks air density gradients."}
+    ]],
+    ["Tier 2: -ra (8–12 MP)", [
+      {n:6, name:"Jet Lance", path:"mc", desc:"Focused high-velocity thermal spear. Continues MC Precision Path—narrow cross-section avoids Column 3 area waste."},
+      {n:7, name:"Blue-Flame Torch", path:"", desc:"High-temperature blue flame threshold. Canon boundary: pushing BEYOND Blue Flame space requires a containment Shell."},
+      {n:8, name:"Fireball Bloom", path:"", desc:"Classic formal-mage volatile sphere; heavy turbulent dispersion and accuracy drop without weather alignment."},
+      {n:9, name:"Thermite Flare", path:"", desc:"Extreme localized melt/overheat payload; heavy recoil and conduit strain."},
+      {n:10, name:"Updraft Column", path:"", desc:"Vertical thermal convection pillar; manipulates local pressure and lifts mist/abrasives."}
+    ]],
+    ["Tier 3: -ga (25–40 MP)", [
+      {n:11, name:"Plasma Cutter", path:"mc", desc:"Hyper-focused ionized thermal beam. Requires strict boundary/shell understanding; early MC blurs plasma vs. lightning."},
+      {n:12, name:"Napalm Seep", path:"", desc:"Persistent viscous incendiary coating; high-tier parallel to MC's oil-carrier denial doctrine."},
+      {n:13, name:"Standard Firaga", path:"", desc:"Formal-mage mass detonation; wasteful MP draw and sternum burnout hazard for low-MP casters."},
+      {n:14, name:"Fuel-Air Detonation", path:"", desc:"Aerosolized pressure blast; closely tied to MC's cave confinement, vapor/mist density, and bunker-blast physics."},
+      {n:15, name:"Firestorm Front", path:"", desc:"Wide-area sustained convective inferno; demands massive MP or environmental fuel staging."}
+    ]],
+    ["Tier 4: -ja (60–100+ MP)", [
+      {n:16, name:"Solar Beam", path:"mc", desc:"Compressed radiant precision lance bypassing wide-area energy bleed."},
+      {n:17, name:"White-Phosphorus Veil", path:"", desc:"Persistent chemical-thermal obscurant and area denial cloud."},
+      {n:18, name:"Firaja Cataclysm", path:"", desc:"Massive formal-mage combustion tier; approaches Rudy's 500–1,000+ MP scale when stacked."},
+      {n:19, name:"Overheat Nova", path:"", desc:"Unrestrained omnidirectional thermal shock; severe recoil/self-damage without containment shell."},
+      {n:20, name:"Glassing Crucible", path:"", desc:"Terrain-vitrifying enclosed thermal field; extreme pressure and heat retention."}
+    ]],
+    ["Tier 5: Singularity (Leyline/God)", [
+      {n:21, name:"Star-Core Piercer", path:"mc", desc:"Ultimate apex of the Protagonist Precision Path—concentrated containment bypassing Column 3 waste."},
+      {n:22, name:"Eternal Pyre", path:"", desc:"Self-sustaining leyline/deity combustion state."},
+      {n:23, name:"Zettaflare", path:"", desc:"Apocalyptic high-output volatile discharge."},
+      {n:24, name:"Supernova Collapse", path:"", desc:"Catastrophic implosion/recoil singularity; requires fundamental-force Shell physics."},
+      {n:25, name:"Sovereign's Crucible", path:"", desc:"Deity-tier environmental transmutation/thermal dominance (4–40M Sovereign horizon)."}
+    ]]
+  ];
+
+  const LIGHTNING_MATRIX = [
+    ["Tier 1: Base (3–6 MP)", [
+      {n:1, name:"Static Pinprick", path:"mc", desc:"Ultra-low MP static discharge; pairs with quartz/copper dust and aerosol shock nets. Starting node of both Precision & Conductivity paths."},
+      {n:2, name:"Ion Thread", path:"", desc:"Thin conductive tether establishing an electrical path through humid mist or metallic dust."},
+      {n:3, name:"Arc Flash", path:"", desc:"Volatile short-range discharge; erratic without ionized corridor alignment."},
+      {n:4, name:"Nerve Jolt", path:"", desc:"Neuromuscular disruption shock; short-range recoil/feedback hazard."},
+      {n:5, name:"Ozone Static", path:"", desc:"Ambient ionization buildup; precursor cue for atmospheric charging."}
+    ]],
+    ["Tier 2: -ra (8–12 MP)", [
+      {n:6, name:"Rail Arc", path:"mc", desc:"Directed linear electromagnetic discharge. Bridges MC Precision Path and Conductivity Path."},
+      {n:7, name:"Stun Web", path:"bridge", desc:"Distributed conductive net—matches MC's copper/iron/quartz Aerosol Shock Net for squad debuffs."},
+      {n:8, name:"Thundara Bolt", path:"", desc:"Standard formal-mage arc; suffers 70–85% accuracy penalty without weather alignment."},
+      {n:9, name:"Defibrillator Slam", path:"", desc:"High-current cardiac/muscular shock with heavy close-quarters recoil."},
+      {n:10, name:"Ionized Corridor", path:"bridge", desc:"Protagonist Conductivity & Plasma-Bridge target: creates a guided low-resistance channel across medium space."}
+    ]],
+    ["Tier 3: -ga (25–40 MP)", [
+      {n:11, name:"Magneto-Pierce", path:"mc", desc:"Precision electromagnetic kinetic lance bypassing wasted ambient arcing."},
+      {n:12, name:"Faraday Cage", path:"", desc:"Defensive electromagnetic containment shell—conceptual bridge to MC's Shell boundary doctrine."},
+      {n:13, name:"Standard Thundaga", path:"", desc:"Formal-mage wide volatile strike; high MP burn and turbulent dispersion."},
+      {n:14, name:"Arc-Flash Overload", path:"", desc:"Explosive conductive flashover; severe conduit/equipment burnout risk."},
+      {n:15, name:"Step-Leader Grid", path:"", desc:"Pre-ionized atmospheric lattice setting up multi-point lightning strikes."}
+    ]],
+    ["Tier 4: -ja (60–100+ MP)", [
+      {n:16, name:"Particle Lance", path:"mc", desc:"High-energy directed ionized stream requiring clear plasma-vs-lightning physics distinction."},
+      {n:17, name:"Neural Lockout", path:"", desc:"Sustained bio-electric paralysis field."},
+      {n:18, name:"Thundaja Smite", path:"", desc:"Massive atmospheric discharge; Rudy demonstrates rapid town-level thunderbolt strikes by charging the atmosphere directly."},
+      {n:19, name:"Capacitor Meltdown", path:"", desc:"Catastrophic stored-charge release (extreme overcharged staff/conduit failure mode)."},
+      {n:20, name:"EMP Blackout", path:"", desc:"Wide-area electromagnetic pulse neutralizing electronics, rigs, and unshielded conduits."}
+    ]],
+    ["Tier 5: Singularity (Leyline/God)", [
+      {n:21, name:"Heaven's Needle", path:"mc", desc:"Apex of the Precision Electromagnetic Path—zero wasted lateral dispersion."},
+      {n:22, name:"Perpetual Storm-Core", path:"", desc:"Self-sustaining atmospheric charge engine."},
+      {n:23, name:"Zettathunder", path:"", desc:"Colossal volatile electromagnetic cataclysm."},
+      {n:24, name:"Magnetic Collapse", path:"", desc:"Fundamental-force level field implosion requiring Shell containment."},
+      {n:25, name:"Sovereign's Ionosphere", path:"", desc:"Planetary/regional atmospheric dominance (Deity-tier horizon)."}
+    ]]
+  ];
+
+  const ROSTER = [
+    {id:1, slot:"#01", type:"Active", name:"Protagonist (Primary Bard / Broken Conductor)", era:"b1-3", gate:"Book 1–6 Core", align:"Pragmatic Neutral", magic:false, locked:true, role:"Instrument-less Bard Primary (Boo/Cheer/Whistle), B-lab chemistry/carriers, Brain-Hack overdrive, bomb/research lead. Core objective of squad: protect MC."},
+    {id:2, slot:"#02", type:"Active", name:"Scout / Spatial (First Recruit)", era:"pre235", gate:"Pre-23.5 (5-Cap Core)", align:"Pragmatic Neutral", magic:false, role:"First recruit after 10-day solo Hunting Unit escape. Essential for anti-sniper angle breaking, spacing control, recon, and Whistle-cued extraction corridors."},
+    {id:3, slot:"#03", type:"Active", name:"Melee Tank (Paladin Tank)", era:"pre235", gate:"Pre-23.5 (5-Cap Core)", align:"Lawful Good", magic:false, role:"Split frontline anchor. Absorbs external pressure, holds lanes while MC sets carriers/cues, protects MC. High friction with Inquisitor & Axe-Warrior."},
+    {id:4, slot:"#04", type:"Active", name:"Melee Damage Dealer (Axe-Warrior)", era:"pre235", gate:"Pre-23.5 (5-Cap Core)", align:"Chaotic Neutral / Hostile", magic:false, role:"Mutated humanoid striker split from Melee Tank. High-tempo finisher, BUT carries a 50/50 chance of attempting to kill MC post-mission—requires strict operational boundaries."},
+    {id:5, slot:"#05", type:"Active", name:"Gunner (~118 IQ)", era:"pre235", gate:"Pre-23.5 (5-Cap Core)", align:"Pragmatic Neutral", magic:false, role:"Enforces 1–2 beat step compression against MC's early 4–8 step chains; anchors medium/long-range timing and ballistic discipline."},
+    {id:6, slot:"#06", type:"Active", name:"Red Mage (138 IQ)", era:"post235", gate:"Post-23.5 Expansion", align:"Neutral / Analytical", magic:"Red", role:"Magic Exception #1. High-IQ (138) hybrid arcane/martial specialist; shares arcane parallel to MC's wind Snatch mechanic and contributes to yield-vs-speed doctrine."},
+    {id:7, slot:"#07", type:"Active", name:"Chemist", era:"post235", gate:"Book 4 Arrival", align:"Neutral / Clinical", magic:false, role:"Tri-Specialist #1 (Reaction/Phase Physics). Arrives Book 4—optimizes carrier ratios, elixir purity/origin (shortening soma debt), and bomb reagents."},
+    {id:8, slot:"#08", type:"Active", name:"Physicist", era:"post235", gate:"Post-23.5 Expansion", align:"Neutral / Theoretical", magic:false, role:"Tri-Specialist #3 (Fundamental Forces). Bridges Calculus-F gap, separates plasma vs. lightning, models Shell containment and Angel QGP ambush."},
+    {id:9, slot:"#09", type:"Active", name:"Strategist", era:"post235", gate:"Post-23.5 Expansion", align:"Lawful Neutral", magic:false, role:"Macro campaign planning, NATO-bloc counter-intelligence, extraction routing, and 8-person operational logistics for Ozma/Eva and Rudy."},
+    {id:10, slot:"#10", type:"Active", name:"Former Battle Mage", era:"post235", gate:"Post-23.5 + 1–2 Mo Calib.", align:"Pragmatic Neutral", magic:false, role:"Non-fire kinetic utility veteran (re-tooled outside standard mage bloat). Tolerates squad friction for financial stability; integrates after 1–2 mo calibration."},
+    {id:11, slot:"#11", type:"Active", name:"Inquisitor / Torture Specialist", era:"post235", gate:"Post-23.5 Expansion", align:"Lawful / Chaotic Evil-Leaning", magic:false, role:"Interrogation, NATO dossier extraction, psychological leverage. Severe ideological clash with Paladin Tank and Part-Time White Mage."},
+    {id:12, slot:"#12", type:"Active", name:"Giant / Beast / Mutant", era:"post235", gate:"Post-23.5 Expansion", align:"Chaotic Neutral", magic:false, role:"Heavy physical disruption, mass/reach dominance, breach enforcement, and perimeter breaking against high-tier anomalies like Ozma/Eva."},
+    {id:13, slot:"#13", type:"Part-Time", name:"Engineer", era:"post235", gate:"End of Book 3 + 1–2 Mo Calib.", align:"Pragmatic Neutral", magic:false, role:"Tri-Specialist #2 (Structural/Mechanical Physics). Arrives end of Book 3 + 1–2 mo off-screen calibration. Builds conduits, casings, rigs & decoupled bunker-blast hardware."},
+    {id:14, slot:"#14", type:"Part-Time", name:"White Mage", era:"post235", gate:"Staggered / As-Needed", align:"Lawful Good", magic:"White", role:"Magic Exception #2. Intermittent high-tier healing/stabilization only—never permanently attached to every field run; clashes sharply with Inquisitor & dark methods."},
+    {id:15, slot:"#15", type:"Part-Time", name:"Open Mission Slot (Flex)", era:"post235", gate:"Dynamic / Mission-Specific", align:"Variable", magic:false, role:"Deliberately held empty for temporary local guides, specialized hires, or mission-specific assets without breaching the 15-slot cap."}
+  ];
+
+  const TIMELINE = [
+    {era:"b1-3", color:"gold", tag:"Fight #1 · Book 1", title:"Vanguard Recruits & Early Permutations", desc:"MC runs inefficient starter class combo (~10 MP, 0m emission, B-lab / Calc-F), relying on raw 4–8 step chains, lighter/friction ignition, CW+CCW compression, and 0-MP botany."},
+    {era:"b1-3", color:"crimson", tag:"Fight #2 · Month 12", title:"Sovereign Incident & Act 3 Leyline Misfire", desc:"Catastrophic clash involving Sovereign and an Act 3 leyline misfire. Generates the Month 12 anomaly profile tracked by NATO-like nations and noticed by Rudy (who does NOT link it to MC). First Rudy brush-by occurs in outer blast villages."},
+    {era:"b1-3", color:"gold", tag:"Fight #3 · Book 2", title:"Multi-Site Cultist Raids & ~1m Touch-Object Development", desc:"Quiet multi-site cultist raids that largely go unnoticed. Across ~10 months in Book 2–3, MC develops touch-to-~1m object spin/propulsion as a rare high-risk defensive/escape counter and tests Oil/Mist/Vapor/Cologne carriers + 0.05–0.1mm abrasives."},
+    {era:"pre235", color:"crimson", tag:"Fight #4 · Months 17–18", title:"Catastrophic Forced Warp, Ocean Crash & 85% Suppression", desc:"Catastrophic forced warp and ocean crash inflict heavy soma debt and lock MC into an 85% mana suppression floor (3–5 MP). Managed via pain pills (no cure). Second uneasy Rudy brush-by occurs during slums recovery orbit."},
+    {era:"pre235", color:"crimson", tag:"Fight #5 · Post-M18 Week 2 (10-Day Pin)", title:"SOLO Hunting Unit Ambush & 10-Day Evasion → Primary Bard Pivot", desc:"NATO-like coalition's anti-antimage Hunting Unit (working off the Month 12 profile) hits MC while SOLO at Week 2 post-crash. Pinned down for 10 days; MC evades/escapes while exposing newer tactics. Triggers formal pivot to instrument-less Primary Bard (Boo/Cheer/Whistle)."},
+    {era:"pre235", color:"emerald", tag:"Post-M18 Weeks 4–6 (~5–6 Wk Total Span)", title:"Recruitment of the 5-Party Cap Core", desc:"Across the 5–6 week crash-to-team span, MC recruits Scout/Spatial (first), Paladin Tank, Axe-Warrior (50/50 lethal hostility), and Gunner (~118 IQ). Mercenaries' primary goal: protect MC during specialized guide hunts, individual item sourcing, and bomb/research work. Gunner compresses 4–8 steps into 1–2 beat side-grades."},
+    {era:"pre235", color:"amber", tag:"Fight #6 · Book 3", title:"Rival Mercenary Guild Ambush", desc:"Resource dispute and mid-mission squad separation testing the 5-cap team under live pressure, validating vocal cues, Scout/Spatial extraction, and distributed tank/gunner pressure."},
+    {era:"post235", color:"cyan", tag:"End of Book 3 · Month 23.5 Inflection", title:"5-Party Cap Lifts → 8-Field Limit · Engineer & Battle Mage Calib.", desc:"Month 23.5 cap lift unlocks expansion toward the 12 Active + 3 Part-Time (15-slot) company with an 8-person field limit. Engineer arrives at end of Book 3 (+1–2 mo off-screen calibration); Former Battle Mage (non-fire kinetic utility) integrates post-23.5 (+1–2 mo calib); 138 IQ Red Mage, Physicist, Strategist, Inquisitor, Giant, and Part-Time White Mage expand capability. Third Rudy brush-by occurs under grad-student cover at library/academy/site."},
+    {era:"post235", color:"emerald", tag:"Book 4 Inflection", title:"Chemist Arrival & High-Purity Brain-Hack / Bomb Scaling", desc:"Dedicated Chemist joins in Book 4—elevating reaction/phase physics, elixir purity/origin (shortening Brain-Hack soma debt to days–weeks), aerosol shock nets, and decoupled explosive fabrication. MC formally separates plasma vs. lightning and models Shell physics beyond Blue Flame."},
+    {era:"breach", color:"amber", tag:"Late Mid-Gauntlet · Book 4/5", title:"Wyvern Encounter → Ozma / Eva Partial Breach", desc:"Squad clears the Wyvern milestone before confronting Ozma/Eva—an incomplete summon / partial dimensional breach requiring 8-person tactical breach containment BEFORE Rudy."},
+    {era:"breach", color:"crimson", tag:"Month 42+ / Post-Ozma", title:"Rudy Confrontation: Live-Bait + Decoupled Bunker Blast", desc:"Because Rudy (&gt;150s IQ, 6-spin mastery, instant charge, 500–1,000+ MP combustion, town-level thunderbolts) cannot be dueled straight, MC personally engages as live bait (backed by 250+ IQ Brain-Hack &amp; Bard cues) to lock Rudy inside a decoupled, un-counterable multi-specialist bunker blast."},
+    {era:"deity", color:"violet", tag:"Month 53+", title:"Three-Way Clash, Angel Debut & Exclusive QGP Ambush", desc:"Three-way convergence introduces Angel (386k summon, Soldier Boy-like purifier, 5–7 day lesser-tether burnout). Quark-Gluon Plasma (QGP) mechanics are reserved exclusively for an Angel-specific ambush following Month 53."},
+    {era:"deity", color:"crimson", tag:"Month 60 · Finale (12.5-Fight Cap)", title:"Sovereign IV Finale: Engineered Backdoor Dirty Bomb", desc:"Endgame confrontation against permanent Homelander-like fixer Sovereign IV (4–40M transmutation), resolved through a dirty bomb featuring an engineered backdoor failure—culminating the entire 60-month Books 1–6 blueprint."}
+  ];
+
+  /* ==================== STATE ==================== */
+  let state = {
+    tab: "tab-mc",
+    iq: "120",
+    suppressed: false,
+    era: "all",
+    search: "",
+    envMode: "solo",
+    envSpace: "cave",
+    squadCap: 5,
+    squad: [1, 2, 3, 4, 5]
+  };
+
+  /* ==================== HELPERS ==================== */
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function showToast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  /* ==================== RENDERERS ==================== */
+  function renderIQ() {
+    const d = IQ_DATA[state.iq];
+    const supNote = state.suppressed
+      ? " <span class='tag tag-crimson'>85% SUPPRESSION ACTIVE (3–5 MP FLOOR)</span>"
+      : "";
+    $("#iqKpis").innerHTML = `
+      <div class="kpi"><div class="k-label">Cognitive Tier</div><div class="k-val">${d.label}</div></div>
+      <div class="kpi"><div class="k-label">Emission Envelope</div><div class="k-val" style="color:var(--cyan);">${state.suppressed && Number(state.iq) <= 150 ? "0m Locked (3–5 MP)" : d.emission}</div></div>
+      <div class="kpi"><div class="k-label">Mana Efficiency</div><div class="k-val" style="color:var(--emerald);">${d.efficiency}</div><div class="k-sub">${d.mpPool}</div></div>
+      <div class="kpi"><div class="k-label">Recoil / Pain / Soma Debt</div><div class="k-val" style="color:var(--amber);">${d.recoilPain}</div><div class="k-sub">Recovery: ${d.soma}</div></div>
+    `;
+    $("#iqDetailBox").innerHTML = `<strong>Tactical Breakdown${supNote}:</strong> ${d.notes}`;
+    const needle = $("#iqNeedle");
+    if (needle) {
+      needle.setAttribute("x1", d.needleX);
+      needle.setAttribute("x2", d.needleX);
+    }
+    $$("#iqSelector .btn").forEach(b => b.classList.toggle("active", b.dataset.iq === state.iq));
+  }
+
+  function renderEnv() {
+    const solo = state.envMode === "solo";
+    const cave = state.envSpace === "cave";
+
+    const densityText = solo
+      ? "<strong>Solo Tight-Margin Density:</strong> With 0m baseline emission and scarce reagents, pocket density must match the immediate volume exactly. Over-packing wastes supply or triggers backlash/blowout; under-packing dissipates uselessly before effect."
+      : "<strong>Team Multi-Zone Layered Density:</strong> Squadmates layer carrier density across overlapping zones—combining Oil/Mist/Vapor/Cologne and 0.05–0.1mm abrasives with flank denial so enemies cannot step clear of a single pocket.";
+
+    const pressureText = solo
+      ? "<strong>Solo Internal Pressure Intuition (Emergency Brake):</strong> Zero teammates to absorb external ambient pressure or cover blind spots. MC relies on somatic internal pressure intuition to detect strain/gradients early and break contact before catastrophic failure."
+      : "<strong>Team Distributed External Pressure:</strong> Paladin Tank absorbs frontline external pressure, Scout/Spatial breaks sniper angles and sets Whistle escape lanes, Gunner enforces 1–2 beat timing, and Axe-Warrior/Red Mage punish pressured openings.";
+
+    const geomTitle = cave ? "Cave / Enclosed Geometry (Beyond Drafts)" : "Open Space / Outdoor Geometry";
+    const geomText = cave
+      ? "<ul><li><strong>Pressure Retention &amp; Confinement:</strong> Stone walls trap shock fronts, heat, vapor, and mist concentrations—amplifying Fuel-Air / Vapor flash lethality and Aerosol Shock Nets.</li><li><strong>Reflection &amp; Rebound:</strong> Acoustic waves (<em>Boo/Whistle</em>), wall-bounce shockwaves, and ricochets reflect back unpredictably.</li><li><strong>Hazard Persistence &amp; Choked Escape:</strong> Toxic/abrasive clouds linger; internal intuition is critical to avoid self-trapping or backdraft recoil.</li></ul>"
+      : "<ul><li><strong>Rapid Dispersion &amp; Venting:</strong> Expansion vents freely and plumes (Mist/Vapor) thin rapidly in open wind—demanding Oil adhesion, Cologne markers, or Same-Direction Wind Spin funneling.</li><li><strong>Wide Sightlines &amp; Sniper Exposure:</strong> Greater escape flexibility, but high vulnerability to long-range casters/snipers—making <strong>Scout/Spatial</strong> angle breaking mandatory.</li><li><strong>Atmospheric Threats:</strong> Open sky exposes squad directly to Rudy's atmospheric thunderbolt strikes (town-level AOE).</li></ul>";
+
+    const bestCarriers = cave
+      ? (solo ? "Vapor (silent diffusion/flash), 0.05–0.1mm Abrasives, Wall-Bounce Shockwaves, Cologne cold marker (avoid oversized backdraft)." : "Mist + Copper/Quartz Aerosol Shock Net, Oil lane choke, Boo/Whistle echoed cues with Scout/Spatial exit lock.")
+      : (solo ? "Oil rags (adhesion), Cologne (stealth marker), Smoke/Botany sightline break, 180/250+ IQ Brain-Hack ranged counter if pinned." : "Same-Direction Wind Spin funneling Mist/Abrasives, Red Mage Snatch + Gunner 1–2 beat suppression, Paladin/Scout mobile cover.");
+
+    $("#envOutput").innerHTML = `
+      <div class="kpi">
+        <div class="k-label">Unit Scale · ${solo ? "SOLO MC" : "TEAM SQUAD"}</div>
+        <div class="k-val">${solo ? "Ambush Saboteur &amp; Evasion Survivor" : "Broken Conductor &amp; Force Multiplier"}</div>
+        <div class="k-sub" style="margin-top:6px;">${densityText}<br><br>${pressureText}</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Geometry · ${geomTitle}</div>
+        <div class="k-val" style="color:var(--cyan);">${cave ? "Confinement + Wall Reflection" : "Dispersion + Open Sightlines"}</div>
+        <div class="k-sub" style="margin-top:6px;">${geomText}<strong>Optimal Carrier Loadout:</strong> ${bestCarriers}</div>
+      </div>
+    `;
+    $("#envSolo").classList.toggle("active", solo);
+    $("#envTeam").classList.toggle("active", !solo);
+    $("#envCave").classList.toggle("active", cave);
+    $("#envOpen").classList.toggle("active", !cave);
+  }
+
+  function buildMatrix(containerId, inspectorId, data, colHeaders, typeLabel) {
+    const grid = $(containerId);
+    let html = `<div class="m-head">Tier / MP</div>`;
+    colHeaders.forEach(h => { html += `<div class="m-head">${h}</div>`; });
+    data.forEach(([tierLabel, items], rIdx) => {
+      html += `<div class="m-tier">${tierLabel}</div>`;
+      items.forEach((it, cIdx) => {
+        const cls = it.path === "mc" ? "mc-path" : (it.path === "bridge" ? "bridge-path" : "");
+        html += `<div class="m-cell ${cls}" data-r="${rIdx}" data-c="${cIdx}">
+          <div class="m-num">#${it.n}${it.path === "mc" ? " · MC PATH" : (it.path === "bridge" ? " · BRIDGE" : "")}</div>
+          <div class="m-name">${it.name}</div>
+        </div>`;
+      });
+    });
+    grid.innerHTML = html;
+
+    grid.addEventListener("click", (e) => {
+      const cell = e.target.closest(".m-cell");
+      if (!cell) return;
+      grid.querySelectorAll(".m-cell.selected").forEach(x => x.classList.remove("selected"));
+      cell.classList.add("selected");
+      const r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+      const [tierLabel, items] = data[r];
+      const item = items[c];
+      const badge = item.path === "mc"
+        ? `<span class="tag tag-emerald">Protagonist Precision Path (Bypassing Col 3 Waste)</span>`
+        : (item.path === "bridge" ? `<span class="tag tag-violet">Protagonist Conductivity &amp; Plasma-Bridge Path</span>` : `<span class="tag">${colHeaders[c]}</span>`);
+      $(inspectorId).innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <strong style="color:var(--gold);font-size:0.96rem;">${typeLabel} #${item.n}: ${item.name}</strong>
+          <div><span class="tag tag-gold">${tierLabel}</span> ${badge}</div>
+        </div>
+        <div style="font-size:0.87rem;">${item.desc}</div>
+      `;
+    });
+  }
+
+  function renderRosterAndSquad() {
+    const grid = $("#rosterGrid");
+    grid.innerHTML = ROSTER.map(m => {
+      const picked = state.squad.includes(m.id);
+      const magicBadge = m.magic ? `<span class="tag tag-violet">Magic Exception: ${m.magic}</span>` : "";
+      const typeBadge = m.type === "Active" ? `<span class="tag tag-emerald">Active</span>` : `<span class="tag tag-amber">Part-Time</span>`;
+      const warnBadge = m.id === 4 ? `<span class="tag tag-crimson">50/50 Kill Risk</span>` : "";
+      return `
+        <div class="card roster-pick ${picked ? "picked" : ""}" data-id="${m.id}" data-era="${m.era}" style="margin-bottom:0;">
+          <h3><span>${m.slot} · ${m.name}</span> ${picked ? "<span class='tag tag-emerald'>DEPLOYED</span>" : ""}</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+            ${typeBadge}
+            <span class="tag tag-cyan">${m.gate}</span>
+            <span class="tag">${m.align}</span>
+            ${magicBadge}${warnBadge}
+          </div>
+          <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0;">${m.role}</p>
+        </div>
+      `;
+    }).join("");
+
+    // Summary & Friction Logic
+    const selectedMembers = ROSTER.filter(m => state.squad.includes(m.id));
+    const count = selectedMembers.length;
+    const cap = state.squadCap;
+    const has = (id) => state.squad.includes(id);
+
+    $("#squadSummary").innerHTML = `
+      <div class="kpi"><div class="k-label">Field Headcount</div><div class="k-val" style="color:${count > cap ? "var(--crimson)" : "var(--emerald)"};">${count} / ${cap} Field Cap</div><div class="k-sub">${cap === 5 ? "Pre-23.5 5-Party Limit" : "Post-23.5 8-Person Field Limit"}</div></div>
+      <div class="kpi"><div class="k-label">Magic Rule Audit</div><div class="k-val" style="color:var(--cyan);">Compliant</div><div class="k-sub">Only White/Red Allowed · 0 Summoners</div></div>
+      <div class="kpi"><div class="k-label">Protection Core</div><div class="k-val">${has(2) && has(3) ? "Anchored" : "Exposed"}</div><div class="k-sub">Scout/Spatial: ${has(2) ? "IN" : "OUT"} · Paladin Tank: ${has(3) ? "IN" : "OUT"}</div></div>
+      <div class="kpi"><div class="k-label">Tri-Specialists Deployed</div><div class="k-val">${[has(13)?"Eng":"", has(7)?"Chem":"", has(8)?"Phys":""].filter(Boolean).join(" + ") || "None"}</div><div class="k-sub">Eng(End B3) · Chem(B4) · Phys(Post-23.5)</div></div>
+    `;
+
+    const alerts = [];
+    if (count > cap) {
+      alerts.push({cls:"alert-danger", txt:`CAP VIOLATION: ${count} members deployed exceeds the ${cap}-person ${cap === 5 ? "Pre-23.5" : "Post-23.5"} field limit.`});
+    }
+    if (has(4)) {
+      alerts.push({cls:"alert-danger", txt:"LETHAL HOSTILITY WATCH (Axe-Warrior #04): Mutated humanoid striker carries a 50/50 chance of attempting to kill MC post-mission. Enforce strict Bard cues, extraction spacing, and Paladin/Gunner watch."});
+    }
+    if (has(11) && (has(3) || has(14))) {
+      alerts.push({cls:"alert-warn", txt:"SEVERE ALIGNMENT FRICTION (Lawful Good vs. Inquisitor #11): Paladin Tank (#03) and/or Part-Time White Mage (#14) clash sharply with Inquisitor interrogation/torture methods. Requires MC's pragmatic boundaries and Cheer/Whistle discipline."});
+    }
+    if (has(14)) {
+      alerts.push({cls:"alert-warn", txt:"STAGGERED AVAILABILITY (Part-Time White Mage #14): White Mage is intermittent/as-needed only—do not assume permanent healing coverage across multi-week campaigns."});
+    }
+    if (cap === 5 && selectedMembers.some(m => m.era === "post235")) {
+      alerts.push({cls:"alert-warn", txt:"ERA GATE WARNING: One or more deployed specialists (Engineer End B3, Chemist B4, or Post-23.5 expansion members) are not yet available during the Pre-23.5 5-Cap window."});
+    }
+    if (has(2) && has(3) && has(5)) {
+      alerts.push({cls:"alert-ok", txt:"OPTIMAL PROTECTION CORE: Scout/Spatial (#02) + Paladin Tank (#03) + Gunner (#05) cover anti-sniper evasion, external pressure anchoring, and 1–2 beat execution while MC leads as Primary Bard."});
+    }
+    if (alerts.length === 0) {
+      alerts.push({cls:"alert-ok", txt:"No active alignment or era-gate conflicts detected for current selection."});
+    }
+    $("#frictionOutput").innerHTML = `<div class="control-label" style="margin-bottom:6px;">Live Operational &amp; Alignment Friction Telemetry</div>` +
+      alerts.map(a => `<div class="alert-item ${a.cls}">${a.txt}</div>`).join("");
+
+    $("#capPre").classList.toggle("active", state.squadCap === 5);
+    $("#capPost").classList.toggle("active", state.squadCap === 8);
+    applyFilters();
+  }
+
+  function renderTimeline() {
+    $("#timelineList").innerHTML = TIMELINE.map(t => `
+      <div class="tl-item" data-era="${t.era}">
+        <span class="tl-dot ${t.color}"></span>
+        <div class="card" style="margin-bottom:0;">
+          <h3 style="margin-bottom:4px;"><span>${t.title}</span> <span class="tag tag-${t.color === "amber" ? "amber" : t.color}">${t.tag}</span></h3>
+          <p style="margin-bottom:0;font-size:0.87rem;color:var(--text-muted);">${t.desc}</p>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function applyFilters() {
+    const q = state.search.trim().toLowerCase();
+    const era = state.era;
+    $$("[data-era]").forEach(el => {
+      const elEra = el.dataset.era;
+      const eraMatch = (era === "all" || elEra === "all" || elEra === era);
+      const searchMatch = (!q || el.textContent.toLowerCase().includes(q));
+      el.classList.toggle("era-hidden", !eraMatch);
+      el.classList.toggle("search-hidden", !searchMatch);
+    });
+  }
+
+  /* ==================== EXPORTS ==================== */
+  function buildPlainMarkdown() {
+    return `# MASTER CODEX: FOUNDATIONS & FULL INTERCONNECTION (BOOKS 1–6)
+
+## 1. Protagonist Hardware, Mana Growth, IQ Curve & Primary Bard
+- Starting Pool & Growth: ~10 MP slow linear start; mana pool increases over time across Books 1–6.
+- Baseline Limits: 0m outward emission; medium-range baseline (flexing close/medium with squad); zero heavy launcher recoil or bow draw under suppression; 85% suppression lock (3–5 MP floor) post-M17–18 managed on pain pills (no cure).
+- Cognition: "B in lab, F in Calculus"; grinds permutations under need; organic IQ rises 120s -> 130s -> 140s -> 140–150s EOS. Learns beyond Gunner (~118 IQ) from teammates/specialists on Benefits & Yield vs. Battlefield Speed (compressing 4–8 steps into 1–2 beats).
+- Brain-Hack Loop Elixirs:
+  * 180 IQ: 27–70 ft emission (projectile-dependent), zero recoil, zero acute negatives.
+  * 250+ IQ: Up to 199 ft emission (min recoil starting at 120 ft); lighter-than-feather >49 ft at .357 Newton impact & faster than rifle; heavier-than-cannonball >55 velocity; 1/10 pain strictly from overcompensating; soma debt recovers in days to weeks (NOT months) by elixir purity & origin.
+  * >250+ IQ Ceiling: Death, diminishing returns, or incomprehensibility.
+- Class Pivot: Inefficient starter combo -> Instrument-Less Primary Bard (NOT Secondary/Third) using vocal/acoustic conduction (Boo, Cheer, Whistle), freeing Secondary/Third for Botany/Chemistry & Sabotage.
+
+## 2. Power System, Buff/Debuff, Heal <-> Shell, Charge vs. Spin & 6 Initial Spin Utilities
+- Primary Axis: Buff vs. Debuff; Heal <-> Shell spectrum.
+- Shell Rule: Pushing beyond Blue Flame space or toward Gravity / Strong Nuclear Force MUST appear/act as a Shell. Early conceptual familiarity with fundamental forces without practical field application; initially cannot distinguish plasma from lightning.
+- Charge vs. Spin: Stationary Field-Charge (no inertia, ambient absorption; staff blast & overcharged hold parallel) vs. Internal Spin (rotational inertia; fast internal rotation generates inward pull & steep pressure/density gradients).
+- 6 Initial Spin Utilities: (1) CW+CCW compression, (2) Same-Direction Wind Spin, (3) Snatch (Red Mage parallel), (4) Projectile Spin + Pathing, (5) Touch-to-~1m Object Counter (~10 mo dev in B2–3; rare defensive/escape counter only), (6) Fast Internal Rotation Pull Gradients.
+- Ignition & Catalyst Architecture: Ignites via lighter, stolen/existing fire, friction, spark, or spell; quartz dust, iron filings, oil rags, copper dust -> Aerosol Shock Net & zero MP burnout vs. Formal Mage sternum burnout and 70–85% weather accuracy penalties.
+
+## 3. Fluids, Pressure/Density, Caves vs. Open Space & 25x2 Matrices
+- Carriers: Oil (fire required), Mist (fire optional), Vapor (silent diffusion or flash), Cologne (alcohol base, cold stealth/marker) + 0.05–0.1mm abrasives & 0-MP botany.
+- Caves vs. Open Space (beyond drafts): Confinement, pressure retention, wall reflection/rebound, and hazard persistence vs. dispersion and open sniper sightlines.
+- Solo vs. Team: Solo tight local density + internal pressure intuition emergency brake vs. Team distributed external pressure + multi-zone layered density.
+- 25-Variant Fire & Lightning Matrices included in full interactive form.
+
+## 4. Tri-Specialist Physics Split & 15-Slot Roster (12 Active + 3 Part-Time)
+- Hard Rules: Pre-23.5 5-Cap -> Post-23.5 8-Field Limit; 12 Active + 3 Part-Time (15 slots); No hard mages outside White/Red; No summoners.
+- Specialists: Engineer (End of Book 3 + 1–2 mo calib; structural/mechanical), Chemist (Book 4; reaction/phase), Physicist (fundamental forces/math/QGP).
+- Roster Highlights: #01 MC (Primary Bard), #02 Scout/Spatial (first recruit), #03 Paladin Tank (LG), #04 Axe-Warrior (mutated humanoid, 50/50 post-mission kill risk), #05 Gunner (~118 IQ), #06 Red Mage (138 IQ, Magic Exception #1), #07 Chemist (Book 4), #08 Physicist, #09 Strategist, #10 Former Battle Mage (non-fire kinetic utility, post-23.5 + 1–2 mo calib), #11 Inquisitor/Torture, #12 Giant/Beast/Mutant, #13 Part-Time Engineer, #14 Part-Time White Mage (Magic Exception #2, staggered), #15 Open Mission Slot.
+- Mercenary Mission: Protect MC during specialized guide hunts, independent work, item gathering, and bomb/research grind.
+
+## 5. 60-Month Arc, Corrected Post-M18 5–6 Week Window & 12.5-Fight Gauntlet
+- M17–18 Crash -> Week 2 SOLO Hunting Unit ambush (NATO-like bloc, M12 dossier) -> 10-day solo pin & escape (exposing newer tactics) -> Weeks 4–6 recruitment of 5-Cap core (~5–6 week span total).
+- Milestones: #1 Vanguard -> #2 M12 Sovereign (Act 3 leyline misfire) -> #3 Cultist Raids -> #4 M17–18 Crash -> #5 Hunting Unit -> #6 Rival Guild -> M23.5 Cap Lift & Engineer -> Book 4 Chemist -> Wyvern -> Ozma/Eva (incomplete summon/partial breach) -> Rudy (Month 42+ live-bait + decoupled bunker blast) -> M53 Three-Way Clash & Angel Exclusive QGP Ambush -> M60 Sovereign IV Finale (dirty bomb with engineered backdoor failure).
+
+## 6. NATO Bloc, Rudy, Ozma/Eva & Sovereign vs. Angel
+- Rudy: Older researcher/hero-functioning standing, avoids Sovereign, >150s IQ (vs. 130s avg mage), master of all 6 spin variations + instant stationary charge, plasma unnecessary, town-level atmospheric thunderbolt AOE, 500–1,000+ MP combustion on 8/10 entity. Strong due to both, PRIMARILY mana. Aware of M12 without linking MC (capture/kill if linked). 3 non-hostile brush-bys (M12 outer villages, slums recovery, grad-student library/academy cover). Defeat requires live-bait MC + decoupled un-counterable bunker blast.
+- Sovereign (4–40M transmutation, Homelander-like permanent fixer) vs. Angel (386k summon, Soldier Boy-like purifier, 5–7 day lesser-tether burnout limit, QGP ambush exclusively post-M53).
+`;
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], {type: mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ==================== INIT ==================== */
+  document.addEventListener("DOMContentLoaded", () => {
+    // Tabs
+    $("#navTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      state.tab = btn.dataset.tab;
+      $$(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      $$(".tab-panel").forEach(p => p.classList.toggle("active", p.id === state.tab));
+      applyFilters();
+    });
+
+    // Global Search & Era
+    $("#globalSearch").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      applyFilters();
+    });
+    $("#eraFilter").addEventListener("change", (e) => {
+      state.era = e.target.value;
+      applyFilters();
+    });
+
+    // Suppression Toggle
+    $("#modeNominal").addEventListener("click", () => {
+      state.suppressed = false;
+      $("#modeNominal").classList.add("active");
+      $("#modeSuppressed").classList.remove("active");
+      $("#suppressionBanner").classList.remove("visible");
+      renderIQ();
+    });
+    $("#modeSuppressed").addEventListener("click", () => {
+      state.suppressed = true;
+      $("#modeSuppressed").classList.add("active");
+      $("#modeNominal").classList.remove("active");
+      $("#suppressionBanner").classList.add("visible");
+      renderIQ();
+    });
+
+    // IQ Selector
+    $("#iqSelector").addEventListener("click", (e) => {
+      const btn = e.target.closest(".btn");
+      if (!btn || !btn.dataset.iq) return;
+      state.iq = btn.dataset.iq;
+      renderIQ();
+    });
+
+    // Environment Comparator
+    $("#envSolo").addEventListener("click", () => { state.envMode = "solo"; renderEnv(); });
+    $("#envTeam").addEventListener("click", () => { state.envMode = "team"; renderEnv(); });
+    $("#envCave").addEventListener("click", () => { state.envSpace = "cave"; renderEnv(); });
+    $("#envOpen").addEventListener("click", () => { state.envSpace = "open"; renderEnv(); });
+
+    // Squad Controls
+    $("#capPre").addEventListener("click", () => { state.squadCap = 5; renderRosterAndSquad(); });
+    $("#capPost").addEventListener("click", () => { state.squadCap = 8; renderRosterAndSquad(); });
+    $("#presetFive").addEventListener("click", () => { state.squadCap = 5; state.squad = [1,2,3,4,5]; renderRosterAndSquad(); showToast("Loaded Canon Pre-23.5 5-Cap Core."); });
+    $("#presetOzma").addEventListener("click", () => { state.squadCap = 8; state.squad = [1,2,3,6,8,10,12,14]; renderRosterAndSquad(); showToast("Loaded Ozma/Eva 8-Person Breach Lineup."); });
+    $("#presetRudy").addEventListener("click", () => { state.squadCap = 8; state.squad = [1,2,3,5,7,8,9,13]; renderRosterAndSquad(); showToast("Loaded Rudy Decoupled Bunker 8-Person Lineup."); });
+    $("#clearSquad").addEventListener("click", () => { state.squad = [1]; renderRosterAndSquad(); });
+
+    $("#rosterGrid").addEventListener("click", (e) => {
+      const card = e.target.closest(".roster-pick");
+      if (!card) return;
+      const id = Number(card.dataset.id);
+      if (id === 1) { showToast("MC (#01) is always required as squad leader."); return; }
+      if (state.squad.includes(id)) {
+        state.squad = state.squad.filter(x => x !== id);
+      } else {
+        state.squad.push(id);
+      }
+      renderRosterAndSquad();
+    });
+
+    // Exports
+    $("#btnExportMd").addEventListener("click", () => {
+      downloadFile("master_codex_books_1_6.md", buildPlainMarkdown(), "text/markdown;charset=utf-8");
+      showToast("Exported master_codex_books_1_6.md");
+    });
+    $("#btnExportJson").addEventListener("click", () => {
+      const payload = { title: "Master Codex Books 1-6", iqTiers: IQ_DATA, fireMatrix: FIRE_MATRIX, lightningMatrix: LIGHTNING_MATRIX, roster: ROSTER, timeline: TIMELINE };
+      downloadFile("master_codex_books_1_6.json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+      showToast("Exported master_codex_books_1_6.json");
+    });
+    $("#btnCopySummary").addEventListener("click", () => {
+      const txt = buildPlainMarkdown();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Full codex Markdown copied to clipboard!")).catch(() => showToast("Copy blocked by browser—use Export Markdown instead."));
+      } else {
+        showToast("Use Export Markdown (.md) to save locally.");
+      }
+    });
+    $("#btnPrint").addEventListener("click", () => window.print());
+
+    // Initial Renders
+    renderIQ();
+    renderEnv();
+    buildMatrix("#fireMatrix", "#fireInspector", FIRE_MATRIX, ["1. Precision/Ignition", "2. Sustained/Status", "3. High-Output/Volatile", "4. Overheat/Recoil", "5. Singularity/Field"], "Fire Variant");
+    buildMatrix("#lightningMatrix", "#lightningInspector", LIGHTNING_MATRIX, ["1. Precision/Arc", "2. Sustained/Field", "3. High-Output/Volatile", "4. Overheat/Recoil", "5. Singularity/Field"], "Lightning Variant");
+    renderRosterAndSquad();
+    renderTimeline();
+  });
+})();
+</script>
+</body>
+</html>

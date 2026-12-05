@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pragmatist 3D v2 — Side Cannon, Chained Combos, Melee Physics &amp; Mini-Layout</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body { overflow: hidden; background: #0b0f14; font-family: system-ui, -apple-system, sans-serif; color: #f3f4f6; touch-action: none; }
+  canvas#gl-canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Always-accessible tiny corner toggles (persist even when HUD is OFF) */
+  #persist-toggles {
+    position: fixed; top: 8px; right: 8px; z-index: 35;
+    display: flex; gap: 4px; pointer-events: auto;
+  }
+
+  /* Top bar (left side) */
+  #top-bar {
+    position: fixed; top: 8px; left: 8px; right: 170px; z-index: 20;
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    pointer-events: auto;
+  }
+  .pill {
+    background: rgba(15, 20, 28, 0.86); border: 1px solid rgba(255,255,255,0.22);
+    color: #e5e7eb; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(4px); letter-spacing: 0.2px;
+  }
+  .pill:hover { border-color: #facc15; }
+  .pill.active { background: #eab308; color: #111; border-color: #fef08a; }
+  .pill.dl { border-color: #34d399; color: #6ee7b7; }
+  .pill.warn { border-color: #f87171; color: #fca5a5; }
+  .pill.phys-on { border-color: #22c55e; color: #86efac; }
+  .pill.phys-off { border-color: #f59e0b; color: #fde68a; }
+
+  /* Compact Status Strip */
+  #status-strip {
+    position: fixed; top: 44px; left: 8px; z-index: 15; pointer-events: none;
+    background: rgba(15, 20, 28, 0.78); border-left: 3px solid #eab308;
+    padding: 6px 9px; border-radius: 6px; font-size: 11px; max-width: 290px;
+  }
+  #zone-name { color: #facc15; font-weight: 800; text-transform: uppercase; font-size: 11px; }
+  #stats-row { display: flex; gap: 8px; margin-top: 2px; font-weight: 700; flex-wrap: wrap; }
+  .hp-txt { color: #f87171; } .mp-txt { color: #60a5fa; } .chain-txt { color: #34d399; }
+  #equip-mini { font-size: 10px; color: #cbd5e1; margin-top: 3px; line-height: 1.3; }
+  #ambush-steps { margin-top: 3px; font-size: 10px; color: #a7f3d0; }
+
+  /* Ally Commands (L3) */
+  #ally-bar {
+    position: fixed; top: 130px; left: 8px; z-index: 18; display: none;
+    flex-direction: column; gap: 4px;
+  }
+
+  /* Crosshair & Ray-Tracer Telemetry */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; width: 9px; height: 9px;
+    border-radius: 50%; border: 2px solid rgba(255,255,255,0.88);
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 15; transition: 0.1s;
+  }
+  #crosshair.aim { width: 20px; height: 20px; border-color: #ef4444; }
+  #crosshair.chain { width: 22px; height: 22px; border-color: #c084fc; }
+  #crosshair.combo { width: 22px; height: 22px; border-color: #34d399; }
+
+  #ray-hud {
+    position: fixed; top: 53%; left: 50%; transform: translate(-50%, 10px);
+    z-index: 15; pointer-events: none; text-align: center;
+    background: rgba(10, 14, 20, 0.78); border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 3px 8px; border-radius: 5px; font-size: 10px; font-family: monospace;
+    color: #7dd3fc; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Hint Bar */
+  #hint-bar {
+    position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%);
+    z-index: 18; pointer-events: none; max-width: 82vw;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(250, 204, 21, 0.55);
+    padding: 5px 10px; border-radius: 7px; font-size: 11px; color: #fef08a; text-align: center;
+  }
+
+  /* Separated Move Bank Tabs + Hotbar (Bottom Center) */
+  #move-dock {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    pointer-events: auto;
+  }
+  #bank-tabs { display: flex; gap: 4px; }
+  .bank-tab {
+    padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 800;
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(15, 20, 28, 0.85); color: #cbd5e1;
+    cursor: pointer;
+  }
+  .bank-tab.active-off { background: #991b1b; color: #fff; border-color: #fca5a5; }
+  .bank-tab.active-chain { background: #065f46; color: #fff; border-color: #6ee7b7; }
+  .bank-tab.active-util { background: #1e40af; color: #fff; border-color: #93c5fd; }
+
+  #hotbar { display: flex; gap: 4px; max-width: 58vw; overflow-x: auto; }
+  .slot {
+    min-width: 68px; max-width: 82px; background: rgba(15, 20, 28, 0.88);
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 6px; padding: 4px 5px;
+    font-size: 9px; cursor: pointer; text-align: center; flex-shrink: 0;
+  }
+  .slot.sel { border-color: #facc15; background: rgba(234, 179, 8, 0.24); }
+  .slot.sup { opacity: 0.35; border-color: #ef4444; text-decoration: line-through; }
+  .slot b { display: block; font-size: 10px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot span { color: #94a3b8; }
+
+  /* Touch Joystick (Bottom Left) */
+  #joy-zone {
+    position: fixed; bottom: 14px; left: 12px; width: 92px; height: 92px; z-index: 18;
+    border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.24);
+  }
+  #joy-knob {
+    position: absolute; top: 29px; left: 29px; width: 32px; height: 32px;
+    border-radius: 50%; background: rgba(250, 204, 21, 0.88); pointer-events: none;
+  }
+
+  /* Quick Action Buttons (Right side, stacked cleanly ABOVE the bottom-right mini-layout) */
+  #actions {
+    position: fixed; bottom: calc(28vh + 18px); right: 10px; z-index: 20;
+    display: grid; grid-template-columns: repeat(2, 66px); gap: 5px;
+  }
+  .act-btn {
+    padding: 8px 3px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 20, 28, 0.88); color: #fff; font-size: 10px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .act-btn:active { transform: scale(0.95); }
+  .act-btn.melee { border-color: #f97316; color: #fdba74; }
+  .act-btn.cannon { border-color: #c084fc; color: #e9d5ff; }
+  .act-btn.throw { border-color: #34d399; color: #a7f3d0; }
+  .act-btn.cast { border-color: #38bdf8; color: #bae6fd; }
+
+  /* Bottom-Right Mini-Layout (~10% of screen area: ~31.6% W x 31.6% H -> clamped cleanly to ~10% area) */
+  #mini-layout-wrap {
+    position: fixed; bottom: 10px; right: 10px; z-index: 22;
+    width: 31vw; height: 28vh; max-width: 210px; max-height: 165px; min-width: 120px; min-height: 98px;
+    background: rgba(10, 14, 20, 0.84); border: 1px solid rgba(250, 204, 21, 0.55);
+    border-radius: 8px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column;
+  }
+  #mini-layout-wrap.hidden { display: none !important; }
+  #mini-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 2px 6px; font-size: 9px; font-weight: 800; color: #facc15;
+    background: rgba(30, 41, 59, 0.85); border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  #mini-canvas { width: 100%; height: 100%; display: block; }
+
+  /* Floating Damage Numbers */
+  #dmg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 25; overflow: hidden; }
+  .dmg-pop {
+    position: absolute; font-weight: 900; font-size: 14px; text-shadow: 0 2px 4px #000;
+    transform: translate(-50%, -50%); transition: transform 0.75s ease-out, opacity 0.75s ease-out;
+  }
+
+  /* Start Simulation Overlay (Start Input that enables Physics & Damage) */
+  #start-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(7, 10, 16, 0.82); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  #start-overlay.hidden { display: none; }
+  .start-card {
+    background: #111827; border: 1px solid #eab308; border-radius: 12px;
+    width: min(640px, 95vw); max-height: 90vh; overflow-y: auto; padding: 16px;
+  }
+  .start-card h1 { font-size: 18px; color: #facc15; margin-bottom: 8px; }
+  .start-btn {
+    width: 100%; padding: 13px; border-radius: 8px; border: none; margin-top: 10px;
+    background: linear-gradient(90deg, #eab308, #f97316); color: #111;
+    font-size: 15px; font-weight: 900; cursor: pointer; letter-spacing: 0.6px;
+  }
+
+  /* Modals */
+  .modal {
+    position: fixed; inset: 0; z-index: 45; display: none;
+    background: rgba(5, 8, 12, 0.8); backdrop-filter: blur(5px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .card {
+    background: #111827; border: 1px solid #374151; border-radius: 10px;
+    width: min(760px, 96vw); max-height: 86vh; overflow-y: auto; padding: 14px;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #374151; padding-bottom: 8px; margin-bottom: 10px; }
+  .card-head h2 { font-size: 15px; color: #facc15; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .item-box { background: #1f2937; border: 1px solid #374151; border-radius: 7px; padding: 8px; font-size: 11px; }
+  .item-box.equipped { border-color: #facc15; background: rgba(234, 179, 8, 0.14); }
+  .item-box h4 { font-size: 12px; color: #fff; margin-bottom: 3px; }
+  .item-box p { font-size: 10px; color: #9ca3af; margin-bottom: 6px; line-height: 1.35; }
+  .tag { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 700; margin-right: 4px; }
+  .tag.off { background: #7f1d1d; color: #fecaca; }
+  .tag.util { background: #1e3a8a; color: #bfdbfe; }
+  .tag.chain { background: #064e3b; color: #a7f3d0; }
+  .tag.cannon { background: #581c87; color: #e9d5ff; }
+  .mini-btn {
+    padding: 4px 7px; border-radius: 4px; border: 1px solid #4b5563; background: #111827;
+    color: #e5e7eb; font-size: 10px; font-weight: 700; cursor: pointer; margin-right: 4px;
+  }
+  .tut-step { background: #1f2937; border-left: 3px solid #38bdf8; padding: 9px; border-radius: 6px; margin-bottom: 8px; font-size: 11.5px; line-height: 1.45; }
+  .tut-step b { color: #facc15; }
+  .tut-step code { background: #0f172a; padding: 1px 5px; border-radius: 4px; color: #7dd3fc; }
+
+  /* Full HUD Toggle Off State (leaves only tiny top-right HUD/MAP toggles + crosshair) */
+  body.hud-hidden #top-bar,
+  body.hud-hidden #status-strip,
+  body.hud-hidden #hint-bar,
+  body.hud-hidden #ally-bar,
+  body.hud-hidden #move-dock,
+  body.hud-hidden #ray-hud,
+  body.hud-hidden #actions,
+  body.hud-hidden #joy-zone { display: none !important; }
+</style>
+</head>
+<body class="hud-hidden">
+
+<!-- PERSISTENT CORNER TOGGLES (Always clickable even if HUD is toggled OFF) -->
+<div id="persist-toggles">
+  <button class="pill" id="btn-map" onclick="toggleMiniLayout()">MAP [N]</button>
+  <button class="pill" id="btn-hud" onclick="toggleHUD()">HUD [H]</button>
+  <button class="pill dl" onclick="downloadCleanHTML()">⬇ HTML</button>
+</div>
+
+<!-- TOP CONTROL BAR -->
+<div id="top-bar">
+  <button class="pill active" id="btn-l1" onclick="loadLevel(1)">L1: Sector 01</button>
+  <button class="pill" id="btn-l2" onclick="loadLevel(2)">L2: FCO→Lazio (4/10)</button>
+  <button class="pill" id="btn-l3" onclick="loadLevel(3)">L3: GA Canyon (5v6)</button>
+  <button class="pill" onclick="toggleModal('inv-modal')">INV [I]</button>
+  <button class="pill" onclick="toggleModal('moves-modal')">MOVES [M]</button>
+  <button class="pill" onclick="openStartOverlay()">BRIEFING</button>
+  <button class="pill phys-on" id="btn-phys" onclick="toggleSimActive()">PHYSICS: ON</button>
+</div>
+
+<!-- COMPACT STATUS & LOADOUT -->
+<div id="status-strip">
+  <div id="zone-name">L1: Sector 01 Courtyard (8/10 Ambush)</div>
+  <div id="stats-row">
+    <span class="hp-txt" id="hud-hp">HP 100</span>
+    <span class="mp-txt" id="hud-mp">MP 180</span>
+    <span class="chain-txt" id="hud-chain">CHAIN 1.00x</span>
+  </div>
+  <div id="equip-mini">Melee: Temp-Coated Galvanic Staff | Side: Side Cannon: Earth Sphere (6) | Throw: Throwing Knives (0)</div>
+  <div id="ambush-steps">Ambush: [1 Vapor] → [2 Density 2.5x] → [3 Ignite AoE]</div>
+</div>
+
+<!-- LEVEL 3 ALLY COMMANDS -->
+<div id="ally-bar" style="display: none;">
+  <button class="pill" onclick="setAllyCmd('FOLLOW')">[Q] FOLLOW</button>
+  <button class="pill" onclick="setAllyCmd('FOCUS')">[E] FOCUS RAY</button>
+  <button class="pill" onclick="setAllyCmd('COVER')">[R] HOLD COVER</button>
+  <button class="pill" onclick="setAllyCmd('SPREAD')">[T] SPREAD</button>
+</div>
+
+<!-- CROSSHAIR, RAY-TRACE TELEMETRY & FLOATING DAMAGE -->
+<div id="crosshair" class=""></div>
+<div id="ray-hud"><span style="color:#7dd3fc">RAY: 3.0m (2.4 SP) | BALCONY (+7m)</span></div>
+<div id="hint-bar">Standing.</div>
+<div id="dmg-layer"></div>
+
+<!-- SEPARATED OFFENSIVE / CHAINED / UTILITY MOVE DOCK -->
+<div id="move-dock">
+  <div id="bank-tabs">
+    <button class="bank-tab" id="tab-off" onclick="switchMoveBank('OFF')">OFFENSIVE</button>
+    <button class="bank-tab" id="tab-chain" onclick="switchMoveBank('CHAIN')">CHAINED SEQ</button>
+    <button class="bank-tab active-util" id="tab-util" onclick="switchMoveBank('UTIL')">UTILITY</button>
+  </div>
+  <div id="hotbar"><div class="slot"><span>[1] 10MP</span><b>Coanda Wall-Hug</b></div><div class="slot"><span>[2] 12MP</span><b>Siphon Pull-Back</b></div><div class="slot"><span>[3] 12MP</span><b>Slipstream Dash</b></div><div class="slot"><span>[4] 16MP</span><b>Steam-Flash Piston</b></div><div class="slot"><span>[5] 12MP</span><b>Kaolin Dust Veil</b></div><div class="slot sel"><span>[6] 10MP</span><b>Slosh-Damper Guard</b></div></div>
+</div>
+
+<!-- TOUCH JOYSTICK & QUICK ACTIONS -->
+<div id="joy-zone"><div id="joy-knob" style="left: 29px; top: 29px;"></div></div>
+<div id="actions">
+  <div class="act-btn melee" onclick="useMelee()">MELEE [F]</div>
+  <div class="act-btn cannon" onclick="useSideCannon()">CANNON [G]</div>
+  <div class="act-btn throw" onclick="useThrowable()">THROW [X]</div>
+  <div class="act-btn cast" onclick="castActiveMove()">CAST</div>
+  <div class="act-btn" onclick="toggleCrouch()">CROUCH [C]</div>
+  <div class="act-btn" onclick="doJump()">JUMP [SPC]</div>
+</div>
+
+<!-- BOTTOM-RIGHT MINI-LAYOUT (~10% OF SCREEN, TOGGLEABLE ON/OFF) -->
+<div id="mini-layout-wrap" class="hidden">
+  <div id="mini-header">
+    <span id="mini-title">MINI-LAYOUT (L1)</span>
+    <span style="cursor:pointer;color:#fca5a5;" onclick="toggleMiniLayout()">✕</span>
+  </div>
+  <canvas id="mini-canvas" width="200" height="150"></canvas>
+</div>
+
+<!-- START INPUT OVERLAY (ENABLES DAMAGE & PHYSICS) -->
+<div id="start-overlay" class="">
+  <div class="start-card">
+    <h1>Pragmatist 3D v2 — Tactical Combat &amp; Physics Simulator</h1>
+    <div class="tut-step">
+      <b>MELEE &amp; SIDE CANNON (AUTO-SWITCH ON EMPTY):</b><br>
+      • <b>Melee [F]:</b> Real 3D weapon swing, knockback, hit flash &amp; damage numbers (Conduit Charged Staff, Blunt Iron Mace, Temp-Coated Galvanic Staff).<br>
+      • <b>Side Cannon [G / Right-Click]:</b> Fires <b>Compressed Earth Spheres</b> (not spears!), Pressure Catalyst Blasts, or <b>Tethered Chain-Whip</b> to yank hovering <code>[AERIAL]</code> enemies down. When any ammo hits 0, it <b>auto-switches</b> to the next loaded item in that category.
+    </div>
+    <div class="tut-step" style="border-left-color:#34d399;">
+      <b>THROWABLES (KNIVES, BOMBS &amp; VIALS) + VAPOR-DENSITY CHAIN EXAMPLE:</b><br>
+      • <b>Step 1 (Vial):</b> Throw <b>Heavy Vapor Flask Vial [X]</b> (or cast <code>Gravity-Sink Vapor</code>) → 1.0× sinking vapor pool.<br>
+      • <b>Step 2 (Density Spike):</b> Throw <b>Blue-Flame Oil Vial [X]</b> or cast <code>Vortex Compression</code> → 2.5× PRIMED amber cloud.<br>
+      • <b>Step 3 (Chain AoE):</b> Ignite with <b>Blast Bomb [X]</b>, <b>Flint Spark [G]</b>, or <b>Cobalt Blue Core</b> → linked AoE detonation!
+    </div>
+    <div class="tut-step" style="border-left-color:#c084fc;">
+      <b>SEPARATED MOVES &amp; CHAINED COMMANDS (ESCALATING DAMAGE):</b><br>
+      Use the bottom tabs to switch between <b>OFFENSIVE</b>, <b>CHAINED SEQ</b> (multi-beat combos: <i>Smother &amp; Slip</i>, <i>Coandă Shatter</i>, <i>Overcharge→Capture→Blue Cleave</i>, <i>Vapor→Mach-Stem</i> that escalate from <code>1.0× → 1.45× → 2.2×</code>), and <b>UTILITY</b>. Toggle <b>HUD [H]</b> and the bottom-right <b>Mini-Layout [N]</b> anytime.
+    </div>
+    <button class="start-btn" onclick="startSimulation()">▶ START SIMULATION (ENABLE PHYSICS &amp; DAMAGE)</button>
+  </div>
+</div>
+
+<!-- INVENTORY MODAL -->
+<div class="modal" id="inv-modal">
+  <div class="card">
+    <div class="card-head">
+      <h2>Tactical Inventory (Auto-Switches Same Category When Out of Ammo)</h2>
+      <button class="pill warn" onclick="toggleModal('inv-modal')">CLOSE [I]</button>
+    </div>
+    <h3 style="font-size:12px;color:#fdba74;margin:6px 0;">1. MELEE WEAPONS [F]</h3>
+    <div class="grid-2" id="inv-melee">
+      <div class="item-box ">
+        <h4>Conduit Charged Staff</h4>
+        <span class="tag off">CONDUIT / SHATTER</span>
+        <p>Metal-banded staff (Months 14-18). High reach; 2.2x shatter on Cold-Fog/Brittle targets.</p>
+        <button class="mini-btn" onclick="equipItem('melee','conduit_staff')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Smooth Blunt Iron Mace</h4>
+        <span class="tag off">STAGGER / FINISHER</span>
+        <p>No-spike banded iron mace. Heavy knockback &amp; 2.2x finisher on GROUNDED/stunned foes.</p>
+        <button class="mini-btn" onclick="equipItem('melee','iron_mace')">EQUIP</button>
+      </div>
+      <div class="item-box equipped">
+        <h4>Temp-Coated Galvanic Staff</h4>
+        <span class="tag off">OIL-GEL / CORRODE</span>
+        <p>Wukong-style oil-gel &amp; copper-rot coating. Coats enemy (+40% next fire/thermal hit).</p>
+        <button class="mini-btn" onclick="equipItem('melee','galvanic_staff')">EQUIPPED</button>
+      </div></div>
+    <h3 style="font-size:12px;color:#e9d5ff;margin:10px 0 6px;">2. SIDE CANNON &amp; RANGED SIDEARMS [G / Right-Click]</h3>
+    <div class="grid-2" id="inv-side">
+      <div class="item-box equipped">
+        <h4>Side Cannon: Earth Sphere (6/6)</h4>
+        <span class="tag cannon">COMPRESSED SPHERE</span>
+        <p>Launches a compressed-earth SPHERE (physics arc + heavy knockback + armor break).</p>
+        <button class="mini-btn" onclick="equipItem('side','earth_cannon')">EQUIPPED</button>
+      </div>
+      <div class="item-box ">
+        <h4>Side Cannon: Catalyst Shot (0/5)</h4>
+        <span class="tag cannon">DENSITY 2.5x</span>
+        <p>Fires pressurized reagent sphere that spikes vapor pools to 2.5x PRIMED on impact.</p>
+        <button class="mini-btn" onclick="equipItem('side','catalyst_cannon')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Tethered Chain-Whip (∞)</h4>
+        <span class="tag cannon">AERIAL YANK</span>
+        <p>Latches onto hovering [AERIAL] enemies, slams them to ground (6s GROUNDED stun).</p>
+        <button class="mini-btn" onclick="equipItem('side','chain_whip')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Flint Spark Striker (∞)</h4>
+        <span class="tag cannon">IGNITER</span>
+        <p>Sparks vapor/oil pools or bombs at range for instant AoE chain detonation.</p>
+        <button class="mini-btn" onclick="equipItem('side','flint_spark')">EQUIP</button>
+      </div></div>
+    <h3 style="font-size:12px;color:#a7f3d0;margin:10px 0 6px;">3. THROWABLES — KNIVES, BOMBS &amp; VIALS [X]</h3>
+    <div class="grid-2" id="inv-throw">
+      <div class="item-box equipped">
+        <h4>Throwing Knives (0/5)</h4>
+        <span class="tag chain">KNIFE</span>
+        <p>Fast ballistic throwing knife (5 qty). Interrupts casters &amp; crits aerials.</p>
+        <button class="mini-btn" onclick="equipItem('throw','throwing_knives')">EQUIPPED</button>
+      </div>
+      <div class="item-box ">
+        <h4>Calibrated 4-6oz Blast Bomb (0/4)</h4>
+        <span class="tag chain">BOMB / IGNITE</span>
+        <p>High-impact globe bomb. Ignites primed vapor pools for chained AoE explosions.</p>
+        <button class="mini-btn" onclick="equipItem('throw','frag_bomb')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Blackout Smoke Bomb (0/4)</h4>
+        <span class="tag chain">BOMB / BREAK LOCK</span>
+        <p>Dense blackout smoke cloud (8.5s) that breaks Overwatch Sniper laser locks.</p>
+        <button class="mini-btn" onclick="equipItem('throw','smoke_bomb')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Flash-Breach Tube Bomb (0/3)</h4>
+        <span class="tag chain">BOMB / STUN</span>
+        <p>Reinforced metal tube that stuns/grounds enemies in a 6m radius for 5s.</p>
+        <button class="mini-btn" onclick="equipItem('throw','flash_bomb')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Heavy Vapor Flask Vial (0/5)</h4>
+        <span class="tag chain">VIAL / VAPOR 1.0x</span>
+        <p>Seeds a heavy sinking 1.0x vapor cloud (4.5m radius) that lingers in sumps.</p>
+        <button class="mini-btn" onclick="equipItem('throw','vapor_vial')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Blue-Flame Oil Prep Vial (0/5)</h4>
+        <span class="tag chain">VIAL / DENSITY 2.5x</span>
+        <p>Primes nearby vapor pools to 2.5x density (amber) for Mach-Stem chains.</p>
+        <button class="mini-btn" onclick="equipItem('throw','oil_vial')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Saltpeter Cold-Fog Vial (0/4)</h4>
+        <span class="tag chain">VIAL / BRITTLE</span>
+        <p>Endothermic freezing mist. Applies BRITTLE &amp; 2.5x thermal shock to burning foes.</p>
+        <button class="mini-btn" onclick="equipItem('throw','cold_fog_vial')">EQUIP</button>
+      </div>
+      <div class="item-box ">
+        <h4>Acid Lock-Dissolver Vial (0/3)</h4>
+        <span class="tag chain">VIAL / CORRODE</span>
+        <p>Corrosive vial that strips armor and boosts subsequent blunt melee strikes.</p>
+        <button class="mini-btn" onclick="equipItem('throw','acid_vial')">EQUIP</button>
+      </div></div>
+  </div>
+</div>
+
+<!-- ALL MOVES MODAL (SEPARATED: OFFENSIVE / CHAINED / UTILITY) -->
+<div class="modal" id="moves-modal">
+  <div class="card">
+    <div class="card-head">
+      <h2>Moves Codex — Offensive, Chained Sequences &amp; Utility</h2>
+      <button class="pill warn" onclick="toggleModal('moves-modal')">CLOSE [M]</button>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+      <button class="mini-btn" onclick="setModalFilter('OFF')">Offensive Moves</button>
+      <button class="mini-btn" onclick="setModalFilter('CHAIN')">Chained Commands</button>
+      <button class="mini-btn" onclick="setModalFilter('UTIL')">Utility Moves</button>
+      <button class="mini-btn" onclick="applySuppressionPreset('M6')">M6-M11 Wind Only</button>
+      <button class="mini-btn" onclick="applySuppressionPreset('FULL')">Unlock All</button>
+    </div>
+    <div class="grid-2" id="moves-grid">
+      <div class="item-box" style="">
+        <h4>Compressed Earth Sphere</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">18MP | 28m</span>
+        <p>Launches a dense compressed-earth SPHERE with gravity physics &amp; heavy knockback.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',0)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(101)">Suppress</button>
+      </div>
+      <div class="item-box" style="">
+        <h4>Cobalt Blue Core</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">26MP | 24m</span>
+        <p>Counter-shear stoichiometric blue jet. Ignites primed vapor chains for huge AoE.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',1)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(102)">Suppress</button>
+      </div>
+      <div class="item-box" style="">
+        <h4>Magnus Gyro Whip</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">16MP | 22m</span>
+        <p>Curved high-spin wind projectile; knocks aerial foes off balance.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',2)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(103)">Suppress</button>
+      </div>
+      <div class="item-box" style="">
+        <h4>Tamped Mach-Stem</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">28MP | 20m</span>
+        <p>Ground-hugging shockwave breacher that detonates linked density pools.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',3)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(104)">Suppress</button>
+      </div>
+      <div class="item-box" style="">
+        <h4>Rijke Pulse-Jet</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">20MP | 24m</span>
+        <p>Acoustic-thermal pulse beam with knockback and fuel ignition.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',4)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(105)">Suppress</button>
+      </div>
+      <div class="item-box" style="">
+        <h4>Cryo Quench Shatter</h4>
+        <span class="tag off">OFF</span>
+        <span class="tag">22MP | 20m</span>
+        <p>Rapid thermal drop; 2.5x brittle shatter on burning targets.</p>
+        <button class="mini-btn" onclick="selectFromModal('OFF',5)">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(106)">Suppress</button>
+      </div></div>
+  </div>
+</div>
+
+<!-- Three.js r128 UMD (Runs offline/file:// cleanly on Android Chrome & Pixel) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* =====================================================================
+   1. CATALOGS: MELEE, SIDE CANNON (SPHERE), THROWABLES (KNIVES/BOMBS/VIALS)
+   ===================================================================== */
+const INVENTORY = {
+  melee: [
+    { id:'conduit_staff', name:'Conduit Charged Staff', reach:4.2, dmg:28, tag:'CONDUIT / SHATTER', desc:'Metal-banded staff (Months 14-18). High reach; 2.2x shatter on Cold-Fog/Brittle targets.' },
+    { id:'iron_mace',     name:'Smooth Blunt Iron Mace', reach:3.5, dmg:38, tag:'STAGGER / FINISHER', desc:'No-spike banded iron mace. Heavy knockback & 2.2x finisher on GROUNDED/stunned foes.' },
+    { id:'galvanic_staff',name:'Temp-Coated Galvanic Staff', reach:4.0, dmg:32, tag:'OIL-GEL / CORRODE', desc:'Wukong-style oil-gel & copper-rot coating. Coats enemy (+40% next fire/thermal hit).' }
+  ],
+  side: [
+    { id:'earth_cannon',  name:'Side Cannon: Earth Sphere', ammo:6, maxAmmo:6, range:30, dmg:42, tag:'COMPRESSED SPHERE', desc:'Launches a compressed-earth SPHERE (physics arc + heavy knockback + armor break).' },
+    { id:'catalyst_cannon',name:'Side Cannon: Catalyst Shot', ammo:5, maxAmmo:5, range:24, dmg:22, tag:'DENSITY 2.5x', desc:'Fires pressurized reagent sphere that spikes vapor pools to 2.5x PRIMED on impact.' },
+    { id:'chain_whip',    name:'Tethered Chain-Whip', ammo:Infinity, maxAmmo:Infinity, range:20, dmg:20, tag:'AERIAL YANK', desc:'Latches onto hovering [AERIAL] enemies, slams them to ground (6s GROUNDED stun).' },
+    { id:'flint_spark',   name:'Flint Spark Striker', ammo:Infinity, maxAmmo:Infinity, range:18, dmg:12, tag:'IGNITER', desc:'Sparks vapor/oil pools or bombs at range for instant AoE chain detonation.' }
+  ],
+  throwables: [
+    // KNIVES
+    { id:'throwing_knives', cat:'KNIFE', name:'Throwing Knives', ammo:5, maxAmmo:5, range:26, dmg:28, tag:'KNIFE', desc:'Fast ballistic throwing knife (5 qty). Interrupts casters & crits aerials.' },
+    // BOMBS
+    { id:'frag_bomb',       cat:'BOMB',  name:'Calibrated 4-6oz Blast Bomb', ammo:4, maxAmmo:4, range:22, dmg:48, tag:'BOMB / IGNITE', desc:'High-impact globe bomb. Ignites primed vapor pools for chained AoE explosions.' },
+    { id:'smoke_bomb',      cat:'BOMB',  name:'Blackout Smoke Bomb', ammo:4, maxAmmo:4, range:18, dmg:0,  tag:'BOMB / BREAK LOCK', desc:'Dense blackout smoke cloud (8.5s) that breaks Overwatch Sniper laser locks.' },
+    { id:'flash_bomb',      cat:'BOMB',  name:'Flash-Breach Tube Bomb', ammo:3, maxAmmo:3, range:20, dmg:18, tag:'BOMB / STUN', desc:'Reinforced metal tube that stuns/grounds enemies in a 6m radius for 5s.' },
+    // VIALS
+    { id:'vapor_vial',      cat:'VIAL',  name:'Heavy Vapor Flask Vial', ammo:5, maxAmmo:5, range:22, dmg:8,  tag:'VIAL / VAPOR 1.0x', desc:'Seeds a heavy sinking 1.0x vapor cloud (4.5m radius) that lingers in sumps.' },
+    { id:'oil_vial',        cat:'VIAL',  name:'Blue-Flame Oil Prep Vial', ammo:5, maxAmmo:5, range:20, dmg:10, tag:'VIAL / DENSITY 2.5x', desc:'Primes nearby vapor pools to 2.5x density (amber) for Mach-Stem chains.' },
+    { id:'cold_fog_vial',   cat:'VIAL',  name:'Saltpeter Cold-Fog Vial', ammo:4, maxAmmo:4, range:20, dmg:24, tag:'VIAL / BRITTLE', desc:'Endothermic freezing mist. Applies BRITTLE & 2.5x thermal shock to burning foes.' },
+    { id:'acid_vial',       cat:'VIAL',  name:'Acid Lock-Dissolver Vial', ammo:3, maxAmmo:3, range:18, dmg:26, tag:'VIAL / CORRODE', desc:'Corrosive vial that strips armor and boosts subsequent blunt melee strikes.' }
+  ]
+};
+
+/* SEPARATED MOVE BANKS: OFFENSIVE, CHAINED SEQUENCES, UTILITY */
+const OFFENSIVE_MOVES = [
+  { id:101, bank:'OFF', name:'Compressed Earth Sphere', mp:18, range:28, dmg:44, sphere:true, desc:'Launches a dense compressed-earth SPHERE with gravity physics & heavy knockback.' },
+  { id:102, bank:'OFF', name:'Cobalt Blue Core',        mp:26, range:24, dmg:48, ignite:true, desc:'Counter-shear stoichiometric blue jet. Ignites primed vapor chains for huge AoE.' },
+  { id:103, bank:'OFF', name:'Magnus Gyro Whip',        mp:16, range:22, dmg:30, arc:true,    desc:'Curved high-spin wind projectile; knocks aerial foes off balance.' },
+  { id:104, bank:'OFF', name:'Tamped Mach-Stem',        mp:28, range:20, dmg:54, ignite:true, desc:'Ground-hugging shockwave breacher that detonates linked density pools.' },
+  { id:105, bank:'OFF', name:'Rijke Pulse-Jet',         mp:20, range:24, dmg:36, ignite:true, desc:'Acoustic-thermal pulse beam with knockback and fuel ignition.' },
+  { id:106, bank:'OFF', name:'Cryo Quench Shatter',     mp:22, range:20, dmg:34, cryo:true,   desc:'Rapid thermal drop; 2.5x brittle shatter on burning targets.' }
+];
+
+/* CHAINED COMMANDS: Each button steps through a 3-beat combo sequence with escalating damage multipliers! */
+const CHAINED_SEQUENCES = [
+  {
+    id:201, bank:'CHAIN', name:'Chain I: Smother & Slip', mp:12, range:16, step:0,
+    steps:[
+      { label:'1. Conduit Trigger',  dmg:22, mult:1.0,  fx:0x38bdf8, kind:'vapor',  note:'Beat 1 (1.0x): Silent oil-vapor seal deployed!' },
+      { label:'2. Quartz Swirl',     dmg:32, mult:1.45, fx:0x22c55e, kind:'compress',note:'Beat 2 (1.45x): Centrifugal quartz dust & density spike!' },
+      { label:'3. Blunt Sweep',      dmg:52, mult:2.2,  fx:0xf97316, kind:'sweep',  note:'Beat 3 FINISHER (2.2x): Low-profile blunt kinetic knockdown!' }
+    ],
+    desc:'3-Beat Sequence: Conduit Trigger (1.0x) → Quartz Swirl (1.45x) → Blunt Sweep Finisher (2.2x).'
+  },
+  {
+    id:202, bank:'CHAIN', name:'Chain II: Coanda Shatter', mp:14, range:20, step:0,
+    steps:[
+      { label:'1. Coanda Wall-Hug',  dmg:24, mult:1.0,  fx:0x38bdf8, kind:'burn',   note:'Beat 1 (1.0x): Wall-hugging thermal stream superheats target!' },
+      { label:'2. Saltpeter Fog',    dmg:36, mult:1.5,  fx:0x67e8f9, kind:'cryo',   note:'Beat 2 (1.5x): Endothermic cold-fog induces BRITTLE fractures!' },
+      { label:'3. Kinetic Shatter',  dmg:62, mult:2.35, fx:0xfacc15, kind:'shatter',note:'Beat 3 FINISHER (2.35x): Heavy ferrule shatters brittle armor!' }
+    ],
+    desc:'3-Beat Sequence: Coanda Wall-Hug (1.0x) → Saltpeter Cold-Fog (1.5x) → Blunt Shatter (2.35x).'
+  },
+  {
+    id:203, bank:'CHAIN', name:'Chain III: Blue Cleave', mp:16, range:18, step:0,
+    steps:[
+      { label:'1. Overcharge',       dmg:26, mult:1.0,  fx:0xf97316, kind:'burn',   note:'Beat 1 (1.0x): Volatile overcharge primed!' },
+      { label:'2. Spell-Capture',    dmg:38, mult:1.55, fx:0x34d399, kind:'compress',note:'Beat 2 (1.55x): Wind-spin seed captures energy mid-draw!' },
+      { label:'3. Blue-Flame Cleave',dmg:68, mult:2.5,  fx:0x38bdf8, kind:'ignite', note:'Beat 3 FINISHER (2.5x): Stabilized Blue-Flame Concussive Cleave!' }
+    ],
+    desc:'3-Beat Sequence: Volatile Overcharge (1.0x) → Spell-Capture (1.55x) → Blue-Flame Cleave (2.5x).'
+  },
+  {
+    id:204, bank:'CHAIN', name:'Chain IV: Vapor Mach-Stem', mp:15, range:22, step:0,
+    steps:[
+      { label:'1. Seed Heavy Vapor', dmg:16, mult:1.0,  fx:0x14b8a6, kind:'vapor',  note:'Beat 1 (1.0x): Heavy 1.0x sinking vapor pool seeded!' },
+      { label:'2. Density 2.5x',     dmg:28, mult:1.5,  fx:0xf59e0b, kind:'compress',note:'Beat 2 (1.5x): Vortex compression spikes cloud to 2.5x PRIMED!' },
+      { label:'3. Mach-Stem Ignite', dmg:72, mult:2.6,  fx:0x38bdf8, kind:'ignite', note:'Beat 3 FINISHER (2.6x): Linked Mach-Stem AoE detonation!' }
+    ],
+    desc:'3-Beat Sequence: Seed Vapor (1.0x) → Density 2.5x (1.5x) → Mach-Stem Ignition AoE (2.6x).'
+  }
+];
+
+const UTILITY_MOVES = [
+  { id:301, bank:'UTIL', name:'Coanda Wall-Hug',     mp:10, range:20, dmg:14, bounce:true,  desc:'Curves wind stream along walls (ray shows reflection bounce path).' },
+  { id:302, bank:'UTIL', name:'Siphon Pull-Back',    mp:12, range:22, dmg:14, chain:true,   desc:'Low-pressure tether yank; drags Aerial enemies down to ground.' },
+  { id:303, bank:'UTIL', name:'Slipstream Dash',     mp:12, range:10, dmg:0,  dash:true,    desc:'High-speed forward burst to evade sniper fire or close melee gap.' },
+  { id:304, bank:'UTIL', name:'Steam-Flash Piston',  mp:16, range:12, dmg:12, launch:true,  desc:'Vertical steam burst launching you onto balconies or canyon ledges.' },
+  { id:305, bank:'UTIL', name:'Kaolin Dust Veil',    mp:12, range:18, dmg:0,  smoke:true,   desc:'Opaque kaolin dust cloud that breaks active Overwatch Sniper locks.' },
+  { id:306, bank:'UTIL', name:'Slosh-Damper Guard',  mp:10, range:4,  dmg:0,  guard:true,   desc:'Absorbs 70% incoming damage for 4 seconds.' }
+];
+
+/* =====================================================================
+   2. THREE.JS r128 SCENE, CAMERA & PLAYER RIG WITH VISIBLE MELEE WEAPON
+   ===================================================================== */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 280);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.domElement.id = 'gl-canvas';
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xfff5e4, 0x263238, 0.9));
+const sun = new THREE.DirectionalLight(0xffedd5, 1.25);
+sun.position.set(35, 65, -35);
+sun.castShadow = true;
+scene.add(sun);
+
+const levelGroup = new THREE.Group();
+scene.add(levelGroup);
+
+// Primary & Secondary Ray-Trace Lines
+const rayMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+const rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rayMat);
+scene.add(rayLine);
+const auxMat = new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78 });
+const auxLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), auxMat);
+scene.add(auxLine);
+
+// Player Avatar (r128 safe: Cylinder + Spheres + Visible Swinging Weapon Pivot)
+const player = new THREE.Group();
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 1.15, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+pBody.position.y = 0.85; pBody.castShadow = true; player.add(pBody);
+const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 }));
+pHead.position.y = 1.62; player.add(pHead);
+const pShawl = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.42, 10), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.85 }));
+pShawl.position.y = 1.28; player.add(pShawl);
+
+// Visible Melee Weapon Pivot (Swings on Melee [F]!)
+const weaponPivot = new THREE.Group();
+weaponPivot.position.set(0.45, 1.15, -0.2);
+const weaponShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.35 }));
+weaponShaft.rotation.x = Math.PI / 2.6;
+weaponShaft.position.set(0, 0.1, -0.65);
+weaponPivot.add(weaponShaft);
+const weaponTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+weaponTip.position.set(0, 0.45, -1.62);
+weaponPivot.add(weaponTip);
+player.add(weaponPivot);
+scene.add(player);
+
+/* =====================================================================
+   3. GAME STATE & PHYSICS CONTAINERS
+   ===================================================================== */
+let simActive = false; // Enabled explicitly by START SIMULATION input
+let currentLevel = 1;
+let colliders = [], floors = [], rayTargets = [], enemies = [], allies = [];
+let vaporZones = [], smokeZones = [], fxMeshes = [], projectiles = [], hazards = [], launchPads = [];
+let mapBoxes = []; // For the bottom-right mini-layout renderer
+
+const state = {
+  hp: 100, maxHp: 100, mp: 180, maxMp: 180,
+  yaw: 0, pitch: -0.14, vy: 0, onGround: true,
+  crouch: false, aim: false, guardTimer: 0,
+  swingTimer: 0, meleeCd: 0,
+  meleeId: 'conduit_staff', sideId: 'earth_cannon', throwId: 'throwing_knives',
+  activeBank: 'OFF', // 'OFF' | 'CHAIN' | 'UTIL'
+  activeSlot: 0,
+  modalFilter: 'OFF',
+  suppressed: new Set(),
+  allyCmd: 'FOLLOW',
+  comboCount: 0, comboMult: 1.0, comboTimer: 0,
+  ambush: { vaporSeeded: false, primed: false, ignited: false },
+  lastRay: { dist: 0, spaces: 0, point: new THREE.Vector3(), hitObj: null, normal: new THREE.Vector3(0,1,0) }
+};
+
+const mat = (hex, rough = 0.82, op = 1) => new THREE.MeshStandardMaterial({
+  color: hex, roughness: rough, transparent: op < 1, opacity: op
+});
+
+function addBox(w, h, d, x, y, z, color, opts = {}) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, opts.rough ?? 0.82, opts.op ?? 1));
+  m.position.set(x, y, z);
+  m.castShadow = opts.shadow !== false;
+  m.receiveShadow = true;
+  m.userData = { tag: opts.tag || 'COVER', hazard: !!opts.hazard };
+  levelGroup.add(m);
+  rayTargets.push(m);
+  if (opts.collide !== false) {
+    colliders.push({ minX: x - w/2, maxX: x + w/2, minY: y - h/2, maxY: y + h/2, minZ: z - d/2, maxZ: z + d/2, topY: y + h/2, isFloor: !!opts.floor });
+    if (!opts.floor) mapBoxes.push({ x, z, w, d, color: opts.hazard ? '#ef4444' : '#64748b' });
+  }
+  if (opts.floor) {
+    floors.push({ minX: x - w/2, maxX: x + w/2, minZ: z - d/2, maxZ: z + d/2, topY: y + h/2, slow: opts.slow || 1.0 });
+  }
+  if (opts.hazard) hazards.push(m);
+  return m;
+}
+
+function addRamp(w, yStart, yEnd, x, zStart, zEnd, color) {
+  const steps = 12;
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const yy = THREE.MathUtils.lerp(yStart, yEnd, t);
+    const zz = THREE.MathUtils.lerp(zStart, zEnd, t);
+    const segD = Math.abs(zEnd - zStart) / steps + 0.4;
+    addBox(w, 0.4, segD, x, yy - 0.2, zz, color, { floor: true, collide: false, tag: 'STAIRS' });
+  }
+}
+
+function spawnEnemy(cfg) {
+  const g = new THREE.Group();
+  const bodyMat = mat(cfg.color, 0.55);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.35, 10), bodyMat);
+  body.position.y = 0.95; body.castShadow = true; g.add(body);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), mat(cfg.aerial ? 0xc084fc : 0xe5e7eb, 0.4));
+  helm.position.y = 1.85; g.add(helm);
+  if (cfg.aerial) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.45), mat(0xa855f7, 0.4));
+    wing.position.set(0, 1.4, 0.25); g.add(wing);
+  }
+  // 3D HP Bar above enemy
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide }));
+  hpBg.position.y = 2.4; g.add(hpBg);
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.10), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+  hpFill.position.set(0, 2.4, 0.01); g.add(hpFill);
+
+  g.position.set(cfg.x, cfg.y || 0, cfg.z);
+  levelGroup.add(g);
+
+  const laserMat = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0 });
+  const laser = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), laserMat);
+  levelGroup.add(laser);
+
+  const e = {
+    mesh: g, body, bodyMat, baseColor: cfg.color, hpFill, laser, laserMat,
+    name: cfg.name, role: cfg.role, hp: cfg.hp, maxHp: cfg.hp,
+    speed: cfg.speed, range: cfg.range, dmg: cfg.dmg,
+    dormant: !!cfg.dormant, aggroMin: cfg.aggroMin || 5.0, aggroMax: cfg.aggroMax || 7.5,
+    aerial: !!cfg.aerial, hoverY: cfg.aerial ? (cfg.y || 4.6) : (cfg.y || 0),
+    baseY: cfg.baseY || 0, groundedTimer: 0, burnTimer: 0, brittleTimer: 0, vaporCoat: false,
+    flashTimer: 0, vel: new THREE.Vector3(), fleeing: false, cd: 1.8 + Math.random()
+  };
+  body.userData = { enemyRef: e, tag: cfg.aerial ? 'AERIAL' : 'GROUND' };
+  helm.userData = { enemyRef: e, tag: cfg.aerial ? 'AERIAL' : 'GROUND' };
+  rayTargets.push(body, helm);
+  enemies.push(e);
+  return e;
+}
+
+function spawnAlly(name, x, y, z) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.15, 8), mat(0x22c55e, 0.6));
+  body.position.y = 0.85; g.add(body);
+  g.position.set(x, y, z); levelGroup.add(g);
+  allies.push({ mesh: g, name, hp: 100, maxHp: 100, cd: 1.0 });
+}
+
+/* =====================================================================
+   4. THREE SEPARATE MAPS
+   ===================================================================== */
+function clearWorld() {
+  while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+  colliders = []; floors = []; rayTargets = []; enemies = []; allies = [];
+  vaporZones = []; smokeZones = []; fxMeshes = []; projectiles = []; hazards = []; launchPads = []; mapBoxes = [];
+  state.ambush = { vaporSeeded: false, primed: false, ignited: false };
+}
+
+function loadLevel(lvl) {
+  clearWorld();
+  currentLevel = lvl;
+  ['btn-l1','btn-l2','btn-l3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('btn-l' + lvl).classList.add('active');
+  document.getElementById('ally-bar').style.display = (lvl === 3) ? 'flex' : 'none';
+  document.getElementById('mini-title').textContent = `MINI-LAYOUT (L${lvl})`;
+  state.hp = state.maxHp; state.mp = state.maxMp; state.vy = 0;
+
+  if (lvl === 1) buildL1_Sector01();
+  if (lvl === 2) buildL2_FCOLazio();
+  if (lvl === 3) buildL3_GeorgiaCanyon();
+  updateHUD();
+}
+
+function buildL1_Sector01() {
+  scene.background = new THREE.Color(0x1f2937);
+  scene.fog = new THREE.FogExp2(0x1f2937, 0.014);
+  document.getElementById('zone-name').textContent = 'L1: Sector 01 Courtyard (8/10 Ambush)';
+
+  addBox(28, 0.6, 10, 0, -0.3, -15, 0x6b7280, { floor: true, collide: false, tag: 'COURTYARD' });
+  addBox(28, 0.6, 10, 0, -0.3, 15, 0x6b7280, { floor: true, collide: false, tag: 'COURTYARD' });
+  addBox(9, 0.6, 20, -9.5, -0.3, 0, 0x6b7280, { floor: true, collide: false, tag: 'COURTYARD' });
+  addBox(9, 0.6, 20, 9.5, -0.3, 0, 0x6b7280, { floor: true, collide: false, tag: 'COURTYARD' });
+
+  addBox(12, 0.6, 14, 0, -4.5, 0, 0x374151, { floor: true, collide: false, tag: 'SUMP (-4.2m)' });
+  addBox(12, 4.2, 0.6, 0, -2.1, -7, 0x4b5563);
+  addBox(12, 4.2, 0.6, 0, -2.1, 7, 0x4b5563);
+
+  addBox(24, 0.6, 8, 0, 6.7, 13, 0x9ca3af, { floor: true, collide: false, tag: 'BALCONY (+7m)' });
+  addBox(24, 1.1, 0.4, 0, 7.55, 9.2, 0x4b5563, { tag: 'RAIL COVER' });
+  addRamp(4.0, 0.0, 7.0, -7.5, -2, 10, 0x78716c);
+  addRamp(3.4, -4.2, 7.0, 8.2, -2, 10, 0x57534e);
+
+  addBox(1, 11, 40, -14.5, 5, 0, 0x374151);
+  addBox(1, 11, 40, 14.5, 5, 0, 0x374151);
+  addBox(29, 11, 1, 0, 5, -20, 0x374151);
+  addBox(29, 11, 1, 0, 5, 20, 0x374151);
+  addBox(4, 0.6, 6, 12, 3.2, -12, 0x10b981, { floor: true, collide: false, tag: 'EAST ESCAPE' });
+
+  const rIn = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.1, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+  rIn.rotation.x = -Math.PI/2; rIn.position.set(0, 0.06, -12); levelGroup.add(rIn);
+  const rOut = new THREE.Mesh(new THREE.RingGeometry(7.4, 7.6, 32), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide }));
+  rOut.rotation.x = -Math.PI/2; rOut.position.set(0, 0.06, -12); levelGroup.add(rOut);
+
+  spawnEnemy({ name:'Vanguard Knight (8/10)', role:'BOSS', x:0, y:0, z:-12, hp:300, speed:4.5, range:3.5, dmg:22, color:0xdc2626, dormant:true, aggroMin:5.0, aggroMax:7.5 });
+  // Close sparring dummy on balcony right so you can test Melee [F] & Chains immediately!
+  spawnEnemy({ name:'Balcony Sentry', role:'RUSHER', x:4.2, y:7.0, z:11.5, hp:90, speed:2.4, range:3.0, dmg:8, color:0xf97316, dormant:true, aggroMin:3.2, aggroMax:4.2 });
+
+  player.position.set(0, 7.0, 12.5);
+  state.yaw = 0; state.pitch = -0.26;
+}
+
+function buildL2_FCOLazio() {
+  scene.background = new THREE.Color(0x87a8c4);
+  scene.fog = new THREE.FogExp2(0x87a8c4, 0.009);
+  document.getElementById('zone-name').textContent = 'L2: FCO → Lazio (Slowed 4/10, 6v1)';
+
+  addBox(28, 0.5, 48, 0, -0.25, -13, 0x9ca3af, { floor: true, collide: false, tag: 'STATION FLOOR' });
+  addBox(1, 9, 48, -14, 4.5, -13, 0xd1d5db);
+  addBox(1, 9, 48, 14, 4.5, -13, 0xd1d5db);
+  addBox(28, 9, 1, 0, 4.5, 11, 0x9ca3af); // 16m behind spawn
+  addBox(3.4, 3.6, 26, -9.5, 1.8, -16, 0xdc2626);
+  for (let x = -5; x <= 7; x += 3) addBox(1.6, 1.15, 1.2, x, 0.57, -20, 0x4b5563, { tag: 'TURNSTILE' });
+  addBox(11, 7, 1.5, -8.5, 3.5, -36.5, 0x9ca3af);
+  addBox(11, 7, 1.5, 8.5, 3.5, -36.5, 0x9ca3af);
+
+  addBox(9, 0.5, 26, 0, -0.25, -49.5, 0x57534e, { floor: true, collide: false, tag: 'VICOLO' });
+  addBox(1.5, 7.5, 26, -5, 3.75, -49.5, 0xd97706);
+  addBox(1.5, 7.5, 26, 5, 3.75, -49.5, 0xb45309);
+  addBox(1.8, 1.2, 1.8, -2.2, 0.6, -45, 0x78350f);
+  addBox(1.8, 1.2, 1.6, 2.2, 0.6, -54, 0x3f3f46);
+
+  addBox(26, 0.5, 30, 0, -0.25, -77, 0x78716c, { floor: true, collide: false, tag: 'CORTILE' });
+  addBox(1.5, 6, 30, -13, 3, -77, 0xb45309);
+  addBox(1.5, 6, 30, 13, 3, -77, 0xb45309);
+  addBox(4, 1.2, 4, 0, 0.6, -77, 0xa8a29e);
+
+  addBox(44, 0.5, 50, 0, -0.25, -117, 0x3f4e32, { floor: true, collide: false, tag: 'PINE FOREST' });
+  [[-8,-98],[7,-100],[-11,-110],[10,-112],[-6,-122],[8,-126],[-10,-134],[9,-136]].forEach(([tx, tz]) => {
+    addBox(1.2, 8, 1.2, tx, 4, tz, 0x5c4033, { tag: 'PINE' });
+    addBox(6.2, 1.6, 6.2, tx, 8.2, tz, 0x2d4c2b, { collide: false });
+  });
+
+  addBox(60, 0.5, 38, 0, -0.25, -161, 0x849b46, { floor: true, collide: false, tag: 'LAZIO FIELD' });
+  addBox(8, 5, 6, 12, 2.5, -166, 0xe7e5e4);
+  addBox(6, 1.1, 0.9, -6, 0.55, -154, 0xa8a29e);
+  addBox(1.4, 0.5, 1.4, 0, 0.25, -172, 0xef4444, { collide: false, tag: 'EXTRACTION' });
+
+  spawnEnemy({ name:'Aerial Dragoon',   role:'AERIAL',  x:2.5, y:4.5, z:-24, hp:110, speed:2.0, range:15, dmg:9,  color:0x9333ea, aerial:true });
+  spawnEnemy({ name:'Ground Dragoon',   role:'RUSHER',  x:-3,  y:0,   z:-28, hp:130, speed:2.2, range:3.2,dmg:11, color:0xef4444 });
+  spawnEnemy({ name:'Samurai Blitzer',  role:'RUSHER',  x:4,   y:0,   z:-52, hp:120, speed:2.5, range:3.0,dmg:12, color:0xf97316 });
+  spawnEnemy({ name:'Battle Mage',      role:'SUPPORT', x:-5,  y:0,   z:-74, hp:95,  speed:1.9, range:18, dmg:10, color:0x3b82f6 });
+  spawnEnemy({ name:'Overwatch Sniper', role:'SNIPER',  x:6,   y:0,   z:-86, hp:85,  speed:1.5, range:38, dmg:16, color:0xeab308 });
+  spawnEnemy({ name:'Arc Mage (Lazio)', role:'SUPPORT', x:0,   y:4.8, z:-130,hp:100, speed:2.0, range:22, dmg:11, color:0xa855f7, aerial:true });
+
+  player.position.set(0, 0, -5);
+  state.yaw = 0; state.pitch = -0.06;
+}
+
+function buildL3_GeorgiaCanyon() {
+  scene.background = new THREE.Color(0xc2956e);
+  scene.fog = new THREE.FogExp2(0xc2956e, 0.0085);
+  document.getElementById('zone-name').textContent = 'L3: Georgia Canyon (5v6 Focus/Flee)';
+
+  addBox(44, 1.0, 26, 0, 11.5, 16, 0xa63a24, { floor: true, collide: false, tag: 'CLAYTON TOPSOIL' });
+  addBox(5, 0.5, 4, 0, 12.1, 4.5, 0x38bdf8, { floor: true, collide: false, tag: 'LAUNCH PAD' });
+  launchPads.push({ x: 0, y: 12.1, z: 4.5, radius: 3.0 });
+
+  addRamp(10, 0.0, 12.0, -14, -18, 4, 0xeae6df);
+  addBox(64, 0.6, 80, 0, -0.3, -34, 0xc89d7c, { floor: true, collide: false, tag: 'RIPLEY BASIN' });
+  addBox(12, 0.64, 65, 0, -0.26, -34, 0xeae6df, { floor: true, collide: false, slow: 0.85, tag: 'SANDY GULLY' });
+
+  [[-12,-16],[14,-22],[-15,-42],[12,-48]].forEach(([px, pz]) => addBox(4.2, 16, 4.2, px, 8, pz, 0xeae6df, { tag: 'PINNACLE' }));
+  addBox(4.4, 1.6, 2.2, 5.5, 0.8, -22, 0x9a3412, { hazard: true, tag: '1950s CAR WRECK' });
+
+  spawnAlly('Ally-1 Vanguard', -4, 12, 14);
+  spawnAlly('Ally-2 Ranger',    4, 12, 14);
+  spawnAlly('Ally-3 Alchemist',-6, 12, 17);
+  spawnAlly('Ally-4 Warden',    6, 12, 17);
+
+  [[-6,-26],[6,-28],[-10,-38],[10,-40],[-4,-50],[5,-52]].forEach(([ex, ez], idx) => {
+    spawnEnemy({
+      name: idx % 2 === 0 ? `Canyon Raider ${idx+1}` : `Canyon Marksman ${idx+1}`,
+      role: idx % 2 === 0 ? 'RUSHER' : 'SUPPORT',
+      x: ex, y: 0, z: ez, hp: 120, speed: 3.5, range: idx % 2 === 0 ? 3.5 : 22, dmg: 12,
+      color: idx % 2 === 0 ? 0xdc2626 : 0xea580c
+    });
+  });
+
+  player.position.set(0, 12.0, 12);
+  state.yaw = 0; state.pitch = -0.22;
+}
+
+/* =====================================================================
+   5. PHYSICS PROJECTILES, DAMAGE NUMBERS, CHAIN MULTIPLIER & AUTO-SWITCH
+   ===================================================================== */
+function bumpChain(explicitMult = null) {
+  state.comboCount++;
+  state.comboTimer = 5.0;
+  state.comboMult = explicitMult ? Math.max(state.comboMult, explicitMult) : Math.min(2.6, 1 + (state.comboCount - 1) * 0.25);
+  updateHUD();
+}
+
+function showDmgPop(worldPos, text, color = '#facc15') {
+  const v = worldPos.clone().project(camera);
+  if (v.z > 1) return;
+  const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+  const el = document.createElement('div');
+  el.className = 'dmg-pop';
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+  el.textContent = text;
+  document.getElementById('dmg-layer').appendChild(el);
+  requestAnimationFrame(() => { el.style.transform = 'translate(-50%, -130%)'; el.style.opacity = '0'; });
+  setTimeout(() => el.remove(), 760);
+}
+
+function applyDamage(e, rawDmg, opts = {}) {
+  if (!simActive || e.hp <= 0) return;
+  let dmg = rawDmg * (opts.ignoreChain ? 1.0 : state.comboMult);
+  if (e.groundedTimer > 0) dmg *= 1.5;
+  if (e.brittleTimer > 0 && opts.blunt) dmg *= 2.2;
+  if (e.vaporCoat && opts.fire) dmg *= 1.45;
+  if (e.burnTimer > 0 && opts.cryo) dmg *= 2.5;
+  if (e.dormant && state.ambush.vaporSeeded) dmg *= 1.6;
+
+  dmg = Math.round(dmg);
+  e.hp = Math.max(0, e.hp - dmg);
+  e.dormant = false;
+  e.flashTimer = 0.16;
+  if (opts.fire) e.burnTimer = 5.0;
+  if (opts.cryo) { e.brittleTimer = 6.0; e.groundedTimer = Math.max(e.groundedTimer, 3.0); }
+  if (opts.coat) e.vaporCoat = true;
+
+  // Knockback physics
+  if (opts.kb && opts.fromPos) {
+    const dir = e.mesh.position.clone().sub(opts.fromPos).setY(0);
+    if (dir.lengthSq() > 0.001) e.vel.add(dir.normalize().multiplyScalar(opts.kb));
+  }
+
+  // Update 3D HP bar
+  const ratio = Math.max(0.01, e.hp / e.maxHp);
+  e.hpFill.scale.x = ratio;
+  showDmgPop(e.mesh.position.clone().add(new THREE.Vector3(0, 2.3, 0)), `-${dmg}${state.comboMult > 1.1 ? ' ('+state.comboMult.toFixed(1)+'x)' : ''}`, opts.color || '#facc15');
+  if (e.hp <= 0) {
+    e.mesh.visible = false; e.laserMat.opacity = 0;
+    setHint(`${e.name} neutralized!`);
+  }
+}
+
+function autoSwitchAmmo(category) {
+  const list = INVENTORY[category];
+  const key = category === 'side' ? 'sideId' : 'throwId';
+  const curIdx = list.findIndex(x => x.id === state[key]);
+  if (curIdx < 0 || list[curIdx].ammo > 0) return;
+  for (let i = 1; i < list.length; i++) {
+    const nxt = list[(curIdx + i) % list.length];
+    if (nxt.ammo > 0) {
+      state[key] = nxt.id;
+      setHint(`Out of ${list[curIdx].name} — auto-switched to ${nxt.name}!`);
+      updateHUD();
+      return;
+    }
+  }
+  setHint(`All ${category} ammo depleted! Restock by switching/reloading level.`);
+}
+
+function spawnFX(pos, color, r = 1.4, ttl = 0.42) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(color, 0.3, 0.58));
+  m.position.copy(pos); levelGroup.add(m);
+  fxMeshes.push({ mesh: m, ttl, maxTtl: ttl });
+}
+
+function spawnProjectile(cfg) {
+  const geo = cfg.shape === 'knife' ? new THREE.BoxGeometry(0.08, 0.08, 0.55) : new THREE.SphereGeometry(cfg.radius || 0.24, 10, 10);
+  const m = new THREE.Mesh(geo, mat(cfg.color || 0xfacc15, 0.35));
+  m.position.copy(cfg.origin);
+  levelGroup.add(m);
+  const dir = cfg.target.clone().sub(cfg.origin).normalize();
+  const vel = dir.multiplyScalar(cfg.speed || 26);
+  if (cfg.arcLift) vel.y += cfg.arcLift;
+  projectiles.push({ mesh: m, vel, gravity: cfg.gravity ?? 9.8, ttl: 2.6, onImpact: cfg.onImpact, radius: cfg.hitRadius || 0.9 });
+}
+
+/* =====================================================================
+   6. COMBAT ACTIONS: FIXED MELEE, SIDE CANNON, THROWABLES, 3 MOVE BANKS
+   ===================================================================== */
+function requireActive() {
+  if (!simActive) { setHint('Press START SIMULATION (or PHYSICS toggle) to enable damage & physics!'); return false; }
+  return true;
+}
+
+function useMelee() {
+  if (!requireActive()) return;
+  if (state.meleeCd > 0) return;
+  state.meleeCd = 0.32;
+  state.swingTimer = 0.28; // Triggers visible 3D staff/mace swing animation
+
+  const w = INVENTORY.melee.find(m => m.id === state.meleeId);
+  const p = player.position;
+  const fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+  // Visible slash arc FX right in front of player
+  spawnFX(p.clone().add(fwd.clone().multiplyScalar(1.8)).add(new THREE.Vector3(0, 1.2, 0)), 0xfb923c, 1.0, 0.22);
+
+  let hits = 0;
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    const dx = e.mesh.position.x - p.x;
+    const dz = e.mesh.position.z - p.z;
+    const horizDist = Math.hypot(dx, dz);
+    const vertDist = Math.abs(e.mesh.position.y - p.y);
+    if (horizDist <= w.reach + 0.9 && vertDist <= 2.8) {
+      hits++;
+      bumpChain();
+      applyDamage(e, w.dmg, {
+        blunt: w.id === 'iron_mace' || w.id === 'conduit_staff',
+        coat: w.id === 'galvanic_staff',
+        kb: w.id === 'iron_mace' ? 7.5 : 4.5,
+        fromPos: p,
+        color: '#fdba74'
+      });
+      spawnFX(e.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 0xf97316, 0.85, 0.24);
+    }
+  });
+  setHint(hits > 0 ? `${w.name} HIT x${hits}! (Chain ${state.comboMult.toFixed(2)}x)` : `${w.name} swung (reach ${w.reach}m — close in to strike!).`);
+}
+
+function useSideCannon() {
+  if (!requireActive()) return;
+  const s = INVENTORY.side.find(x => x.id === state.sideId);
+  if (!s) return;
+  if (s.ammo <= 0) { autoSwitchAmmo('side'); return; }
+  const r = state.lastRay;
+  const origin = player.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+
+  if (s.id === 'earth_cannon') {
+    s.ammo--;
+    spawnProjectile({
+      origin, target: r.point, speed: 30, gravity: 7.5, radius: 0.30, color: 0xa8a29e,
+      onImpact: (pos, hitEnemy) => {
+        spawnFX(pos, 0xd6d3d1, 1.9, 0.38);
+        bumpChain();
+        if (hitEnemy) applyDamage(hitEnemy, s.dmg, { blunt: true, kb: 9.0, fromPos: origin, color: '#e9d5ff' });
+        else damageRadius(pos, 3.2, s.dmg * 0.85, { blunt: true, kb: 6.0, fromPos: pos });
+      }
+    });
+    setHint(`Side Cannon fired Compressed Earth SPHERE! (${s.ammo} left)`);
+  } else if (s.id === 'catalyst_cannon') {
+    s.ammo--;
+    spawnProjectile({
+      origin, target: r.point, speed: 28, gravity: 4.0, radius: 0.26, color: 0xf59e0b,
+      onImpact: (pos, hitEnemy) => {
+        compressOrFuelAt(pos);
+        if (hitEnemy) { bumpChain(); applyDamage(hitEnemy, s.dmg, { coat: true, color: '#fbbf24' }); }
+      }
+    });
+    setHint(`Side Cannon fired Catalyst Shot! (${s.ammo} left)`);
+  } else if (s.id === 'chain_whip') {
+    const e = r.hitObj?.userData?.enemyRef;
+    if (e && r.dist <= s.range) {
+      bumpChain();
+      applyDamage(e, s.dmg, { color: '#c084fc' });
+      if (e.aerial) {
+        e.mesh.position.y = e.baseY; e.groundedTimer = 6.0;
+        spawnFX(e.mesh.position, 0xc084fc, 1.8, 0.45);
+        setHint(`CHAINED! ${e.name} yanked to ground — GROUNDED 6s (1.5x dmg)!`);
+      } else {
+        const pull = player.position.clone().sub(e.mesh.position).setY(0).normalize().multiplyScalar(3.0);
+        e.mesh.position.add(pull);
+        setHint(`Chain-Whip yanked ${e.name} into melee range!`);
+      }
+    } else setHint('Aim crosshair directly at an [AERIAL] or [GROUND] target within 20m for Chain-Whip!');
+  } else if (s.id === 'flint_spark') {
+    igniteAt(r.point, 34);
+  }
+  updateHUD();
+  if (s.ammo <= 0) autoSwitchAmmo('side');
+}
+
+function useThrowable() {
+  if (!requireActive()) return;
+  const t = INVENTORY.throwables.find(x => x.id === state.throwId);
+  if (!t) return;
+  if (t.ammo <= 0) { autoSwitchAmmo('throwables'); return; }
+  t.ammo--;
+  const r = state.lastRay;
+  const origin = player.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+
+  spawnProjectile({
+    origin, target: r.point,
+    speed: t.cat === 'KNIFE' ? 34 : 21,
+    gravity: t.cat === 'KNIFE' ? 2.5 : 11.5,
+    arcLift: t.cat === 'KNIFE' ? 0.5 : 3.2,
+    shape: t.cat === 'KNIFE' ? 'knife' : 'sphere',
+    radius: 0.22,
+    color: t.cat === 'KNIFE' ? 0xe2e8f0 : t.cat === 'BOMB' ? 0xef4444 : 0x14b8a6,
+    onImpact: (pos, hitEnemy) => {
+      if (t.id === 'throwing_knives') {
+        bumpChain();
+        if (hitEnemy) applyDamage(hitEnemy, t.dmg * (hitEnemy.aerial ? 1.4 : 1), { color: '#f8fafc' });
+        spawnFX(pos, 0xe2e8f0, 0.7, 0.2);
+      } else if (t.id === 'frag_bomb') {
+        bumpChain(); igniteAt(pos, t.dmg);
+      } else if (t.id === 'smoke_bomb') {
+        spawnSmoke(pos);
+      } else if (t.id === 'flash_bomb') {
+        spawnFX(pos, 0xfef08a, 4.2, 0.5);
+        enemies.forEach(e => { if (e.hp > 0 && e.mesh.position.distanceTo(pos) < 6.2) { e.groundedTimer = 5.0; applyDamage(e, t.dmg, { color: '#fef08a' }); } });
+      } else if (t.id === 'vapor_vial') {
+        spawnVaporPool(pos);
+      } else if (t.id === 'oil_vial') {
+        compressOrFuelAt(pos);
+      } else if (t.id === 'cold_fog_vial') {
+        spawnFX(pos, 0x67e8f9, 4.0, 0.55); bumpChain();
+        damageRadius(pos, 5.2, t.dmg, { cryo: true, color: '#67e8f9' });
+      } else if (t.id === 'acid_vial') {
+        spawnFX(pos, 0x84cc16, 3.4, 0.5); bumpChain();
+        damageRadius(pos, 4.5, t.dmg, { coat: true, color: '#a3e635' });
+      }
+    }
+  });
+  setHint(`Threw ${t.name} (${t.ammo} left)!`);
+  updateHUD();
+  if (t.ammo <= 0) autoSwitchAmmo('throwables');
+}
+
+function getActiveBankList() {
+  if (state.activeBank === 'OFF') return OFFENSIVE_MOVES;
+  if (state.activeBank === 'CHAIN') return CHAINED_SEQUENCES;
+  return UTILITY_MOVES;
+}
+
+function castActiveMove() {
+  if (!requireActive()) return;
+  const list = getActiveBankList();
+  const m = list[state.activeSlot] || list[0];
+  if (!m) return;
+  if (state.suppressed.has(m.id)) { setHint(`${m.name} is SUPPRESSED.`); return; }
+  if (state.mp < m.mp) { setHint(`Need ${m.mp} MP.`); return; }
+
+  const r = state.lastRay;
+  const origin = player.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+  state.mp -= m.mp;
+
+  // CHAINED COMMAND SEQUENCE EXECUTION (Escalating Multiplier per Step)
+  if (m.bank === 'CHAIN') {
+    const st = m.steps[m.step];
+    bumpChain(st.mult);
+    spawnFX(r.point, st.fx, 2.6, 0.48);
+    if (st.kind === 'vapor') spawnVaporPool(r.point);
+    else if (st.kind === 'compress') compressOrFuelAt(r.point);
+    else if (st.kind === 'ignite') igniteAt(r.point, st.dmg);
+    else if (st.kind === 'cryo') damageRadius(r.point, 5.0, st.dmg, { cryo: true, color: '#67e8f9' });
+    else if (st.kind === 'shatter' || st.kind === 'sweep') damageRadius(r.point, 5.0, st.dmg, { blunt: true, kb: 7.5, fromPos: origin, color: '#facc15' });
+    else damageRadius(r.point, 4.5, st.dmg, { fire: st.kind === 'burn', color: '#38bdf8' });
+
+    setHint(`${m.name} → ${st.note}`);
+    m.step = (m.step + 1) % m.steps.length;
+    renderHotbar(); updateHUD();
+    return;
+  }
+
+  // OFFENSIVE & UTILITY MOVES
+  if (m.sphere) {
+    spawnProjectile({
+      origin, target: r.point, speed: 30, gravity: 7.0, radius: 0.34, color: 0xa8a29e,
+      onImpact: (pos, hitEnemy) => {
+        spawnFX(pos, 0xd6d3d1, 2.2, 0.4); bumpChain();
+        if (hitEnemy) applyDamage(hitEnemy, m.dmg, { blunt: true, kb: 9.5, fromPos: origin });
+        else damageRadius(pos, 3.8, m.dmg, { blunt: true, kb: 6.5, fromPos: pos });
+      }
+    });
+  } else if (m.ignite) { bumpChain(); igniteAt(r.point, m.dmg); }
+  else if (m.cryo) { bumpChain(); spawnFX(r.point, 0x67e8f9, 3.6, 0.5); damageRadius(r.point, 4.8, m.dmg, { cryo: true, color: '#67e8f9' }); }
+  else if (m.smoke) { spawnSmoke(r.point); }
+  else if (m.dash) {
+    const fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw)).multiplyScalar(7.5);
+    player.position.add(fwd); spawnFX(player.position, 0x38bdf8, 1.4, 0.35);
+  } else if (m.launch) { state.vy = 12.0; state.onGround = false; spawnFX(player.position, 0xe0f2fe, 2.2, 0.45); }
+  else if (m.guard) { state.guardTimer = 4.0; setHint('Slosh-Damper Guard: 70% damage reduction (4s).'); }
+  else if (m.chain) {
+    const e = r.hitObj?.userData?.enemyRef;
+    if (e) { bumpChain(); applyDamage(e, m.dmg, { color: '#c084fc' }); if (e.aerial) { e.mesh.position.y = e.baseY; e.groundedTimer = 6.0; } }
+  } else {
+    bumpChain(); spawnFX(r.point, m.bounce ? 0xfacc15 : 0x38bdf8, 2.0, 0.4);
+    damageRadius(r.point, 3.8, m.dmg, { kb: 4.5, fromPos: origin });
+  }
+  updateHUD();
+}
+
+function spawnVaporPool(pos) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.8, 0.85, 16), mat(0x14b8a6, 0.7, 0.38));
+  m.position.set(pos.x, pos.y + 0.45, pos.z);
+  const v = { mesh: m, pos: m.position.clone(), radius: 4.6, density: 1.0, fueled: false, ttl: 26 };
+  m.userData = { vaporRef: v, tag: 'VAPOR POOL' };
+  levelGroup.add(m); rayTargets.push(m); vaporZones.push(v);
+  state.ambush.vaporSeeded = true;
+}
+
+function compressOrFuelAt(pos) {
+  let hit = 0;
+  vaporZones.forEach(v => {
+    if (v.pos.distanceTo(pos) < 6.8) {
+      v.density = 2.5; v.fueled = true; v.radius = 6.2;
+      v.mesh.scale.set(1.35, 1.35, 1.35); v.mesh.material.color.set(0xf59e0b); hit++;
+    }
+  });
+  if (!hit) { spawnVaporPool(pos); const v = vaporZones[vaporZones.length-1]; v.density = 2.5; v.fueled = true; v.mesh.material.color.set(0xf59e0b); }
+  state.ambush.primed = true;
+}
+
+function spawnSmoke(pos) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 10), mat(0xd1d5db, 0.9, 0.55));
+  m.position.copy(pos).add(new THREE.Vector3(0, 1.5, 0));
+  levelGroup.add(m);
+  smokeZones.push({ mesh: m, pos: m.position.clone(), radius: 4.5, ttl: 8.5 });
+  setHint('Smoke deployed — Overwatch Sniper locks broken (8.5s)!');
+}
+
+function igniteAt(pos, baseDmg) {
+  const q = vaporZones.filter(v => v.pos.distanceTo(pos) < v.radius + 3.8);
+  if (!q.length) { spawnFX(pos, 0xf97316, 2.6, 0.45); damageRadius(pos, 4.5, baseDmg, { fire: true, kb: 6, fromPos: pos }); return; }
+  const vis = new Set(); let cnt = 0;
+  while (q.length) {
+    const v = q.shift(); if (vis.has(v)) continue; vis.add(v); cnt++;
+    const rad = v.radius + 2.6;
+    spawnFX(v.pos, v.fueled ? 0x38bdf8 : 0xf97316, rad * 0.72, 0.65);
+    damageRadius(v.pos, rad, baseDmg * (v.fueled ? 2.2 : 1.4), { fire: true, kb: 8.5, fromPos: v.pos, color: '#38bdf8' });
+    vaporZones.forEach(o => { if (!vis.has(o) && o.pos.distanceTo(v.pos) < 8.8) q.push(o); });
+    v.ttl = 0;
+  }
+  state.ambush.ignited = true;
+  setHint(`VAPOR-DENSITY CHAIN DETONATION (${cnt} pool${cnt>1?'s':''})!`);
+}
+
+function damageRadius(center, radius, dmg, opts = {}) {
+  enemies.forEach(e => { if (e.hp > 0 && e.mesh.position.distanceTo(center) <= radius) applyDamage(e, dmg, opts); });
+  hazards.forEach(h => {
+    if (h.visible && h.position.distanceTo(center) <= radius) {
+      h.visible = false; spawnFX(h.position, 0xef4444, 6.0, 0.75);
+      damageRadius(h.position, 8.5, 95, { fire: true, kb: 10, fromPos: h.position, color: '#ef4444' });
+      setHint('1950s Car Wreck detonated!');
+    }
+  });
+}
+
+/* =====================================================================
+   7. RAY-TRACER, AI, PHYSICS LOOP & BOTTOM-RIGHT MINI-LAYOUT RENDERER
+   ===================================================================== */
+const raycaster = new THREE.Raycaster();
+function updateRayTracer() {
+  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hits = raycaster.intersectObjects(rayTargets, false);
+  const origin = player.position.clone().add(new THREE.Vector3(0, state.crouch ? 0.95 : 1.45, 0));
+  const m = getActiveBankList()[state.activeSlot] || OFFENSIVE_MOVES[0];
+  const ch = document.getElementById('crosshair');
+  ch.className = state.aim ? 'aim' : '';
+
+  if (hits.length > 0) {
+    const h = hits[0];
+    const dist = origin.distanceTo(h.point);
+    const sp = (dist / 1.25).toFixed(1);
+    const ud = h.object.userData || {};
+    const e = ud.enemyRef, v = ud.vaporRef;
+    state.lastRay = { dist, spaces: +sp, point: h.point.clone(), hitObj: h.object, normal: h.face ? h.face.normal.clone() : new THREE.Vector3(0,1,0) };
+
+    let lbl = ud.tag || 'SURFACE', col = '#7dd3fc';
+    if (e) { lbl = `${e.name} [${e.aerial && e.groundedTimer<=0 ? 'AERIAL - CHAIN [G]' : Math.ceil(e.hp)+' HP'}]`; col = e.aerial ? '#e9d5ff' : '#fca5a5'; if (e.aerial && e.groundedTimer<=0) ch.className = 'chain'; }
+    else if (v) { lbl = `VAPOR (${v.density.toFixed(1)}x ${v.fueled?'PRIMED':'SEEDED'})`; col = '#6ee7b7'; ch.className = 'combo'; }
+
+    document.getElementById('ray-hud').innerHTML = `<span style="color:${col}">RAY: ${dist.toFixed(1)}m (${sp} SP) | ${lbl}</span>`;
+    rayLine.geometry.setFromPoints([origin, h.point]);
+    rayMat.color.set(e ? (e.aerial ? 0xc084fc : 0xef4444) : v ? 0x34d399 : 0x38bdf8);
+
+    if (m.bounce && h.face) {
+      const inc = h.point.clone().sub(origin).normalize();
+      const refl = inc.reflect(h.face.normal.clone().normalize()).multiplyScalar(8);
+      auxLine.geometry.setFromPoints([h.point, h.point.clone().add(refl)]);
+      auxLine.visible = true;
+    } else auxLine.visible = false;
+  } else {
+    const far = origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(40));
+    state.lastRay = { dist: 40, spaces: 32, point: far, hitObj: null, normal: new THREE.Vector3(0,1,0) };
+    document.getElementById('ray-hud').textContent = `RAY: >40m (32+ SP) | OPEN SKY`;
+    rayLine.geometry.setFromPoints([origin, far]);
+    auxLine.visible = false;
+  }
+}
+
+function updateMiniLayout() {
+  const wrap = document.getElementById('mini-layout-wrap');
+  if (wrap.classList.contains('hidden')) return;
+  const c = document.getElementById('mini-canvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Center radar on player (1m = 3.2px)
+  const scale = 3.2;
+  const cx = W / 2, cy = H / 2;
+  const px = player.position.x, pz = player.position.z;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < W; i += 25) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+  for (let j = 0; j < H; j += 25) { ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(W, j); ctx.stroke(); }
+
+  // Walls / Cover
+  mapBoxes.forEach(b => {
+    const rx = cx + (b.x - px) * scale - (b.w * scale)/2;
+    const rz = cy + (b.z - pz) * scale - (b.d * scale)/2;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(rx, rz, Math.max(2, b.w * scale), Math.max(2, b.d * scale));
+  });
+
+  // Vapor & Smoke Zones
+  vaporZones.forEach(v => {
+    ctx.fillStyle = v.fueled ? 'rgba(245,158,11,0.45)' : 'rgba(20,184,166,0.4)';
+    ctx.beginPath(); ctx.arc(cx + (v.pos.x - px)*scale, cy + (v.pos.z - pz)*scale, v.radius*scale, 0, Math.PI*2); ctx.fill();
+  });
+  smokeZones.forEach(s => {
+    ctx.fillStyle = 'rgba(209,213,219,0.4)';
+    ctx.beginPath(); ctx.arc(cx + (s.pos.x - px)*scale, cy + (s.pos.z - pz)*scale, s.radius*scale, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Allies (L3)
+  allies.forEach(a => {
+    if (a.hp <= 0) return;
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.arc(cx + (a.mesh.position.x - px)*scale, cy + (a.mesh.position.z - pz)*scale, 3.5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Enemies
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    const ex = cx + (e.mesh.position.x - px) * scale;
+    const ez = cy + (e.mesh.position.z - pz) * scale;
+    if (e.dormant) {
+      ctx.strokeStyle = 'rgba(250,204,21,0.5)';
+      ctx.beginPath(); ctx.arc(ex, ez, e.aggroMax * scale, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.fillStyle = e.aerial ? '#c084fc' : e.dormant ? '#facc15' : '#ef4444';
+    ctx.beginPath(); ctx.arc(ex, ez, 4.2, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Ray sightline & Player Arrow
+  ctx.strokeStyle = 'rgba(56,189,248,0.6)';
+  ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(cx - Math.sin(state.yaw)*22, cy - Math.cos(state.yaw)*22);
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI*2); ctx.fill();
+}
+
+function updateAI(dt) {
+  if (!simActive) return;
+  const inSmoke = smokeZones.some(s => s.pos.distanceTo(player.position) < s.radius + 1.2);
+
+  if (currentLevel === 3) {
+    allies.forEach((a, idx) => {
+      if (a.hp <= 0) return;
+      let goal = player.position.clone().add(new THREE.Vector3((idx - 1.5)*2.6, 0, 2.5));
+      if (state.allyCmd === 'SPREAD') goal.x += (idx - 1.5)*5;
+      if (state.allyCmd === 'COVER') goal.z += 4;
+      const dir = goal.sub(a.mesh.position); dir.y = 0;
+      if (dir.length() > 1.5) a.mesh.position.add(dir.normalize().multiplyScalar(3.4 * dt));
+      a.cd -= dt;
+      const target = (state.allyCmd === 'FOCUS' && state.lastRay.hitObj?.userData?.enemyRef) || enemies.find(e => e.hp > 0);
+      if (target && a.cd <= 0 && a.mesh.position.distanceTo(target.mesh.position) < 22) {
+        a.cd = 1.6; applyDamage(target, 11, { ignoreChain: true, color: '#4ade80' });
+      }
+    });
+  }
+
+  let sharedTarget = player;
+  if (currentLevel === 3) {
+    const alive = allies.filter(a => a.hp > 0);
+    if (alive.length) sharedTarget = alive[0].mesh;
+  }
+
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    // Hit flash & knockback damping
+    if (e.flashTimer > 0) { e.flashTimer -= dt; e.bodyMat.color.set(0xffffff); }
+    else e.bodyMat.color.set(e.brittleTimer > 0 ? 0x67e8f9 : e.baseColor);
+    if (e.vel.lengthSq() > 0.01) { e.mesh.position.add(e.vel.clone().multiplyScalar(dt)); e.vel.multiplyScalar(Math.max(0, 1 - 6*dt)); }
+    if (e.burnTimer > 0) { e.burnTimer -= dt; e.hp -= 3*dt; if (e.hp <= 0) { e.mesh.visible = false; e.laserMat.opacity = 0; } }
+    if (e.brittleTimer > 0) e.brittleTimer -= dt;
+    if (e.groundedTimer > 0) { e.groundedTimer -= dt; e.mesh.position.y = e.baseY; }
+    else if (e.aerial) e.mesh.position.y = e.hoverY + Math.sin(performance.now()*0.003)*0.35;
+    e.hpFill.lookAt(camera.position);
+
+    const tgt = (currentLevel === 3) ? sharedTarget : player;
+    const dist = e.mesh.position.distanceTo(tgt.position);
+
+    if (e.dormant) {
+      if (dist <= e.aggroMin || (!state.crouch && dist <= e.aggroMax)) { e.dormant = false; setHint(`${e.name} alerted!`); }
+      return;
+    }
+
+    if (currentLevel === 3) {
+      if (e.hp < e.maxHp * 0.45) e.fleeing = true;
+      if (e.fleeing) {
+        const away = e.mesh.position.clone().sub(tgt.position).setY(0).normalize();
+        e.mesh.position.add(away.multiplyScalar(e.speed * 1.15 * dt));
+        e.hp = Math.min(e.maxHp, e.hp + 8 * dt);
+        e.hpFill.scale.x = Math.max(0.01, e.hp / e.maxHp);
+        if (e.hp >= e.maxHp * 0.85) e.fleeing = false;
+        return;
+      }
+    }
+
+    const pace = (currentLevel === 2) ? 0.55 : 1.0;
+    const desired = e.role === 'SNIPER' ? 24 : e.role === 'SUPPORT' ? 14 : e.role === 'AERIAL' ? 10 : 2.5;
+    const toT = tgt.position.clone().sub(e.mesh.position); toT.y = 0;
+    if (dist > desired && dist < 44) e.mesh.position.add(toT.normalize().multiplyScalar(e.speed * pace * dt));
+
+    if ((e.role === 'SNIPER' || e.role === 'SUPPORT' || e.role === 'AERIAL') && dist < e.range && !inSmoke) {
+      e.laser.geometry.setFromPoints([e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)), tgt.position.clone().add(new THREE.Vector3(0,1.1,0))]);
+      e.laserMat.opacity = 0.55;
+    } else e.laserMat.opacity = 0;
+
+    e.cd -= dt;
+    if (e.cd <= 0 && dist <= e.range && (!inSmoke || dist < 4)) {
+      e.cd = (currentLevel === 2) ? (2.6 + Math.random()*1.4) : (1.35 + Math.random()*0.6);
+      if (tgt === player) {
+        let dmg = e.dmg;
+        if (state.crouch && dist > 5) dmg *= 0.35;
+        if (state.guardTimer > 0) dmg *= 0.3;
+        state.hp = Math.max(0, state.hp - dmg);
+        if (state.hp <= 0) { setHint('Defeated! Reloading stage...'); setTimeout(() => loadLevel(currentLevel), 1200); }
+        updateHUD();
+      } else {
+        const a = allies.find(x => x.mesh === tgt);
+        if (a) { a.hp = Math.max(0, a.hp - e.dmg); if (a.hp <= 0) a.mesh.visible = false; }
+      }
+    }
+  });
+}
+
+/* =====================================================================
+   8. INPUTS & MAIN ANIMATION LOOP
+   ===================================================================== */
+const keys = {};
+let joyVec = { x: 0, y: 0 };
+
+function doJump() {
+  if (!state.onGround) return;
+  const onPad = launchPads.some(p => Math.hypot(player.position.x - p.x, player.position.z - p.z) < p.radius && Math.abs(player.position.y - p.y) < 1.6);
+  if (onPad) { state.vy = 11.5 * Math.sin(32*Math.PI/180) + 4.8*0.45; player.position.z -= 4.5; setHint('Canyon Rim Updraft Launch!'); }
+  else state.vy = 6.5;
+  state.onGround = false;
+}
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === 'c') toggleCrouch();
+  if (k === 'i') toggleModal('inv-modal');
+  if (k === 'm') toggleModal('moves-modal');
+  if (k === 'h') toggleHUD();
+  if (k === 'n') toggleMiniLayout();
+  if (k === 'f') useMelee();
+  if (k === 'g') useSideCannon();
+  if (k === 'x') useThrowable();
+  if (k === 'q') setAllyCmd('FOLLOW');
+  if (k === 'e') setAllyCmd('FOCUS');
+  if (k === 'r') setAllyCmd('COVER');
+  if (k === 't') setAllyCmd('SPREAD');
+  if (k === ' ') doJump();
+  if (k >= '1' && k <= '6') { state.activeSlot = +k - 1; renderHotbar(); }
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+let dragging = false, lx = 0, ly = 0;
+renderer.domElement.addEventListener('mousedown', e => {
+  if (e.button === 2) { useSideCannon(); return; }
+  dragging = true; lx = e.clientX; ly = e.clientY;
+});
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if (dragging) {
+    state.yaw -= (e.clientX - lx) * 0.0045;
+    state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - ly) * 0.0038, -1.1, 0.85);
+    lx = e.clientX; ly = e.clientY;
+  }
+});
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+let joyId = null, joyC = { x:0, y:0 }, lookId = null, lookP = { x:0, y:0 };
+joyZone.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0]; joyId = t.identifier;
+  const r = joyZone.getBoundingClientRect(); joyC = { x: r.left + r.width/2, y: r.top + r.height/2 };
+});
+window.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      let dx = t.clientX - joyC.x, dy = t.clientY - joyC.y;
+      const d = Math.hypot(dx, dy), max = 30;
+      if (d > max) { dx *= max/d; dy *= max/d; }
+      joyKnob.style.left = (29 + dx) + 'px'; joyKnob.style.top = (29 + dy) + 'px';
+      joyVec = { x: dx/max, y: dy/max };
+    } else if (t.identifier === lookId) {
+      state.yaw -= (t.clientX - lookP.x) * 0.0055;
+      state.pitch = THREE.MathUtils.clamp(state.pitch - (t.clientY - lookP.y) * 0.0045, -1.0, 0.8);
+      lookP = { x: t.clientX, y: t.clientY };
+    }
+  }
+});
+renderer.domElement.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0];
+  if (t.clientX > window.innerWidth * 0.30) { lookId = t.identifier; lookP = { x: t.clientX, y: t.clientY }; }
+});
+window.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) { joyId = null; joyVec = { x:0, y:0 }; joyKnob.style.left = '29px'; joyKnob.style.top = '29px'; }
+    if (t.identifier === lookId) lookId = null;
+  }
+});
+
+let lastT = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  state.mp = Math.min(state.maxMp, state.mp + 8 * dt);
+  if (state.guardTimer > 0) state.guardTimer -= dt;
+  if (state.meleeCd > 0) state.meleeCd -= dt;
+  if (state.comboTimer > 0) {
+    state.comboTimer -= dt;
+    if (state.comboTimer <= 0) { state.comboCount = 0; state.comboMult = 1.0; updateHUD(); }
+  }
+
+  // Visible 3D Melee Swing Animation
+  if (state.swingTimer > 0) {
+    state.swingTimer -= dt;
+    const prog = 1 - (state.swingTimer / 0.28);
+    weaponPivot.rotation.y = Math.sin(prog * Math.PI) * 1.9;
+    weaponPivot.rotation.x = -Math.sin(prog * Math.PI) * 0.85;
+  } else {
+    weaponPivot.rotation.y *= 0.8; weaponPivot.rotation.x *= 0.8;
+  }
+
+  // Player Movement & Physics
+  if (simActive) {
+    let mx = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0) + joyVec.x;
+    let mz = (keys['s'] ? 1 : 0) - (keys['w'] ? 1 : 0) + joyVec.y;
+    const spd = state.crouch ? 3.4 : 6.2;
+    const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+    const nx = player.position.x + (mx * cos + mz * sin) * spd * dt;
+    const nz = player.position.z + (-mx * sin + mz * cos) * spd * dt;
+    const blocked = colliders.some(c => !c.isFloor && nx+0.36>c.minX && nx-0.36<c.maxX && nz+0.36>c.minZ && nz-0.36<c.maxZ && player.position.y+1.5>c.minY && player.position.y+0.35<c.maxY);
+    if (!blocked) { player.position.x = nx; player.position.z = nz; }
+    player.rotation.y = state.yaw;
+    pBody.scale.y = state.crouch ? 0.65 : 1.0;
+
+    state.vy -= 18 * dt;
+    player.position.y += state.vy * dt;
+    let supY = -6;
+    floors.forEach(f => {
+      if (player.position.x >= f.minX && player.position.x <= f.maxX && player.position.z >= f.minZ && player.position.z <= f.maxZ) {
+        if (f.topY <= player.position.y + 0.9 && f.topY > supY) supY = f.topY;
+      }
+    });
+    if (player.position.y <= supY) { player.position.y = supY; state.vy = 0; state.onGround = true; }
+
+    // Physics Projectiles (Compressed Earth Spheres, Throwing Knives, Bombs, Vials)
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.ttl -= dt;
+      pr.vel.y -= pr.gravity * dt;
+      pr.mesh.position.add(pr.vel.clone().multiplyScalar(dt));
+
+      let hitEnemy = enemies.find(e => e.hp > 0 && e.mesh.position.clone().add(new THREE.Vector3(0,1.0,0)).distanceTo(pr.mesh.position) < pr.radius + 0.6);
+      let hitFloor = pr.mesh.position.y <= (floors.reduce((acc, f) => (pr.mesh.position.x>=f.minX && pr.mesh.position.x<=f.maxX && pr.mesh.position.z>=f.minZ && pr.mesh.position.z<=f.maxZ && f.topY>acc) ? f.topY : acc, -5)) + 0.15;
+      if (hitEnemy || hitFloor || pr.ttl <= 0) {
+        pr.onImpact(pr.mesh.position.clone(), hitEnemy);
+        levelGroup.remove(pr.mesh);
+        projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  // Camera
+  const camD = state.aim ? 2.1 : 4.2, side = state.aim ? 0.72 : 0.45, camH = state.crouch ? 1.35 : 1.85;
+  camera.position.lerp(new THREE.Vector3(
+    player.position.x + Math.sin(state.yaw)*camD + Math.cos(state.yaw)*side,
+    player.position.y + camH - Math.sin(state.pitch)*camD,
+    player.position.z + Math.cos(state.yaw)*camD - Math.sin(state.yaw)*side
+  ), 0.28);
+  camera.lookAt(
+    player.position.x - Math.sin(state.yaw)*14,
+    player.position.y + camH + Math.sin(state.pitch)*14,
+    player.position.z - Math.cos(state.yaw)*14
+  );
+
+  // Timers for Vapor, Smoke, FX
+  for (let i = vaporZones.length-1; i >= 0; i--) { vaporZones[i].ttl -= dt; if (vaporZones[i].ttl <= 0) { levelGroup.remove(vaporZones[i].mesh); vaporZones.splice(i,1); } }
+  for (let i = smokeZones.length-1; i >= 0; i--) { smokeZones[i].ttl -= dt; if (smokeZones[i].ttl <= 0) { levelGroup.remove(smokeZones[i].mesh); smokeZones.splice(i,1); } }
+  for (let i = fxMeshes.length-1; i >= 0; i--) {
+    fxMeshes[i].ttl -= dt; fxMeshes[i].mesh.scale.multiplyScalar(1 + dt*1.7);
+    fxMeshes[i].mesh.material.opacity = Math.max(0, fxMeshes[i].ttl / fxMeshes[i].maxTtl);
+    if (fxMeshes[i].ttl <= 0) { levelGroup.remove(fxMeshes[i].mesh); fxMeshes.splice(i,1); }
+  }
+
+  updateRayTracer();
+  updateAI(dt);
+  updateMiniLayout();
+  renderer.render(scene, camera);
+}
+
+/* =====================================================================
+   9. UI CONTROLLERS, START INPUT, HUD/MINI-MAP TOGGLES & CLEAN EXPORT
+   ===================================================================== */
+function startSimulation() {
+  simActive = true;
+  document.getElementById('start-overlay').classList.add('hidden');
+  updatePhysBtn();
+  setHint('PHYSICS & DAMAGE ENABLED! Test Melee [F] on the Balcony Sentry, or switch to L2/L3.');
+}
+
+function openStartOverlay() {
+  simActive = false;
+  updatePhysBtn();
+  document.getElementById('start-overlay').classList.remove('hidden');
+}
+
+function toggleSimActive() {
+  simActive = !simActive;
+  updatePhysBtn();
+  setHint(simActive ? 'Physics & Damage ACTIVE!' : 'Physics & Damage PAUSED.');
+}
+
+function updatePhysBtn() {
+  const b = document.getElementById('btn-phys');
+  b.textContent = simActive ? 'PHYSICS: ON' : 'PHYSICS: PAUSED';
+  b.className = 'pill ' + (simActive ? 'phys-on' : 'phys-off');
+}
+
+function switchMoveBank(bank) {
+  state.activeBank = bank;
+  state.activeSlot = 0;
+  document.getElementById('tab-off').className = 'bank-tab' + (bank === 'OFF' ? ' active-off' : '');
+  document.getElementById('tab-chain').className = 'bank-tab' + (bank === 'CHAIN' ? ' active-chain' : '');
+  document.getElementById('tab-util').className = 'bank-tab' + (bank === 'UTIL' ? ' active-util' : '');
+  renderHotbar();
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  getActiveBankList().forEach((m, idx) => {
+    const div = document.createElement('div');
+    div.className = 'slot' + (idx === state.activeSlot ? ' sel' : '') + (state.suppressed.has(m.id) ? ' sup' : '');
+    const sub = m.bank === 'CHAIN' ? `Step ${m.step+1}/3 (${m.steps[m.step].mult}x)` : `[${idx+1}] ${m.mp}MP`;
+    const lbl = m.bank === 'CHAIN' ? m.steps[m.step].label : m.name;
+    div.innerHTML = `<span>${sub}</span><b>${lbl}</b>`;
+    div.onclick = () => { state.activeSlot = idx; renderHotbar(); castActiveMove(); };
+    hb.appendChild(div);
+  });
+}
+
+function updateHUD() {
+  document.getElementById('hud-hp').textContent = `HP ${Math.ceil(state.hp)}`;
+  document.getElementById('hud-mp').textContent = `MP ${Math.floor(state.mp)}`;
+  document.getElementById('hud-chain').textContent = `CHAIN ${state.comboMult.toFixed(2)}x`;
+  const m = INVENTORY.melee.find(x => x.id === state.meleeId);
+  const s = INVENTORY.side.find(x => x.id === state.sideId);
+  const t = INVENTORY.throwables.find(x => x.id === state.throwId);
+  const sAmmo = s.ammo === Infinity ? '∞' : s.ammo;
+  document.getElementById('equip-mini').textContent = `Melee: ${m.name} | Side: ${s.name} (${sAmmo}) | Throw: ${t.name} (${t.ammo})`;
+  document.getElementById('ambush-steps').textContent = (currentLevel === 1)
+    ? `Ambush: [${state.ambush.vaporSeeded?'✔':'1'} Vapor] → [${state.ambush.primed?'✔':'2'} Density 2.5x] → [${state.ambush.ignited?'✔':'3'} Ignite AoE]` : '';
+}
+
+function renderInventoryModal() {
+  const mk = (list, activeId, type) => list.map(it => {
+    const ammoTxt = it.ammo !== undefined ? ` (${it.ammo === Infinity ? '∞' : it.ammo + '/' + it.maxAmmo})` : '';
+    return `
+      <div class="item-box ${it.id === activeId ? 'equipped' : ''}">
+        <h4>${it.name}${ammoTxt}</h4>
+        <span class="tag ${type==='side'?'cannon':type==='throw'?'chain':'off'}">${it.tag}</span>
+        <p>${it.desc}</p>
+        <button class="mini-btn" onclick="equipItem('${type}','${it.id}')">${it.id === activeId ? 'EQUIPPED' : 'EQUIP'}</button>
+      </div>`;
+  }).join('');
+  document.getElementById('inv-melee').innerHTML = mk(INVENTORY.melee, state.meleeId, 'melee');
+  document.getElementById('inv-side').innerHTML  = mk(INVENTORY.side, state.sideId, 'side');
+  document.getElementById('inv-throw').innerHTML = mk(INVENTORY.throwables, state.throwId, 'throw');
+}
+
+function renderMovesModal() {
+  const list = state.modalFilter === 'OFF' ? OFFENSIVE_MOVES : state.modalFilter === 'CHAIN' ? CHAINED_SEQUENCES : UTILITY_MOVES;
+  document.getElementById('moves-grid').innerHTML = list.map((m, idx) => {
+    const sup = state.suppressed.has(m.id);
+    return `
+      <div class="item-box" style="${sup ? 'opacity:0.45;border-color:#ef4444;' : ''}">
+        <h4>${m.name}</h4>
+        <span class="tag ${m.bank==='OFF'?'off':m.bank==='CHAIN'?'chain':'util'}">${m.bank}</span>
+        <span class="tag">${m.mp}MP | ${m.range}m</span>
+        <p>${m.desc}</p>
+        <button class="mini-btn" onclick="selectFromModal('${m.bank}',${idx})">Use Now</button>
+        <button class="mini-btn" onclick="toggleSuppress(${m.id})">${sup ? 'Enable' : 'Suppress'}</button>
+      </div>`;
+  }).join('');
+}
+
+function selectFromModal(bank, idx) { switchMoveBank(bank); state.activeSlot = idx; renderHotbar(); toggleModal('moves-modal'); }
+function setModalFilter(f) { state.modalFilter = f; renderMovesModal(); }
+function toggleSuppress(id) { state.suppressed.has(id) ? state.suppressed.delete(id) : state.suppressed.add(id); renderMovesModal(); renderHotbar(); }
+function applySuppressionPreset(p) {
+  state.suppressed.clear();
+  if (p === 'M6') OFFENSIVE_MOVES.forEach(m => { if (m.id !== 103) state.suppressed.add(m.id); });
+  renderMovesModal(); renderHotbar();
+}
+function equipItem(type, id) {
+  if (type === 'melee') state.meleeId = id;
+  if (type === 'side') state.sideId = id;
+  if (type === 'throw') state.throwId = id;
+  renderInventoryModal(); updateHUD();
+}
+function setHint(txt) { document.getElementById('hint-bar').textContent = txt; }
+function toggleModal(id) {
+  const el = document.getElementById(id);
+  const open = !el.classList.contains('open');
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  if (open) { if (id==='inv-modal') renderInventoryModal(); if (id==='moves-modal') renderMovesModal(); el.classList.add('open'); }
+}
+function toggleCrouch() { state.crouch = !state.crouch; setHint(state.crouch ? 'Crouched: -65% ranged damage.' : 'Standing.'); }
+function toggleHUD() { document.body.classList.toggle('hud-hidden'); }
+function toggleMiniLayout() { document.getElementById('mini-layout-wrap').classList.toggle('hidden'); }
+function setAllyCmd(cmd) { state.allyCmd = cmd; setHint(`Squad Command: ${cmd}`); }
+
+function downloadCleanHTML() {
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('canvas#gl-canvas').forEach(c => c.remove());
+  clone.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  clone.querySelector('#start-overlay').classList.remove('hidden');
+  const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pragmatist_3d_tactical-v2.html'; a.click();
+  URL.revokeObjectURL(a.href);
+  setHint('Downloaded clean pragmatist_3d_tactical-v2.html');
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Boot
+renderHotbar();
+loadLevel(1);
+animate();
+</script>
+
+</body></html>
