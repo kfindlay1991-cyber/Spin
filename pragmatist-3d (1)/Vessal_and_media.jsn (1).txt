@@ -1,1 +1,0 @@
-﻿​Define base vessel specs (Quartz Spear, Dense Spear, Pipette-Beaker, Alchemist Sphere), structural fracture thresholds, fill/seal states, and the Stage 1–3 progression rules (e.g., Stage 1 wind-only lockout, Stage 2 thermal/granular mix, Stage 3 delayed ignition synergy).

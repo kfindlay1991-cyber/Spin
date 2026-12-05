@@ -1,1 +1,0 @@
-﻿​Merge your 8 spin-polarity presets and 60 dynamic movement traces into a single shot-list schema containing spawn vectors, active axis profiles (A1–A15), camera tracking modes (Courtyard 360°, Follow, Gimbal), FOV, and expected contact/zone events.
